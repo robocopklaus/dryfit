@@ -10,6 +10,8 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 
 Never hardcode user-facing text in components: add it to `messages/{locale}.json` and render it via `m.<key>()` (Paraglide). Message keys are camelCase, e.g. `homeTitle`. `en` is the base locale; keep `de` in sync.
 
+Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
+
 Write every commit message as a [Conventional Commit](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat: add workout log` or `fix(api): handle empty response`. Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`. Mark breaking changes with `!` after the type, or with a `BREAKING CHANGE:` footer.
 
 ## Agent skills
