@@ -14,10 +14,12 @@
     "dev": "vite dev",
     "build": "vite build",
     "format": "prettier --write .",
-    "check": "vite build && tsc --noEmit && oxlint && prettier --check . && node scripts/check-messages.ts",
+    "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm test",
     "prepare": "simple-git-hooks",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/migrate-test-db.ts",
+    "save": "node --env-file-if-exists=.env scripts/save.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
