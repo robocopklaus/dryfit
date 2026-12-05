@@ -14,7 +14,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "format": "prettier --write .",
-    "check": "vite build && tsc --noEmit && prettier --check . && node scripts/check-messages.ts"
+    "check": "vite build && tsc --noEmit && oxlint && prettier --check . && node scripts/check-messages.ts",
+    "prepare": "simple-git-hooks"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -33,11 +34,22 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "lint-staged": "17.6.3",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "0.8.1",
     "shadcn": "4.24.1",
+    "simple-git-hooks": "2.14.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.1"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm exec lint-staged --concurrent false"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": "oxlint --fix --no-error-on-unmatched-pattern",
+    "*": "prettier --write --ignore-unknown"
   }
 }

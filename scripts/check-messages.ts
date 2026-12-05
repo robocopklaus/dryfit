@@ -9,7 +9,7 @@ const baseKeys = keysOf(baseLocale)
 const errors = baseKeys
   .filter(key => !/^[a-z][a-zA-Z0-9]*$/.test(key))
   .map(key => `${baseLocale}: "${key}" is not camelCase`)
-for (const locale of locales.filter(locale => locale !== baseLocale)) {
+for (const locale of locales.filter(other => other !== baseLocale)) {
   const keys = keysOf(locale)
   errors.push(...baseKeys.filter(key => !keys.includes(key)).map(key => `${locale}: missing "${key}"`))
   errors.push(...keys.filter(key => !baseKeys.includes(key)).map(key => `${locale}: unknown "${key}"`))

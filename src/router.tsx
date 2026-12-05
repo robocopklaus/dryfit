@@ -1,9 +1,8 @@
 import { createRouter } from '@tanstack/react-router'
 import { routeTree } from '@/routeTree.gen'
 
-export function getRouter() {
-  return createRouter({
+export const getRouter = () =>
+  createRouter({
     routeTree,
     scrollRestoration: true
   })
-}
