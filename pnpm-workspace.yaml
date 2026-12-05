@@ -1,1 +1,3 @@
 saveExact: true
+allowBuilds:
+  simple-git-hooks: false

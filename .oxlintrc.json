@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react", "jsx-a11y", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true
+  },
+  "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts"],
+  "rules": {
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-self-compare": "error",
+    "no-template-curly-in-string": "error",
+    "array-callback-return": "error",
+    "no-return-assign": ["error", "except-parens"],
+    "no-unmodified-loop-condition": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "func-style": ["error", "expression"],
+    "prefer-arrow-callback": "error",
+    "prefer-destructuring": ["error", { "object": true, "array": false }],
+    "typescript/array-type": ["error", { "default": "array" }],
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/explicit-module-boundary-types": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/react-in-jsx-scope": "off",
+    "unicorn/no-array-for-each": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.tsx"],
+      "rules": {
+        "typescript/explicit-module-boundary-types": "off"
+      }
+    },
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "func-style": "off",
+        "typescript/consistent-type-definitions": "off"
+      }
+    }
+  ]
+}

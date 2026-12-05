@@ -3,6 +3,28 @@ import { Outlet, createRootRoute, HeadContent, Scripts } from '@tanstack/react-r
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
 
+interface RootDocumentProps {
+  readonly children: ReactNode
+}
+
+const RootDocument = ({ children }: RootDocumentProps) => (
+  <html lang={getLocale()}>
+    <head>
+      <HeadContent />
+    </head>
+    <body>
+      {children}
+      <Scripts />
+    </body>
+  </html>
+)
+
+const RootComponent = () => (
+  <RootDocument>
+    <Outlet />
+  </RootDocument>
+)
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -14,25 +36,3 @@ export const Route = createRootRoute({
   }),
   component: RootComponent
 })
-
-function RootComponent() {
-  return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  )
-}
-
-function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  return (
-    <html lang={getLocale()}>
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  )
-}
