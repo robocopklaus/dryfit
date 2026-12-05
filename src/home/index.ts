@@ -1,8 +1,8 @@
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { db } from './db.ts'
+import { db } from '../db.ts'
 import { roomSchema, type Room } from './room.ts'
-import { home, room, storey } from './schema.ts'
+import { home, room, storey } from './tables.ts'
 
 const homeSchema = z.strictObject({
   id: z.uuid().optional(),

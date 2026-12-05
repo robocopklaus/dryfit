@@ -1,4 +1,4 @@
-import { saveHome, saveStorey } from './home.ts'
+import { saveHome, saveStorey } from './index.ts'
 
 /** Saves the test Home with its ground floor Storey and returns the Storey's id. */
 export const saveTestStorey = async (): Promise<string> => {

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
-import { db } from './db.ts'
-import { kitchen, saveTestStorey } from './fixtures.ts'
-import { loadRoom, saveRoom } from './home.ts'
+import { db } from '../db.ts'
+import { kitchen, saveTestStorey } from './test-data.ts'
+import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())
 
