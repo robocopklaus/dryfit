@@ -6,6 +6,8 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
+Group code by module, not by layer: one folder per module under `src/`, named with a `GLOSSARY.md` term, with `index.ts` as its public interface: code outside a module imports only its `index.ts`, and tests also its `test-data.ts`. Shared infrastructure (`db.ts`), framework folders and generated code live outside modules, and config files may point into a module.
+
 ## TypeScript
 
 - Build with functions, plain objects and factory functions. A class is the exception for cases that need one, such as a custom `Error` subclass.
