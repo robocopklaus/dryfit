@@ -3,3 +3,4 @@ dist/
 .output/
 .tanstack/
 project.inlang/cache/
+.env
