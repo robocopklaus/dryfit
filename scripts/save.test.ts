@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { after, test } from 'node:test'
 import { db } from '../src/db.ts'
-import { kitchen, saveTestStorey } from '../src/home/test-data.ts'
+import { clockwiseFootprint, kitchen, saveTestStorey } from '../src/home/test-data.ts'
 import { loadRoom } from '../src/home/index.ts'
 
 after(() => db.$client.end())
@@ -26,4 +26,15 @@ test('the save command exits non-zero with the error path when a document is inv
   assert.notEqual(status, 0)
   assert.equal(stdout, '')
   assert.match(stderr, /homeId/)
+})
+
+test('the save command prints every error of an invalid Room', async () => {
+  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: clockwiseFootprint, name: '' }
+
+  const { status, stdout, stderr } = save('room', room)
+
+  assert.notEqual(status, 0)
+  assert.equal(stdout, '')
+  assert.match(stderr, /counterclockwise[^]*at footprint/)
+  assert.match(stderr, /at name/)
 })
