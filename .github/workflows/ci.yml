@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Release-age policy is not bypassed
+        run: |
+          if grep -q minimumReleaseAgeExclude pnpm-workspace.yaml; then
+            echo "::error file=pnpm-workspace.yaml::minimumReleaseAgeExclude bypasses the release-age policy. Pin an older version instead."
+            exit 1
+          fi
