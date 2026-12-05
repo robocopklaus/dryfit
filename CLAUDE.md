@@ -1,4 +1,4 @@
-# dryfit
+# DryFit
 
 ## Guidelines
 
@@ -6,7 +6,9 @@
 
 Less code is better than more code. Prefer deleting over adding, the simplest solution that works over a general one, and the standard library or an existing dependency over new code. Don't add abstractions, options or layers for needs that don't exist yet.
 
-Write everything in English: code, identifiers, comments, docs, commits, PRs and issues. The only exception is user-facing text inside the application, which may be German.
+Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
+
+Never hardcode user-facing text in components: add it to `messages/{locale}.json` and render it via `m.<key>()` (Paraglide). Message keys are camelCase, e.g. `homeTitle`. `en` is the base locale; keep `de` in sync.
 
 Write every commit message as a [Conventional Commit](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat: add workout log` or `fix(api): handle empty response`. Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`. Mark breaking changes with `!` after the type, or with a `BREAKING CHANGE:` footer.
 
