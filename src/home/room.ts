@@ -1,3 +1,4 @@
+import { EndType, FillRule, getBounds, inflatePaths, JoinType, type Path64, type Paths64, union } from 'clipper2-ts'
 import { z } from 'zod'
 
 /** Geometric checks let measurements be off by up to this many millimetres. */
@@ -10,31 +11,41 @@ const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
 type Corner = z.infer<typeof footprintCorner>
 type Edge = [Corner, Corner]
 
-/** The distance of point from the line through a and b, positive on its left. */
-const signedDistance = ([ax, ay]: Corner, [bx, by]: Corner, [x, y]: Corner): number =>
-  ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay)
-
-/** Whether other crosses the line through edge, with both its ends more than the tolerance away from it. */
-const isCrossedBy = ([a, b]: Edge, [c, d]: Edge): boolean => {
-  const distances = [signedDistance(a, b, c), signedDistance(a, b, d)]
-  return Math.min(...distances) < -tolerance && Math.max(...distances) > tolerance
-}
-
 const edges = (corners: Corner[]): Edge[] =>
   corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
 
 const hasNoShortEdges = (footprint: Corner[]): boolean =>
   edges(footprint).every(([[ax, ay], [bx, by]]) => Math.hypot(bx - ax, by - ay) >= tolerance)
 
-/** Edges sharing a corner never cross each other's line by more than the tolerance, so every pair can be checked. */
-const isSimple = (footprint: Corner[]): boolean =>
-  !edges(footprint).some((edge, i, all) =>
-    all.slice(i + 1).some(other => isCrossedBy(edge, other) && isCrossedBy(other, edge))
-  )
+/** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
+const toPath = (corners: Corner[]): Path64 => corners.map(([x, y]) => ({ x: x * 2, y: y * 2 }))
 
-/** Whether the corners run counterclockwise: twice their signed area (shoelace formula) is positive. */
-const isCounterclockwise = (footprint: Corner[]): boolean =>
-  edges(footprint).reduce((sum, [[ax, ay], [bx, by]]) => sum + ax * by - bx * ay, 0) > 0
+/** Whether a circle wider than the tolerance fits inside the region. */
+const isThick = (region: Paths64): boolean =>
+  inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
+
+/** Whether the corners enclose a region thicker than the tolerance, wound either way. */
+const hasEnclosedArea = (footprint: Corner[]): boolean => isThick(union([toPath(footprint)], FillRule.NonZero))
+
+/** Whether the corners run counterclockwise: the region they wind around positively is thicker than the tolerance. */
+const isCounterclockwise = (footprint: Corner[]): boolean => isThick(union([toPath(footprint)], FillRule.Positive))
+
+/** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
+const clockwiseFrame = (path: Path64): Path64 => {
+  const { left, top, right, bottom } = getBounds(path)
+  return [
+    { x: left, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+    { x: right, y: top }
+  ]
+}
+
+/** Whether every region the corners wind around the wrong way or twice is at most as thick as the tolerance. */
+const hasNoThickOverlap = (footprint: Corner[]): boolean => {
+  const path = toPath(footprint)
+  return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
+}
 
 const geometrySchema = z.strictObject({
   footprint: z
@@ -42,8 +53,9 @@ const geometrySchema = z.strictObject({
     // Each check relies on the ones before it passing, so a Footprint gets only its first error.
     .min(3, { abort: true })
     .refine(hasNoShortEdges, { message: `Footprint edges must be at least ${tolerance} mm long`, abort: true })
-    .refine(isSimple, { message: 'Footprint must not intersect itself', abort: true })
-    .refine(isCounterclockwise, 'Footprint must be counterclockwise seen from above'),
+    .refine(hasEnclosedArea, { message: 'Footprint must enclose an area', abort: true })
+    .refine(isCounterclockwise, { message: 'Footprint must be counterclockwise seen from above', abort: true })
+    .refine(hasNoThickOverlap, 'Footprint must not intersect itself'),
   ceiling: z.tuple([z.array(ceilingCorner).min(3)])
 })
 

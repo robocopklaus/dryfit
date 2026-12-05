@@ -120,3 +120,53 @@ test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
   await rejectsAt({ storeyId, ...kitchen, footprint: repeatedCorner }, ['footprint'])
   await rejectsAt({ storeyId, ...kitchen, footprint: shortEdge }, ['footprint'])
 })
+
+test('a Footprint hiding a loop behind a shallow crossing is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [6000, 0],
+    [9200, 0],
+    [9200, 2800],
+    [7000, 2800],
+    [7000, -4],
+    [6000, -1000]
+  ]
+
+  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint }), /must not intersect itself/)
+})
+
+test('a Footprint winding around a region twice is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const pentagram = [
+    [7600, 2800],
+    [6777, 267],
+    [8931, 1833],
+    [6269, 1833],
+    [8423, 267]
+  ]
+
+  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint: pentagram }), /must not intersect itself/)
+})
+
+test('a figure-8 Footprint whose edges cross is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const figure8 = [
+    [6000, 0],
+    [9200, 2000],
+    [9200, 0],
+    [6000, 2800]
+  ]
+
+  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint: figure8 }), /must not intersect itself/)
+})
+
+test('a Footprint with all corners on one line is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [6000, 0],
+    [9200, 0],
+    [7000, 0]
+  ]
+
+  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint }), /Footprint must enclose an area/)
+})
