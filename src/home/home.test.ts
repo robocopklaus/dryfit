@@ -18,6 +18,16 @@ const rejectsAt = (room: unknown, ...paths: PropertyKey[][]) =>
     return true
   })
 
+const rejectsFootprintWith = (room: unknown, expected: string) =>
+  assert.rejects(saveRoom(room), error => {
+    assert.ok(error instanceof z.ZodError)
+    assert.deepEqual(
+      error.issues.map(({ path, message }) => ({ path, message })),
+      [{ path: ['footprint'], message: expected }]
+    )
+    return true
+  })
+
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
@@ -119,4 +129,54 @@ test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
 
   await rejectsAt({ storeyId, ...kitchen, footprint: repeatedCorner }, ['footprint'])
   await rejectsAt({ storeyId, ...kitchen, footprint: shortEdge }, ['footprint'])
+})
+
+test('a Footprint hiding a loop behind a shallow crossing is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [6000, 0],
+    [9200, 0],
+    [9200, 2800],
+    [7000, 2800],
+    [7000, -4],
+    [6000, -1000]
+  ]
+
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must not intersect itself')
+})
+
+test('a Footprint winding around a region twice is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const pentagram = [
+    [7600, 2800],
+    [6777, 267],
+    [8931, 1833],
+    [6269, 1833],
+    [8423, 267]
+  ]
+
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: pentagram }, 'Footprint must not intersect itself')
+})
+
+test('a figure-8 Footprint whose edges cross is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const figure8 = [
+    [6000, 0],
+    [9200, 2000],
+    [9200, 0],
+    [6000, 2800]
+  ]
+
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: figure8 }, 'Footprint must not intersect itself')
+})
+
+test('a Footprint with all corners on one line is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [6000, 0],
+    [9200, 0],
+    [7000, 0]
+  ]
+
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must enclose an area')
 })
