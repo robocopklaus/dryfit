@@ -27,3 +27,20 @@ test('the save command exits non-zero with the error path when a document is inv
   assert.equal(stdout, '')
   assert.match(stderr, /homeId/)
 })
+
+test('the save command prints every error of an invalid Room', async () => {
+  const footprint = [
+    [6000, 0],
+    [6000, 2800],
+    [9200, 2800],
+    [9200, 0]
+  ]
+  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint, name: '' }
+
+  const { status, stdout, stderr } = save('room', room)
+
+  assert.notEqual(status, 0)
+  assert.equal(stdout, '')
+  assert.match(stderr, /counterclockwise[^]*at footprint/)
+  assert.match(stderr, /at name/)
+})
