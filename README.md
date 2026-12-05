@@ -14,7 +14,7 @@ pnpm dev
 
 ## Saving a home
 
-`pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one. Invalid documents are rejected with every error and its path.
+`pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one; an unknown `id` is an error. Invalid documents are rejected with every error and its path.
 
 ```sh
 pnpm save home <<< '{ "name": "My home" }'

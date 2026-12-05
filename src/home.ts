@@ -16,38 +16,53 @@ const storeySchema = z.strictObject({
   elevation: z.int()
 })
 
+interface Saved {
+  id: string
+}
+
+const savedId = (kind: string, id: string | undefined, [saved]: Saved[]): string => {
+  if (!saved) throw new Error(`There is no ${kind} with id ${id}`)
+  return saved.id
+}
+
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown): Promise<string> => {
-  const row = homeSchema.parse(input)
-  const [{ id }] = await db
-    .insert(home)
-    .values(row)
-    .onConflictDoUpdate({ target: home.id, set: row })
-    .returning({ id: home.id })
-  return id
+  const { id, ...values } = homeSchema.parse(input)
+  const returning = { id: home.id }
+  return savedId(
+    'Home',
+    id,
+    id
+      ? await db.update(home).set(values).where(eq(home.id, id)).returning(returning)
+      : await db.insert(home).values(values).returning(returning)
+  )
 }
 
 /** Creates a Storey, or replaces the one with the given id. Returns its id. */
 export const saveStorey = async (input: unknown): Promise<string> => {
-  const row = storeySchema.parse(input)
-  const [{ id }] = await db
-    .insert(storey)
-    .values(row)
-    .onConflictDoUpdate({ target: storey.id, set: row })
-    .returning({ id: storey.id })
-  return id
+  const { id, ...values } = storeySchema.parse(input)
+  const returning = { id: storey.id }
+  return savedId(
+    'Storey',
+    id,
+    id
+      ? await db.update(storey).set(values).where(eq(storey.id, id)).returning(returning)
+      : await db.insert(storey).values(values).returning(returning)
+  )
 }
 
 /** Validates a Room, then creates it, or replaces the one with the given id. Returns its id. */
 export const saveRoom = async (input: unknown): Promise<string> => {
-  const { id: inputId, storeyId, name, ...geometry } = roomSchema.parse(input)
-  const row = { id: inputId, storeyId, name, geometry }
-  const [{ id }] = await db
-    .insert(room)
-    .values(row)
-    .onConflictDoUpdate({ target: room.id, set: row })
-    .returning({ id: room.id })
-  return id
+  const { id, storeyId, name, ...geometry } = roomSchema.parse(input)
+  const values = { storeyId, name, geometry }
+  const returning = { id: room.id }
+  return savedId(
+    'Room',
+    id,
+    id
+      ? await db.update(room).set(values).where(eq(room.id, id)).returning(returning)
+      : await db.insert(room).values(values).returning(returning)
+  )
 }
 
 /** Loads the Room with the given id, or undefined when there is none. */
