@@ -31,6 +31,7 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "react/react-in-jsx-scope": "off",
+    "react/jsx-no-literals": "error",
     "unicorn/no-array-for-each": "error"
   },
   "overrides": [
