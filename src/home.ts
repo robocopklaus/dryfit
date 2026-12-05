@@ -50,6 +50,7 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   return id
 }
 
+/** Loads the Room with the given id, or undefined when there is none. */
 export const loadRoom = async (id: string): Promise<Room | undefined> => {
   const [row] = await db.select().from(room).where(eq(room.id, id))
   return row && { id: row.id, storeyId: row.storeyId, name: row.name, ...row.geometry }

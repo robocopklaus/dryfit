@@ -3,4 +3,4 @@ import { z } from 'zod'
 
 const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)
 
-export const db = drizzle(databaseUrl)
+export const db = drizzle({ connection: { url: databaseUrl, onnotice: () => {} } })
