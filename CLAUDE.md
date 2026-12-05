@@ -1,6 +1,6 @@
 # DryFit
 
-@CODING_CONVENTIONS.md
+@CODING_STANDARDS.md
 
 ## Agent skills
 
