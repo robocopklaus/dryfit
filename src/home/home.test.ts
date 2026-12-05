@@ -18,6 +18,16 @@ const rejectsAt = (room: unknown, ...paths: PropertyKey[][]) =>
     return true
   })
 
+const rejectsFootprintWith = (room: unknown, expected: string) =>
+  assert.rejects(saveRoom(room), error => {
+    assert.ok(error instanceof z.ZodError)
+    assert.deepEqual(
+      error.issues.map(({ path, message }) => ({ path, message })),
+      [{ path: ['footprint'], message: expected }]
+    )
+    return true
+  })
+
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
@@ -132,7 +142,7 @@ test('a Footprint hiding a loop behind a shallow crossing is rejected', async ()
     [6000, -1000]
   ]
 
-  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint }), /must not intersect itself/)
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must not intersect itself')
 })
 
 test('a Footprint winding around a region twice is rejected', async () => {
@@ -145,7 +155,7 @@ test('a Footprint winding around a region twice is rejected', async () => {
     [8423, 267]
   ]
 
-  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint: pentagram }), /must not intersect itself/)
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: pentagram }, 'Footprint must not intersect itself')
 })
 
 test('a figure-8 Footprint whose edges cross is rejected', async () => {
@@ -157,7 +167,7 @@ test('a figure-8 Footprint whose edges cross is rejected', async () => {
     [6000, 2800]
   ]
 
-  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint: figure8 }), /must not intersect itself/)
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: figure8 }, 'Footprint must not intersect itself')
 })
 
 test('a Footprint with all corners on one line is rejected', async () => {
@@ -168,5 +178,5 @@ test('a Footprint with all corners on one line is rejected', async () => {
     [7000, 0]
   ]
 
-  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint }), /Footprint must enclose an area/)
+  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must enclose an area')
 })

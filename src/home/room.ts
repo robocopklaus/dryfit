@@ -18,17 +18,18 @@ const hasNoShortEdges = (footprint: Corner[]): boolean =>
   edges(footprint).every(([[ax, ay], [bx, by]]) => Math.hypot(bx - ax, by - ay) >= tolerance)
 
 /** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
-const toPath = (corners: Corner[]): Path64 => corners.map(([x, y]) => ({ x: x * 2, y: y * 2 }))
+const toDoubledPath = (corners: Corner[]): Path64 => corners.map(([x, y]) => ({ x: x * 2, y: y * 2 }))
 
 /** Whether a circle wider than the tolerance fits inside the region. */
 const isThick = (region: Paths64): boolean =>
   inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
 
 /** Whether the corners enclose a region thicker than the tolerance, wound either way. */
-const hasEnclosedArea = (footprint: Corner[]): boolean => isThick(union([toPath(footprint)], FillRule.NonZero))
+const hasEnclosedArea = (footprint: Corner[]): boolean => isThick(union([toDoubledPath(footprint)], FillRule.NonZero))
 
 /** Whether the corners run counterclockwise: the region they wind around positively is thicker than the tolerance. */
-const isCounterclockwise = (footprint: Corner[]): boolean => isThick(union([toPath(footprint)], FillRule.Positive))
+const isCounterclockwise = (footprint: Corner[]): boolean =>
+  isThick(union([toDoubledPath(footprint)], FillRule.Positive))
 
 /** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
 const clockwiseFrame = (path: Path64): Path64 => {
@@ -43,7 +44,7 @@ const clockwiseFrame = (path: Path64): Path64 => {
 
 /** Whether every region the corners wind around the wrong way or twice is at most as thick as the tolerance. */
 const hasNoThickOverlap = (footprint: Corner[]): boolean => {
-  const path = toPath(footprint)
+  const path = toDoubledPath(footprint)
   return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
 }
 
