@@ -8,11 +8,11 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
-Never hardcode user-facing text in components: add it to `messages/{locale}.json` and render it via `m.<key>()` (Paraglide). Message keys are camelCase, e.g. `homeTitle`. `en` is the base locale; keep `de` in sync.
+Never hardcode user-facing text in components: add it to every `messages/{locale}.json` (base locale `en`) and render it via `m.<key>()` (Paraglide). `pnpm check` enforces matching camelCase keys.
 
 Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
 
-Write every commit message as a [Conventional Commit](https://www.conventionalcommits.org/): `<type>(<optional scope>): <description>`, e.g. `feat: add workout log` or `fix(api): handle empty response`. Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `build`, `perf`. Mark breaking changes with `!` after the type, or with a `BREAKING CHANGE:` footer.
+Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/), e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
 
 ## Agent skills
 
