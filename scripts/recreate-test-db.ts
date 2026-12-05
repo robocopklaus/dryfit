@@ -1,0 +1,19 @@
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
+import postgres from 'postgres'
+import { databaseUrl, db } from '../src/db.ts'
+
+/** Recreates the test database on every run, so tests start empty and every migration is applied from scratch. */
+export const globalSetup = async (): Promise<void> => {
+  const url = new URL(databaseUrl)
+  const name = url.pathname.slice(1)
+  if (!name.endsWith('_test')) throw new Error(`Refusing to recreate "${name}": not a test database`)
+
+  url.pathname = '/postgres'
+  const server = postgres(url.href, { onnotice: () => {} })
+  await server`drop database if exists ${server(name)} with (force)`
+  await server`create database ${server(name)}`
+  await server.end()
+
+  await migrate(db, { migrationsFolder: 'drizzle' })
+  await db.$client.end()
+}
