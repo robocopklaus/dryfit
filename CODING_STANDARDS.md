@@ -25,6 +25,10 @@ Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <c
 
 Validate untrusted input (server function input, form data, environment variables, external API responses) with a Zod 4 schema. Messages a user can see come from Paraglide, passed per schema or form as `m.<key>()`; Zod's built-in messages are for logs and developer errors. Leave Zod's global `z.config()` locale unset: it is shared across concurrent requests in different locales.
 
+## Tests
+
+Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
+
 ## Commits and PRs
 
 Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
