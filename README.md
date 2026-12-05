@@ -5,12 +5,11 @@
 ```sh
 cp .env.example .env
 docker compose up -d
-docker compose exec db createdb -U dryfit dryfit_test
 pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm check` runs the tests against the `dryfit_test` database and migrates it first.
+`pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
 
 ## Saving a home
 

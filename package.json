@@ -18,7 +18,7 @@
     "prepare": "simple-git-hooks",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/migrate-test-db.ts",
+    "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/recreate-test-db.ts \"**/*.test.ts\"",
     "save": "node --env-file-if-exists=.env scripts/save.ts"
   },
   "dependencies": {
