@@ -6,7 +6,7 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
-Group code by module, not by layer: one folder per module under `src/`, named with a `GLOSSARY.md` term, with `index.ts` as its public interface: code outside a module imports only its `index.ts`, and tests also its `test-data.ts`. Shared infrastructure (`db.ts`), framework folders and generated code live outside modules, and config files may point into a module.
+Group code by module, not by layer: one folder per module under `src/`, named with a `GLOSSARY.md` term, with `index.ts` as its public interface. Shared infrastructure (`db.ts`), framework folders and generated code live outside modules. A new module gets its own `no-restricted-imports` pattern in `.oxlintrc.json`.
 
 ## TypeScript
 

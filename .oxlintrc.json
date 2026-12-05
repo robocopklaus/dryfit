@@ -36,7 +36,18 @@
     "react/react-in-jsx-scope": "off",
     "react/jsx-no-literals": "error",
     "unicorn/no-array-for-each": "error",
-    "node/no-process-env": "error"
+    "node/no-process-env": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["**/home/*", "!**/home/index.ts", "!**/home/test-data.ts"],
+            "message": "Import the Home module through its index.ts (tests may also import its test-data.ts)."
+          }
+        ]
+      }
+    ]
   },
   "overrides": [
     {
