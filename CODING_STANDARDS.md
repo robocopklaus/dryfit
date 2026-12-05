@@ -1,0 +1,28 @@
+# Coding standards
+
+> "Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away." (Antoine de Saint-Exupéry)
+
+Less code is better than more code. Prefer deleting over adding, the simplest solution that works over a general one, and the standard library or an existing dependency over new code. Don't add abstractions, options or layers for needs that don't exist yet.
+
+Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
+
+## TypeScript
+
+- Build with functions, plain objects and factory functions. A class is the exception for cases that need one, such as a custom `Error` subclass.
+- Give every object shape a name: declare an `interface` and reference it, also in generic arguments, instead of writing an object type literal inline.
+- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`). Destructured booleans keep their source name.
+- Name type parameters `T` or `T` plus a PascalCase word (`TItem`, `TResult`).
+
+## UI and text
+
+Render user-facing text via `m.<key>()` (Paraglide), with the key added to every `messages/{locale}.json` (base locale `en`). `pnpm check` enforces matching camelCase keys.
+
+Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
+
+## Validation
+
+Validate untrusted input (server function input, form data, environment variables, external API responses) with a Zod 4 schema. Messages a user can see come from Paraglide, passed per schema or form as `m.<key>()`; Zod's built-in messages are for logs and developer errors. Leave Zod's global `z.config()` locale unset: it is shared across concurrent requests in different locales.
+
+## Commits and PRs
+
+Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
