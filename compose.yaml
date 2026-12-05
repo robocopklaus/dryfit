@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: dryfit
+      POSTGRES_PASSWORD: dryfit
+      POSTGRES_DB: dryfit
+    ports:
+      - 5432:5432
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
