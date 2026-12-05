@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import { kitchen, saveTestStorey } from './test-data.ts'
+import { clockwiseFootprint, kitchen, saveTestStorey } from './test-data.ts'
 import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())
@@ -56,14 +56,8 @@ test('a self-intersecting Footprint is rejected', async () => {
 
 test('a clockwise Footprint is rejected', async () => {
   const storeyId = await saveTestStorey()
-  const footprint = [
-    [6000, 0],
-    [6000, 2800],
-    [9200, 2800],
-    [9200, 0]
-  ]
 
-  await rejectsAt({ storeyId, ...kitchen, footprint }, ['footprint'])
+  await rejectsAt({ storeyId, ...kitchen, footprint: clockwiseFootprint }, ['footprint'])
 })
 
 test('a Footprint with fewer than three corners is rejected', async () => {
@@ -77,7 +71,7 @@ test('a Footprint with fewer than three corners is rejected', async () => {
 })
 
 /** A Footprint whose fifth corner pokes the given depth through its first Wall. */
-const poking = (depth: number) => [
+const footprintPokingThroughWall = (depth: number) => [
   [6000, 0],
   [9200, 0],
   [9200, 2800],
@@ -87,7 +81,7 @@ const poking = (depth: number) => [
 ]
 
 test('a Footprint intersecting itself by less than 5 mm passes', async () => {
-  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: poking(4) }
+  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: footprintPokingThroughWall(4) }
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
@@ -96,19 +90,13 @@ test('a Footprint intersecting itself by less than 5 mm passes', async () => {
 test('a Footprint intersecting itself by more than 5 mm is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsAt({ storeyId, ...kitchen, footprint: poking(6) }, ['footprint'])
+  await rejectsAt({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, ['footprint'])
 })
 
 test('a rejected save reports every problem and leaves the previous version unchanged', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
-  const footprint = [
-    [6000, 0],
-    [6000, 2800],
-    [9200, 2800],
-    [9200, 0]
-  ]
 
-  await rejectsAt({ id, storeyId, ...kitchen, footprint, name: '' }, ['footprint'], ['name'])
+  await rejectsAt({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, ['footprint'], ['name'])
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
 })

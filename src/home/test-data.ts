@@ -23,3 +23,11 @@ export const kitchen = {
     ]
   ]
 }
+
+/** The kitchen's Footprint listed clockwise, which is invalid. */
+export const clockwiseFootprint = [
+  [6000, 0],
+  [6000, 2800],
+  [9200, 2800],
+  [9200, 0]
+]

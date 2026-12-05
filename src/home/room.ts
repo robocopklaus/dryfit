@@ -11,22 +11,22 @@ type Corner = z.infer<typeof footprintCorner>
 type Edge = [Corner, Corner]
 
 /** The distance of point from the line through a and b, positive on its left. */
-const side = ([ax, ay]: Corner, [bx, by]: Corner, [x, y]: Corner): number =>
+const signedDistance = ([ax, ay]: Corner, [bx, by]: Corner, [x, y]: Corner): number =>
   ((bx - ax) * (y - ay) - (by - ay) * (x - ax)) / Math.hypot(bx - ax, by - ay)
 
-/** Whether the line through edge puts the two ends of other more than the tolerance apart on either side. */
-const straddles = ([a, b]: Edge, [c, d]: Edge): boolean => {
-  const distances = [side(a, b, c), side(a, b, d)]
+/** Whether other crosses the line through edge, with both its ends more than the tolerance away from it. */
+const isCrossedBy = ([a, b]: Edge, [c, d]: Edge): boolean => {
+  const distances = [signedDistance(a, b, c), signedDistance(a, b, d)]
   return Math.min(...distances) < -tolerance && Math.max(...distances) > tolerance
 }
 
 const edges = (corners: Corner[]): Edge[] =>
   corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
 
-/** Edges sharing a corner never straddle each other, so every pair can be checked. */
+/** Edges sharing a corner never cross each other's line by more than the tolerance, so every pair can be checked. */
 const isSimple = (footprint: Corner[]): boolean =>
   !edges(footprint).some((edge, i, all) =>
-    all.slice(i + 1).some(other => straddles(edge, other) && straddles(other, edge))
+    all.slice(i + 1).some(other => isCrossedBy(edge, other) && isCrossedBy(other, edge))
   )
 
 /** Whether the corners run counterclockwise: twice their signed area (shoelace formula) is positive. */
