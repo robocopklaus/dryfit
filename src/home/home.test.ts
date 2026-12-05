@@ -76,8 +76,7 @@ const footprintPokingThroughWall = (depth: number) => [
   [9200, 0],
   [9200, 2800],
   [7000, 2800],
-  [7000, -depth],
-  [6000, -depth]
+  [7000, -depth]
 ]
 
 test('a Footprint intersecting itself by less than 5 mm passes', async () => {
@@ -99,4 +98,25 @@ test('a rejected save reports every problem and leaves the previous version unch
 
   await rejectsAt({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, ['footprint'], ['name'])
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
+})
+
+test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const repeatedCorner = [
+    [6000, 0],
+    [9200, 0],
+    [9200, 0],
+    [9200, 2800],
+    [6000, 2800]
+  ]
+  const shortEdge = [
+    [6000, 0],
+    [9200, 0],
+    [9200, 4],
+    [9200, 2800],
+    [6000, 2800]
+  ]
+
+  await rejectsAt({ storeyId, ...kitchen, footprint: repeatedCorner }, ['footprint'])
+  await rejectsAt({ storeyId, ...kitchen, footprint: shortEdge }, ['footprint'])
 })

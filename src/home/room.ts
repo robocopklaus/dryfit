@@ -23,6 +23,9 @@ const isCrossedBy = ([a, b]: Edge, [c, d]: Edge): boolean => {
 const edges = (corners: Corner[]): Edge[] =>
   corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
 
+const hasNoShortEdges = (footprint: Corner[]): boolean =>
+  edges(footprint).every(([[ax, ay], [bx, by]]) => Math.hypot(bx - ax, by - ay) >= tolerance)
+
 /** Edges sharing a corner never cross each other's line by more than the tolerance, so every pair can be checked. */
 const isSimple = (footprint: Corner[]): boolean =>
   !edges(footprint).some((edge, i, all) =>
@@ -36,8 +39,9 @@ const isCounterclockwise = (footprint: Corner[]): boolean =>
 const geometrySchema = z.strictObject({
   footprint: z
     .array(footprintCorner)
-    // A Footprint that is too short or intersects itself has no orientation, so it gets no second error.
+    // Each check relies on the ones before it passing, so a Footprint gets only its first error.
     .min(3, { abort: true })
+    .refine(hasNoShortEdges, { message: `Footprint edges must be at least ${tolerance} mm long`, abort: true })
     .refine(isSimple, { message: 'Footprint must not intersect itself', abort: true })
     .refine(isCounterclockwise, 'Footprint must be counterclockwise seen from above'),
   ceiling: z.tuple([z.array(ceilingCorner).min(3)])
