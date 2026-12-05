@@ -1,0 +1,70 @@
+# DryFit
+
+DryFit models a home as measured rooms so its furnishing can be planned and viewed in 3D.
+
+## Building
+
+**Home**:
+The dwelling a person furnishes: a house, an apartment or a maisonette.
+_Avoid_: House, apartment, property, building, project
+
+**Storey**:
+One level of a **Home**, placed at its elevation; an apartment is a **Home** with one **Storey**. All **Rooms** of a **Storey** share its position in space.
+_Avoid_: Floor (as a level), level
+
+**Room**:
+A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart.
+_Avoid_: Outdoor area, space
+
+## Room geometry
+
+**Footprint**:
+The outline of a **Room** seen from above, measured along the inner faces of its **Walls**. Straight edges only, no holes.
+_Avoid_: Floor plan, outline, shape
+
+**Floor**:
+The flat, walkable bottom surface of a **Room**, level with its **Storey**.
+_Avoid_: Ground
+
+**Ceiling**:
+The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky.
+_Avoid_: Roof
+
+**Wall**:
+The vertical inner surface of a **Room** above one edge of its **Footprint**, reaching up to the **Ceiling** along its whole length. It has no thickness and belongs to exactly one **Room**.
+
+**Open edge**:
+An edge of a **Footprint** without a **Wall**, such as the front of a loggia or any edge of a terrace.
+
+**Railing**:
+A barrier of a given height along an **Open edge**.
+_Avoid_: Balustrade, parapet
+
+## Openings
+
+**Opening**:
+A rectangular gap in a **Wall** or in the **Ceiling**: a **Door**, a **Window** or a **Passage**. An opening between two **Rooms** appears once in each of them.
+
+**Door**:
+An **Opening** in a **Wall**, closed by a hinged or sliding leaf, including balcony and patio doors.
+
+**Window**:
+An **Opening** for light and air, not meant to walk through, even when its sill is at floor level. The only **Opening** that can sit in the **Ceiling** (a roof window).
+
+**Passage**:
+An **Opening** in a **Wall** without a leaf, such as a doorway to an open kitchen.
+_Avoid_: Archway, breakthrough
+
+## Fixtures
+
+**Fixture**:
+A fixed part of the building inside a **Room** that takes up space up to the **Ceiling**: a chimney, a column, a **Beam** or a **Stair**. Furniture, including a fitted kitchen, is never a **Fixture**.
+_Avoid_: Obstacle, built-in
+
+**Beam**:
+A **Fixture** hanging below the **Ceiling**, leaving the space beneath it free.
+_Avoid_: Joist, girder
+
+**Stair**:
+A **Fixture** connecting two **Storeys**; it appears once in each **Room** it touches.
+_Avoid_: Staircase, stairwell
