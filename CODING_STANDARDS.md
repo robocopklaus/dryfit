@@ -12,7 +12,7 @@ Group code by module, not by layer: one folder per module under `src/`, named wi
 
 - Build with functions, plain objects and factory functions. A class is the exception for cases that need one, such as a custom `Error` subclass.
 - Give every object shape a name: declare an `interface` and reference it, also in generic arguments, instead of writing an object type literal inline.
-- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`). Destructured booleans keep their source name.
+- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`), also for functions that return a boolean (`isSimple`). Destructured booleans keep their source name.
 - Name type parameters `T` or `T` plus a PascalCase word (`TItem`, `TResult`).
 
 ## UI and text
