@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import { clockwiseFootprint, kitchen, saveTestStorey } from './test-data.ts'
+import { clockwiseFootprint, kitchen, saveTestStorey } from './sample-data.ts'
 import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())

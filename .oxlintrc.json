@@ -42,8 +42,8 @@
       {
         "patterns": [
           {
-            "group": ["**/home/*", "!**/home/index.ts", "!**/home/test-data.ts"],
-            "message": "Import the Home module through its index.ts (tests may also import its test-data.ts)."
+            "group": ["**/home/*", "!**/home/index.ts", "!**/home/sample-data.ts"],
+            "message": "Import the Home module through its index.ts (tests may also import its sample-data.ts)."
           }
         ]
       }
