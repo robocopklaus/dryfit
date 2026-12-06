@@ -325,6 +325,17 @@ test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected',
   )
 })
 
+test('a non-integer leaves the other values of the Room checked', async () => {
+  const storeyId = await saveTestStorey()
+  const [beam] = kitchen.fixtures
+
+  await rejectsWith(
+    { storeyId, ...kitchenWithCeilingBeyondEastWall(6), fixtures: [{ ...beam, lowerEdge: 2200.5 }] },
+    { path: ['fixtures', 0, 'lowerEdge'], message: 'Invalid input: expected int, received number' },
+    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
+  )
+})
+
 /** A Ceiling face crossing itself seen from above, inside the kitchen. */
 const kitchenBowtieFace = [
   [7000, 500, 2450],

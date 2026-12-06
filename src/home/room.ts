@@ -320,10 +320,10 @@ const roofWindowIssue = (
 const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix.every((key, i) => key === path[i])
 
 /**
- * Reports the Footprint's problems, each check relying on the ones before it. Returns whether later checks can read
+ * Reports the Footprint's problems, each check relying on the ones before it. Returns whether later checks can use
  * the Footprint: a clockwise one they still can.
  */
-const canReadFootprint = (footprint: Corner[], report: (message: string) => void): boolean => {
+const canUseFootprint = (footprint: Corner[], report: (message: string) => void): boolean => {
   if (!hasNoShortEdges(footprint)) {
     report('footprintEdgesTooShort')
     return false
@@ -340,10 +340,10 @@ const canReadFootprint = (footprint: Corner[], report: (message: string) => void
 }
 
 /**
- * Reports a Ceiling face's problems, each check relying on the ones before it. Returns whether later checks can read
+ * Reports a Ceiling face's problems, each check relying on the ones before it. Returns whether later checks can use
  * the face: one that is not planar or too low they still can.
  */
-const canReadFace = (face: CeilingCorner[], report: (message: string) => void): boolean => {
+const canUseFace = (face: CeilingCorner[], report: (message: string) => void): boolean => {
   if (!hasEnclosedArea(seenFromAbove(face))) {
     report('ceilingFacesMustEncloseArea')
     return false
@@ -377,104 +377,116 @@ const fixtureIssue = (
   return undefined
 }
 
-/**
- * Zod checks the shape and the bounds of single values; the criteria run in one pass after it. The pass runs even after
- * a shape issue, so it decides itself what it may read: a value with a shape issue on it, inside it or on one
- * containing it is left out, and so is a value an earlier criterion found unusable. `abort: true` would skip every
- * check that has a `when` once any issue aborts.
- */
-const geometrySchema = z
-  .strictObject({
-    footprint: z.array(footprintCorner).min(3),
-    edges: z.array(footprintEdge),
-    ceiling: z.array(z.array(ceilingCorner).min(3)),
-    openings: z.array(openingSchema),
-    fixtures: z.array(fixtureSchema)
-  })
-  .superRefine(
-    ({ footprint, edges, ceiling, openings, fixtures }, context) => {
-      // An unknown key leaves the rest intact.
-      const shapeIssues = context.issues.filter(({ code }) => code !== 'unrecognized_keys')
-      const isShaped = (...path: PropertyKey[]): boolean =>
-        !shapeIssues.some(({ path: at = [] }) => isPrefix(at, path) || isPrefix(path, at))
-      /** Whether the list in the field is shaped as a whole, though some of its items may not be. */
-      const isListShaped = (field: PropertyKey): boolean =>
-        !shapeIssues.some(({ path: at = [] }) => isPrefix(at, [field]))
-      const report = (path: PropertyKey[], message: string) => context.addIssue({ code: 'custom', path, message })
+const geometryShape = z.strictObject({
+  footprint: z.array(footprintCorner).min(3),
+  edges: z.array(footprintEdge),
+  ceiling: z.array(z.array(ceilingCorner).min(3)),
+  openings: z.array(openingSchema),
+  fixtures: z.array(fixtureSchema)
+})
 
-      const isFootprintUsable =
-        isShaped('footprint') && canReadFootprint(footprint, message => report(['footprint'], message))
+export type RoomGeometry = z.infer<typeof geometryShape>
 
-      const usableFaces: [number, CeilingCorner[]][] = []
-      if (isListShaped('ceiling'))
-        for (const [i, face] of ceiling.entries())
-          if (isShaped('ceiling', i) && canReadFace(face, message => report(['ceiling', i], message)))
-            usableFaces.push([i, face])
-      const isCeilingUsable = isShaped('ceiling') && usableFaces.length === ceiling.length
-
-      // A Fixture's outline issues leave it usable, so it is still checked against the Footprint. An unknown kind matches
-      // no shape, so its outline is not read; Zod reports it on the kind.
-      if (isListShaped('fixtures'))
-        for (const [i, fixture] of fixtures.entries()) {
-          if (!isShaped('fixtures', i, 'kind') || !isShaped('fixtures', i, 'outline')) continue
-          if (!hasEnclosedArea(fixture.outline)) report(['fixtures', i, 'outline'], 'fixturesMustEncloseArea')
-          if (!hasNoThickOverlapEitherWay(fixture.outline))
-            report(['fixtures', i, 'outline'], 'fixturesMustNotIntersectThemselves')
-        }
-
-      if (isFootprintUsable && isShaped('edges') && edges.length !== footprint.length)
-        report(['edges'], 'edgesMustMatchFootprintCorners')
-
-      if (isFootprintUsable)
-        for (const [i, face] of usableFaces)
-          if (!isInside(seenFromAbove(face), [footprint])) report(['ceiling', i], 'ceilingFacesMustLieInsideFootprint')
-
-      for (const [position, [i, face]] of usableFaces.entries()) {
-        const earlierFaces = usableFaces.slice(0, position).map(([, earlierFace]) => seenFromAbove(earlierFace))
-        if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
-          report(['ceiling', i], 'ceilingFacesMustNotOverlap')
-      }
-
-      if (isFootprintUsable && isShaped('edges') && isCeilingUsable) {
-        const facesFromAbove = ceiling.map(seenFromAbove)
-        for (const [i, segment] of edgeSegments(footprint).entries())
-          if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove))
-            report(['edges', i], 'wallsMustLieUnderCeiling')
-      }
-
-      // Checks against the Ceiling as a whole skip while any face is unusable.
-      const usableCeiling = isCeilingUsable ? ceiling : undefined
-
-      if (isListShaped('openings'))
-        for (const [i, opening] of openings.entries()) {
-          if (!isShaped('openings', i)) continue
-          const message =
-            'face' in opening
-              ? isListShaped('ceiling') &&
-                roofWindowIssue(
-                  opening,
-                  ceiling,
-                  usableFaces.some(([face]) => face === opening.face)
-                )
-              : isFootprintUsable && isShaped('edges') && wallOpeningIssue(opening, footprint, edges, usableCeiling)
-          if (message) report(['openings', i], message)
-        }
-
-      if (isListShaped('fixtures') && isFootprintUsable)
-        for (const [i, fixture] of fixtures.entries()) {
-          const message = isShaped('fixtures', i) && fixtureIssue(fixture, footprint, usableCeiling)
-          if (message) report(['fixtures', i], message)
-        }
-    },
-    // Fields are read only from an object; each check then reads only the fields it may.
-    { when: ({ value }) => typeof value === 'object' && value !== null }
-  )
-
-export const roomSchema = geometrySchema.safeExtend({
+const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   storeyId: z.uuid(),
   name: z.string().min(1)
 })
 
+/**
+ * Reports what the criteria find, reading only what they may: a value with a shape issue on it, inside it or on one
+ * containing it is left out, and so is a value an earlier criterion found unusable.
+ */
+const checkCriteria = (
+  { footprint, edges, ceiling, openings, fixtures }: RoomGeometry,
+  issues: z.core.$ZodIssue[],
+  report: (path: PropertyKey[], message: string) => void
+): void => {
+  // An unknown key leaves the rest intact.
+  const shapeIssues = issues.filter(({ code }) => code !== 'unrecognized_keys')
+  const isShaped = (...path: PropertyKey[]): boolean =>
+    !shapeIssues.some(({ path: at }) => isPrefix(at, path) || isPrefix(path, at))
+  /** Whether the list in the field is shaped as a whole, though some of its items may not be. */
+  const isListShaped = (field: PropertyKey): boolean => !shapeIssues.some(({ path: at }) => isPrefix(at, [field]))
+
+  const isFootprintUsable =
+    isShaped('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))
+
+  const usableFaces: [number, CeilingCorner[]][] = []
+  if (isListShaped('ceiling'))
+    for (const [i, face] of ceiling.entries())
+      if (isShaped('ceiling', i) && canUseFace(face, message => report(['ceiling', i], message)))
+        usableFaces.push([i, face])
+  const isCeilingUsable = isShaped('ceiling') && usableFaces.length === ceiling.length
+  // The edges are read along the Footprint's corners.
+  const canUseEdges = isFootprintUsable && isShaped('edges')
+
+  // A Fixture's outline issues leave it usable, so it is still checked against the Footprint. An unknown kind matches
+  // no shape, so its outline is not read; Zod reports it on the kind.
+  if (isListShaped('fixtures'))
+    for (const [i, fixture] of fixtures.entries()) {
+      if (!isShaped('fixtures', i, 'kind') || !isShaped('fixtures', i, 'outline')) continue
+      if (!hasEnclosedArea(fixture.outline)) report(['fixtures', i, 'outline'], 'fixturesMustEncloseArea')
+      if (!hasNoThickOverlapEitherWay(fixture.outline))
+        report(['fixtures', i, 'outline'], 'fixturesMustNotIntersectThemselves')
+    }
+
+  if (canUseEdges && edges.length !== footprint.length) report(['edges'], 'edgesMustMatchFootprintCorners')
+
+  if (isFootprintUsable)
+    for (const [i, face] of usableFaces)
+      if (!isInside(seenFromAbove(face), [footprint])) report(['ceiling', i], 'ceilingFacesMustLieInsideFootprint')
+
+  for (const [position, [i, face]] of usableFaces.entries()) {
+    const earlierFaces = usableFaces.slice(0, position).map(([, earlierFace]) => seenFromAbove(earlierFace))
+    if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
+      report(['ceiling', i], 'ceilingFacesMustNotOverlap')
+  }
+
+  if (canUseEdges && isCeilingUsable) {
+    const facesFromAbove = ceiling.map(seenFromAbove)
+    for (const [i, segment] of edgeSegments(footprint).entries())
+      if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove))
+        report(['edges', i], 'wallsMustLieUnderCeiling')
+  }
+
+  // Checks against the Ceiling as a whole skip while any face is unusable.
+  const usableCeiling = isCeilingUsable ? ceiling : undefined
+
+  if (isListShaped('openings'))
+    for (const [i, opening] of openings.entries()) {
+      if (!isShaped('openings', i)) continue
+      const message =
+        'face' in opening
+          ? isListShaped('ceiling') &&
+            roofWindowIssue(
+              opening,
+              ceiling,
+              usableFaces.some(([face]) => face === opening.face)
+            )
+          : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
+      if (message) report(['openings', i], message)
+    }
+
+  if (isListShaped('fixtures') && isFootprintUsable)
+    for (const [i, fixture] of fixtures.entries()) {
+      const message = isShaped('fixtures', i) && fixtureIssue(fixture, footprint, usableCeiling)
+      if (message) report(['fixtures', i], message)
+    }
+}
+
+/**
+ * Zod checks the shape of a Room and the bounds of single values, then the criteria run in one pass. The pass runs
+ * outside the shape's own checks, as Zod skips those after a non-integer anywhere in the Room: this way a non-integer,
+ * like any other shape issue, leaves out only its own value. `z.custom` takes any value, as the shape is checked inside.
+ */
+export const roomSchema = z.custom<RoomGeometry>().transform((value, context) => {
+  const { data, error } = roomShape.safeParse(value)
+  const issues = error?.issues ?? []
+  for (const issue of issues) context.addIssue({ ...issue })
+  if (typeof value === 'object' && value !== null)
+    checkCriteria(value, issues, (path, message) => context.addIssue({ code: 'custom', path, message }))
+  return data ?? z.NEVER
+})
+
 export type Room = z.infer<typeof roomSchema>
-export type RoomGeometry = z.infer<typeof geometrySchema>
