@@ -91,7 +91,29 @@
       "files": ["src/domain/**/*.test.ts"],
       "plugins": ["import"],
       "rules": {
-        "import/no-nodejs-modules": "off"
+        "import/no-nodejs-modules": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "drizzle-orm",
+                  "drizzle-orm/*",
+                  "postgres",
+                  "@tanstack/*-start/server*",
+                  "**/*.server",
+                  "**/*.server.*"
+                ],
+                "message": "Domain tests run without a database (CODING_STANDARDS.md)."
+              },
+              {
+                "regex": "^(@/|\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
+                "message": "Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md)."
+              }
+            ]
+          }
+        ]
       }
     },
     {

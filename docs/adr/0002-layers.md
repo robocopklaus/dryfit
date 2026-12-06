@@ -7,7 +7,7 @@ Until now the coding standards grouped code by module, and the home module held 
 
 ## The client-safety boundary
 
-A file that may only run on the server carries `.server.` in its name. TanStack Start's import protection denies such files, and the framework's server entry, to client code: a warning in dev, a build error otherwise. The import protection does not look at packages, so a lint override on `src/domain/` also forbids the ORM, the Postgres driver, Node built-ins, the framework's server entry, server-only files and any import from outside the folder.
+A file that may only run on the server carries `.server.` in its name. TanStack Start's import protection denies such files, and the framework's server entry, to client code: a warning in dev, a build error otherwise. The import protection does not look at packages, so a lint override on `src/domain/` also forbids the ORM, the Postgres driver, Node built-ins, the framework's server entry, server-only files and any import from outside the folder. Tests in `src/domain/` run only in Node, so they may also use Node built-ins and the sample data in `scripts/`, but still nothing that needs a database.
 
 ## Entities and value objects
 
