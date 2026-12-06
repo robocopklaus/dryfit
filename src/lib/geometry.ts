@@ -14,6 +14,7 @@ import {
   intersect,
   JoinType,
   type Path64,
+  type PathD,
   type Paths64,
   type Point64,
   pointInPolygonD,
@@ -40,8 +41,10 @@ export const pointAlong = (segment: Segment, distance: number): Point => {
   return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction]
 }
 
+const toPathD = (polygon: Point[]): PathD => polygon.map(([x, y]) => ({ x, y }))
+
 /** The polygon's area, positive when it runs counterclockwise and negative when it runs clockwise. */
-export const signedArea = (polygon: Point[]): number => areaD(polygon.map(([x, y]) => ({ x, y })))
+export const signedArea = (polygon: Point[]): number => areaD(toPathD(polygon))
 
 const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number => {
   const [dx, dy] = [bx - ax, by - ay]
@@ -52,10 +55,7 @@ const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number
 
 /** The distance from the point to the region the polygon encloses: 0 inside it or on its boundary. */
 export const distanceToRegion = (point: Point, polygon: Point[]): number =>
-  pointInPolygonD(
-    { x: point[0], y: point[1] },
-    polygon.map(([x, y]) => ({ x, y }))
-  ) === PointInPolygonResult.IsOutside
+  pointInPolygonD({ x: point[0], y: point[1] }, toPathD(polygon)) === PointInPolygonResult.IsOutside
     ? Math.min(...segmentsOf(polygon).map(segment => distanceToSegment(point, segment)))
     : 0
 
@@ -168,9 +168,12 @@ export const isInside = (points: Point[], regions: Point[][], tolerance: number)
   )
 }
 
-/** The height of the face above a point seen from above, on the plane Newell's method fits through its corners. */
-export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
-  const [nx, ny, nz] = face.reduce<Vector>(
+/**
+ * The face's normal by Newell's method, which holds for a polygon with a reflex corner and one off its plane by a
+ * little. It points to the side the corners run counterclockwise seen from.
+ */
+export const normalOf = (face: Point3[]): Point3 =>
+  face.reduce<Vector>(
     ([sumX, sumY, sumZ], [x, y, height], i) => {
       const [nextX, nextY, nextHeight] = face[(i + 1) % face.length] ?? [x, y, height]
       return [
@@ -181,6 +184,10 @@ export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
     },
     [0, 0, 0]
   )
+
+/** The height of the face above a point seen from above, on the plane Newell's method fits through its corners. */
+export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
+  const [nx, ny, nz] = normalOf(face)
   const [cx, cy, cz] = face
     .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
     .map(sum => sum / face.length)

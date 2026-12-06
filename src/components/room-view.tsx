@@ -2,6 +2,7 @@ import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Box3, Matrix4, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
+import { normalOf } from '@/lib/geometry.ts'
 
 interface RoomViewProps {
   readonly surfaces: Surface[]
@@ -22,20 +23,9 @@ const fieldOfView = 50
  * counterclockwise, which is the side three draws as the front.
  */
 const toFlat = ({ corners }: Surface): FlatSurface => {
-  const points = corners.map(([x, y, z]) => new Vector3(x, y, z))
-  // Newell's method, which also holds for a polygon with a reflex corner.
-  const normal = points
-    .reduce((sum, point, i) => {
-      const next = points[(i + 1) % points.length] ?? point
-      return sum.add(
-        new Vector3(
-          (point.y - next.y) * (point.z + next.z),
-          (point.z - next.z) * (point.x + next.x),
-          (point.x - next.x) * (point.y + next.y)
-        )
-      )
-    }, new Vector3())
-    .normalize()
+  const points = corners.map(corner => new Vector3(...corner))
+  const normal = new Vector3(...normalOf(corners)).normalize()
+  // The plane's axes u and v, with u × v = normal.
   const u = new Vector3(0, 0, 1).cross(normal)
   // A level surface has no horizontal line across its normal, so any horizontal axis will do.
   if (u.lengthSq() < 1e-9) u.set(1, 0, 0)
@@ -54,7 +44,9 @@ const toFlat = ({ corners }: Surface): FlatSurface => {
  * that fits the whole Room.
  */
 export const RoomView = ({ surfaces }: RoomViewProps) => {
-  const bounds = new Box3().setFromPoints(surfaces.flatMap(({ corners }) => corners.map(c => new Vector3(...c))))
+  const bounds = new Box3().setFromPoints(
+    surfaces.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
+  )
   const [x, y, z] = bounds.getCenter(new Vector3()).divideScalar(1000).toArray()
   const centre = new Vector3(x, z, -y)
   const radius = bounds.getSize(new Vector3()).length() / 2000
