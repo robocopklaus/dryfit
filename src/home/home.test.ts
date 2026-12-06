@@ -386,6 +386,26 @@ test('a Railing on a Wall is rejected', async () => {
   )
 })
 
+test('a Railing of height 0 is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [, east, house, west] = coveredBalcony.edges
+  const edges = [{ ...openEdge, railing: 0 }, east, house, west]
+
+  await rejectsWith(
+    { storeyId, ...coveredBalcony, edges },
+    { path: ['edges', 0, 'railing'], message: 'Too small: expected number to be >0' }
+  )
+})
+
+test('a Railing 1 mm high loads back identical', async () => {
+  const [, east, house, west] = coveredBalcony.edges
+  const edges = [{ ...openEdge, railing: 1 }, east, house, west]
+  const room = { storeyId: await saveTestStorey(), ...coveredBalcony, edges }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
 test('a Room with fewer edges than Footprint corners is rejected', async () => {
   const storeyId = await saveTestStorey()
 
@@ -478,6 +498,46 @@ test('an Opening wider than its Wall is rejected', async () => {
   await rejectsWith(
     { storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 3000 }, studyWindow] },
     fitsWithinWallIssue
+  )
+})
+
+test('an Opening with a negative width and height is rejected without being checked against its Wall', async () => {
+  const storeyId = await saveTestStorey()
+  // Read as it stands, the Passage would span 3500 to 4000 along a Wall 3200 long.
+  const passage = { kind: 'passage', edge: 0, offset: 4000, width: -500, height: -100 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, openings: [passage] },
+    { path: ['openings', 0, 'width'], message: 'Too small: expected number to be >0' },
+    { path: ['openings', 0, 'height'], message: 'Too small: expected number to be >0' }
+  )
+})
+
+test('an empty Opening is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 1000, width: 0, height: 0 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, openings: [passage] },
+    { path: ['openings', 0, 'width'], message: 'Too small: expected number to be >0' },
+    { path: ['openings', 0, 'height'], message: 'Too small: expected number to be >0' }
+  )
+})
+
+test('a Window 1 mm wide and high with its sill at the Floor loads back identical', async () => {
+  const window = { kind: 'window', edge: 0, offset: 1000, width: 1, sill: 0, height: 1, swing: 'in' }
+  const room = { storeyId: await saveTestStorey(), ...kitchen, openings: [window] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Window with its sill below the Floor is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, openings: [studyDoor, { ...studyWindow, sill: -1 }] },
+    { path: ['openings', 1, 'sill'], message: 'Too small: expected number to be >=0' }
   )
 })
 
@@ -746,6 +806,24 @@ test('a Fixture other than a Beam with a lower edge is rejected', async () => {
     { storeyId, ...livingRoom, fixtures: [{ ...chimney, lowerEdge: 0 }, stair] },
     { path: ['fixtures', 0], message: 'Unrecognized key: "lowerEdge"' }
   )
+})
+
+test('a Beam with its lower edge at the Floor is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [beam] = kitchen.fixtures
+
+  await rejectsWith(
+    { storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 0 }] },
+    { path: ['fixtures', 0, 'lowerEdge'], message: 'Too small: expected number to be >0' }
+  )
+})
+
+test('a Beam 1 mm above the Floor loads back identical', async () => {
+  const [beam] = kitchen.fixtures
+  const room = { storeyId: await saveTestStorey(), ...kitchen, fixtures: [{ ...beam, lowerEdge: 1 }] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
 test('a Fixture reaching less than 5 mm outside the Footprint passes', async () => {
