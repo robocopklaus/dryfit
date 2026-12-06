@@ -349,7 +349,7 @@ test('a Ceiling face that cannot be used leaves the other faces checked against 
 
 test('a Ceiling face that cannot be used is left out when the other faces are checked for overlap', async () => {
   const storeyId = await saveTestStorey()
-  const westFace = [
+  const overlappingFace = [
     [6000, 0, 2450],
     [7000, 0, 2450],
     [7000, 2800, 2450],
@@ -357,13 +357,13 @@ test('a Ceiling face that cannot be used is left out when the other faces are ch
   ]
 
   await rejectsWith(
-    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, kitchenBowtieFace, westFace] },
+    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, kitchenBowtieFace, overlappingFace] },
     { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' },
     { path: ['ceiling', 2], message: 'Ceiling faces must not overlap seen from above' }
   )
 })
 
-test('a Ceiling face that cannot be used leaves the Walls and Openings unchecked against the Ceiling', async () => {
+test('a Ceiling face that cannot be used leaves the Walls, Openings and Beams unchecked against the Ceiling', async () => {
   const storeyId = await saveTestStorey()
   const westFace = [
     [6000, 0, 2450],
@@ -371,7 +371,7 @@ test('a Ceiling face that cannot be used leaves the Walls and Openings unchecked
     [8000, 2800, 2450],
     [6000, 2800, 2450]
   ]
-  // Meant to cover the east part, so the Walls there would be reported as not under the Ceiling without it.
+  // Meant to cover the east part, so the Walls and the Beam there would be reported as not under the Ceiling without it.
   const eastBowtie = [
     [8000, 0, 2450],
     [9200, 2800, 2450],
@@ -386,9 +386,19 @@ test('a Ceiling face that cannot be used leaves the Walls and Openings unchecked
     height: 3000,
     leaf: { kind: 'sliding' }
   }
+  const [beam] = kitchen.fixtures
+  const eastBeam = {
+    ...beam,
+    outline: [
+      [8500, 0],
+      [8700, 0],
+      [8700, 2800],
+      [8500, 2800]
+    ]
+  }
 
   await rejectsWith(
-    { storeyId, ...kitchen, ceiling: [westFace, eastBowtie], openings: [doorAboveCeiling] },
+    { storeyId, ...kitchen, ceiling: [westFace, eastBowtie], openings: [doorAboveCeiling], fixtures: [eastBeam] },
     { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' }
   )
 })

@@ -355,6 +355,15 @@ const whenUsableAt = (...fields: PropertyKey[]) => ({
   when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => fields.some(field => isUnusableAt(issue, [field])))
 })
 
+/**
+ * Runs a check of each item of a list, which skips the items left unusable itself, so only a problem with the list or
+ * with a field it reads skips them all.
+ */
+const whenListUsable = (list: PropertyKey, ...fields: PropertyKey[]) => ({
+  when: ({ issues }: z.core.ParsePayload) =>
+    !issues.some(issue => isUnusableList(issue, list) || fields.some(field => isUnusableAt(issue, [field])))
+})
+
 /** The Ceiling faces by index, leaving out each face an issue left unusable. */
 const usableFaces = (ceiling: CeilingCorner[][], issues: z.core.$ZodRawIssue[]): [number, CeilingCorner[]][] =>
   [...ceiling.entries()].filter(([i]) => !issues.some(issue => isUnusableAt(issue, ['ceiling', i])))
@@ -446,24 +455,16 @@ const geometrySchema = z
         if (!isInside(seenFromAbove(face), [footprint]))
           context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint'))
     },
-    // Each face is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
-    {
-      when: ({ issues }: z.core.ParsePayload) =>
-        !issues.some(issue => isUnusableList(issue, 'ceiling') || isUnusableAt(issue, ['footprint']))
+    whenListUsable('ceiling', 'footprint')
+  )
+  .superRefine(({ ceiling }, context) => {
+    const faces = usableFaces(ceiling, context.issues)
+    for (const [position, [i, face]] of faces.entries()) {
+      const earlierFaces = faces.slice(0, position).map(([, earlierFace]) => seenFromAbove(earlierFace))
+      if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
+        context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
     }
-  )
-  .superRefine(
-    ({ ceiling }, context) => {
-      const faces = usableFaces(ceiling, context.issues)
-      for (const [j, [i, face]] of faces.entries()) {
-        const earlierFaces = faces.slice(0, j).map(([, earlierFace]) => seenFromAbove(earlierFace))
-        if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
-          context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
-      }
-    },
-    // Unusable faces are left out, so only a problem with the list skips them all.
-    { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'ceiling')) }
-  )
+  }, whenListUsable('ceiling'))
   .superRefine(
     ({ footprint, edges, ceiling }, context) => {
       const facesFromAbove = ceiling.map(seenFromAbove)
@@ -488,8 +489,8 @@ const geometrySchema = z
         if (message) context.addIssue(usableIssue(['openings', i], message))
       }
     },
-    // Each Opening is checked unless it or a value it reads is unusable, so only a problem with the list skips them all.
-    { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'openings')) }
+    // Each Opening also skips the checks whose values are unusable.
+    whenListUsable('openings')
   )
   .superRefine(
     ({ footprint, ceiling, fixtures }, context) => {
@@ -500,11 +501,7 @@ const geometrySchema = z
         if (message) context.addIssue(usableIssue(['fixtures', i], message))
       }
     },
-    // Each Fixture is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
-    {
-      when: ({ issues }: z.core.ParsePayload) =>
-        !issues.some(issue => isUnusableList(issue, 'fixtures') || isUnusableAt(issue, ['footprint']))
-    }
+    whenListUsable('fixtures', 'footprint')
   )
 
 export const roomSchema = geometrySchema.safeExtend({
