@@ -70,6 +70,7 @@ const edgeSegments = (corners: Corner[]): Edge[] =>
 
 const edgeLength = ([[ax, ay], [bx, by]]: Edge): number => Math.hypot(bx - ax, by - ay)
 
+/** Minimum size: whether every edge is at least as long as the tolerance. */
 const hasNoShortEdges = (footprint: Corner[]): boolean =>
   edgeSegments(footprint).every(edge => edgeLength(edge) >= tolerance)
 
@@ -92,7 +93,7 @@ const isThick = (region: Paths64): boolean =>
 /** Minimum size: whether the corners enclose a region thicker than the tolerance, wound either way. */
 const hasEnclosedArea = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.NonZero))
 
-/** Whether the corners run counterclockwise: the region they wind around positively is thicker than the tolerance. */
+/** No overlap: whether the corners run counterclockwise, winding positively around a region thicker than the tolerance. */
 const isCounterclockwise = (footprint: Corner[]): boolean =>
   isThick(union([toDoubledPath(footprint)], FillRule.Positive))
 
@@ -138,6 +139,7 @@ const isPlanar = (face: CeilingCorner[]): boolean => {
   )
 }
 
+/** A Ceiling face seen from above. */
 const seenFromAbove = (face: CeilingCorner[]): Corner[] => face.map(([x, y]): Corner => [x, y])
 
 /** No overlap: whether the face overlaps the earlier faces by more than the tolerance. */
@@ -155,15 +157,17 @@ const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Paths64 =>
 }
 
 /**
- * Lies inside: whether no point of the corners lies more than the tolerance outside the regions. Their boundary is
- * checked as well as their area, as corners enclosing no area have none to check.
+ * Lies inside or fits: whether no point of the corners lies more than the tolerance outside the regions. Their
+ * boundary is checked as well as their area, as corners enclosing no area have none to check. Two corners are a line,
+ * left open: running back along it would leave a stray point where it turns on the regions' edge.
  */
 const isInside = (corners: Corner[], regions: Corner[][]): boolean => {
   const path = toDoubledPath(corners)
+  const boundary = corners.length > 2 ? [...path, ...path.slice(0, 1)] : path
   const regionsWithTolerance = growByTolerance(regions.map(toDoubledPath))
   return (
     difference([path], regionsWithTolerance, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Difference, [...path, ...path.slice(0, 1)], regionsWithTolerance).length === 0
+    clipLine(ClipType.Difference, boundary, regionsWithTolerance).length === 0
   )
 }
 
@@ -198,7 +202,7 @@ const crossingsWithFace = ([[ax, ay], [bx, by]]: Edge, face: CeilingCorner[]): C
   })
 
 /**
- * Lies inside: whether no point of the line at the given height lies more than the tolerance above the Ceiling.
+ * Lies inside or fits: whether no point of the line at the given height lies more than the tolerance above the Ceiling.
  * Near the boundary between two faces the higher one counts. The faces above the line change only where it crosses a
  * face's edge or the edge of its tolerance, and two faces meet at a valley only on a shared edge, so checking those
  * points and the line's ends finds its lowest headroom. A point under no face is left to the Wall check.
@@ -230,7 +234,10 @@ const pointAlong = (edge: Edge, distance: number): Corner => {
   return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction]
 }
 
-/** Lies inside: whether no part of the span from offset to offset + width lies more than the tolerance beyond either end of the edge. */
+/**
+ * Lies inside or fits: whether no part of the span from offset to offset + width lies more than the tolerance beyond
+ * either end of the edge.
+ */
 const isWithinEdge = (edge: Edge, offset: number, width: number): boolean =>
   offset >= -tolerance && offset + width <= edgeLength(edge) + tolerance
 
@@ -387,16 +394,16 @@ const geometrySchema = z
     whenUsableAt('footprint', 'ceiling')
   )
   .superRefine(({ ceiling }, context) => {
-    const faces = ceiling.map(seenFromAbove)
-    for (const [i, face] of faces.entries())
-      if (hasThickOverlapWithEarlierFaces(face, faces.slice(0, i)))
+    const facesFromAbove = ceiling.map(seenFromAbove)
+    for (const [i, face] of facesFromAbove.entries())
+      if (hasThickOverlapWithEarlierFaces(face, facesFromAbove.slice(0, i)))
         context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
   }, whenUsableAt('ceiling'))
   .superRefine(
     ({ footprint, edges, ceiling }, context) => {
-      const faces = ceiling.map(seenFromAbove)
+      const facesFromAbove = ceiling.map(seenFromAbove)
       for (const [i, segment] of edgeSegments(footprint).entries())
-        if (edges[i]?.kind === 'wall' && !isInside(segment, faces))
+        if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove))
           context.addIssue(usableIssue(['edges', i], 'Walls must lie under the Ceiling along their whole length'))
     },
     whenUsableAt('footprint', 'edges', 'ceiling')
