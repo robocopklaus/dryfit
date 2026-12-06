@@ -9,7 +9,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm seed` saves the sample Rooms from `scripts/sample-data.ts` in a new Home and prints each Room's id.
+`pnpm seed` saves the sample Rooms from `scripts/sample-data.ts` in a new Home and prints each Room's id and name.
 
 `pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
 

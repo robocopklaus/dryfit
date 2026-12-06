@@ -3,7 +3,8 @@ import { db, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
 import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
 
 try {
-  const storeyId = await saveStorey(await saveHome({ name: 'Sample home' }), { name: 'Ground floor', elevation: 0 })
+  const homeId = await saveHome({ name: 'Sample home' })
+  const storeyId = await saveStorey(homeId, { name: 'Ground floor', elevation: 0 })
   for (const room of [kitchen, coveredBalcony, livingRoom, atticStudy])
     console.log(`${await saveRoom(storeyId, room)} ${room.name}`)
 } finally {
