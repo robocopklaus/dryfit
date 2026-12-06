@@ -3,30 +3,28 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import { clockwiseFootprint, kitchen, saveTestStorey } from './sample-data.ts'
+import { atticStudy, clockwiseFootprint, kitchen, saveTestStorey } from './sample-data.ts'
 import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())
 
-const rejectsAt = (room: unknown, ...paths: PropertyKey[][]) =>
-  assert.rejects(saveRoom(room), error => {
-    assert.ok(error instanceof z.ZodError)
-    assert.deepEqual(
-      error.issues.map(({ path }) => path),
-      paths
-    )
-    return true
-  })
+interface Issue {
+  path: PropertyKey[]
+  message: string
+}
 
-const rejectsFootprintWith = (room: unknown, expected: string) =>
+const rejectsWith = (room: unknown, ...issues: Issue[]) =>
   assert.rejects(saveRoom(room), error => {
     assert.ok(error instanceof z.ZodError)
     assert.deepEqual(
       error.issues.map(({ path, message }) => ({ path, message })),
-      [{ path: ['footprint'], message: expected }]
+      issues
     )
     return true
   })
+
+const intersectsItself = { path: ['footprint'], message: 'Footprint must not intersect itself' }
+const clockwise = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
 
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
@@ -61,13 +59,13 @@ test('a self-intersecting Footprint is rejected', async () => {
     [6000, 2800]
   ]
 
-  await rejectsAt({ storeyId, ...kitchen, footprint }, ['footprint'])
+  await rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItself)
 })
 
 test('a clockwise Footprint is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsAt({ storeyId, ...kitchen, footprint: clockwiseFootprint }, ['footprint'])
+  await rejectsWith({ storeyId, ...kitchen, footprint: clockwiseFootprint }, clockwise)
 })
 
 test('a Footprint with fewer than three corners is rejected', async () => {
@@ -77,10 +75,16 @@ test('a Footprint with fewer than three corners is rejected', async () => {
     [9200, 0]
   ]
 
-  await rejectsAt({ storeyId, ...kitchen, footprint }, ['footprint'])
+  await rejectsWith(
+    { storeyId, ...kitchen, footprint },
+    {
+      path: ['footprint'],
+      message: 'Too small: expected array to have >=3 items'
+    }
+  )
 })
 
-/** A Footprint whose fifth corner pokes the given depth through its first Wall. */
+/** A Footprint whose fifth corner pokes the given depth through its first Wall, so it encloses only x 7000 to 9200. */
 const footprintPokingThroughWall = (depth: number) => [
   [6000, 0],
   [9200, 0],
@@ -90,7 +94,15 @@ const footprintPokingThroughWall = (depth: number) => [
 ]
 
 test('a Footprint intersecting itself by less than 5 mm passes', async () => {
-  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: footprintPokingThroughWall(4) }
+  const ceiling = [
+    [
+      [7000, 0, 2450],
+      [9200, 0, 2450],
+      [9200, 2800, 2450],
+      [7000, 2800, 2450]
+    ]
+  ]
+  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: footprintPokingThroughWall(4), ceiling }
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
@@ -99,14 +111,17 @@ test('a Footprint intersecting itself by less than 5 mm passes', async () => {
 test('a Footprint intersecting itself by more than 5 mm is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsAt({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, ['footprint'])
+  await rejectsWith({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, intersectsItself)
 })
 
 test('a rejected save reports every problem and leaves the previous version unchanged', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
-  await rejectsAt({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, ['footprint'], ['name'])
+  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, clockwise, {
+    path: ['name'],
+    message: 'Too small: expected string to have >=1 characters'
+  })
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
 })
 
@@ -119,6 +134,7 @@ test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
     [9200, 2800],
     [6000, 2800]
   ]
+  const shortEdgeIssue = { path: ['footprint'], message: 'Footprint edges must be at least 5 mm long' }
   const shortEdge = [
     [6000, 0],
     [9200, 0],
@@ -127,8 +143,8 @@ test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
     [6000, 2800]
   ]
 
-  await rejectsAt({ storeyId, ...kitchen, footprint: repeatedCorner }, ['footprint'])
-  await rejectsAt({ storeyId, ...kitchen, footprint: shortEdge }, ['footprint'])
+  await rejectsWith({ storeyId, ...kitchen, footprint: repeatedCorner }, shortEdgeIssue)
+  await rejectsWith({ storeyId, ...kitchen, footprint: shortEdge }, shortEdgeIssue)
 })
 
 test('a Footprint hiding a loop behind a shallow crossing is rejected', async () => {
@@ -142,7 +158,7 @@ test('a Footprint hiding a loop behind a shallow crossing is rejected', async ()
     [6000, -1000]
   ]
 
-  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must not intersect itself')
+  await rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItself)
 })
 
 test('a Footprint winding around a region twice is rejected', async () => {
@@ -155,7 +171,7 @@ test('a Footprint winding around a region twice is rejected', async () => {
     [8423, 267]
   ]
 
-  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: pentagram }, 'Footprint must not intersect itself')
+  await rejectsWith({ storeyId, ...kitchen, footprint: pentagram }, intersectsItself)
 })
 
 test('a figure-8 Footprint whose edges cross is rejected', async () => {
@@ -167,7 +183,7 @@ test('a figure-8 Footprint whose edges cross is rejected', async () => {
     [6000, 2800]
   ]
 
-  await rejectsFootprintWith({ storeyId, ...kitchen, footprint: figure8 }, 'Footprint must not intersect itself')
+  await rejectsWith({ storeyId, ...kitchen, footprint: figure8 }, intersectsItself)
 })
 
 test('a Footprint with all corners on one line is rejected', async () => {
@@ -178,5 +194,122 @@ test('a Footprint with all corners on one line is rejected', async () => {
     [7000, 0]
   ]
 
-  await rejectsFootprintWith({ storeyId, ...kitchen, footprint }, 'Footprint must enclose an area')
+  await rejectsWith(
+    { storeyId, ...kitchen, footprint },
+    { path: ['footprint'], message: 'Footprint must enclose an area' }
+  )
+})
+
+test('an attic Room with a Ceiling of several sloped and flat faces loads back identical', async () => {
+  const room = { storeyId: await saveTestStorey(), ...atticStudy }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+/** The attic study with the collar-beam ceiling's north-east corner at the given height instead of 2400. */
+const atticStudyWithTwistedFace = (height: number) => ({
+  ...atticStudy,
+  ceiling: [
+    atticStudy.ceiling[0],
+    [
+      [0, 1600, 2400],
+      [4200, 1600, 2400],
+      [4200, 2000, height],
+      [0, 2000, 2400]
+    ],
+    atticStudy.ceiling[2]
+  ]
+})
+
+test('a Ceiling face that is not planar is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudyWithTwistedFace(2450) },
+    { path: ['ceiling', 1], message: 'Ceiling faces must be planar' }
+  )
+})
+
+test('a Ceiling face within 5 mm of planar passes', async () => {
+  const room = { storeyId: await saveTestStorey(), ...atticStudyWithTwistedFace(2402) }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Ceiling face at the Floor is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const ceiling = [
+    [
+      [6000, 0, 0],
+      [9200, 0, 0],
+      [9200, 2800, 0],
+      [6000, 2800, 0]
+    ]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling },
+    { path: ['ceiling', 0], message: 'Ceiling faces must lie at least 5 mm above the Floor' }
+  )
+})
+
+test('a Ceiling face reaching outside the Footprint is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const northSlope = [
+    [0, 2000, 2400],
+    [4200, 2000, 2400],
+    [4200, 3700, 800],
+    [0, 3700, 800]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], atticStudy.ceiling[1], northSlope] },
+    { path: ['ceiling', 2], message: 'Ceiling faces must lie inside the Footprint' }
+  )
+})
+
+/** The kitchen with its Ceiling reaching the given distance beyond its east Wall. */
+const kitchenWithCeilingBeyondEastWall = (distance: number) => ({
+  ...kitchen,
+  ceiling: [
+    [
+      [6000, 0, 2450],
+      [9200 + distance, 0, 2450],
+      [9200 + distance, 2800, 2450],
+      [6000, 2800, 2450]
+    ]
+  ]
+})
+
+test('a Ceiling face reaching less than 5 mm outside the Footprint passes', async () => {
+  const room = { storeyId: await saveTestStorey(), ...kitchenWithCeilingBeyondEastWall(4) }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...kitchenWithCeilingBeyondEastWall(6) },
+    { path: ['ceiling', 0], message: 'Ceiling faces must lie inside the Footprint' }
+  )
+})
+
+test('Ceiling faces overlapping seen from above are rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const collarBeamCeiling = [
+    [0, 1500, 2400],
+    [4200, 1500, 2400],
+    [4200, 2000, 2400],
+    [0, 2000, 2400]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], collarBeamCeiling, atticStudy.ceiling[2]] },
+    { path: ['ceiling', 1], message: 'Ceiling faces must not overlap seen from above' }
+  )
 })
