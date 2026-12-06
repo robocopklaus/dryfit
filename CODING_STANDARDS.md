@@ -8,7 +8,7 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
-- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. It imports nothing from outside itself but packages that run in the browser, and its `index.ts` is its only public interface.
+- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. It imports nothing from outside itself but packages that run in the browser, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database.
 - `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`.
 - Routes and components use both. Framework folders and generated code live outside the layers.
 
@@ -35,7 +35,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test the domain layer through its `index.ts`, without a database. Build test input from the sample Rooms in `scripts/sample-data.ts`, which tests and scripts share; they are test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
+Test the domain layer through its `index.ts`, without a database. Tests and scripts share the sample Rooms and their parts in `scripts/sample-data.ts`: test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 
