@@ -3,7 +3,15 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import { atticStudy, clockwiseFootprint, kitchen, saveTestStorey } from './sample-data.ts'
+import {
+  atticStudy,
+  clockwiseFootprint,
+  coveredBalcony,
+  kitchen,
+  openEdge,
+  saveTestStorey,
+  wall
+} from './sample-data.ts'
 import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())
@@ -109,7 +117,15 @@ test('a Footprint intersecting itself by less than 5 mm passes', async () => {
       [7000, 2800, 2450]
     ]
   ]
-  const room = { storeyId: await saveTestStorey(), ...kitchen, footprint: footprintPokingThroughWall(4), ceiling }
+  // The Ceiling covers only the enclosed region, so the edges along the sliver west of x 7000 are Open edges.
+  const edges = [openEdge, wall, wall, wall, openEdge]
+  const room = {
+    storeyId: await saveTestStorey(),
+    ...kitchen,
+    footprint: footprintPokingThroughWall(4),
+    edges,
+    ceiling
+  }
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
@@ -319,4 +335,99 @@ test('Ceiling faces overlapping seen from above are rejected', async () => {
     { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], collarBeamCeiling, atticStudy.ceiling[2]] },
     { path: ['ceiling', 1], message: 'Ceiling faces must not overlap seen from above' }
   )
+})
+
+test('a balcony with Railings on its Open edges and a partly covering Ceiling loads back identical', async () => {
+  const room = { storeyId: await saveTestStorey(), ...coveredBalcony }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a terrace with only Open edges and no Ceiling faces loads back identical', async () => {
+  const room = {
+    storeyId: await saveTestStorey(),
+    ...coveredBalcony,
+    name: 'Terrace',
+    edges: [openEdge, openEdge, openEdge, openEdge],
+    ceiling: []
+  }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Wall not under the Ceiling along its whole length is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [south, east, north] = coveredBalcony.edges
+  const edges = [south, east, north, wall]
+
+  await rejectsWith(
+    { storeyId, ...coveredBalcony, edges },
+    { path: ['edges', 3], message: 'Walls must lie under the Ceiling along their whole length' }
+  )
+})
+
+test('a Railing on a Wall is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [south, east, , west] = coveredBalcony.edges
+  const edges = [south, east, { ...wall, railing: 1000 }, west]
+
+  await rejectsWith(
+    { storeyId, ...coveredBalcony, edges },
+    { path: ['edges', 2], message: 'Unrecognized key: "railing"' }
+  )
+})
+
+test('a Room with fewer edges than Footprint corners is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...kitchen, edges: kitchen.edges.slice(1) },
+    { path: ['edges'], message: 'Edges must match the Footprint corners one to one' }
+  )
+})
+
+const enclosesNoAreaIssue = { path: ['ceiling', 1], message: 'Ceiling faces must enclose an area seen from above' }
+
+test('a Ceiling face with all corners on one line is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const face = [
+    [6000, 0, 2450],
+    [9200, 0, 2450],
+    [7000, 0, 2450]
+  ]
+
+  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaIssue)
+})
+
+test('a vertical Ceiling face is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const face = [
+    [6000, 0, 1000],
+    [9200, 0, 1000],
+    [9200, 0, 2000],
+    [6000, 0, 2000]
+  ]
+
+  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaIssue)
+})
+
+test('a Wall under Ceiling faces wound either way passes', async () => {
+  const counterclockwiseFace = [
+    [2500, -600, 2500],
+    [4000, -600, 2500],
+    [4000, 0, 2500],
+    [2500, 0, 2500]
+  ]
+  const clockwiseFace = [
+    [4000, -600, 2500],
+    [4000, 0, 2500],
+    [5500, 0, 2500],
+    [5500, -600, 2500]
+  ]
+  const room = { storeyId: await saveTestStorey(), ...coveredBalcony, ceiling: [counterclockwiseFace, clockwiseFace] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
 })
