@@ -146,10 +146,11 @@ test('a rejected save reports every problem and leaves the previous version unch
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
-  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, clockwiseIssue, {
-    path: ['name'],
-    message: 'Too small: expected string to have >=1 characters'
-  })
+  await rejectsWith(
+    { id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' },
+    { path: ['name'], message: 'Too small: expected string to have >=1 characters' },
+    clockwiseIssue
+  )
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
 })
 
@@ -320,6 +321,17 @@ test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected',
 
   await rejectsWith(
     { storeyId, ...kitchenWithCeilingBeyondEastWall(6) },
+    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
+  )
+})
+
+test('a non-integer leaves the other values of the Room checked', async () => {
+  const storeyId = await saveTestStorey()
+  const [beam] = kitchen.fixtures
+
+  await rejectsWith(
+    { storeyId, ...kitchenWithCeilingBeyondEastWall(6), fixtures: [{ ...beam, lowerEdge: 2200.5 }] },
+    { path: ['fixtures', 0, 'lowerEdge'], message: 'Invalid input: expected int, received number' },
     { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
   )
 })
