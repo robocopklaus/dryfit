@@ -628,17 +628,19 @@ test('a roof Window referencing a missing Ceiling face is rejected', async () =>
   )
 })
 
+/** The study roof Window with its north-east corner moved 100 mm east, so the corners form no rectangle. */
+const skewedCorners = [
+  [1500, 300],
+  [2280, 300],
+  [2380, 1300],
+  [1500, 1300]
+]
+
 test('a roof Window whose corners do not form a rectangle is rejected', async () => {
   const storeyId = await saveTestStorey()
-  const corners = [
-    [1500, 300],
-    [2280, 300],
-    [2380, 1300],
-    [1500, 1300]
-  ]
 
   await rejectsWith(
-    { storeyId, ...atticStudyWithRoofWindow(corners) },
+    { storeyId, ...atticStudyWithRoofWindow(skewedCorners) },
     { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
   )
 })
@@ -676,15 +678,9 @@ test('a Footprint that cannot be used leaves the roof Windows checked', async ()
     [0, 0],
     [4200, 0]
   ]
-  const corners = [
-    [1500, 300],
-    [2280, 300],
-    [2380, 1300],
-    [1500, 1300]
-  ]
 
   await rejectsWith(
-    { storeyId, ...atticStudyWithRoofWindow(corners), footprint },
+    { storeyId, ...atticStudyWithRoofWindow(skewedCorners), footprint },
     { path: ['footprint'], message: 'Too small: expected array to have >=3 items' },
     { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
   )
