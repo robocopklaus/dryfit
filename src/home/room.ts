@@ -20,7 +20,7 @@ import { z } from 'zod'
 const tolerance = 5
 
 const millimetres = z.int()
-/** Unlike a coordinate, a length is positive. A sill is the one length that may be 0, sitting at the Floor. */
+/** A length is positive, unlike a coordinate or an offset along an edge. */
 const length = millimetres.positive()
 const footprintCorner = z.tuple([millimetres, millimetres])
 const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
@@ -42,7 +42,7 @@ const wallOpening = z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('sliding') })
     ])
   }),
-  // A Window's height is measured from its sill.
+  // A Window's height is measured from its sill, which may sit at the Floor.
   z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres.nonnegative(), swing }),
   z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
 ])
