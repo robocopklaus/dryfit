@@ -38,7 +38,7 @@ export const clockwiseFootprint = [
   [9200, 0]
 ]
 
-/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them. */
+/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope. */
 export const atticStudy = {
   name: 'Study',
   footprint: [
@@ -77,7 +77,17 @@ export const atticStudy = {
       height: 2000,
       leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
     },
-    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'in' }
+    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'in' },
+    {
+      kind: 'window',
+      face: 0,
+      corners: [
+        [1500, 300],
+        [2280, 300],
+        [2280, 1300],
+        [1500, 1300]
+      ]
+    }
   ]
 }
 

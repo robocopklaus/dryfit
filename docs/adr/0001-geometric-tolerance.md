@@ -13,6 +13,7 @@ The definition cannot be checked directly, so each kind of rule uses a criterion
 - **Lies inside or fits** (a face or **Fixture** inside the **Footprint**, an **Opening** inside its **Wall** or face and below the **Ceiling**, a **Wall** under the **Ceiling**): no point lies more than 5 mm outside.
 - **Planar** (a **Ceiling** face): all its corners lie within 5 mm of one plane.
 - **No overlap** (a self-intersecting **Footprint**, **Ceiling** faces overlapping seen from above): every region that is covered twice or wound the wrong way is at most 5 mm thick, meaning no circle wider than 5 mm fits inside it.
+- **Rectangle** (a roof **Window** seen from above): every corner lies within 5 mm of the rectangle centred on the corners' mean whose diagonals keep their directions and take their mean length. That rectangle proves the corners can be moved onto one, but a closer one may exist, so corners just within the **Tolerance** of some rectangle can still be rejected.
 - **Minimum size**: what a 5 mm deviation could erase is an input error, not noise, so it is rejected: every **Footprint** edge is at least 5 mm long (an **Opening** refers to its **Wall** by edge index, so a stray edge would shift them), every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face seen from above.
 
 ## Considered Options

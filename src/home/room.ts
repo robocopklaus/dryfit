@@ -44,10 +44,17 @@ const wallOpening = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres, swing }),
   z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
 ])
+/** The Ceiling face by its index, and the Window's rectangle seen from above. */
+const roofWindow = z.strictObject({
+  kind: z.literal('window'),
+  face: z.int(),
+  corners: z.array(footprintCorner).length(4)
+})
 
 type Corner = z.infer<typeof footprintCorner>
 type FootprintEdge = z.infer<typeof footprintEdge>
 type WallOpening = z.infer<typeof wallOpening>
+type RoofWindow = z.infer<typeof roofWindow>
 type CeilingCorner = z.infer<typeof ceilingCorner>
 type Edge = [Corner, Corner]
 type Vector = [number, number, number]
@@ -128,9 +135,9 @@ const isPlanar = (face: CeilingCorner[]): boolean => {
 /** A Ceiling face seen from above, doubled like a Footprint. */
 const fromAbove = (face: CeilingCorner[]): Path64 => toDoubledPath(face.map(([x, y]): Corner => [x, y]))
 
-/** Whether no point of the face lies more than the tolerance outside the Footprint, seen from above. */
-const isInsideFootprint = (face: CeilingCorner[], footprint: Corner[]): boolean =>
-  difference([fromAbove(face)], growByTolerance([toDoubledPath(footprint)]), FillRule.NonZero).length === 0
+/** Whether no point of the doubled path lies more than the tolerance outside the doubled region. */
+const isInside = (path: Path64, region: Path64): boolean =>
+  difference([path], growByTolerance([region]), FillRule.NonZero).length === 0
 
 /** Whether the face overlaps the earlier faces seen from above by more than the tolerance. */
 const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
@@ -235,6 +242,52 @@ const wallOpeningIssue = (
   return undefined
 }
 
+/**
+ * An Opening with a face sits in the Ceiling, where only a Window may. A Door or Passage there gets that one issue
+ * and no other; every other Opening is checked against the shape its place calls for.
+ */
+const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((value: unknown, context) => {
+  const isInCeiling = typeof value === 'object' && value !== null && 'face' in value
+  if (isInCeiling && 'kind' in value && (value.kind === 'door' || value.kind === 'passage'))
+    return context.addIssue('Only Windows may sit in the Ceiling')
+  for (const issue of (isInCeiling ? roofWindow : wallOpening).safeParse(value).error?.issues ?? [])
+    context.addIssue({ ...issue })
+})
+
+/**
+ * Whether every corner lies within the tolerance of a rectangle with its corners in the same order: the one centred on
+ * the corners' mean whose diagonals keep their directions and take their mean length.
+ */
+const isRectangle = (corners: Corner[]): boolean => {
+  const [sumX, sumY] = corners.reduce(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
+  const [centreX, centreY] = [sumX / corners.length, sumY / corners.length]
+  // Each diagonal runs from the opposite corner to the corner, so each one appears twice.
+  const diagonals = corners.map((corner, i): Edge => [corners[(i + 2) % corners.length] ?? corner, corner])
+  const halfDiagonal = diagonals.reduce((sum, diagonal) => sum + edgeLength(diagonal), 0) / diagonals.length / 2
+  return diagonals.every(diagonal => {
+    const [[fromX, fromY], [x, y]] = diagonal
+    const scale = halfDiagonal / edgeLength(diagonal)
+    return Math.hypot(centreX + (x - fromX) * scale - x, centreY + (y - fromY) * scale - y) <= tolerance
+  })
+}
+
+/**
+ * The first problem of a Window in the Ceiling, as each check relies on the ones before it, or undefined when it has
+ * none. A face that cannot be used is not read.
+ */
+const roofWindowIssue = (
+  { face, corners }: RoofWindow,
+  ceiling: CeilingCorner[][],
+  isFaceUsable: boolean
+): string | undefined => {
+  const faceCorners = ceiling[face]
+  if (faceCorners === undefined) return 'Roof Windows must reference an existing Ceiling face'
+  if (!isRectangle(corners)) return 'Roof Windows must be rectangles seen from above'
+  if (isFaceUsable && !isInside(toDoubledPath(corners), fromAbove(faceCorners)))
+    return 'Roof Windows must lie inside their Ceiling face'
+  return undefined
+}
+
 /** Issue params for a problem later checks can still compute around, so the checks reading its value run. */
 const stillUsable = { isStillUsable: true }
 
@@ -255,6 +308,10 @@ const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix
 /** Whether the issue leaves the value at the path unusable: it sits on that value, inside it or on one containing it. */
 const isUnusableAt = (issue: z.core.$ZodRawIssue, path: PropertyKey[]): boolean =>
   isUnusable(issue) && (isPrefix(issue.path ?? [], path) || isPrefix(path, issue.path ?? []))
+
+/** Whether the issue leaves the list in the field unusable as a whole, not just one of its items. */
+const isUnusableList = (issue: z.core.$ZodRawIssue, field: PropertyKey): boolean =>
+  isUnusable(issue) && isPrefix(issue.path ?? [], [field])
 
 /**
  * Runs a check only while its value has no unusable issue, so each check can rely on the ones before it. Checks are
@@ -304,7 +361,7 @@ const geometrySchema = z
           ...whenUsable
         })
     ),
-    openings: z.array(wallOpening)
+    openings: z.array(openingSchema)
   })
   .refine(({ footprint, edges }) => edges.length === footprint.length, {
     path: ['edges'],
@@ -315,7 +372,7 @@ const geometrySchema = z
   .superRefine(
     ({ footprint, ceiling }, context) => {
       for (const [i, face] of ceiling.entries())
-        if (!isInsideFootprint(face, footprint))
+        if (!isInside(fromAbove(face), toDoubledPath(footprint)))
           context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint'))
     },
     whenUsableAt('footprint', 'ceiling')
@@ -337,22 +394,20 @@ const geometrySchema = z
   .superRefine(
     ({ footprint, edges, ceiling, openings }, context) => {
       const isUsable = (path: PropertyKey[]) => !context.issues.some(issue => isUnusableAt(issue, path))
+      const isListUsable = (field: PropertyKey) => !context.issues.some(issue => isUnusableList(issue, field))
       for (const [i, opening] of openings.entries()) {
         if (!isUsable(['openings', i])) continue
-        const message = wallOpeningIssue(opening, footprint, edges, isUsable(['ceiling']) ? ceiling : undefined)
+        const message =
+          'face' in opening
+            ? isListUsable('ceiling') && roofWindowIssue(opening, ceiling, isUsable(['ceiling', opening.face]))
+            : isUsable(['footprint']) &&
+              isUsable(['edges']) &&
+              wallOpeningIssue(opening, footprint, edges, isUsable(['ceiling']) ? ceiling : undefined)
         if (message) context.addIssue(usableIssue(['openings', i], message))
       }
     },
-    {
-      // Each Opening is checked unless it is unusable itself, so only a problem with the list skips them all.
-      when: ({ issues }: z.core.ParsePayload) =>
-        !issues.some(
-          issue =>
-            isUnusableAt(issue, ['footprint']) ||
-            isUnusableAt(issue, ['edges']) ||
-            (isUnusable(issue) && isPrefix(issue.path ?? [], ['openings']))
-        )
-    }
+    // Each Opening is checked unless it or a value it reads is unusable, so only a problem with the list skips them all.
+    { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'openings')) }
   )
 
 export const roomSchema = geometrySchema.safeExtend({
