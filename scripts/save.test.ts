@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { after, test } from 'node:test'
-import { db } from '../src/db.ts'
-import { clockwiseFootprint, kitchen } from '../src/home/sample-data.ts'
-import { loadRoom, saveHome, saveStorey } from '../src/home/index.ts'
+import { clockwiseFootprint, kitchen } from '../src/domain/index.ts'
+import { db, loadRoom, saveHome, saveStorey } from '../src/lib/db.server.ts'
 
 after(() => db.$client.end())
 

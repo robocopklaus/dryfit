@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { atticStudy, kitchen, livingRoom, roomSchema } from './index.ts'
+
+/** The Storey every Room here belongs to, as `roomSchema` requires one. */
+const storeyId = '00000000-0000-4000-8000-000000000000'
+
+interface Issue {
+  path: PropertyKey[]
+  message: string
+}
+
+/** Asserts the Room is rejected with exactly these issues, each custom one reporting a message key (CODING_STANDARDS.md). */
+const rejectsWith = (room: unknown, ...issues: Issue[]): void => {
+  const { error } = roomSchema.safeParse(room)
+  assert.ok(error)
+  assert.deepEqual(
+    error.issues.map(({ path, message }) => ({ path, message })),
+    issues
+  )
+  for (const { code, message } of error.issues) if (code === 'custom') assert.match(message, /^[a-z][a-zA-Z0-9]*$/)
+}
+
+/** The study column moved east beyond the gable, outside the Footprint. */
+const columnOutsideStudy = {
+  kind: 'column',
+  outline: [
+    [4300, 1700],
+    [4420, 1700],
+    [4420, 1860],
+    [4300, 1860]
+  ]
+}
+
+const outsideFootprintIssue = (fixture: number) => ({
+  path: ['fixtures', fixture],
+  message: 'fixturesMustLieInsideFootprint'
+})
+
+test('a Fixture outside the Footprint is rejected', () => {
+  rejectsWith({ storeyId, ...atticStudy, fixtures: [columnOutsideStudy] }, outsideFootprintIssue(0))
+})
+
+test('a malformed Fixture leaves the other Fixtures checked', () => {
+  const [column] = atticStudy.fixtures
+  const beamWithoutLowerEdge = { ...column, kind: 'beam' }
+
+  rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [beamWithoutLowerEdge, columnOutsideStudy] },
+    { path: ['fixtures', 0, 'lowerEdge'], message: 'Invalid input: expected number, received undefined' },
+    outsideFootprintIssue(1)
+  )
+})
+
+test('a Fixture other than a Beam with a lower edge is rejected', () => {
+  const [chimney, stair] = livingRoom.fixtures
+
+  rejectsWith(
+    { storeyId, ...livingRoom, fixtures: [{ ...chimney, lowerEdge: 0 }, stair] },
+    { path: ['fixtures', 0], message: 'Unrecognized key: "lowerEdge"' }
+  )
+})
+
+test('a Beam outside the Footprint gets only the Footprint error', () => {
+  const beam = {
+    kind: 'beam',
+    outline: [
+      [9300, 0],
+      [9500, 0],
+      [9500, 2800],
+      [9300, 2800]
+    ],
+    lowerEdge: 9000
+  }
+
+  rejectsWith({ storeyId, ...kitchen, fixtures: [beam] }, outsideFootprintIssue(0))
+})
+
+test('a Fixture reaching less than 5 mm outside the Footprint passes', () => {
+  const [beam] = kitchen.fixtures
+  const outline = [
+    [7500, -4],
+    [7700, -4],
+    [7700, 2804],
+    [7500, 2804]
+  ]
+  const room = { storeyId, ...kitchen, fixtures: [{ ...beam, outline }] }
+
+  assert.deepEqual(roomSchema.parse(room), room)
+})
+
+test('a Footprint that cannot be used leaves the Fixtures unchecked', () => {
+  const footprint = [
+    [0, 0],
+    [4200, 0]
+  ]
+
+  rejectsWith(
+    { storeyId, ...atticStudy, footprint, fixtures: [columnOutsideStudy] },
+    { path: ['footprint'], message: 'Too small: expected array to have >=3 items' }
+  )
+})
+
+const enclosesNoAreaFixtureIssue = {
+  path: ['fixtures', 0, 'outline'],
+  message: 'fixturesMustEncloseArea'
+}
+
+test('a Fixture with all corners on one line is rejected', () => {
+  const column = {
+    kind: 'column',
+    outline: [
+      [2800, 1700],
+      [2860, 1700],
+      [2920, 1700]
+    ]
+  }
+
+  rejectsWith({ storeyId, ...atticStudy, fixtures: [column] }, enclosesNoAreaFixtureIssue)
+})
+
+test('a Fixture enclosing no area is still checked against the Footprint', () => {
+  const column = {
+    kind: 'column',
+    outline: [
+      [10000, 0],
+      [10100, 0],
+      [10200, 0]
+    ]
+  }
+
+  rejectsWith({ storeyId, ...atticStudy, fixtures: [column] }, enclosesNoAreaFixtureIssue, outsideFootprintIssue(0))
+})
+
+test('a Fixture crossing itself seen from above is rejected', () => {
+  const bowtie = {
+    kind: 'column',
+    outline: [
+      [2800, 1700],
+      [2920, 1860],
+      [2920, 1700],
+      [2800, 1860]
+    ]
+  }
+
+  rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [bowtie] },
+    { path: ['fixtures', 0, 'outline'], message: 'fixturesMustNotIntersectThemselves' }
+  )
+})
+
+test('a clockwise Fixture passes', () => {
+  const [column] = atticStudy.fixtures
+  const room = {
+    storeyId,
+    ...atticStudy,
+    fixtures: [{ ...column, outline: column.outline.toReversed() }]
+  }
+
+  assert.deepEqual(roomSchema.parse(room), room)
+})
+
+/** A column listed clockwise whose first corner pokes the given depth back across its last edge. */
+const columnCrossingItself = (depth: number) => ({
+  kind: 'column',
+  outline: [
+    [2860, 1700 - depth],
+    [2860, 1860],
+    [2920, 1860],
+    [2920, 1700],
+    [2500, 1700]
+  ]
+})
+
+test('a clockwise Fixture crossing itself by less than 5 mm passes', () => {
+  const room = { storeyId, ...atticStudy, fixtures: [columnCrossingItself(4)] }
+
+  assert.deepEqual(roomSchema.parse(room), room)
+})
+
+test('a clockwise Fixture crossing itself by more than 5 mm is rejected', () => {
+  rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [columnCrossingItself(6)] },
+    { path: ['fixtures', 0, 'outline'], message: 'fixturesMustNotIntersectThemselves' }
+  )
+})
+
+test('a Fixture with fewer than three corners is rejected', () => {
+  const column = {
+    kind: 'column',
+    outline: [
+      [2800, 1700],
+      [2920, 1700]
+    ]
+  }
+
+  rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [column] },
+    { path: ['fixtures', 0, 'outline'], message: 'Too small: expected array to have >=3 items' }
+  )
+})

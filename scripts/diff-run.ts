@@ -1,22 +1,21 @@
 // Compares `roomSchema` at a git ref with the working tree on generated Rooms, grouping the Rooms they differ on.
+// Both load it from src/domain/index.ts, so the ref must be from after the domain layer was split off.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
-// The ref's roomSchema is loaded from room.ts, as its index.ts may not export it, so the working tree's is too.
-// oxlint-disable-next-line no-restricted-imports
-import { roomSchema } from '../src/home/room.ts'
+import { roomSchema } from '../src/domain/index.ts'
 import { generateRooms } from './generate-rooms.ts'
 
-type RoomModule = typeof import('../src/home/room.ts')
+type DomainModule = typeof import('../src/domain/index.ts')
 
 const ref = z.string().min(1).parse(process.argv[2])
 const rooms = generateRooms(5000, 1)
 
 /** The Room's issues as `path: message` lines. */
-const issuesOf = (schema: RoomModule['roomSchema'], room: unknown): string[] =>
+const issuesOf = (schema: DomainModule['roomSchema'], room: unknown): string[] =>
   schema.safeParse(room).error?.issues.map(({ path, message }) => `${path.join('.')}: ${message}`) ?? []
 
 /** The lines of one list missing from the other, each line counted as often as it appears. */
@@ -49,7 +48,7 @@ const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
 try {
   execFileSync('tar', ['-x', '-C', directory], { input: execFileSync('git', ['archive', ref, 'package.json', 'src']) })
   symlinkSync(resolve('node_modules'), join(directory, 'node_modules'))
-  const old: RoomModule = await import(pathToFileURL(join(directory, 'src/home/room.ts')).href)
+  const old: DomainModule = await import(pathToFileURL(join(directory, 'src/domain/index.ts')).href)
 
   const groups = new Map<string, Group>()
   let [oldAccepted, newAccepted] = [0, 0]

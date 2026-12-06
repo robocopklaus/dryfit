@@ -1,0 +1,24 @@
+# Group code by layer: a client-safe domain and a server-only database
+
+Until now the coding standards grouped code by module, and the home module held everything about a **Home**: the schemas and criteria that say what a valid **Home**, **Storey** and **Room** are, the tables, the queries and the database connection. A client-side editor that validates a **Room** while it is being drawn needs the model, but importing it from that module would also pull in the database driver and credentials. We therefore split the code along the line between what may run in the browser and what may only run on the server:
+
+- The **domain layer** in `src/domain/` holds the model in **Glossary** terms, mainly Zod schemas, and is safe on client and server. Its `index.ts` is its only public interface.
+- The **database layer** holds the connection, the queries and the step that turns rows into domain objects in `src/lib/db.server.ts`, and the tables in `src/lib/tables.server.ts`. The tables live apart because drizzle-kit loads them with a CommonJS loader, which cannot open a connection through the ESM-only Postgres driver.
+
+## The client-safety boundary
+
+A file that may only run on the server carries `.server.` in its name. TanStack Start's import protection denies such files, and the framework's server entry, to client code: a warning in dev, a build error otherwise. The import protection does not look at packages, so a lint override on `src/domain/` also forbids the ORM, the Postgres driver, Node built-ins, the framework's server entry, server-only files and any import from outside the folder.
+
+## Entities and value objects
+
+**Home**, **Storey** and **Room** are entities: each has an optional id, which the database assigns when it is first saved and which a later save uses to say what it replaces. The parts of a **Room** (its **Footprint**, **Ceiling** faces, **Openings** and **Fixtures**) are value objects without ids: they have no identity outside their **Room**.
+
+## Validation on save only
+
+Zod runs where input is untrusted, that is when saving. Loading only reshapes rows into domain objects, so a **Room** saved under an older, looser criterion still loads after the criterion is tightened, and loading never pays for the geometric criteria.
+
+## Considered Options
+
+- **Group by module**, as the coding standards required until now: one folder per **Glossary** term holding its schemas, tables and queries. Every module would mix client-safe and server-only code, so the boundary would run through each module rather than between two folders, and a client import of a module's interface would still reach its database code.
+- **Generate the domain schemas from the tables** with the ORM's Zod integration: the domain then has to follow the table layout, while a **Room** keeps its geometry in one JSON column and its criteria span several of its parts.
+- **Validate again on load**: a tightened criterion would make saved **Rooms** fail to load.

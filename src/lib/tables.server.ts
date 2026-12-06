@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm'
 import { integer, jsonb, pgTable, text, uuid } from 'drizzle-orm/pg-core'
-import type { RoomGeometry } from './room.ts'
+import type { RoomGeometry } from '../domain/index.ts'
+
+// Apart from db.server.ts, as drizzle-kit loads this file with a CommonJS loader that cannot open a connection.
 
 const id = () =>
   uuid()
