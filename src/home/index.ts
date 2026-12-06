@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db.ts'
 import { roomSchema, type Room } from './room.ts'
@@ -16,20 +16,20 @@ const storeySchema = z.strictObject({
   elevation: z.int()
 })
 
-interface Saved {
+interface Found {
   id: string
 }
 
-const savedId = (kind: string, id: string | undefined, [saved]: Saved[]): string => {
-  if (!saved) throw new Error(`There is no ${kind} with id ${id}`)
-  return saved.id
+const foundId = (kind: string, id: string | undefined, [found]: Found[]): string => {
+  if (!found) throw new Error(`There is no ${kind} with id ${id}`)
+  return found.id
 }
 
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown): Promise<string> => {
   const { id, ...values } = homeSchema.parse(input)
   const returning = { id: home.id }
-  return savedId(
+  return foundId(
     'Home',
     id,
     id
@@ -42,7 +42,7 @@ export const saveHome = async (input: unknown): Promise<string> => {
 export const saveStorey = async (input: unknown): Promise<string> => {
   const { id, ...values } = storeySchema.parse(input)
   const returning = { id: storey.id }
-  return savedId(
+  return foundId(
     'Storey',
     id,
     id
@@ -56,7 +56,7 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   const { id, storeyId, name, ...geometry } = roomSchema.parse(input)
   const values = { storeyId, name, geometry }
   const returning = { id: room.id }
-  return savedId(
+  return foundId(
     'Room',
     id,
     id
@@ -65,8 +65,41 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   )
 }
 
+const toRoom = ({ geometry, ...row }: typeof room.$inferSelect): Room => ({ ...row, ...geometry })
+
 /** Loads the Room with the given id, or undefined when there is none. */
 export const loadRoom = async (id: string): Promise<Room | undefined> => {
   const [row] = await db.select().from(room).where(eq(room.id, id))
-  return row && { id: row.id, storeyId: row.storeyId, name: row.name, ...row.geometry }
+  return row && toRoom(row)
+}
+
+export interface Storey extends z.infer<typeof storeySchema> {
+  id: string
+  rooms: Room[]
+}
+
+export interface Home extends z.infer<typeof homeSchema> {
+  id: string
+  storeys: Storey[]
+}
+
+/** Loads the Home with the given id, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
+export const loadHome = async (id: string): Promise<Home | undefined> => {
+  const [homeRow] = await db.select().from(home).where(eq(home.id, id))
+  if (!homeRow) return undefined
+  const storeyRows = await db.select().from(storey).where(eq(storey.homeId, id)).orderBy(asc(storey.elevation))
+  const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
+  const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
+  return {
+    ...homeRow,
+    storeys: storeyRows.map(storeyRow => ({
+      ...storeyRow,
+      rooms: roomRows.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)
+    }))
+  }
+}
+
+/** Deletes the Home with the given id, with its Storeys and their Rooms. */
+export const deleteHome = async (id: string): Promise<void> => {
+  foundId('Home', id, await db.delete(home).where(eq(home.id, id)).returning({ id: home.id }))
 }
