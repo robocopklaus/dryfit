@@ -838,6 +838,10 @@ test('a Beam 1 mm above the Floor loads back identical', async () => {
 })
 
 const aboveCeilingBeamIssue = { path: ['fixtures', 0], message: 'Beams must hang below the Ceiling' }
+const uncoveredBeamIssue = {
+  path: ['fixtures', 0],
+  message: 'Beams must lie under the Ceiling over their whole outline'
+}
 
 test('a Beam reaching more than 5 mm above a flat Ceiling is rejected', async () => {
   const storeyId = await saveTestStorey()
@@ -902,6 +906,66 @@ test('a Beam whose low point under a sloped Ceiling lies inside its outline pass
   assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
+/**
+ * A flat face at 2100 west of x 7600 and a step down to a face rising east from 2000 at 1 mm per mm, so 5 mm east of
+ * the step, where the higher face no longer counts, the Ceiling lies at 2005.
+ */
+const steppedCeiling = [
+  [
+    [6000, 0, 2100],
+    [7600, 0, 2100],
+    [7600, 2800, 2100],
+    [6000, 2800, 2100]
+  ],
+  [
+    [7600, 0, 2000],
+    [9200, 0, 3600],
+    [9200, 2800, 3600],
+    [7600, 2800, 2000]
+  ]
+]
+
+/** A Beam across the step in the Ceiling with the given lower edge. */
+const beamAcrossStep = (lowerEdge: number) => ({
+  ...kitchen,
+  ceiling: steppedCeiling,
+  fixtures: [
+    {
+      kind: 'beam',
+      outline: [
+        [7400, 1000],
+        [7700, 1000],
+        [7700, 1500],
+        [7400, 1500]
+      ],
+      lowerEdge
+    }
+  ]
+})
+
+test('a Beam reaching more than 5 mm above the lower side of a step in the Ceiling is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith({ storeyId, ...beamAcrossStep(2011) }, aboveCeilingBeamIssue)
+})
+
+test('a Beam reaching less than 5 mm above the lower side of a step in the Ceiling passes', async () => {
+  const room = { storeyId: await saveTestStorey(), ...beamAcrossStep(2009) }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('an Opening reaching above the lower side of a step in the Ceiling is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 1500, width: 500, height: 2050 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling: steppedCeiling, openings: [passage], fixtures: [] },
+    aboveCeilingIssue
+  )
+})
+
 /** A Beam along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
 const balconyBeam = (south: number) => ({
   kind: 'beam',
@@ -917,10 +981,7 @@ const balconyBeam = (south: number) => ({
 test('a Beam reaching more than 5 mm beyond the Ceiling seen from above is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsWith(
-    { storeyId, ...coveredBalcony, fixtures: [balconyBeam(-606)] },
-    { path: ['fixtures', 0], message: 'Beams must lie under the Ceiling over their whole outline' }
-  )
+  await rejectsWith({ storeyId, ...coveredBalcony, fixtures: [balconyBeam(-606)] }, uncoveredBeamIssue)
 })
 
 test('a Beam reaching less than 5 mm beyond the Ceiling seen from above passes', async () => {
@@ -933,10 +994,14 @@ test('a Beam reaching less than 5 mm beyond the Ceiling seen from above passes',
 test('a Beam in a Room without Ceiling faces is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsWith({ storeyId, ...kitchen, ceiling: [] }, wallIssue(0), wallIssue(1), wallIssue(2), wallIssue(3), {
-    path: ['fixtures', 0],
-    message: 'Beams must lie under the Ceiling over their whole outline'
-  })
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling: [] },
+    wallIssue(0),
+    wallIssue(1),
+    wallIssue(2),
+    wallIssue(3),
+    uncoveredBeamIssue
+  )
 })
 
 test('a Beam outside the Footprint gets only the Footprint error', async () => {

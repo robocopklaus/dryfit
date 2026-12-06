@@ -10,8 +10,7 @@ import {
   JoinType,
   type Path64,
   type Paths64,
-  pointInPolygon,
-  PointInPolygonResult,
+  type Point64,
   union
 } from 'clipper2-ts'
 import { z } from 'zod'
@@ -155,17 +154,21 @@ const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Paths64 =>
 }
 
 /**
- * Lies inside or fits: whether no point of the corners lies more than the tolerance outside the regions. Their
- * boundary is checked as well as their area, as corners enclosing no area have none to check. Two corners are a line,
- * left open: running back along it would leave a stray point where it turns on the regions' edge.
+ * The corners' boundary on doubled coordinates, checked as well as their area, as corners enclosing no area have none
+ * to check. Two corners are a line, left open: running back along it would leave a stray point where it turns on a
+ * region's edge.
  */
-const isInside = (corners: Corner[], regions: Corner[][]): boolean => {
+const toDoubledBoundary = (corners: Corner[]): Path64 => {
   const path = toDoubledPath(corners)
-  const boundary = corners.length > 2 ? [...path, ...path.slice(0, 1)] : path
+  return corners.length > 2 ? [...path, ...path.slice(0, 1)] : path
+}
+
+/** Lies inside or fits: whether no point of the corners lies more than the tolerance outside the regions. */
+const isInside = (corners: Corner[], regions: Corner[][]): boolean => {
   const regionsWithTolerance = growByTolerance(regions.map(toDoubledPath))
   return (
-    difference([path], regionsWithTolerance, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Difference, boundary, regionsWithTolerance).length === 0
+    difference([toDoubledPath(corners)], regionsWithTolerance, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Difference, toDoubledBoundary(corners), regionsWithTolerance).length === 0
   )
 }
 
@@ -188,50 +191,52 @@ const heightOnFace = (face: CeilingCorner[]) => {
   return ([x, y]: Corner): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
 }
 
-/** Where the line crosses the face's edges, seen from above. Edges parallel to the line do not count. */
-const crossingsWithFace = ([[ax, ay], [bx, by]]: Edge, face: CeilingCorner[]): Corner[] =>
-  edgeSegments(seenFromAbove(face)).flatMap(([[cx, cy], [dx, dy]]): Corner[] => {
-    const denominator = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
-    if (denominator === 0) return []
-    const alongLine = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denominator
-    const alongEdge = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denominator
-    const isCrossing = alongLine >= 0 && alongLine <= 1 && alongEdge >= 0 && alongEdge <= 1
-    return isCrossing ? [[ax + alongLine * (bx - ax), ay + alongLine * (by - ay)]] : []
+/**
+ * The part of the face's doubled region where its plane lies no more than the tolerance below the height: the region
+ * clipped by its bounding box cut along the plane's contour line at that height.
+ */
+const whereFaceReaches = (face: CeilingCorner[], region: Paths64, height: number): Paths64 => {
+  const heightAt = heightOnFace(face)
+  const headroom = ({ x, y }: Point64): number => heightAt([x / 2, y / 2]) + tolerance - height
+  const { left, top, right, bottom } = getBounds(region.flat())
+  const box: Path64 = [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom }
+  ]
+  const reachingSide = box.flatMap((point, i) => {
+    const next = box[(i + 1) % box.length] ?? point
+    const [here, there] = [headroom(point), headroom(next)]
+    const kept = here >= 0 ? [point] : []
+    if (here >= 0 === there >= 0) return kept
+    const along = here / (here - there)
+    const crossing = {
+      x: Math.round(point.x + along * (next.x - point.x)),
+      y: Math.round(point.y + along * (next.y - point.y))
+    }
+    return [...kept, crossing]
   })
+  return intersect(region, [reachingSide], FillRule.NonZero)
+}
 
 /**
  * Lies inside or fits: whether no point of the area the corners enclose, or of the line two corners form, lies more
- * than the tolerance above the Ceiling at the given height. Near the boundary between two faces the higher one counts.
- * The faces above an edge change only where it crosses a face's edge or the edge of its tolerance, two faces meet at a
- * valley only on a shared edge, and a planar face is lowest at its boundary, so checking those points, the edges' ends
- * and the face corners inside the area finds its lowest headroom. A point under no face is left to other checks.
+ * than the tolerance above the Ceiling at the given height. Near the boundary between two faces the higher one counts,
+ * so each face counts over its region grown by the tolerance, and the corners must not touch the part of those regions
+ * that no face reaches. A point under no face is left to other checks.
  */
 const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean => {
-  const faces = ceiling.map(face => ({
-    face,
-    region: growByTolerance([toDoubledPath(seenFromAbove(face))]),
-    heightAt: heightOnFace(face)
-  }))
-  const area = toDoubledPath(corners)
-  const points = [
-    ...toDoubledPath(ceiling.flatMap(seenFromAbove)).filter(
-      point => pointInPolygon(point, area) !== PointInPolygonResult.IsOutside
-    ),
-    ...edgeSegments(corners).flatMap(edge => {
-      const path = toDoubledPath(edge)
-      return [
-        path,
-        ...faces.map(({ face }) => toDoubledPath(crossingsWithFace(edge, face))),
-        ...faces.flatMap(({ region }) => clipLine(ClipType.Intersection, path, region))
-      ].flat()
-    })
-  ]
-  return points.every(point => {
-    const ceilingHeights = faces
-      .filter(({ region }) => region.some(part => pointInPolygon(point, part) !== PointInPolygonResult.IsOutside))
-      .map(({ heightAt }) => heightAt([point.x / 2, point.y / 2]))
-    return ceilingHeights.length === 0 || height <= Math.max(...ceilingHeights) + tolerance
-  })
+  const faces = ceiling.map(face => ({ face, region: growByTolerance([toDoubledPath(seenFromAbove(face))]) }))
+  const tooLow = difference(
+    faces.flatMap(({ region }) => region),
+    faces.flatMap(({ face, region }) => whereFaceReaches(face, region, height)),
+    FillRule.NonZero
+  )
+  return (
+    intersect([toDoubledPath(corners)], tooLow, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Intersection, toDoubledBoundary(corners), tooLow).length === 0
+  )
 }
 
 /** The point at the given distance from the edge's start corner. */
