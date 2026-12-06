@@ -200,23 +200,32 @@ const crossingsWithFace = ([[ax, ay], [bx, by]]: Edge, face: CeilingCorner[]): C
   })
 
 /**
- * Lies inside or fits: whether no point of the line at the given height lies more than the tolerance above the Ceiling.
- * Near the boundary between two faces the higher one counts. The faces above the line change only where it crosses a
- * face's edge or the edge of its tolerance, and two faces meet at a valley only on a shared edge, so checking those
- * points and the line's ends finds its lowest headroom. A point under no face is left to the Wall check.
+ * Lies inside or fits: whether no point of the area the corners enclose, or of the line two corners form, lies more
+ * than the tolerance above the Ceiling at the given height. Near the boundary between two faces the higher one counts.
+ * The faces above an edge change only where it crosses a face's edge or the edge of its tolerance, two faces meet at a
+ * valley only on a shared edge, and a planar face is lowest at its boundary, so checking those points, the edges' ends
+ * and the face corners inside the area finds its lowest headroom. A point under no face is left to other checks.
  */
-const isBelowCeiling = (line: Edge, height: number, ceiling: CeilingCorner[][]): boolean => {
+const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean => {
   const faces = ceiling.map(face => ({
     face,
     region: growByTolerance([toDoubledPath(seenFromAbove(face))]),
     heightAt: heightOnFace(face)
   }))
-  const path = toDoubledPath(line)
+  const area = toDoubledPath(corners)
   const points = [
-    path,
-    ...faces.map(({ face }) => toDoubledPath(crossingsWithFace(line, face))),
-    ...faces.flatMap(({ region }) => clipLine(ClipType.Intersection, path, region))
-  ].flat()
+    ...toDoubledPath(ceiling.flatMap(seenFromAbove)).filter(
+      point => pointInPolygon(point, area) !== PointInPolygonResult.IsOutside
+    ),
+    ...edgeSegments(corners).flatMap(edge => {
+      const path = toDoubledPath(edge)
+      return [
+        path,
+        ...faces.map(({ face }) => toDoubledPath(crossingsWithFace(edge, face))),
+        ...faces.flatMap(({ region }) => clipLine(ClipType.Intersection, path, region))
+      ].flat()
+    })
+  ]
   return points.every(point => {
     const ceilingHeights = faces
       .filter(({ region }) => region.some(part => pointInPolygon(point, part) !== PointInPolygonResult.IsOutside))
@@ -356,10 +365,25 @@ const fixtureOutline = z
     ...whenUsable
   })
 /** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
-const fixture = z.discriminatedUnion('kind', [
+const fixtureSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: fixtureOutline }),
   z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: length })
 ])
+type Fixture = z.infer<typeof fixtureSchema>
+
+/** The first problem of a Fixture, as each check relies on the ones before it, or undefined when it has none. */
+const fixtureIssue = (
+  fixture: Fixture,
+  footprint: Corner[],
+  ceiling: CeilingCorner[][] | undefined
+): string | undefined => {
+  if (!isInside(fixture.outline, [footprint])) return 'Fixtures must lie inside the Footprint'
+  if (fixture.kind !== 'beam' || !ceiling) return undefined
+  if (!isInside(fixture.outline, ceiling.map(seenFromAbove)))
+    return 'Beams must lie under the Ceiling over their whole outline'
+  if (!isBelowCeiling(fixture.outline, fixture.lowerEdge, ceiling)) return 'Beams must hang below the Ceiling'
+  return undefined
+}
 
 const geometrySchema = z
   .strictObject({
@@ -399,7 +423,7 @@ const geometrySchema = z
         })
     ),
     openings: z.array(openingSchema),
-    fixtures: z.array(fixture)
+    fixtures: z.array(fixtureSchema)
   })
   .refine(({ footprint, edges }) => edges.length === footprint.length, {
     path: ['edges'],
@@ -449,10 +473,13 @@ const geometrySchema = z
     { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'openings')) }
   )
   .superRefine(
-    ({ footprint, fixtures }, context) => {
-      for (const [i, { outline }] of fixtures.entries())
-        if (!context.issues.some(issue => isUnusableAt(issue, ['fixtures', i])) && !isInside(outline, [footprint]))
-          context.addIssue(usableIssue(['fixtures', i], 'Fixtures must lie inside the Footprint'))
+    ({ footprint, ceiling, fixtures }, context) => {
+      const isUsable = (path: PropertyKey[]) => !context.issues.some(issue => isUnusableAt(issue, path))
+      for (const [i, fixture] of fixtures.entries()) {
+        const message =
+          isUsable(['fixtures', i]) && fixtureIssue(fixture, footprint, isUsable(['ceiling']) ? ceiling : undefined)
+        if (message) context.addIssue(usableIssue(['fixtures', i], message))
+      }
     },
     // Each Fixture is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
     {

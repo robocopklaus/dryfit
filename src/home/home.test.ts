@@ -279,7 +279,7 @@ test('a Ceiling face at the Floor is rejected', async () => {
   ]
 
   await rejectsWith(
-    { storeyId, ...kitchen, ceiling },
+    { storeyId, ...kitchen, ceiling, fixtures: [] },
     { path: ['ceiling', 0], message: 'Ceiling faces must lie at least 5 mm above the Floor' }
   )
 })
@@ -350,14 +350,25 @@ test('a balcony with Railings on its Open edges, a partly covering Ceiling and a
   assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
-test('a terrace with only Open edges and no Ceiling faces loads back identical', async () => {
+test('a terrace with only Open edges, no Ceiling faces and a column loads back identical', async () => {
   const room = {
     storeyId: await saveTestStorey(),
     ...coveredBalcony,
     name: 'Terrace',
     edges: [openEdge, openEdge, openEdge, openEdge],
     ceiling: [],
-    openings: []
+    openings: [],
+    fixtures: [
+      {
+        kind: 'column',
+        outline: [
+          [3000, -1000],
+          [3200, -1000],
+          [3200, -800],
+          [3000, -800]
+        ]
+      }
+    ]
   }
   const id = await saveRoom(room)
 
@@ -646,7 +657,7 @@ test('an Opening crossing a valley between two sloped faces is checked at the va
   ]
   const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2009 }
 
-  await rejectsWith({ storeyId, ...kitchen, ceiling, openings: [passage] }, aboveCeilingIssue)
+  await rejectsWith({ storeyId, ...kitchen, ceiling, openings: [passage], fixtures: [] }, aboveCeilingIssue)
 })
 
 const wallIssue = (edge: number) => ({
@@ -659,7 +670,7 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', as
   const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2100 }
 
   await rejectsWith(
-    { storeyId, ...kitchen, ceiling: [], openings: [passage] },
+    { storeyId, ...kitchen, ceiling: [], openings: [passage], fixtures: [] },
     wallIssue(0),
     wallIssue(1),
     wallIssue(2),
@@ -824,6 +835,138 @@ test('a Beam 1 mm above the Floor loads back identical', async () => {
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+const aboveCeilingBeamIssue = { path: ['fixtures', 0], message: 'Beams must hang below the Ceiling' }
+
+test('a Beam reaching more than 5 mm above a flat Ceiling is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [beam] = kitchen.fixtures
+
+  await rejectsWith({ storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 2456 }] }, aboveCeilingBeamIssue)
+})
+
+test('a Beam reaching less than 5 mm above a flat Ceiling passes', async () => {
+  const [beam] = kitchen.fixtures
+  const room = { storeyId: await saveTestStorey(), ...kitchen, fixtures: [{ ...beam, lowerEdge: 2454 }] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+/**
+ * Four faces fall from 3400 at the kitchen's Walls to a low point of 2000 at (7600, 1400), inside a short Beam with
+ * the given lower edge. Above the Beam's outline the Ceiling lies at least 87 mm higher than at the low point.
+ */
+const beamAroundLowPoint = (lowerEdge: number) => {
+  const low = [7600, 1400, 2000]
+  const [southWest, southEast, northEast, northWest] = [
+    [6000, 0, 3400],
+    [9200, 0, 3400],
+    [9200, 2800, 3400],
+    [6000, 2800, 3400]
+  ]
+  return {
+    ...kitchen,
+    ceiling: [
+      [southWest, southEast, low],
+      [southEast, northEast, low],
+      [northEast, northWest, low],
+      [northWest, southWest, low]
+    ],
+    fixtures: [
+      {
+        kind: 'beam',
+        outline: [
+          [7500, 1300],
+          [7700, 1300],
+          [7700, 1500],
+          [7500, 1500]
+        ],
+        lowerEdge
+      }
+    ]
+  }
+}
+
+test('a Beam whose low point under a sloped Ceiling lies inside its outline is rejected more than 5 mm above it', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith({ storeyId, ...beamAroundLowPoint(2006) }, aboveCeilingBeamIssue)
+})
+
+test('a Beam whose low point under a sloped Ceiling lies inside its outline passes less than 5 mm above it', async () => {
+  const room = { storeyId: await saveTestStorey(), ...beamAroundLowPoint(2004) }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+/** A Beam along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
+const balconyBeam = (south: number) => ({
+  kind: 'beam',
+  outline: [
+    [3000, south],
+    [3200, south],
+    [3200, 0],
+    [3000, 0]
+  ],
+  lowerEdge: 2200
+})
+
+test('a Beam reaching more than 5 mm beyond the Ceiling seen from above is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...coveredBalcony, fixtures: [balconyBeam(-606)] },
+    { path: ['fixtures', 0], message: 'Beams must lie under the Ceiling over their whole outline' }
+  )
+})
+
+test('a Beam reaching less than 5 mm beyond the Ceiling seen from above passes', async () => {
+  const room = { storeyId: await saveTestStorey(), ...coveredBalcony, fixtures: [balconyBeam(-604)] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Beam in a Room without Ceiling faces is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith({ storeyId, ...kitchen, ceiling: [] }, wallIssue(0), wallIssue(1), wallIssue(2), wallIssue(3), {
+    path: ['fixtures', 0],
+    message: 'Beams must lie under the Ceiling over their whole outline'
+  })
+})
+
+test('a Beam outside the Footprint gets only the Footprint error', async () => {
+  const storeyId = await saveTestStorey()
+  const beam = {
+    kind: 'beam',
+    outline: [
+      [9300, 0],
+      [9500, 0],
+      [9500, 2800],
+      [9300, 2800]
+    ],
+    lowerEdge: 9000
+  }
+
+  await rejectsWith({ storeyId, ...kitchen, fixtures: [beam] }, outsideFootprintIssue(0))
+})
+
+test('a Ceiling that cannot be used leaves the Beams unchecked against it', async () => {
+  const storeyId = await saveTestStorey()
+  const [beam] = kitchen.fixtures
+  const face = [
+    [6000, 0, 2450],
+    [9200, 0, 2450]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face], fixtures: [{ ...beam, lowerEdge: 9000 }] },
+    { path: ['ceiling', 1], message: 'Too small: expected array to have >=3 items' }
+  )
 })
 
 test('a Fixture reaching less than 5 mm outside the Footprint passes', async () => {
