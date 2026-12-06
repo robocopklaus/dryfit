@@ -13,6 +13,24 @@ const saveTestStorey = async (): Promise<string> => {
   return saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
 }
 
+interface Issue {
+  path: PropertyKey[]
+  message: string
+}
+
+/** Asserts saving the Room is rejected with exactly these issues. */
+const rejectsWith = (room: unknown, ...issues: Issue[]) =>
+  assert.rejects(saveRoom(room), error => {
+    assert.ok(error instanceof z.ZodError)
+    assert.deepEqual(
+      error.issues.map(({ path, message }) => ({ path, message })),
+      issues
+    )
+    return true
+  })
+
+const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
+
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
@@ -41,7 +59,7 @@ test('a rejected save leaves the previous version unchanged', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
-  await assert.rejects(saveRoom({ id, storeyId, ...kitchen, footprint: clockwiseFootprint }), z.ZodError)
+  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint }, clockwiseIssue)
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
 })
 
@@ -101,7 +119,7 @@ test('a rejected save of a new Room writes nothing', async () => {
   const storey = { homeId, name: 'Ground floor', elevation: 0 }
   const storeyId = await saveStorey(storey)
 
-  await assert.rejects(saveRoom({ storeyId, ...kitchen, footprint: clockwiseFootprint }), z.ZodError)
+  await rejectsWith({ storeyId, ...kitchen, footprint: clockwiseFootprint }, clockwiseIssue)
   assert.deepEqual(await loadHome(homeId), {
     id: homeId,
     name: 'Test home',

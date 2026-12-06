@@ -9,7 +9,7 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. It imports nothing from outside itself but packages that run in the browser, and its `index.ts` is its only public interface.
-- `src/lib/` holds shared code, such as the database layer in `db.server.ts`.
+- `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`.
 - Routes and components use both. Framework folders and generated code live outside the layers.
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the domain layer's boundary, as the framework does not check packages.
