@@ -27,7 +27,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test a module through its `index.ts`, the agreed seam; for Home that is `saveRoom` and `loadRoom`.
+Test a module through its `index.ts`, the agreed seam for every function it exports.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 
