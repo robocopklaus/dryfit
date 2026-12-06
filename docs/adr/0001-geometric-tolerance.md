@@ -10,7 +10,7 @@ Each rule is checked on its own against the stored values: a **Ceiling** face ma
 
 The definition cannot be checked directly, so each kind of rule uses a criterion that applies it. A criterion may reject geometry the definition would accept, but never accepts geometry it would reject. A rule of a new kind gets its criterion here, decided while grilling its ticket, before it is built:
 
-- **Lies inside or fits** (a face or **Fixture** inside the **Footprint**, an **Opening** inside its **Wall** or face and below the **Ceiling**, a **Wall** under the **Ceiling**): no point lies more than 5 mm outside.
+- **Lies inside or fits** (a face or **Fixture** inside the **Footprint**, an **Opening** inside its **Wall** or face and below the **Ceiling**, a **Wall** under the **Ceiling**): no point lies more than 5 mm outside, on its boundary as well as in its area, so geometry enclosing no area is checked too.
 - **Planar** (a **Ceiling** face): all its corners lie within 5 mm of one plane.
 - **No overlap** (a self-intersecting **Footprint**, **Ceiling** faces overlapping seen from above): every region that is covered twice or wound the wrong way is at most 5 mm thick, meaning no circle wider than 5 mm fits inside it.
 - **Rectangle** (a roof **Window** seen from above): every corner lies within 5 mm of the rectangle centred on the corners' mean whose diagonals keep their directions and take their mean length. A closer rectangle may exist, so this errs on the side of rejecting.
