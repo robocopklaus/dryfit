@@ -1,0 +1,11 @@
+/** Saves the sample Rooms in a new Home and prints each Room's id and name. */
+import { db, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
+import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
+
+try {
+  const storeyId = await saveStorey(await saveHome({ name: 'Sample home' }), { name: 'Ground floor', elevation: 0 })
+  for (const room of [kitchen, coveredBalcony, livingRoom, atticStudy])
+    console.log(`${await saveRoom(storeyId, room)} ${room.name}`)
+} finally {
+  await db.$client.end()
+}
