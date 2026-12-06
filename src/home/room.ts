@@ -50,13 +50,6 @@ const roofWindow = z.strictObject({
   face: z.int(),
   corners: z.array(footprintCorner).length(4)
 })
-const fixtureOutline = z.array(footprintCorner).min(3)
-/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
-const fixture = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: fixtureOutline }),
-  z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: millimetres })
-])
-
 type Corner = z.infer<typeof footprintCorner>
 type FootprintEdge = z.infer<typeof footprintEdge>
 type WallOpening = z.infer<typeof wallOpening>
@@ -94,8 +87,7 @@ const isThick = (region: Paths64): boolean =>
 const hasEnclosedArea = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.NonZero))
 
 /** No overlap: whether the corners run counterclockwise, winding positively around a region thicker than the tolerance. */
-const isCounterclockwise = (footprint: Corner[]): boolean =>
-  isThick(union([toDoubledPath(footprint)], FillRule.Positive))
+const isCounterclockwise = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.Positive))
 
 /** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
 const clockwiseFrame = (path: Path64): Path64 => {
@@ -109,10 +101,14 @@ const clockwiseFrame = (path: Path64): Path64 => {
 }
 
 /** No overlap: whether every region the corners wind around the wrong way or twice is at most as thick as the tolerance. */
-const hasNoThickOverlap = (footprint: Corner[]): boolean => {
-  const path = toDoubledPath(footprint)
+const hasNoThickOverlap = (corners: Corner[]): boolean => {
+  const path = toDoubledPath(corners)
   return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
 }
+
+/** No overlap for corners that may run either way: wrong means against their prevailing direction. */
+const hasNoThickOverlapEitherWay = (corners: Corner[]): boolean =>
+  hasNoThickOverlap(isCounterclockwise(corners) ? corners : corners.toReversed())
 
 const minus = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): Vector => [ax - bx, ay - by, az - bz]
 
@@ -343,6 +339,26 @@ const whenUsableAt = (...fields: PropertyKey[]) => ({
   when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => fields.some(field => isUnusableAt(issue, [field])))
 })
 
+/** A Fixture's outline seen from above. Its issues leave it usable, so it is still checked against the Footprint. */
+const fixtureOutline = z
+  .array(footprintCorner)
+  .min(3)
+  .refine(hasEnclosedArea, {
+    message: 'Fixtures must enclose an area seen from above',
+    params: stillUsable,
+    ...whenUsable
+  })
+  .refine(hasNoThickOverlapEitherWay, {
+    message: 'Fixtures must not intersect themselves seen from above',
+    params: stillUsable,
+    ...whenUsable
+  })
+/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
+const fixture = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: fixtureOutline }),
+  z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: millimetres })
+])
+
 const geometrySchema = z
   .strictObject({
     footprint: z
@@ -356,7 +372,7 @@ const geometrySchema = z
         ...whenUsable
       })
       // A reversed Footprint is reported as clockwise only, so the check reads it counterclockwise.
-      .refine(footprint => hasNoThickOverlap(isCounterclockwise(footprint) ? footprint : footprint.toReversed()), {
+      .refine(hasNoThickOverlapEitherWay, {
         message: 'Footprint must not intersect itself',
         ...whenUsable
       }),
@@ -367,6 +383,10 @@ const geometrySchema = z
         .min(3)
         .refine(face => hasEnclosedArea(seenFromAbove(face)), {
           message: 'Ceiling faces must enclose an area seen from above',
+          ...whenUsable
+        })
+        .refine(face => hasNoThickOverlapEitherWay(seenFromAbove(face)), {
+          message: 'Ceiling faces must not intersect themselves seen from above',
           ...whenUsable
         })
         .refine(isPlanar, { message: 'Ceiling faces must be planar', params: stillUsable, ...whenUsable })
