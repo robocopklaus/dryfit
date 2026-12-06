@@ -26,7 +26,8 @@ export const kitchen = {
       [9200, 2800, 2450],
       [6000, 2800, 2450]
     ]
-  ]
+  ],
+  openings: []
 }
 
 /** The kitchen's Footprint listed clockwise, which is invalid. */
@@ -66,6 +67,17 @@ export const atticStudy = {
       [4200, 3600, 800],
       [0, 3600, 800]
     ]
+  ],
+  openings: [
+    {
+      kind: 'door',
+      edge: 3,
+      offset: 1500,
+      width: 800,
+      height: 2000,
+      leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
+    },
+    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'in' }
   ]
 }
 
@@ -86,5 +98,50 @@ export const coveredBalcony = {
       [5500, 0, 2500],
       [2500, 0, 2500]
     ]
+  ],
+  openings: [
+    {
+      kind: 'door',
+      edge: 2,
+      offset: 1000,
+      width: 900,
+      height: 2100,
+      leaf: { kind: 'hinged', hinge: 'right', swing: 'out' }
+    }
+  ]
+}
+
+/** An L-shaped Room with a Passage and the balcony's Door seen from this side. */
+export const livingRoom = {
+  name: 'Living room',
+  footprint: [
+    [0, 0],
+    [6000, 0],
+    [6000, 3000],
+    [3500, 3000],
+    [3500, 5000],
+    [0, 5000]
+  ],
+  edges: [wall, wall, wall, wall, wall, wall],
+  ceiling: [
+    [
+      [0, 0, 2500],
+      [6000, 0, 2500],
+      [6000, 3000, 2500],
+      [3500, 3000, 2500],
+      [3500, 5000, 2500],
+      [0, 5000, 2500]
+    ]
+  ],
+  openings: [
+    {
+      kind: 'door',
+      edge: 0,
+      offset: 3600,
+      width: 900,
+      height: 2100,
+      leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
+    },
+    { kind: 'passage', edge: 4, offset: 500, width: 1200, height: 2100 }
   ]
 }
