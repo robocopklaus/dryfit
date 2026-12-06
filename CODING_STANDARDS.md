@@ -31,6 +31,8 @@ Test a module through its `index.ts`, the agreed seam for every function it expo
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 
+Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-geometric-tolerance.md` sets out.
+
 A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained.
 
 ## Commits and PRs
