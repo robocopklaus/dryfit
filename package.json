@@ -15,7 +15,7 @@
     "build": "vite build",
     "format": "prettier --write .",
     "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm check:migrations && pnpm test",
-    "check:migrations": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test drizzle-kit generate | tee /dev/stderr | grep -q 'No schema changes'",
+    "check:migrations": "DATABASE_URL=postgres://localhost drizzle-kit generate | tee /dev/stderr | grep -q 'No schema changes'",
     "prepare": "simple-git-hooks",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

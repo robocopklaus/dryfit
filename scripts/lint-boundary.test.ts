@@ -33,12 +33,13 @@ interface Issue {
 }
 
 const root = join(import.meta.dirname, '..')
-const nodeBuiltin = 'import(no-nodejs-modules)'
-const browser = 'The domain layer must run in the browser (CODING_STANDARDS.md).'
-const outside = 'The domain layer imports nothing from outside itself (CODING_STANDARDS.md).'
-const database = 'Domain tests run without a database (CODING_STANDARDS.md).'
-const outsideTests = 'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
-const throughIndex = 'Import the domain layer through its index.ts (CODING_STANDARDS.md).'
+const nodeBuiltinRule = 'import(no-nodejs-modules)'
+const browserMessage = 'The domain layer must run in the browser (CODING_STANDARDS.md).'
+const outsideMessage = 'The domain layer imports nothing from outside itself (CODING_STANDARDS.md).'
+const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
+const outsideTestsMessage =
+  'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
+const throughIndexMessage = 'Import the domain layer through its index.ts (CODING_STANDARDS.md).'
 
 const issues = (message: string, ...specifiers: string[]): Issue[] =>
   specifiers.map(specifier => ({ specifier, message }))
@@ -66,30 +67,13 @@ const assertIssues = (path: string, specifiers: string[], expected: Issue[]): vo
       .filter(({ code }) => code !== 'import(no-unassigned-import)')
       .map(({ code, help, labels }) => ({
         specifier: specifiers[labels[0].span.line - 1],
-        message: code === nodeBuiltin ? code : help
+        message: code === nodeBuiltinRule ? code : help
       }))
     assert.deepEqual(sorted(actual), sorted(expected))
   } finally {
     rmSync(dir, { recursive: true })
   }
 }
-
-const specifiers = [
-  'zod',
-  './index.ts',
-  'node:fs',
-  'fs',
-  'drizzle-orm',
-  'drizzle-orm/pg-core',
-  'postgres',
-  '@tanstack/react-start/server',
-  '@tanstack/react-start/server-entry',
-  './room.server.ts',
-  '../lib/db.server.ts',
-  '../lib/geometry.ts',
-  '@/lib/geometry.ts',
-  '../../scripts/sample-data.ts'
-]
 
 const serverOnly = [
   'drizzle-orm',
@@ -101,25 +85,52 @@ const serverOnly = [
   '../lib/db.server.ts'
 ]
 
+const specifiers = [
+  'zod',
+  './index.ts',
+  'node:fs',
+  'fs',
+  ...serverOnly,
+  '../lib/geometry.ts',
+  '@/lib/geometry.ts',
+  '../../scripts/sample-data.ts'
+]
+
 test('domain code imports only itself and packages that run in the browser', () => {
   assertIssues('src/domain/probe.ts', specifiers, [
-    ...issues(nodeBuiltin, 'node:fs', 'fs'),
-    ...issues(browser, ...serverOnly),
-    ...issues(outside, '../lib/db.server.ts', '../lib/geometry.ts', '@/lib/geometry.ts', '../../scripts/sample-data.ts')
+    ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
+    ...issues(browserMessage, ...serverOnly),
+    ...issues(
+      outsideMessage,
+      '../lib/db.server.ts',
+      '../lib/geometry.ts',
+      '@/lib/geometry.ts',
+      '../../scripts/sample-data.ts'
+    )
   ])
 })
 
 test('domain tests may also import Node built-ins and the sample data in scripts/', () => {
   assertIssues('src/domain/probe.test.ts', specifiers, [
-    ...issues(database, ...serverOnly),
-    ...issues(outsideTests, '../lib/db.server.ts', '../lib/geometry.ts', '@/lib/geometry.ts')
+    ...issues(databaseMessage, ...serverOnly),
+    ...issues(outsideTestsMessage, '../lib/db.server.ts', '../lib/geometry.ts', '@/lib/geometry.ts')
   ])
 })
 
 test('code outside the domain layer imports it through its index.ts', () => {
   assertIssues(
     'src/lib/probe.ts',
-    ['../domain/index.ts', '@/domain/index.ts', '../domain/room.ts', '@/domain/room.ts'],
-    issues(throughIndex, '../domain/room.ts', '@/domain/room.ts')
+    [
+      'node:fs',
+      'drizzle-orm',
+      '@tanstack/react-start/server',
+      './db.server.ts',
+      '../../scripts/sample-data.ts',
+      '../domain/index.ts',
+      '@/domain/index.ts',
+      '../domain/room.ts',
+      '@/domain/room.ts'
+    ],
+    issues(throughIndexMessage, '../domain/room.ts', '@/domain/room.ts')
   )
 })
