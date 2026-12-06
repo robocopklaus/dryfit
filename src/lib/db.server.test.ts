@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
-import { atticStudy, clockwiseFootprint, coveredBalcony, kitchen, livingRoom } from '../domain/index.ts'
+import { atticStudy, clockwiseFootprint, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
 import { db, deleteHome, loadHome, loadRoom, saveHome, saveRoom, saveStorey } from './db.server.ts'
 
 after(() => db.$client.end())

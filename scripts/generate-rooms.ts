@@ -1,4 +1,4 @@
-import { atticStudy, coveredBalcony, kitchen, livingRoom } from '../src/domain/index.ts'
+import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
 
 const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom]
 

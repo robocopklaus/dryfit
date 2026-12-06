@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, coveredBalcony, kitchen, roomSchema } from './index.ts'
+import { atticStudy, coveredBalcony, kitchen } from '../../scripts/sample-data.ts'
+import { roomSchema } from './index.ts'
 
 /** The Storey every Room here belongs to, as `roomSchema` requires one. */
 const storeyId = '00000000-0000-4000-8000-000000000000'

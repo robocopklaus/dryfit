@@ -91,7 +91,18 @@
       "files": ["src/domain/**/*.test.ts"],
       "plugins": ["import"],
       "rules": {
-        "import/no-nodejs-modules": "off"
+        "import/no-nodejs-modules": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["drizzle-orm", "drizzle-orm/*", "postgres", "**/*.server", "**/*.server.*"],
+                "message": "Domain tests run without a database (CODING_STANDARDS.md)."
+              }
+            ]
+          }
+        ]
       }
     },
     {
