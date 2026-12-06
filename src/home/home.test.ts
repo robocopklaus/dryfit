@@ -756,3 +756,33 @@ test('a Footprint that cannot be used leaves the Fixtures unchecked', async () =
     { path: ['footprint'], message: 'Too small: expected array to have >=3 items' }
   )
 })
+
+test('a Fixture enclosing no area outside the Footprint is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const column = {
+    kind: 'column',
+    outline: [
+      [10000, 0],
+      [10100, 0],
+      [10200, 0]
+    ]
+  }
+
+  await rejectsWith({ storeyId, ...atticStudy, fixtures: [column] }, outsideFootprintIssue(0))
+})
+
+test('a Fixture with fewer than three corners is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const column = {
+    kind: 'column',
+    outline: [
+      [2800, 1700],
+      [2920, 1700]
+    ]
+  }
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [column] },
+    { path: ['fixtures', 0, 'outline'], message: 'Too small: expected array to have >=3 items' }
+  )
+})
