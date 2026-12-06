@@ -10,9 +10,6 @@ import {
 } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
-/** The Storey every Room here belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 interface Issue {
   path: PropertyKey[]
   message: string
@@ -35,34 +32,34 @@ const aboveCeilingIssue = { path: ['openings', 0], message: 'openingsMustStayBel
 const [studyDoor] = atticStudy.openings
 
 test('a Room with a Beam above the Floor, touching the Footprint at both ends, passes', () => {
-  const room = { storeyId, ...kitchen }
-
-  assert.deepEqual(roomSchema.parse(room), room)
+  assert.deepEqual(roomSchema.parse(kitchen), kitchen)
 })
 
 test('a rejected Room reports every problem', () => {
   rejectsWith(
-    { storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' },
+    { ...kitchen, footprint: clockwiseFootprint, name: '' },
     { path: ['name'], message: 'Too small: expected string to have >=1 characters' },
     clockwiseIssue
   )
 })
 
-test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window, a roof Window and a column passes', () => {
-  const room = { storeyId, ...atticStudy }
+test('a Room that names its Storey is rejected, as its position in the Home says that', () => {
+  rejectsWith(
+    { storeyId: '00000000-0000-4000-8000-000000000000', ...kitchen },
+    { path: [], message: 'Unrecognized key: "storeyId"' }
+  )
+})
 
-  assert.deepEqual(roomSchema.parse(room), room)
+test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window, a roof Window and a column passes', () => {
+  assert.deepEqual(roomSchema.parse(atticStudy), atticStudy)
 })
 
 test('a balcony with Railings on its Open edges, a partly covering Ceiling and a Door passes', () => {
-  const room = { storeyId, ...coveredBalcony }
-
-  assert.deepEqual(roomSchema.parse(room), room)
+  assert.deepEqual(roomSchema.parse(coveredBalcony), coveredBalcony)
 })
 
 test('a terrace with only Open edges, no Ceiling faces and a column passes', () => {
   const room = {
-    storeyId,
     ...coveredBalcony,
     name: 'Terrace',
     edges: [openEdge, openEdge, openEdge, openEdge],
@@ -85,9 +82,7 @@ test('a terrace with only Open edges, no Ceiling faces and a column passes', () 
 })
 
 test('an L-shaped living room with a Door, a Passage, a chimney and a Stair passes', () => {
-  const room = { storeyId, ...livingRoom }
-
-  assert.deepEqual(roomSchema.parse(room), room)
+  assert.deepEqual(roomSchema.parse(livingRoom), livingRoom)
 })
 
 test('a clockwise Footprint is checked further and reports every problem at once', () => {
@@ -101,7 +96,7 @@ test('a clockwise Footprint is checked further and reports every problem at once
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
+    { ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
     clockwiseIssue,
     aboveCeilingIssue
   )

@@ -3,9 +3,6 @@ import { test } from 'node:test'
 import { coveredBalcony, kitchen } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
-/** The Storey every Room here belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 interface Issue {
   path: PropertyKey[]
   message: string
@@ -26,14 +23,14 @@ test('a Beam with its lower edge at the Floor is rejected', () => {
   const [beam] = kitchen.fixtures
 
   rejectsWith(
-    { storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 0 }] },
+    { ...kitchen, fixtures: [{ ...beam, lowerEdge: 0 }] },
     { path: ['fixtures', 0, 'lowerEdge'], message: 'Too small: expected number to be >0' }
   )
 })
 
 test('a Beam 1 mm above the Floor passes', () => {
   const [beam] = kitchen.fixtures
-  const room = { storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 1 }] }
+  const room = { ...kitchen, fixtures: [{ ...beam, lowerEdge: 1 }] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -47,12 +44,12 @@ const uncoveredBeamIssue = {
 test('a Beam reaching more than 5 mm above a flat Ceiling is rejected', () => {
   const [beam] = kitchen.fixtures
 
-  rejectsWith({ storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 2456 }] }, aboveCeilingBeamIssue)
+  rejectsWith({ ...kitchen, fixtures: [{ ...beam, lowerEdge: 2456 }] }, aboveCeilingBeamIssue)
 })
 
 test('a Beam reaching less than 5 mm above a flat Ceiling passes', () => {
   const [beam] = kitchen.fixtures
-  const room = { storeyId, ...kitchen, fixtures: [{ ...beam, lowerEdge: 2454 }] }
+  const room = { ...kitchen, fixtures: [{ ...beam, lowerEdge: 2454 }] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -93,11 +90,11 @@ const beamAroundLowPoint = (lowerEdge: number) => {
 }
 
 test('a Beam whose low point under a sloped Ceiling lies inside its outline is rejected more than 5 mm above it', () => {
-  rejectsWith({ storeyId, ...beamAroundLowPoint(2006) }, aboveCeilingBeamIssue)
+  rejectsWith({ ...beamAroundLowPoint(2006) }, aboveCeilingBeamIssue)
 })
 
 test('a Beam whose low point under a sloped Ceiling lies inside its outline passes less than 5 mm above it', () => {
-  const room = { storeyId, ...beamAroundLowPoint(2004) }
+  const room = { ...beamAroundLowPoint(2004) }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -140,11 +137,11 @@ const beamAcrossStep = (lowerEdge: number) => ({
 })
 
 test('a Beam reaching more than 5 mm above the lower side of a step in the Ceiling is rejected', () => {
-  rejectsWith({ storeyId, ...beamAcrossStep(2011) }, aboveCeilingBeamIssue)
+  rejectsWith({ ...beamAcrossStep(2011) }, aboveCeilingBeamIssue)
 })
 
 test('a Beam reaching less than 5 mm above the lower side of a step in the Ceiling passes', () => {
-  const room = { storeyId, ...beamAcrossStep(2009) }
+  const room = { ...beamAcrossStep(2009) }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -162,11 +159,11 @@ const balconyBeam = (south: number) => ({
 })
 
 test('a Beam reaching more than 5 mm beyond the Ceiling seen from above is rejected', () => {
-  rejectsWith({ storeyId, ...coveredBalcony, fixtures: [balconyBeam(-606)] }, uncoveredBeamIssue)
+  rejectsWith({ ...coveredBalcony, fixtures: [balconyBeam(-606)] }, uncoveredBeamIssue)
 })
 
 test('a Beam reaching less than 5 mm beyond the Ceiling seen from above passes', () => {
-  const room = { storeyId, ...coveredBalcony, fixtures: [balconyBeam(-604)] }
+  const room = { ...coveredBalcony, fixtures: [balconyBeam(-604)] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -177,14 +174,7 @@ const wallIssue = (edge: number) => ({
 })
 
 test('a Beam in a Room without Ceiling faces is rejected', () => {
-  rejectsWith(
-    { storeyId, ...kitchen, ceiling: [] },
-    wallIssue(0),
-    wallIssue(1),
-    wallIssue(2),
-    wallIssue(3),
-    uncoveredBeamIssue
-  )
+  rejectsWith({ ...kitchen, ceiling: [] }, wallIssue(0), wallIssue(1), wallIssue(2), wallIssue(3), uncoveredBeamIssue)
 })
 
 test('a Ceiling that cannot be used leaves the Beams unchecked against it', () => {
@@ -195,7 +185,7 @@ test('a Ceiling that cannot be used leaves the Beams unchecked against it', () =
   ]
 
   rejectsWith(
-    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face], fixtures: [{ ...beam, lowerEdge: 9000 }] },
+    { ...kitchen, ceiling: [...kitchen.ceiling, face], fixtures: [{ ...beam, lowerEdge: 9000 }] },
     { path: ['ceiling', 1], message: 'Too small: expected array to have >=3 items' }
   )
 })

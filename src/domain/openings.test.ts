@@ -3,9 +3,6 @@ import { test } from 'node:test'
 import { atticStudy, coveredBalcony, kitchen } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
-/** The Storey every Room here belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 interface Issue {
   path: PropertyKey[]
   message: string
@@ -29,13 +26,13 @@ const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 
 test('a sliding Door passes', () => {
   const slidingDoor = { kind: 'door', edge: 2, offset: 1000, width: 900, height: 2100, leaf: { kind: 'sliding' } }
-  const room = { storeyId, ...kitchen, openings: [slidingDoor] }
+  const room = { ...kitchen, openings: [slidingDoor] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
 test('an Opening wider than its Wall is rejected', () => {
-  rejectsWith({ storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 3000 }, studyWindow] }, fitsWithinWallIssue)
+  rejectsWith({ ...atticStudy, openings: [{ ...studyDoor, offset: 3000 }, studyWindow] }, fitsWithinWallIssue)
 })
 
 test('an Opening with a negative width and height is rejected without being checked against its Wall', () => {
@@ -43,7 +40,7 @@ test('an Opening with a negative width and height is rejected without being chec
   const passage = { kind: 'passage', edge: 0, offset: 4000, width: -500, height: -100 }
 
   rejectsWith(
-    { storeyId, ...kitchen, openings: [passage] },
+    { ...kitchen, openings: [passage] },
     { path: ['openings', 0, 'width'], message: 'Too small: expected number to be >0' },
     { path: ['openings', 0, 'height'], message: 'Too small: expected number to be >0' }
   )
@@ -53,7 +50,7 @@ test('an empty Opening is rejected', () => {
   const passage = { kind: 'passage', edge: 0, offset: 1000, width: 0, height: 0 }
 
   rejectsWith(
-    { storeyId, ...kitchen, openings: [passage] },
+    { ...kitchen, openings: [passage] },
     { path: ['openings', 0, 'width'], message: 'Too small: expected number to be >0' },
     { path: ['openings', 0, 'height'], message: 'Too small: expected number to be >0' }
   )
@@ -61,21 +58,21 @@ test('an empty Opening is rejected', () => {
 
 test('a Window 1 mm wide and high with its sill at the Floor passes', () => {
   const window = { kind: 'window', edge: 0, offset: 1000, width: 1, sill: 0, height: 1, swing: 'in' }
-  const room = { storeyId, ...kitchen, openings: [window] }
+  const room = { ...kitchen, openings: [window] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
 test('a Window with its sill below the Floor is rejected', () => {
   rejectsWith(
-    { storeyId, ...atticStudy, openings: [studyDoor, { ...studyWindow, sill: -1 }] },
+    { ...atticStudy, openings: [studyDoor, { ...studyWindow, sill: -1 }] },
     { path: ['openings', 1, 'sill'], message: 'Too small: expected number to be >=0' }
   )
 })
 
 test('an Opening referencing a missing edge is rejected', () => {
   rejectsWith(
-    { storeyId, ...atticStudy, openings: [{ ...studyDoor, edge: 7 }, studyWindow] },
+    { ...atticStudy, openings: [{ ...studyDoor, edge: 7 }, studyWindow] },
     { path: ['openings', 0], message: 'openingsMustReferenceExistingEdge' }
   )
 })
@@ -84,19 +81,18 @@ test('an Opening on an Open edge is rejected', () => {
   const [balconyDoor] = coveredBalcony.openings
 
   rejectsWith(
-    { storeyId, ...coveredBalcony, openings: [{ ...balconyDoor, edge: 0 }] },
+    { ...coveredBalcony, openings: [{ ...balconyDoor, edge: 0 }] },
     { path: ['openings', 0], message: 'openingsMustSitInWall' }
   )
 })
 
 test('an Opening reaching above a sloped Ceiling is rejected', () => {
-  rejectsWith({ storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 2600 }, studyWindow] }, aboveCeilingIssue)
+  rejectsWith({ ...atticStudy, openings: [{ ...studyDoor, offset: 2600 }, studyWindow] }, aboveCeilingIssue)
 })
 
 test('an Opening reaching less than 5 mm above the Ceiling passes', () => {
   // The lowest Ceiling above the study Door is 2100, where the south slope meets the west gable at y 1300.
   const room = {
-    storeyId,
     ...atticStudy,
     openings: [{ ...studyDoor, height: 2104 }, studyWindow]
   }
@@ -108,7 +104,7 @@ test('a Room with fewer edges than Footprint corners still has its Openings chec
   const passage = { kind: 'passage', edge: 0, offset: 3000, width: 900, height: 2100 }
 
   rejectsWith(
-    { storeyId, ...kitchen, edges: kitchen.edges.slice(1), openings: [passage] },
+    { ...kitchen, edges: kitchen.edges.slice(1), openings: [passage] },
     { path: ['edges'], message: 'edgesMustMatchFootprintCorners' },
     fitsWithinWallIssue
   )
@@ -117,7 +113,6 @@ test('a Room with fewer edges than Footprint corners still has its Openings chec
 test('a malformed Opening leaves the other Openings checked', () => {
   rejectsWith(
     {
-      storeyId,
       ...atticStudy,
       openings: [
         { ...studyDoor, offset: 3000 },
@@ -147,7 +142,7 @@ test('an Opening crossing a valley between two sloped faces is checked at the va
   ]
   const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2009 }
 
-  rejectsWith({ storeyId, ...kitchen, ceiling, openings: [passage], fixtures: [] }, aboveCeilingIssue)
+  rejectsWith({ ...kitchen, ceiling, openings: [passage], fixtures: [] }, aboveCeilingIssue)
 })
 
 /**
@@ -172,7 +167,7 @@ const steppedCeiling = [
 test('an Opening reaching above the lower side of a step in the Ceiling is rejected', () => {
   const passage = { kind: 'passage', edge: 0, offset: 1500, width: 500, height: 2050 }
 
-  rejectsWith({ storeyId, ...kitchen, ceiling: steppedCeiling, openings: [passage], fixtures: [] }, aboveCeilingIssue)
+  rejectsWith({ ...kitchen, ceiling: steppedCeiling, openings: [passage], fixtures: [] }, aboveCeilingIssue)
 })
 
 const wallIssue = (edge: number) => ({
@@ -184,7 +179,7 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', ()
   const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2100 }
 
   rejectsWith(
-    { storeyId, ...kitchen, ceiling: [], openings: [passage], fixtures: [] },
+    { ...kitchen, ceiling: [], openings: [passage], fixtures: [] },
     wallIssue(0),
     wallIssue(1),
     wallIssue(2),
@@ -196,8 +191,8 @@ test('a Door or Passage in the Ceiling is rejected with that one error', () => {
   const onlyWindowsIssue = { path: ['openings', 0], message: 'onlyWindowsMaySitInCeiling' }
   const passage = { kind: 'passage', face: 1, corners: studyRoofWindow.corners }
 
-  rejectsWith({ storeyId, ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
-  rejectsWith({ storeyId, ...atticStudy, openings: [passage] }, onlyWindowsIssue)
+  rejectsWith({ ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
+  rejectsWith({ ...atticStudy, openings: [passage] }, onlyWindowsIssue)
 })
 
 /** The study with only its roof Window, its corners as given. */
@@ -215,14 +210,14 @@ test('a roof Window reaching outside its Ceiling face is rejected', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudyWithRoofWindow(corners) },
+    { ...atticStudyWithRoofWindow(corners) },
     { path: ['openings', 0], message: 'roofWindowsMustLieInsideCeilingFace' }
   )
 })
 
 test('a roof Window referencing a missing Ceiling face is rejected', () => {
   rejectsWith(
-    { storeyId, ...atticStudy, openings: [{ ...studyRoofWindow, face: 3 }] },
+    { ...atticStudy, openings: [{ ...studyRoofWindow, face: 3 }] },
     { path: ['openings', 0], message: 'roofWindowsMustReferenceExistingCeilingFace' }
   )
 })
@@ -237,7 +232,7 @@ const skewedCorners = [
 
 test('a roof Window whose corners do not form a rectangle is rejected', () => {
   rejectsWith(
-    { storeyId, ...atticStudyWithRoofWindow(skewedCorners) },
+    { ...atticStudyWithRoofWindow(skewedCorners) },
     { path: ['openings', 0], message: 'roofWindowsMustBeRectangles' }
   )
 })
@@ -249,7 +244,7 @@ test('a roof Window with a corner less than 5 mm off its rectangle passes', () =
     [2284, 1300],
     [1500, 1300]
   ]
-  const room = { storeyId, ...atticStudyWithRoofWindow(corners) }
+  const room = { ...atticStudyWithRoofWindow(corners) }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -262,7 +257,7 @@ test('a roof Window in a Ceiling face that cannot be used is not checked against
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudy, ceiling: [flatFace, ...atticStudy.ceiling.slice(1)], openings: [studyRoofWindow] },
+    { ...atticStudy, ceiling: [flatFace, ...atticStudy.ceiling.slice(1)], openings: [studyRoofWindow] },
     { path: ['ceiling', 0], message: 'ceilingFacesMustEncloseArea' }
   )
 })
@@ -274,7 +269,7 @@ test('a Footprint that cannot be used leaves the roof Windows checked', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudyWithRoofWindow(skewedCorners), footprint },
+    { ...atticStudyWithRoofWindow(skewedCorners), footprint },
     { path: ['footprint'], message: 'Too small: expected array to have >=3 items' },
     { path: ['openings', 0], message: 'roofWindowsMustBeRectangles' }
   )

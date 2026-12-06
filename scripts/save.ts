@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { db, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
 
-const saves = { home: saveHome, storey: saveStorey, room: saveRoom }
+/** Saves a document that names its parent under the key, as saving takes the parent's id apart from the document. */
+const withParent =
+  (key: string, save: (parentId: string, input: unknown) => Promise<string>) =>
+  (document: unknown): Promise<string> => {
+    const { [key]: parentId, ...rest } = z.looseObject({ [key]: z.uuid() }).parse(document)
+    return save(parentId, rest)
+  }
+
+const saves = { home: saveHome, storey: withParent('homeId', saveStorey), room: withParent('storeyId', saveRoom) }
 
 try {
   const kind = z.enum(['home', 'storey', 'room']).parse(process.argv[2])

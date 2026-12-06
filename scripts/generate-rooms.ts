@@ -2,9 +2,6 @@ import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.t
 
 const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom]
 
-/** The Storey every generated Room belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 /** How likely each number or list of a sample Room is to change. */
 const changeRate = 0.02
 
@@ -40,7 +37,5 @@ export const generateRooms = (count: number, seed: number): unknown[] => {
       return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, change(field)]))
     return value
   }
-  return Array.from({ length: count }, () =>
-    change({ storeyId, ...sampleRooms[Math.floor(random() * sampleRooms.length)] })
-  )
+  return Array.from({ length: count }, () => change(sampleRooms[Math.floor(random() * sampleRooms.length)]))
 }

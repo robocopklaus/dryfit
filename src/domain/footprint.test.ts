@@ -3,9 +3,6 @@ import { test } from 'node:test'
 import { atticStudy, coveredBalcony, kitchen, openEdge, wall } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
-/** The Storey every Room here belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 interface Issue {
   path: PropertyKey[]
   message: string
@@ -33,7 +30,7 @@ test('a self-intersecting Footprint is rejected', () => {
     [0, 3600]
   ]
 
-  rejectsWith({ storeyId, ...atticStudy, footprint }, intersectsItselfIssue)
+  rejectsWith({ ...atticStudy, footprint }, intersectsItselfIssue)
 })
 
 test('a clockwise Footprint is rejected', () => {
@@ -45,7 +42,7 @@ test('a clockwise Footprint is rejected', () => {
   ]
 
   // Reversed, the study's Openings land on its knee walls and would reach above the Ceiling.
-  rejectsWith({ storeyId, ...atticStudy, footprint, openings: [] }, clockwiseIssue)
+  rejectsWith({ ...atticStudy, footprint, openings: [] }, clockwiseIssue)
 })
 
 test('a Footprint with fewer than three corners is rejected', () => {
@@ -55,7 +52,7 @@ test('a Footprint with fewer than three corners is rejected', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudy, footprint },
+    { ...atticStudy, footprint },
     {
       path: ['footprint'],
       message: 'Too small: expected array to have >=3 items'
@@ -84,7 +81,6 @@ test('a Footprint intersecting itself by less than 5 mm passes', () => {
   // The Ceiling covers only the enclosed region, so the edges along the sliver west of x 7000 are Open edges.
   const edges = [openEdge, wall, wall, wall, openEdge]
   const room = {
-    storeyId,
     ...kitchen,
     footprint: footprintPokingThroughWall(4),
     edges,
@@ -95,7 +91,7 @@ test('a Footprint intersecting itself by less than 5 mm passes', () => {
 })
 
 test('a Footprint intersecting itself by more than 5 mm is rejected', () => {
-  rejectsWith({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, intersectsItselfIssue)
+  rejectsWith({ ...kitchen, footprint: footprintPokingThroughWall(6) }, intersectsItselfIssue)
 })
 
 test('a Footprint with an edge shorter than 5 mm is rejected', () => {
@@ -115,8 +111,8 @@ test('a Footprint with an edge shorter than 5 mm is rejected', () => {
     [6000, 2800]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, footprint: repeatedCorner }, shortEdgeIssue)
-  rejectsWith({ storeyId, ...kitchen, footprint: shortEdge }, shortEdgeIssue)
+  rejectsWith({ ...kitchen, footprint: repeatedCorner }, shortEdgeIssue)
+  rejectsWith({ ...kitchen, footprint: shortEdge }, shortEdgeIssue)
 })
 
 test('a Footprint hiding a loop behind a shallow crossing is rejected', () => {
@@ -129,7 +125,7 @@ test('a Footprint hiding a loop behind a shallow crossing is rejected', () => {
     [6000, -1000]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItselfIssue)
+  rejectsWith({ ...kitchen, footprint }, intersectsItselfIssue)
 })
 
 test('a Footprint winding around a region twice is rejected', () => {
@@ -141,7 +137,7 @@ test('a Footprint winding around a region twice is rejected', () => {
     [8423, 267]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, footprint: pentagram }, intersectsItselfIssue)
+  rejectsWith({ ...kitchen, footprint: pentagram }, intersectsItselfIssue)
 })
 
 test('a figure-8 Footprint whose edges cross is rejected', () => {
@@ -152,7 +148,7 @@ test('a figure-8 Footprint whose edges cross is rejected', () => {
     [6000, 2800]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, footprint: figure8 }, intersectsItselfIssue)
+  rejectsWith({ ...kitchen, footprint: figure8 }, intersectsItselfIssue)
 })
 
 test('a Footprint with all corners on one line is rejected', () => {
@@ -162,14 +158,14 @@ test('a Footprint with all corners on one line is rejected', () => {
     [7000, 0]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, footprint }, { path: ['footprint'], message: 'footprintMustEncloseArea' })
+  rejectsWith({ ...kitchen, footprint }, { path: ['footprint'], message: 'footprintMustEncloseArea' })
 })
 
 test('a Railing on a Wall is rejected', () => {
   const [south, east, , west] = coveredBalcony.edges
   const edges = [south, east, { ...wall, railing: 1000 }, west]
 
-  rejectsWith({ storeyId, ...coveredBalcony, edges }, { path: ['edges', 2], message: 'Unrecognized key: "railing"' })
+  rejectsWith({ ...coveredBalcony, edges }, { path: ['edges', 2], message: 'Unrecognized key: "railing"' })
 })
 
 test('a Railing of height 0 is rejected', () => {
@@ -177,7 +173,7 @@ test('a Railing of height 0 is rejected', () => {
   const edges = [{ ...openEdge, railing: 0 }, east, house, west]
 
   rejectsWith(
-    { storeyId, ...coveredBalcony, edges },
+    { ...coveredBalcony, edges },
     { path: ['edges', 0, 'railing'], message: 'Too small: expected number to be >0' }
   )
 })
@@ -185,14 +181,14 @@ test('a Railing of height 0 is rejected', () => {
 test('a Railing 1 mm high passes', () => {
   const [, east, house, west] = coveredBalcony.edges
   const edges = [{ ...openEdge, railing: 1 }, east, house, west]
-  const room = { storeyId, ...coveredBalcony, edges }
+  const room = { ...coveredBalcony, edges }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
 test('a Room with fewer edges than Footprint corners is rejected', () => {
   rejectsWith(
-    { storeyId, ...kitchen, edges: kitchen.edges.slice(1) },
+    { ...kitchen, edges: kitchen.edges.slice(1) },
     { path: ['edges'], message: 'edgesMustMatchFootprintCorners' }
   )
 })

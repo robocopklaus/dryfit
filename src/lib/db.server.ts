@@ -30,9 +30,10 @@ export const saveHome = async (input: unknown): Promise<string> => {
   )
 }
 
-/** Creates a Storey, or replaces the one with the given id. Returns its id. */
-export const saveStorey = async (input: unknown): Promise<string> => {
-  const { id, ...values } = storeySchema.parse(input)
+/** Creates a Storey in the Home with the given id, or replaces the one with the given id. Returns its id. */
+export const saveStorey = async (homeId: string, input: unknown): Promise<string> => {
+  const { id, ...fields } = storeySchema.parse(input)
+  const values = { homeId, ...fields }
   const returning = { id: storey.id }
   return foundId(
     'Storey',
@@ -43,9 +44,9 @@ export const saveStorey = async (input: unknown): Promise<string> => {
   )
 }
 
-/** Validates a Room, then creates it, or replaces the one with the given id. Returns its id. */
-export const saveRoom = async (input: unknown): Promise<string> => {
-  const { id, storeyId, name, ...geometry } = roomSchema.parse(input)
+/** Validates a Room, then creates it in the Storey with the given id, or replaces the one with the given id. Returns its id. */
+export const saveRoom = async (storeyId: string, input: unknown): Promise<string> => {
+  const { id, name, ...geometry } = roomSchema.parse(input)
   const values = { storeyId, name, geometry }
   const returning = { id: room.id }
   return foundId(
@@ -58,7 +59,7 @@ export const saveRoom = async (input: unknown): Promise<string> => {
 }
 
 /** Reshapes a row into a Room without validating it again, so a Room saved under a looser criterion still loads. */
-const toRoom = ({ geometry, ...row }: typeof room.$inferSelect): Room => ({ ...row, ...geometry })
+const toRoom = ({ id, name, geometry }: typeof room.$inferSelect): Room => ({ id, name, ...geometry })
 
 /** Loads the Room with the given id, or undefined when there is none. */
 export const loadRoom = async (id: string): Promise<Room | undefined> => {
@@ -70,7 +71,11 @@ export const loadRoom = async (id: string): Promise<Room | undefined> => {
 export const loadHome = async (id: string): Promise<Home | undefined> => {
   const [homeRow] = await db.select().from(home).where(eq(home.id, id))
   if (!homeRow) return undefined
-  const storeyRows = await db.select().from(storey).where(eq(storey.homeId, id)).orderBy(asc(storey.elevation))
+  const storeyRows = await db
+    .select({ id: storey.id, name: storey.name, elevation: storey.elevation })
+    .from(storey)
+    .where(eq(storey.homeId, id))
+    .orderBy(asc(storey.elevation))
   const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
   const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
   return {

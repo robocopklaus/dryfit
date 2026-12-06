@@ -3,7 +3,6 @@ import type { Room } from './room.ts'
 
 export const storeySchema = z.strictObject({
   id: z.uuid().optional(),
-  homeId: z.uuid(),
   name: z.string().min(1),
   elevation: z.int()
 })
