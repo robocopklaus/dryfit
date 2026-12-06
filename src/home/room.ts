@@ -20,16 +20,18 @@ import { z } from 'zod'
 const tolerance = 5
 
 const millimetres = z.int()
+/** Unlike a coordinate, a length is positive. A sill is the one length that may be 0, sitting at the Floor. */
+const length = millimetres.positive()
 const footprintCorner = z.tuple([millimetres, millimetres])
 const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
 const footprintEdge = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('wall') }),
-  z.strictObject({ kind: z.literal('open'), railing: millimetres.optional() })
+  z.strictObject({ kind: z.literal('open'), railing: length.optional() })
 ])
 /** Into the Room or out of it. */
 const swing = z.enum(['in', 'out'])
 /** The Wall by its edge index, and the Opening's near side measured from the edge's start corner. */
-const wallOpeningFields = { edge: z.int(), offset: millimetres, width: millimetres, height: millimetres }
+const wallOpeningFields = { edge: z.int(), offset: millimetres, width: length, height: length }
 const wallOpening = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('door'),
@@ -41,7 +43,7 @@ const wallOpening = z.discriminatedUnion('kind', [
     ])
   }),
   // A Window's height is measured from its sill.
-  z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres, swing }),
+  z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres.nonnegative(), swing }),
   z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
 ])
 /** The Ceiling face by its index, and the Window's rectangle seen from above. */
@@ -356,7 +358,7 @@ const fixtureOutline = z
 /** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
 const fixture = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: fixtureOutline }),
-  z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: millimetres })
+  z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: length })
 ])
 
 const geometrySchema = z
