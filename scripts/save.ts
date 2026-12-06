@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { db } from '../src/db.ts'
-import { saveHome, saveRoom, saveStorey } from '../src/home/index.ts'
+import { db, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
 
 const saves = { home: saveHome, storey: saveStorey, room: saveRoom }
 

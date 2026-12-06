@@ -5,7 +5,7 @@ process.loadEnvFile()
 
 export default defineConfig({
   dialect: 'postgresql',
-  schema: './src/home/tables.ts',
+  schema: './src/lib/tables.server.ts',
   out: './drizzle',
   dbCredentials: {
     url: z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)

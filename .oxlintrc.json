@@ -44,8 +44,8 @@
       {
         "patterns": [
           {
-            "group": ["**/home/*", "!**/home/index.ts", "!**/home/sample-data.ts"],
-            "message": "Import the Home module through its index.ts (tests and scripts may also import its sample-data.ts)."
+            "group": ["**/domain/*", "!**/domain/index.ts"],
+            "message": "Import the domain layer through its index.ts (CODING_STANDARDS.md)."
           }
         ]
       }
@@ -53,9 +53,45 @@
   },
   "overrides": [
     {
-      "files": ["src/db.ts", "drizzle.config.ts"],
+      "files": ["src/lib/db.server.ts", "drizzle.config.ts"],
       "rules": {
         "node/no-process-env": "off"
+      }
+    },
+    {
+      "files": ["src/domain/**"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "drizzle-orm",
+                  "drizzle-orm/*",
+                  "postgres",
+                  "@tanstack/*-start/server*",
+                  "**/*.server",
+                  "**/*.server.*"
+                ],
+                "message": "The domain layer must run in the browser (CODING_STANDARDS.md)."
+              },
+              {
+                "regex": "^(\\.\\./|@/)",
+                "message": "The domain layer imports nothing from outside itself (CODING_STANDARDS.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/domain/**/*.test.ts"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
       }
     },
     {

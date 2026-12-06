@@ -6,7 +6,15 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
-Group code by module, not by layer: one folder per module under `src/`, named with a `GLOSSARY.md` term, with `index.ts` as its public interface. Shared infrastructure (`db.ts`), framework folders and generated code live outside modules. A new module gets its own `no-restricted-imports` pattern in `.oxlintrc.json`.
+Group code by layer, not by module (`docs/adr/0002-layers.md`):
+
+- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. It imports nothing from outside itself but packages that run in the browser, and its `index.ts` is its only public interface.
+- `src/lib/` holds shared code, such as the database layer in `db.server.ts`.
+- Routes and components use both. Framework folders and generated code live outside the layers.
+
+A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the domain layer's boundary, as the framework does not check packages.
+
+Keep a file, tests included, under about 300 lines; split a longer one along `GLOSSARY.md` terms.
 
 ## TypeScript
 
@@ -27,7 +35,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test a module through its `index.ts`, the agreed seam for every function it exports.
+Test the domain layer through its `index.ts`, without a database. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 

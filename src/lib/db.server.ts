@@ -1,20 +1,12 @@
 import { asc, eq, inArray } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
-import { db } from '../db.ts'
-import { roomSchema, type Room } from './room.ts'
-import { home, room, storey } from './tables.ts'
+import { homeSchema, roomSchema, storeySchema, type Home, type Room } from '../domain/index.ts'
+import { home, room, storey } from './tables.server.ts'
 
-const homeSchema = z.strictObject({
-  id: z.uuid().optional(),
-  name: z.string().min(1)
-})
+export const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)
 
-const storeySchema = z.strictObject({
-  id: z.uuid().optional(),
-  homeId: z.uuid(),
-  name: z.string().min(1),
-  elevation: z.int()
-})
+export const db = drizzle({ connection: { url: databaseUrl, onnotice: () => {} } })
 
 interface Found {
   id: string
@@ -65,22 +57,13 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   )
 }
 
+/** Reshapes a row into a Room without validating it again, so a Room saved under a looser criterion still loads. */
 const toRoom = ({ geometry, ...row }: typeof room.$inferSelect): Room => ({ ...row, ...geometry })
 
 /** Loads the Room with the given id, or undefined when there is none. */
 export const loadRoom = async (id: string): Promise<Room | undefined> => {
   const [row] = await db.select().from(room).where(eq(room.id, id))
   return row && toRoom(row)
-}
-
-export interface Storey extends z.infer<typeof storeySchema> {
-  id: string
-  rooms: Room[]
-}
-
-export interface Home extends z.infer<typeof homeSchema> {
-  id: string
-  storeys: Storey[]
 }
 
 /** Loads the Home with the given id, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
