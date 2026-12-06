@@ -23,8 +23,8 @@ const rejectsWith = (room: unknown, ...issues: Issue[]) =>
     return true
   })
 
-const intersectsItself = { path: ['footprint'], message: 'Footprint must not intersect itself' }
-const clockwise = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
+const intersectsItselfIssue = { path: ['footprint'], message: 'Footprint must not intersect itself' }
+const clockwiseIssue = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
 
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
@@ -53,30 +53,37 @@ test('saving a Room with an unknown id is rejected and writes nothing', async ()
 test('a self-intersecting Footprint is rejected', async () => {
   const storeyId = await saveTestStorey()
   const footprint = [
-    [6000, 0],
-    [9200, 2800],
-    [9200, 0],
-    [6000, 2800]
+    [0, 0],
+    [4200, 3600],
+    [4200, 0],
+    [0, 3600]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItself)
+  await rejectsWith({ storeyId, ...atticStudy, footprint }, intersectsItselfIssue)
 })
 
 test('a clockwise Footprint is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsWith({ storeyId, ...kitchen, footprint: clockwiseFootprint }, clockwise)
+  const footprint = [
+    [0, 0],
+    [0, 3600],
+    [4200, 3600],
+    [4200, 0]
+  ]
+
+  await rejectsWith({ storeyId, ...atticStudy, footprint }, clockwiseIssue)
 })
 
 test('a Footprint with fewer than three corners is rejected', async () => {
   const storeyId = await saveTestStorey()
   const footprint = [
-    [6000, 0],
-    [9200, 0]
+    [0, 0],
+    [4200, 0]
   ]
 
   await rejectsWith(
-    { storeyId, ...kitchen, footprint },
+    { storeyId, ...atticStudy, footprint },
     {
       path: ['footprint'],
       message: 'Too small: expected array to have >=3 items'
@@ -111,14 +118,14 @@ test('a Footprint intersecting itself by less than 5 mm passes', async () => {
 test('a Footprint intersecting itself by more than 5 mm is rejected', async () => {
   const storeyId = await saveTestStorey()
 
-  await rejectsWith({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, intersectsItself)
+  await rejectsWith({ storeyId, ...kitchen, footprint: footprintPokingThroughWall(6) }, intersectsItselfIssue)
 })
 
 test('a rejected save reports every problem and leaves the previous version unchanged', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
-  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, clockwise, {
+  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, clockwiseIssue, {
     path: ['name'],
     message: 'Too small: expected string to have >=1 characters'
   })
@@ -158,7 +165,7 @@ test('a Footprint hiding a loop behind a shallow crossing is rejected', async ()
     [6000, -1000]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItself)
+  await rejectsWith({ storeyId, ...kitchen, footprint }, intersectsItselfIssue)
 })
 
 test('a Footprint winding around a region twice is rejected', async () => {
@@ -171,7 +178,7 @@ test('a Footprint winding around a region twice is rejected', async () => {
     [8423, 267]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, footprint: pentagram }, intersectsItself)
+  await rejectsWith({ storeyId, ...kitchen, footprint: pentagram }, intersectsItselfIssue)
 })
 
 test('a figure-8 Footprint whose edges cross is rejected', async () => {
@@ -183,7 +190,7 @@ test('a figure-8 Footprint whose edges cross is rejected', async () => {
     [6000, 2800]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, footprint: figure8 }, intersectsItself)
+  await rejectsWith({ storeyId, ...kitchen, footprint: figure8 }, intersectsItselfIssue)
 })
 
 test('a Footprint with all corners on one line is rejected', async () => {

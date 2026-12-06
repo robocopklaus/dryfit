@@ -22,6 +22,7 @@ const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
 type Corner = z.infer<typeof footprintCorner>
 type CeilingCorner = z.infer<typeof ceilingCorner>
 type Edge = [Corner, Corner]
+type Vector = [number, number, number]
 
 const edges = (corners: Corner[]): Edge[] =>
   corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
@@ -60,24 +61,24 @@ const hasNoThickOverlap = (footprint: Corner[]): boolean => {
   return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
 }
 
-const minus = ([ax, ay, az]: CeilingCorner, [bx, by, bz]: CeilingCorner): CeilingCorner => [ax - bx, ay - by, az - bz]
+const minus = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): Vector => [ax - bx, ay - by, az - bz]
 
-const cross = ([ax, ay, az]: CeilingCorner, [bx, by, bz]: CeilingCorner): CeilingCorner => [
+const cross = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): Vector => [
   ay * bz - az * by,
   az * bx - ax * bz,
   ax * by - ay * bx
 ]
 
-const dot = ([ax, ay, az]: CeilingCorner, [bx, by, bz]: CeilingCorner): number => ax * bx + ay * by + az * bz
+const dot = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): number => ax * bx + ay * by + az * bz
 
 /**
  * Whether all corners lie within the tolerance of one plane. The thinnest slab holding the corners
  * is bounded by planes parallel to two lines through corners, so trying every pair of lines finds it.
  */
 const isPlanar = (face: CeilingCorner[]): boolean => {
-  const lines = face.flatMap((a, i) => face.slice(i + 1).map(b => minus(b, a)))
-  return lines.some((u, i) =>
-    lines.slice(i + 1).some(v => {
+  const directions = face.flatMap((a, i) => face.slice(i + 1).map(b => minus(b, a)))
+  return directions.some((u, i) =>
+    directions.slice(i + 1).some(v => {
       const normal = cross(u, v)
       const heights = face.map(corner => dot(normal, corner) / Math.hypot(...normal))
       return Math.max(...heights) - Math.min(...heights) <= 2 * tolerance
@@ -89,7 +90,7 @@ const isPlanar = (face: CeilingCorner[]): boolean => {
 const fromAbove = (face: CeilingCorner[]): Path64 => toDoubledPath(face.map(([x, y]): Corner => [x, y]))
 
 /** Whether no point of the face lies more than the tolerance outside the Footprint, seen from above. */
-const liesInside = (face: CeilingCorner[], footprint: Corner[]): boolean =>
+const isInsideFootprint = (face: CeilingCorner[], footprint: Corner[]): boolean =>
   difference(
     [fromAbove(face)],
     inflatePaths([toDoubledPath(footprint)], 2 * tolerance, JoinType.Round, EndType.Polygon),
@@ -97,7 +98,7 @@ const liesInside = (face: CeilingCorner[], footprint: Corner[]): boolean =>
   ).length === 0
 
 /** Whether the face overlaps the earlier faces seen from above by more than the tolerance. */
-const overlapsEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
+const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
   isThick(intersect([fromAbove(face)], earlierFaces.map(fromAbove), FillRule.NonZero))
 
 const geometrySchema = z
@@ -128,8 +129,8 @@ const geometrySchema = z
     const addFaceIssue = (i: number, message: string) =>
       context.addIssue({ code: 'custom', path: ['ceiling', i], message })
     for (const [i, face] of ceiling.entries()) {
-      if (!liesInside(face, footprint)) addFaceIssue(i, 'Ceiling faces must lie inside the Footprint')
-      if (overlapsEarlierFaces(face, ceiling.slice(0, i)))
+      if (!isInsideFootprint(face, footprint)) addFaceIssue(i, 'Ceiling faces must lie inside the Footprint')
+      if (hasThickOverlapWithEarlierFaces(face, ceiling.slice(0, i)))
         addFaceIssue(i, 'Ceiling faces must not overlap seen from above')
     }
   })
