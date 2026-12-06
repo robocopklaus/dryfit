@@ -50,6 +50,11 @@ const roofWindow = z.strictObject({
   face: z.int(),
   corners: z.array(footprintCorner).length(4)
 })
+/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
+const fixture = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: z.array(footprintCorner).min(3) }),
+  z.strictObject({ kind: z.literal('beam'), outline: z.array(footprintCorner).min(3), lowerEdge: millimetres })
+])
 
 type Corner = z.infer<typeof footprintCorner>
 type FootprintEdge = z.infer<typeof footprintEdge>
@@ -362,7 +367,8 @@ const geometrySchema = z
           ...whenUsable
         })
     ),
-    openings: z.array(openingSchema)
+    openings: z.array(openingSchema),
+    fixtures: z.array(fixture)
   })
   .refine(({ footprint, edges }) => edges.length === footprint.length, {
     path: ['edges'],
@@ -409,6 +415,21 @@ const geometrySchema = z
     },
     // Each Opening is checked unless it or a value it reads is unusable, so only a problem with the list skips them all.
     { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'openings')) }
+  )
+  .superRefine(
+    ({ footprint, fixtures }, context) => {
+      for (const [i, { outline }] of fixtures.entries())
+        if (
+          !context.issues.some(issue => isUnusableAt(issue, ['fixtures', i])) &&
+          !isInside(toDoubledPath(outline), toDoubledPath(footprint))
+        )
+          context.addIssue(usableIssue(['fixtures', i], 'Fixtures must lie inside the Footprint'))
+    },
+    // Each Fixture is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
+    {
+      when: ({ issues }: z.core.ParsePayload) =>
+        !issues.some(issue => isUnusableList(issue, 'fixtures') || isUnusableAt(issue, ['footprint']))
+    }
   )
 
 export const roomSchema = geometrySchema.safeExtend({
