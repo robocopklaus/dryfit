@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { db } from '../db.ts'
 import { roomSchema, type Room } from './room.ts'
@@ -65,8 +65,41 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   )
 }
 
+const toRoom = ({ geometry, ...row }: typeof room.$inferSelect): Room => ({ ...row, ...geometry })
+
 /** Loads the Room with the given id, or undefined when there is none. */
 export const loadRoom = async (id: string): Promise<Room | undefined> => {
   const [row] = await db.select().from(room).where(eq(room.id, id))
-  return row && { id: row.id, storeyId: row.storeyId, name: row.name, ...row.geometry }
+  return row && toRoom(row)
+}
+
+export interface Storey extends z.infer<typeof storeySchema> {
+  id: string
+  rooms: Room[]
+}
+
+export interface Home extends z.infer<typeof homeSchema> {
+  id: string
+  storeys: Storey[]
+}
+
+/** Loads the Home with the given id, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
+export const loadHome = async (id: string): Promise<Home | undefined> => {
+  const [homeRow] = await db.select().from(home).where(eq(home.id, id))
+  if (!homeRow) return undefined
+  const storeys = await db.select().from(storey).where(eq(storey.homeId, id)).orderBy(asc(storey.elevation))
+  const storeyIds = storeys.map(storeyRow => storeyRow.id)
+  const rooms = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
+  return {
+    ...homeRow,
+    storeys: storeys.map(storeyRow => ({
+      ...storeyRow,
+      rooms: rooms.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)
+    }))
+  }
+}
+
+/** Deletes the Home with the given id, with its Storeys and their Rooms. */
+export const deleteHome = async (id: string): Promise<void> => {
+  await db.delete(home).where(eq(home.id, id))
 }

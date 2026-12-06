@@ -13,7 +13,7 @@ import {
   saveTestStorey,
   wall
 } from './sample-data.ts'
-import { loadRoom, saveRoom } from './index.ts'
+import { deleteHome, loadHome, loadRoom, saveHome, saveRoom, saveStorey } from './index.ts'
 
 after(() => db.$client.end())
 
@@ -785,4 +785,68 @@ test('a Fixture with fewer than three corners is rejected', async () => {
     { storeyId, ...atticStudy, fixtures: [column] },
     { path: ['fixtures', 0, 'outline'], message: 'Too small: expected array to have >=3 items' }
   )
+})
+
+test('a Home loads with its Storeys ordered by elevation and each Room under its Storey', async () => {
+  const homeId = await saveHome({ name: 'Test home' })
+  const attic = { homeId, name: 'Attic', elevation: 2800 }
+  const groundFloor = { homeId, name: 'Ground floor', elevation: 0 }
+  const cellar = { homeId, name: 'Cellar', elevation: -2600 }
+  const atticId = await saveStorey(attic)
+  const groundFloorId = await saveStorey(groundFloor)
+  const cellarId = await saveStorey(cellar)
+  const study = { storeyId: atticId, ...atticStudy }
+  const living = { storeyId: groundFloorId, ...livingRoom }
+  const kitchenRoom = { storeyId: groundFloorId, ...kitchen }
+  const balcony = { storeyId: groundFloorId, ...coveredBalcony }
+  const studyId = await saveRoom(study)
+  const livingId = await saveRoom(living)
+  const kitchenId = await saveRoom(kitchenRoom)
+  const balconyId = await saveRoom(balcony)
+
+  assert.deepEqual(await loadHome(homeId), {
+    id: homeId,
+    name: 'Test home',
+    storeys: [
+      { id: cellarId, ...cellar, rooms: [] },
+      {
+        id: groundFloorId,
+        ...groundFloor,
+        rooms: [
+          { id: balconyId, ...balcony },
+          { id: kitchenId, ...kitchenRoom },
+          { id: livingId, ...living }
+        ]
+      },
+      { id: atticId, ...attic, rooms: [{ id: studyId, ...study }] }
+    ]
+  })
+})
+
+test('after deleting a Home, neither it nor any of its Rooms loads', async () => {
+  const homeId = await saveHome({ name: 'Test home' })
+  const groundFloorId = await saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
+  const atticId = await saveStorey({ homeId, name: 'Attic', elevation: 2800 })
+  const roomIds = [
+    await saveRoom({ storeyId: groundFloorId, ...kitchen }),
+    await saveRoom({ storeyId: atticId, ...atticStudy })
+  ]
+
+  await deleteHome(homeId)
+
+  assert.equal(await loadHome(homeId), undefined)
+  for (const id of roomIds) assert.equal(await loadRoom(id), undefined)
+})
+
+test('a rejected save of a new Room writes nothing', async () => {
+  const homeId = await saveHome({ name: 'Test home' })
+  const storey = { homeId, name: 'Ground floor', elevation: 0 }
+  const storeyId = await saveStorey(storey)
+
+  await rejectsWith({ storeyId, ...kitchen, footprint: clockwiseFootprint }, clockwiseIssue)
+  assert.deepEqual(await loadHome(homeId), {
+    id: homeId,
+    name: 'Test home',
+    storeys: [{ id: storeyId, ...storey, rooms: [] }]
+  })
 })
