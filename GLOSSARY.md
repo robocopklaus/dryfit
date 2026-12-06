@@ -72,5 +72,5 @@ _Avoid_: Staircase, stairwell
 ## Measuring
 
 **Tolerance**:
-The 5 mm by which any measurement of a **Room** may be off. A **Room** whose geometry could be made valid by moving each measured point by at most 5 mm is accepted as it was measured. The **Tolerance** is also the smallest size that counts: every **Footprint** edge is at least 5 mm long, every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face seen from above.
+The 5 mm by which any measurement of a **Room** may be off. A **Room** whose geometry could be made valid by moving each measured point by at most 5 mm is accepted as it was measured. The **Tolerance** is also the smallest size that counts: every **Footprint** edge is at least 5 mm long, every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face seen from above. An **Opening** has no minimum size.
 _Avoid_: Margin, slack, snapping
