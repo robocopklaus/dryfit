@@ -30,7 +30,7 @@ export const saveHome = async (input: unknown): Promise<string> => {
   )
 }
 
-/** Creates a Storey in the Home with the given id, or replaces the one with the given id. Returns its id. */
+/** Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries. Returns its id. */
 export const saveStorey = async (homeId: string, input: unknown): Promise<string> => {
   const { id, ...fields } = storeySchema.parse(input)
   const values = { homeId, ...fields }
@@ -44,7 +44,10 @@ export const saveStorey = async (homeId: string, input: unknown): Promise<string
   )
 }
 
-/** Validates a Room, then creates it in the Storey with the given id, or replaces the one with the given id. Returns its id. */
+/**
+ * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries.
+ * Returns its id.
+ */
 export const saveRoom = async (storeyId: string, input: unknown): Promise<string> => {
   const { id, name, ...geometry } = roomSchema.parse(input)
   const values = { storeyId, name, geometry }

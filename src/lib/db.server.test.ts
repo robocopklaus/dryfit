@@ -29,6 +29,10 @@ const rejectsWith = (save: Promise<string>, ...issues: Issue[]) =>
     return true
   })
 
+/** Whether the error is the database refusing a parent id that matches no row. */
+const isUnknownParentError = (error: unknown): boolean =>
+  error instanceof Error && /foreign key/.test(String(error.cause))
+
 const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
 
 test('a saved Room loads back identical', async () => {
@@ -60,7 +64,7 @@ test('saving a Storey under an unknown Home is rejected and leaves it unchanged'
   const storey = { name: 'Ground floor', elevation: 0 }
   const id = await saveStorey(homeId, storey)
 
-  await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }))
+  await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }), isUnknownParentError)
   assert.deepEqual(await loadHome(homeId), { id: homeId, name: 'Test home', storeys: [{ id, ...storey, rooms: [] }] })
 })
 
@@ -68,7 +72,7 @@ test('saving a Room under an unknown Storey is rejected and leaves it unchanged'
   const storeyId = await saveTestStorey()
   const id = await saveRoom(storeyId, kitchen)
 
-  await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }))
+  await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }), isUnknownParentError)
   assert.deepEqual(await loadRoom(id), { id, ...kitchen })
 })
 

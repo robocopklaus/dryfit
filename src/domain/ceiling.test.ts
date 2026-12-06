@@ -35,11 +35,11 @@ const atticStudyWithTwistedFace = (height: number) => ({
 })
 
 test('a Ceiling face that is not planar is rejected', () => {
-  rejectsWith({ ...atticStudyWithTwistedFace(2450) }, { path: ['ceiling', 1], message: 'ceilingFacesMustBePlanar' })
+  rejectsWith(atticStudyWithTwistedFace(2450), { path: ['ceiling', 1], message: 'ceilingFacesMustBePlanar' })
 })
 
 test('a Ceiling face within 5 mm of planar passes', () => {
-  const room = { ...atticStudyWithTwistedFace(2402) }
+  const room = atticStudyWithTwistedFace(2402)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -85,16 +85,16 @@ const kitchenWithCeilingBeyondEastWall = (distance: number) => ({
 })
 
 test('a Ceiling face reaching less than 5 mm outside the Footprint passes', () => {
-  const room = { ...kitchenWithCeilingBeyondEastWall(4) }
+  const room = kitchenWithCeilingBeyondEastWall(4)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
 test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected', () => {
-  rejectsWith(
-    { ...kitchenWithCeilingBeyondEastWall(6) },
-    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
-  )
+  rejectsWith(kitchenWithCeilingBeyondEastWall(6), {
+    path: ['ceiling', 0],
+    message: 'ceilingFacesMustLieInsideFootprint'
+  })
 })
 
 test('a non-integer leaves the other values of the Room checked', () => {

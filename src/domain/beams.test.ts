@@ -90,11 +90,11 @@ const beamAroundLowPoint = (lowerEdge: number) => {
 }
 
 test('a Beam whose low point under a sloped Ceiling lies inside its outline is rejected more than 5 mm above it', () => {
-  rejectsWith({ ...beamAroundLowPoint(2006) }, aboveCeilingBeamIssue)
+  rejectsWith(beamAroundLowPoint(2006), aboveCeilingBeamIssue)
 })
 
 test('a Beam whose low point under a sloped Ceiling lies inside its outline passes less than 5 mm above it', () => {
-  const room = { ...beamAroundLowPoint(2004) }
+  const room = beamAroundLowPoint(2004)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -137,11 +137,11 @@ const beamAcrossStep = (lowerEdge: number) => ({
 })
 
 test('a Beam reaching more than 5 mm above the lower side of a step in the Ceiling is rejected', () => {
-  rejectsWith({ ...beamAcrossStep(2011) }, aboveCeilingBeamIssue)
+  rejectsWith(beamAcrossStep(2011), aboveCeilingBeamIssue)
 })
 
 test('a Beam reaching less than 5 mm above the lower side of a step in the Ceiling passes', () => {
-  const room = { ...beamAcrossStep(2009) }
+  const room = beamAcrossStep(2009)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })

@@ -209,10 +209,10 @@ test('a roof Window reaching outside its Ceiling face is rejected', () => {
     [1500, 1700]
   ]
 
-  rejectsWith(
-    { ...atticStudyWithRoofWindow(corners) },
-    { path: ['openings', 0], message: 'roofWindowsMustLieInsideCeilingFace' }
-  )
+  rejectsWith(atticStudyWithRoofWindow(corners), {
+    path: ['openings', 0],
+    message: 'roofWindowsMustLieInsideCeilingFace'
+  })
 })
 
 test('a roof Window referencing a missing Ceiling face is rejected', () => {
@@ -231,10 +231,10 @@ const skewedCorners = [
 ]
 
 test('a roof Window whose corners do not form a rectangle is rejected', () => {
-  rejectsWith(
-    { ...atticStudyWithRoofWindow(skewedCorners) },
-    { path: ['openings', 0], message: 'roofWindowsMustBeRectangles' }
-  )
+  rejectsWith(atticStudyWithRoofWindow(skewedCorners), {
+    path: ['openings', 0],
+    message: 'roofWindowsMustBeRectangles'
+  })
 })
 
 test('a roof Window with a corner less than 5 mm off its rectangle passes', () => {
@@ -244,7 +244,7 @@ test('a roof Window with a corner less than 5 mm off its rectangle passes', () =
     [2284, 1300],
     [1500, 1300]
   ]
-  const room = { ...atticStudyWithRoofWindow(corners) }
+  const room = atticStudyWithRoofWindow(corners)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
