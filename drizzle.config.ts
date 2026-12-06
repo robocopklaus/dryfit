@@ -1,7 +1,9 @@
+import { existsSync } from 'node:fs'
 import { defineConfig } from 'drizzle-kit'
 import { z } from 'zod'
 
-process.loadEnvFile()
+// pnpm check generates migrations without a .env, as in CI.
+if (existsSync('.env')) process.loadEnvFile()
 
 export default defineConfig({
   dialect: 'postgresql',
