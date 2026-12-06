@@ -3,7 +3,15 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import { atticStudy, clockwiseFootprint, coveredBalcony, kitchen, saveTestStorey } from './sample-data.ts'
+import {
+  atticStudy,
+  clockwiseFootprint,
+  coveredBalcony,
+  kitchen,
+  openEdge,
+  saveTestStorey,
+  wall
+} from './sample-data.ts'
 import { loadRoom, saveRoom } from './index.ts'
 
 after(() => db.$client.end())
@@ -110,8 +118,6 @@ test('a Footprint intersecting itself by less than 5 mm passes', async () => {
     ]
   ]
   // The Ceiling covers only the enclosed region, so the edges along the sliver west of x 7000 are Open edges.
-  const [wall] = kitchen.edges
-  const openEdge = { kind: 'open' }
   const edges = [openEdge, wall, wall, wall, openEdge]
   const room = {
     storeyId: await saveTestStorey(),
@@ -339,7 +345,6 @@ test('a balcony with Railings on its Open edges and a partly covering Ceiling lo
 })
 
 test('a terrace with only Open edges and no Ceiling faces loads back identical', async () => {
-  const openEdge = { kind: 'open' }
   const room = {
     storeyId: await saveTestStorey(),
     ...coveredBalcony,
@@ -355,7 +360,7 @@ test('a terrace with only Open edges and no Ceiling faces loads back identical',
 test('a Wall not under the Ceiling along its whole length is rejected', async () => {
   const storeyId = await saveTestStorey()
   const [south, east, north] = coveredBalcony.edges
-  const edges = [south, east, north, { kind: 'wall' }]
+  const edges = [south, east, north, wall]
 
   await rejectsWith(
     { storeyId, ...coveredBalcony, edges },
@@ -366,7 +371,7 @@ test('a Wall not under the Ceiling along its whole length is rejected', async ()
 test('a Railing on a Wall is rejected', async () => {
   const storeyId = await saveTestStorey()
   const [south, east, , west] = coveredBalcony.edges
-  const edges = [south, east, { kind: 'wall', railing: 1000 }, west]
+  const edges = [south, east, { ...wall, railing: 1000 }, west]
 
   await rejectsWith(
     { storeyId, ...coveredBalcony, edges },

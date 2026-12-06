@@ -6,7 +6,8 @@ export const saveTestStorey = async (): Promise<string> => {
   return saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
 }
 
-const wall = { kind: 'wall' }
+export const wall = { kind: 'wall' }
+export const openEdge = { kind: 'open' }
 const openEdgeWithRailing = { kind: 'open', railing: 1000 }
 
 export const kitchen = {

@@ -22,7 +22,7 @@ const footprintCorner = z.tuple([millimetres, millimetres])
 const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
 const footprintEdge = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('wall') }),
-  z.strictObject({ kind: z.literal('open'), railing: millimetres.positive().optional() })
+  z.strictObject({ kind: z.literal('open'), railing: millimetres.optional() })
 ])
 
 type Corner = z.infer<typeof footprintCorner>
@@ -30,21 +30,25 @@ type CeilingCorner = z.infer<typeof ceilingCorner>
 type Edge = [Corner, Corner]
 type Vector = [number, number, number]
 
-const edges = (corners: Corner[]): Edge[] =>
+const edgeSegments = (corners: Corner[]): Edge[] =>
   corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
 
 const hasNoShortEdges = (footprint: Corner[]): boolean =>
-  edges(footprint).every(([[ax, ay], [bx, by]]) => Math.hypot(bx - ax, by - ay) >= tolerance)
+  edgeSegments(footprint).every(([[ax, ay], [bx, by]]) => Math.hypot(bx - ax, by - ay) >= tolerance)
 
 /** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
 const toDoubledPath = (corners: Corner[]): Path64 => corners.map(([x, y]) => ({ x: x * 2, y: y * 2 }))
+
+/** The region grown by the tolerance, on doubled coordinates. */
+const growByTolerance = (region: Paths64): Paths64 =>
+  inflatePaths(region, 2 * tolerance, JoinType.Round, EndType.Polygon)
 
 /** Whether a circle wider than the tolerance fits inside the region. */
 const isThick = (region: Paths64): boolean =>
   inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
 
-/** Whether the corners enclose a region thicker than the tolerance, wound either way. */
-const hasEnclosedArea = (footprint: Corner[]): boolean => isThick(union([toDoubledPath(footprint)], FillRule.NonZero))
+/** Whether the doubled path encloses a region thicker than the tolerance, wound either way. */
+const hasEnclosedArea = (path: Path64): boolean => isThick(union([path], FillRule.NonZero))
 
 /** Whether the corners run counterclockwise: the region they wind around positively is thicker than the tolerance. */
 const isCounterclockwise = (footprint: Corner[]): boolean =>
@@ -97,21 +101,17 @@ const fromAbove = (face: CeilingCorner[]): Path64 => toDoubledPath(face.map(([x,
 
 /** Whether no point of the face lies more than the tolerance outside the Footprint, seen from above. */
 const isInsideFootprint = (face: CeilingCorner[], footprint: Corner[]): boolean =>
-  difference(
-    [fromAbove(face)],
-    inflatePaths([toDoubledPath(footprint)], 2 * tolerance, JoinType.Round, EndType.Polygon),
-    FillRule.NonZero
-  ).length === 0
+  difference([fromAbove(face)], growByTolerance([toDoubledPath(footprint)]), FillRule.NonZero).length === 0
 
 /** Whether the face overlaps the earlier faces seen from above by more than the tolerance. */
 const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
   isThick(intersect([fromAbove(face)], earlierFaces.map(fromAbove), FillRule.NonZero))
 
 /** Whether no point of the edge lies more than the tolerance outside the Ceiling, seen from above. */
-const isUnderCeiling = (edge: Edge, ceilingFromAbove: Paths64): boolean => {
+const isUnderCeiling = (edge: Edge, ceilingWithTolerance: Paths64): boolean => {
   const clipper = new Clipper64()
   clipper.addOpenSubject([toDoubledPath(edge)])
-  clipper.addClip(ceilingFromAbove)
+  clipper.addClip(ceilingWithTolerance)
   const outside: Paths64 = []
   clipper.execute(ClipType.Difference, FillRule.NonZero, [], outside)
   return outside.length === 0
@@ -125,7 +125,10 @@ const geometrySchema = z
       // passing, so a Footprint gets only its first error.
       .min(3, { abort: true })
       .refine(hasNoShortEdges, { message: `Footprint edges must be at least ${tolerance} mm long`, abort: true })
-      .refine(hasEnclosedArea, { message: 'Footprint must enclose an area', abort: true })
+      .refine(footprint => hasEnclosedArea(toDoubledPath(footprint)), {
+        message: 'Footprint must enclose an area',
+        abort: true
+      })
       .refine(isCounterclockwise, { message: 'Footprint must be counterclockwise seen from above', abort: true })
       .refine(hasNoThickOverlap, { message: 'Footprint must not intersect itself', abort: true }),
     edges: z.array(footprintEdge),
@@ -133,7 +136,7 @@ const geometrySchema = z
       z
         .array(ceilingCorner)
         .min(3, { abort: true })
-        .refine(face => isThick(union([fromAbove(face)], FillRule.NonZero)), {
+        .refine(face => hasEnclosedArea(fromAbove(face)), {
           message: 'Ceiling faces must enclose an area seen from above',
           abort: true
         })
@@ -144,25 +147,18 @@ const geometrySchema = z
         )
     )
   })
-  .superRefine((geometry, context) => {
-    const { footprint, ceiling } = geometry
+  .superRefine(({ footprint, edges, ceiling }, context) => {
     const addIssue = (path: PropertyKey[], message: string) => context.addIssue({ code: 'custom', path, message })
-    if (geometry.edges.length !== footprint.length)
-      addIssue(['edges'], 'Edges must match the Footprint corners one to one')
+    if (edges.length !== footprint.length) addIssue(['edges'], 'Edges must match the Footprint corners one to one')
     for (const [i, face] of ceiling.entries()) {
       if (!isInsideFootprint(face, footprint)) addIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint')
       if (hasThickOverlapWithEarlierFaces(face, ceiling.slice(0, i)))
         addIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above')
     }
     // The union winds every region the same way, so the offset grows each face, however it was wound.
-    const ceilingFromAbove = inflatePaths(
-      union(ceiling.map(fromAbove), FillRule.NonZero),
-      2 * tolerance,
-      JoinType.Round,
-      EndType.Polygon
-    )
-    for (const [i, edge] of edges(footprint).entries())
-      if (geometry.edges[i]?.kind === 'wall' && !isUnderCeiling(edge, ceilingFromAbove))
+    const ceilingWithTolerance = growByTolerance(union(ceiling.map(fromAbove), FillRule.NonZero))
+    for (const [i, segment] of edgeSegments(footprint).entries())
+      if (edges[i]?.kind === 'wall' && !isUnderCeiling(segment, ceilingWithTolerance))
         addIssue(['edges', i], 'Walls must lie under the Ceiling along their whole length')
   })
 
