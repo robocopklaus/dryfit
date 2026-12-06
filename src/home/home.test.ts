@@ -23,11 +23,11 @@ interface Issue {
 const rejectsWith = (room: unknown, ...issues: Issue[]) =>
   assert.rejects(saveRoom(room), error => {
     assert.ok(error instanceof z.ZodError)
-    for (const { code, message } of error.issues) if (code === 'custom') assert.match(message, /^[a-z][a-zA-Z0-9]*$/)
     assert.deepEqual(
       error.issues.map(({ path, message }) => ({ path, message })),
       issues
     )
+    for (const { code, message } of error.issues) if (code === 'custom') assert.match(message, /^[a-z][a-zA-Z0-9]*$/)
     return true
   })
 
