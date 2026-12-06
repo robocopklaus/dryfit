@@ -42,6 +42,7 @@ interface Group {
   change: string
   removed: string[]
   added: string[]
+  room: unknown
 }
 
 const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
@@ -60,7 +61,7 @@ try {
     if (removed.length === 0 && added.length === 0) continue
     const change = `${verdict(oldIssues)} → ${verdict(newIssues)}`
     const key = JSON.stringify([change, messagesOf(removed), messagesOf(added)])
-    const group = groups.get(key) ?? { count: 0, change, removed, added }
+    const group = groups.get(key) ?? { count: 0, change, removed, added, room }
     groups.set(key, { ...group, count: group.count + 1 })
   }
 
@@ -68,10 +69,11 @@ try {
   console.log(`working tree: ${newAccepted} of ${rooms.length} Rooms accepted`)
   const differences = [...groups.values()].reduce((sum, { count }) => sum + count, 0)
   console.log(`${differences} differences in ${groups.size} groups, each shown by its first Room:`)
-  for (const { count, change, removed, added } of [...groups.values()].toSorted((a, b) => b.count - a.count)) {
+  for (const { count, change, removed, added, room } of [...groups.values()].toSorted((a, b) => b.count - a.count)) {
     console.log(`\n${change}: ${count}`)
     for (const line of removed) console.log(`  - ${line}`)
     for (const line of added) console.log(`  + ${line}`)
+    console.log(`  ${JSON.stringify(room)}`)
   }
 } finally {
   rmSync(directory, { recursive: true, force: true })
