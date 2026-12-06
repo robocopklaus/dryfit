@@ -34,6 +34,10 @@ const rejectsWith = (room: unknown, ...issues: Issue[]) =>
 
 const intersectsItselfIssue = { path: ['footprint'], message: 'Footprint must not intersect itself' }
 const clockwiseIssue = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
+const fitsWithinWallIssue = { path: ['openings', 0], message: 'Openings must fit within their Wall' }
+const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay below the Ceiling' }
+
+const [studyDoor, studyWindow] = atticStudy.openings
 
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
@@ -450,14 +454,12 @@ test('a sliding Door loads back identical', async () => {
   assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
-const [studyDoor, studyWindow] = atticStudy.openings
-
 test('an Opening wider than its Wall is rejected', async () => {
   const storeyId = await saveTestStorey()
 
   await rejectsWith(
     { storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 3000 }, studyWindow] },
-    { path: ['openings', 0], message: 'Openings must fit within their Wall' }
+    fitsWithinWallIssue
   )
 })
 
@@ -479,8 +481,6 @@ test('an Opening on an Open edge is rejected', async () => {
     { path: ['openings', 0], message: 'Openings must sit in a Wall, not an Open edge' }
   )
 })
-
-const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay below the Ceiling' }
 
 test('an Opening reaching above a sloped Ceiling is rejected', async () => {
   const storeyId = await saveTestStorey()
@@ -506,6 +506,7 @@ test('an Opening reaching less than 5 mm above the Ceiling passes', async () => 
 test('a clockwise Footprint is checked further and reports every problem at once', async () => {
   const storeyId = await saveTestStorey()
   // Reversed, edge 3 is the south knee wall from (4200,0) to (0,0): the Door fits along it but the Ceiling there is 800.
+  // The gable Window is left out, as it would land on the north knee wall and reach above the Ceiling too.
   const footprint = [
     [0, 0],
     [0, 3600],
@@ -517,5 +518,33 @@ test('a clockwise Footprint is checked further and reports every problem at once
     { storeyId, ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
     clockwiseIssue,
     aboveCeilingIssue
+  )
+})
+
+test('a Room with fewer edges than Footprint corners still has its Openings checked', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 3000, width: 900, height: 2100 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, edges: kitchen.edges.slice(1), openings: [passage] },
+    { path: ['edges'], message: 'Edges must match the Footprint corners one to one' },
+    fitsWithinWallIssue
+  )
+})
+
+test('a malformed Opening leaves the other Openings checked', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    {
+      storeyId,
+      ...atticStudy,
+      openings: [
+        { ...studyDoor, offset: 3000 },
+        { ...studyWindow, sill: 'low' }
+      ]
+    },
+    { path: ['openings', 1, 'sill'], message: 'Invalid input: expected number, received string' },
+    fitsWithinWallIssue
   )
 })
