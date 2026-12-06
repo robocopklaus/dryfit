@@ -222,9 +222,9 @@ const whereFaceReaches = (face: CeilingCorner[], region: Paths64, height: number
 
 /**
  * Lies inside or fits: whether no point of the area the corners enclose, or of the line two corners form, lies more
- * than the tolerance above the Ceiling at the given height. Near the boundary between two faces the higher one counts,
- * so each face counts over its region grown by the tolerance, and the corners must not touch the part of those regions
- * that no face reaches. A point under no face is left to other checks.
+ * than the tolerance above the Ceiling at the given height. Each face counts over its region grown by the tolerance, as
+ * ADR 0001 sets out, so the corners must not touch the part of those regions that no face reaches. A point under no
+ * face is left to other checks.
  */
 const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean => {
   const faces = ceiling.map(face => ({ face, region: growByTolerance([toDoubledPath(seenFromAbove(face))]) }))
