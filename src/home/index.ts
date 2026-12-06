@@ -87,14 +87,14 @@ export interface Home extends z.infer<typeof homeSchema> {
 export const loadHome = async (id: string): Promise<Home | undefined> => {
   const [homeRow] = await db.select().from(home).where(eq(home.id, id))
   if (!homeRow) return undefined
-  const storeys = await db.select().from(storey).where(eq(storey.homeId, id)).orderBy(asc(storey.elevation))
-  const storeyIds = storeys.map(storeyRow => storeyRow.id)
-  const rooms = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
+  const storeyRows = await db.select().from(storey).where(eq(storey.homeId, id)).orderBy(asc(storey.elevation))
+  const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
+  const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
   return {
     ...homeRow,
-    storeys: storeys.map(storeyRow => ({
+    storeys: storeyRows.map(storeyRow => ({
       ...storeyRow,
-      rooms: rooms.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)
+      rooms: roomRows.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)
     }))
   }
 }
