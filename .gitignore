@@ -4,3 +4,4 @@ dist/
 .tanstack/
 project.inlang/cache/
 .env
+.claude/settings.local.json
