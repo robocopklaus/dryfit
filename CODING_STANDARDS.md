@@ -35,6 +35,8 @@ Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-g
 
 A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained.
 
+A new or changed geometric criterion shows a run against a brute-force reference in its PR: generated Rooms, with every disagreement outside 1 mm of the Tolerance explained.
+
 ## Commits and PRs
 
 Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
