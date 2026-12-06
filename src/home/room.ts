@@ -244,7 +244,8 @@ const wallOpeningIssue = (
 
 /**
  * An Opening with a face sits in the Ceiling, where only a Window may. A Door or Passage there gets that one issue
- * and no other; every other Opening is checked against the shape its place calls for.
+ * and no other; every other Opening is checked against the shape its place calls for. The shape is picked by hand,
+ * since a union would hide the issues of the shape that fits behind a single invalid_union.
  */
 const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((value: unknown, context) => {
   const isInCeiling = typeof value === 'object' && value !== null && 'face' in value

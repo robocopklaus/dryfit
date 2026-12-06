@@ -8,7 +8,7 @@ Each rule is checked on its own against the stored values: a **Ceiling** face ma
 
 ## Criteria
 
-The definition cannot be checked directly, so each kind of rule uses a criterion that applies it. A criterion may reject geometry the definition would accept, but never accepts geometry it would reject:
+The definition cannot be checked directly, so each kind of rule uses a criterion that applies it. A criterion may reject geometry the definition would accept, but never accepts geometry it would reject. A rule of a new kind gets its criterion here, decided while grilling its ticket, before it is built:
 
 - **Lies inside or fits** (a face or **Fixture** inside the **Footprint**, an **Opening** inside its **Wall** or face and below the **Ceiling**, a **Wall** under the **Ceiling**): no point lies more than 5 mm outside.
 - **Planar** (a **Ceiling** face): all its corners lie within 5 mm of one plane.
