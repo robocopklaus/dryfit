@@ -146,10 +146,11 @@ test('a rejected save reports every problem and leaves the previous version unch
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
-  await rejectsWith({ id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' }, clockwiseIssue, {
-    path: ['name'],
-    message: 'Too small: expected string to have >=1 characters'
-  })
+  await rejectsWith(
+    { id, storeyId, ...kitchen, footprint: clockwiseFootprint, name: '' },
+    { path: ['name'], message: 'Too small: expected string to have >=1 characters' },
+    clockwiseIssue
+  )
   assert.deepEqual(await loadRoom(id), { id, storeyId, ...kitchen })
 })
 
