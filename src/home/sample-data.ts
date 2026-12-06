@@ -31,3 +31,34 @@ export const clockwiseFootprint = [
   [9200, 2800],
   [9200, 0]
 ]
+
+/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them. */
+export const atticStudy = {
+  name: 'Study',
+  footprint: [
+    [0, 0],
+    [4200, 0],
+    [4200, 3600],
+    [0, 3600]
+  ],
+  ceiling: [
+    [
+      [0, 0, 800],
+      [4200, 0, 800],
+      [4200, 1600, 2400],
+      [0, 1600, 2400]
+    ],
+    [
+      [0, 1600, 2400],
+      [4200, 1600, 2400],
+      [4200, 2000, 2400],
+      [0, 2000, 2400]
+    ],
+    [
+      [0, 2000, 2400],
+      [4200, 2000, 2400],
+      [4200, 3600, 800],
+      [0, 3600, 800]
+    ]
+  ]
+}
