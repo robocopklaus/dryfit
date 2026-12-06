@@ -50,6 +50,12 @@ const roofWindow = z.strictObject({
   face: z.int(),
   corners: z.array(footprintCorner).length(4)
 })
+const fixtureOutline = z.array(footprintCorner).min(3)
+/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
+const fixture = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: fixtureOutline }),
+  z.strictObject({ kind: z.literal('beam'), outline: fixtureOutline, lowerEdge: millimetres })
+])
 
 type Corner = z.infer<typeof footprintCorner>
 type FootprintEdge = z.infer<typeof footprintEdge>
@@ -135,10 +141,6 @@ const isPlanar = (face: CeilingCorner[]): boolean => {
 /** A Ceiling face seen from above, doubled like a Footprint. */
 const fromAbove = (face: CeilingCorner[]): Path64 => toDoubledPath(face.map(([x, y]): Corner => [x, y]))
 
-/** Whether no point of the doubled path lies more than the tolerance outside the doubled region. */
-const isInside = (path: Path64, region: Path64): boolean =>
-  difference([path], growByTolerance([region]), FillRule.NonZero).length === 0
-
 /** Whether the face overlaps the earlier faces seen from above by more than the tolerance. */
 const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
   isThick(intersect([fromAbove(face)], earlierFaces.map(fromAbove), FillRule.NonZero))
@@ -151,6 +153,18 @@ const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Paths64 =>
   const parts: Paths64 = []
   clipper.execute(clipType, FillRule.NonZero, [], parts)
   return parts
+}
+
+/**
+ * Whether no point of the doubled path lies more than the tolerance outside the doubled region. Its boundary is checked
+ * as well as its area, as a path enclosing no area has none to check.
+ */
+const isInside = (path: Path64, region: Path64): boolean => {
+  const regionWithTolerance = growByTolerance([region])
+  return (
+    difference([path], regionWithTolerance, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Difference, [...path, ...path.slice(0, 1)], regionWithTolerance).length === 0
+  )
 }
 
 /** Whether no point of the edge lies more than the tolerance outside the Ceiling, seen from above. */
@@ -362,7 +376,8 @@ const geometrySchema = z
           ...whenUsable
         })
     ),
-    openings: z.array(openingSchema)
+    openings: z.array(openingSchema),
+    fixtures: z.array(fixture)
   })
   .refine(({ footprint, edges }) => edges.length === footprint.length, {
     path: ['edges'],
@@ -409,6 +424,21 @@ const geometrySchema = z
     },
     // Each Opening is checked unless it or a value it reads is unusable, so only a problem with the list skips them all.
     { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'openings')) }
+  )
+  .superRefine(
+    ({ footprint, fixtures }, context) => {
+      for (const [i, { outline }] of fixtures.entries())
+        if (
+          !context.issues.some(issue => isUnusableAt(issue, ['fixtures', i])) &&
+          !isInside(toDoubledPath(outline), toDoubledPath(footprint))
+        )
+          context.addIssue(usableIssue(['fixtures', i], 'Fixtures must lie inside the Footprint'))
+    },
+    // Each Fixture is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
+    {
+      when: ({ issues }: z.core.ParsePayload) =>
+        !issues.some(issue => isUnusableList(issue, 'fixtures') || isUnusableAt(issue, ['footprint']))
+    }
   )
 
 export const roomSchema = geometrySchema.safeExtend({

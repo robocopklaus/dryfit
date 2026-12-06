@@ -39,7 +39,7 @@ const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay 
 
 const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 
-test('a saved Room loads back identical', async () => {
+test('a saved Room with a Beam above the Floor, touching the Footprint at both ends, loads back identical', async () => {
   const storeyId = await saveTestStorey()
   const id = await saveRoom({ storeyId, ...kitchen })
 
@@ -229,7 +229,7 @@ test('a Footprint with all corners on one line is rejected', async () => {
   )
 })
 
-test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window and a roof Window loads back identical', async () => {
+test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window, a roof Window and a column loads back identical', async () => {
   const room = { storeyId: await saveTestStorey(), ...atticStudy }
   const id = await saveRoom(room)
 
@@ -439,7 +439,7 @@ test('a Wall under Ceiling faces wound either way passes', async () => {
   assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
-test('an L-shaped living room with a Door and a Passage loads back identical', async () => {
+test('an L-shaped living room with a Door, a Passage, a chimney and a Stair loads back identical', async () => {
   const room = { storeyId: await saveTestStorey(), ...livingRoom }
   const id = await saveRoom(room)
 
@@ -683,5 +683,106 @@ test('a Footprint that cannot be used leaves the roof Windows checked', async ()
     { storeyId, ...atticStudyWithRoofWindow(skewedCorners), footprint },
     { path: ['footprint'], message: 'Too small: expected array to have >=3 items' },
     { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
+  )
+})
+
+/** The study column moved east beyond the gable, outside the Footprint. */
+const columnOutsideStudy = {
+  kind: 'column',
+  outline: [
+    [4300, 1700],
+    [4420, 1700],
+    [4420, 1860],
+    [4300, 1860]
+  ]
+}
+
+const outsideFootprintIssue = (fixture: number) => ({
+  path: ['fixtures', fixture],
+  message: 'Fixtures must lie inside the Footprint'
+})
+
+test('a Fixture outside the Footprint is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith({ storeyId, ...atticStudy, fixtures: [columnOutsideStudy] }, outsideFootprintIssue(0))
+})
+
+test('a malformed Fixture leaves the other Fixtures checked', async () => {
+  const storeyId = await saveTestStorey()
+  const [column] = atticStudy.fixtures
+  const beamWithoutLowerEdge = { ...column, kind: 'beam' }
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [beamWithoutLowerEdge, columnOutsideStudy] },
+    { path: ['fixtures', 0, 'lowerEdge'], message: 'Invalid input: expected number, received undefined' },
+    outsideFootprintIssue(1)
+  )
+})
+
+test('a Fixture other than a Beam with a lower edge is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [chimney, stair] = livingRoom.fixtures
+
+  await rejectsWith(
+    { storeyId, ...livingRoom, fixtures: [{ ...chimney, lowerEdge: 0 }, stair] },
+    { path: ['fixtures', 0], message: 'Unrecognized key: "lowerEdge"' }
+  )
+})
+
+test('a Fixture reaching less than 5 mm outside the Footprint passes', async () => {
+  const [beam] = kitchen.fixtures
+  const outline = [
+    [7500, -4],
+    [7700, -4],
+    [7700, 2804],
+    [7500, 2804]
+  ]
+  const room = { storeyId: await saveTestStorey(), ...kitchen, fixtures: [{ ...beam, outline }] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a Footprint that cannot be used leaves the Fixtures unchecked', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [0, 0],
+    [4200, 0]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, footprint, fixtures: [columnOutsideStudy] },
+    { path: ['footprint'], message: 'Too small: expected array to have >=3 items' }
+  )
+})
+
+test('a Fixture enclosing no area outside the Footprint is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const column = {
+    kind: 'column',
+    outline: [
+      [10000, 0],
+      [10100, 0],
+      [10200, 0]
+    ]
+  }
+
+  await rejectsWith({ storeyId, ...atticStudy, fixtures: [column] }, outsideFootprintIssue(0))
+})
+
+test('a Fixture with fewer than three corners is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const column = {
+    kind: 'column',
+    outline: [
+      [2800, 1700],
+      [2920, 1700]
+    ]
+  }
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [column] },
+    { path: ['fixtures', 0, 'outline'], message: 'Too small: expected array to have >=3 items' }
   )
 })

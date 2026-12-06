@@ -10,6 +10,7 @@ export const wall = { kind: 'wall' }
 export const openEdge = { kind: 'open' }
 const openEdgeWithRailing = { kind: 'open', railing: 1000 }
 
+/** A Room with a flat Ceiling and a Beam spanning it, touching the Footprint at both ends. */
 export const kitchen = {
   name: 'Kitchen',
   footprint: [
@@ -27,7 +28,19 @@ export const kitchen = {
       [6000, 2800, 2450]
     ]
   ],
-  openings: []
+  openings: [],
+  fixtures: [
+    {
+      kind: 'beam',
+      outline: [
+        [7500, 0],
+        [7700, 0],
+        [7700, 2800],
+        [7500, 2800]
+      ],
+      lowerEdge: 2200
+    }
+  ]
 }
 
 /** The kitchen's Footprint listed clockwise, which is invalid. */
@@ -38,7 +51,7 @@ export const clockwiseFootprint = [
   [9200, 0]
 ]
 
-/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope. */
+/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope and a column. */
 export const atticStudy = {
   name: 'Study',
   footprint: [
@@ -88,6 +101,17 @@ export const atticStudy = {
         [1500, 1300]
       ]
     }
+  ],
+  fixtures: [
+    {
+      kind: 'column',
+      outline: [
+        [2800, 1700],
+        [2920, 1700],
+        [2920, 1860],
+        [2800, 1860]
+      ]
+    }
   ]
 }
 
@@ -118,10 +142,11 @@ export const coveredBalcony = {
       height: 2100,
       leaf: { kind: 'hinged', hinge: 'right', swing: 'out' }
     }
-  ]
+  ],
+  fixtures: []
 }
 
-/** An L-shaped Room with a Passage and the balcony's Door seen from this side. */
+/** An L-shaped Room with a Passage, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
 export const livingRoom = {
   name: 'Living room',
   footprint: [
@@ -153,5 +178,25 @@ export const livingRoom = {
       leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
     },
     { kind: 'passage', edge: 4, offset: 500, width: 1200, height: 2100 }
+  ],
+  fixtures: [
+    {
+      kind: 'chimney',
+      outline: [
+        [2000, 2000],
+        [2500, 2000],
+        [2500, 2400],
+        [2000, 2400]
+      ]
+    },
+    {
+      kind: 'stair',
+      outline: [
+        [400, 3600],
+        [1400, 3600],
+        [1400, 4800],
+        [400, 4800]
+      ]
+    }
   ]
 }
