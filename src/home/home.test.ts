@@ -395,7 +395,10 @@ test('a Room with fewer edges than Footprint corners is rejected', async () => {
   )
 })
 
-const enclosesNoAreaIssue = { path: ['ceiling', 1], message: 'Ceiling faces must enclose an area seen from above' }
+const enclosesNoAreaCeilingIssue = {
+  path: ['ceiling', 1],
+  message: 'Ceiling faces must enclose an area seen from above'
+}
 
 test('a Ceiling face with all corners on one line is rejected', async () => {
   const storeyId = await saveTestStorey()
@@ -405,7 +408,7 @@ test('a Ceiling face with all corners on one line is rejected', async () => {
     [7000, 0, 2450]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaIssue)
+  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
 })
 
 test('a vertical Ceiling face is rejected', async () => {
@@ -417,7 +420,7 @@ test('a vertical Ceiling face is rejected', async () => {
     [6000, 0, 2000]
   ]
 
-  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaIssue)
+  await rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
 })
 
 test('a Ceiling face crossing itself seen from above is rejected', async () => {
@@ -837,6 +840,34 @@ test('a clockwise Fixture passes', async () => {
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+/** A column listed clockwise whose first corner pokes the given depth back across its last edge. */
+const columnCrossingItself = (depth: number) => ({
+  kind: 'column',
+  outline: [
+    [2860, 1700 - depth],
+    [2860, 1860],
+    [2920, 1860],
+    [2920, 1700],
+    [2500, 1700]
+  ]
+})
+
+test('a clockwise Fixture crossing itself by less than 5 mm passes', async () => {
+  const room = { storeyId: await saveTestStorey(), ...atticStudy, fixtures: [columnCrossingItself(4)] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a clockwise Fixture crossing itself by more than 5 mm is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, fixtures: [columnCrossingItself(6)] },
+    { path: ['fixtures', 0, 'outline'], message: 'Fixtures must not intersect themselves seen from above' }
+  )
 })
 
 test('a Fixture with fewer than three corners is rejected', async () => {

@@ -87,8 +87,7 @@ const isThick = (region: Paths64): boolean =>
 const hasEnclosedArea = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.NonZero))
 
 /** No overlap: whether the corners run counterclockwise, winding positively around a region thicker than the tolerance. */
-const isCounterclockwise = (footprint: Corner[]): boolean =>
-  isThick(union([toDoubledPath(footprint)], FillRule.Positive))
+const isCounterclockwise = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.Positive))
 
 /** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
 const clockwiseFrame = (path: Path64): Path64 => {
@@ -102,8 +101,8 @@ const clockwiseFrame = (path: Path64): Path64 => {
 }
 
 /** No overlap: whether every region the corners wind around the wrong way or twice is at most as thick as the tolerance. */
-const hasNoThickOverlap = (footprint: Corner[]): boolean => {
-  const path = toDoubledPath(footprint)
+const hasNoThickOverlap = (corners: Corner[]): boolean => {
+  const path = toDoubledPath(corners)
   return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
 }
 
