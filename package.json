@@ -19,7 +19,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/recreate-test-db.ts",
-    "save": "node --env-file-if-exists=.env scripts/save.ts"
+    "save": "node --env-file-if-exists=.env scripts/save.ts",
+    "diff-run": "node scripts/diff-run.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

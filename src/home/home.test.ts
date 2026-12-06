@@ -3,19 +3,16 @@ import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
 import { db } from '../db.ts'
-import {
-  atticStudy,
-  clockwiseFootprint,
-  coveredBalcony,
-  kitchen,
-  livingRoom,
-  openEdge,
-  saveTestStorey,
-  wall
-} from './sample-data.ts'
+import { atticStudy, clockwiseFootprint, coveredBalcony, kitchen, livingRoom, openEdge, wall } from './sample-data.ts'
 import { deleteHome, loadHome, loadRoom, saveHome, saveRoom, saveStorey } from './index.ts'
 
 after(() => db.$client.end())
+
+/** Saves the test Home with its ground floor Storey and returns the Storey's id. */
+const saveTestStorey = async (): Promise<string> => {
+  const homeId = await saveHome({ name: 'Test home' })
+  return saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
+}
 
 interface Issue {
   path: PropertyKey[]

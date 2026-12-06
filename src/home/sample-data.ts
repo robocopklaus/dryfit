@@ -1,11 +1,3 @@
-import { saveHome, saveStorey } from './index.ts'
-
-/** Saves the test Home with its ground floor Storey and returns the Storey's id. */
-export const saveTestStorey = async (): Promise<string> => {
-  const homeId = await saveHome({ name: 'Test home' })
-  return saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
-}
-
 export const wall = { kind: 'wall' }
 export const openEdge = { kind: 'open' }
 const openEdgeWithRailing = { kind: 'open', railing: 1000 }

@@ -33,9 +33,9 @@ Assert a rejected input by every issue it produces, path and message, through on
 
 Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-geometric-tolerance.md` sets out.
 
-A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained.
+A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. Run it with `pnpm diff-run <ref>`.
 
-A new or changed geometric criterion shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained.
+A new or changed geometric criterion shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained.
 
 ## Commits and PRs
 
