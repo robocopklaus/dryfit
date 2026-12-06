@@ -37,7 +37,7 @@ const clockwiseIssue = { path: ['footprint'], message: 'Footprint must be counte
 const fitsWithinWallIssue = { path: ['openings', 0], message: 'Openings must fit within their Wall' }
 const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay below the Ceiling' }
 
-const [studyDoor, studyWindow] = atticStudy.openings
+const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
@@ -229,7 +229,7 @@ test('a Footprint with all corners on one line is rejected', async () => {
   )
 })
 
-test('an attic Room with a Ceiling of several sloped and flat faces, a Door and a gable Window loads back identical', async () => {
+test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window and a roof Window loads back identical', async () => {
   const room = { storeyId: await saveTestStorey(), ...atticStudy }
   const id = await saveRoom(room)
 
@@ -586,5 +586,102 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', as
     wallIssue(1),
     wallIssue(2),
     wallIssue(3)
+  )
+})
+
+test('a Door or Passage in the Ceiling is rejected with that one error', async () => {
+  const storeyId = await saveTestStorey()
+  const onlyWindowsIssue = { path: ['openings', 0], message: 'Only Windows may sit in the Ceiling' }
+  const passage = { kind: 'passage', face: 1, corners: studyRoofWindow.corners }
+
+  await rejectsWith({ storeyId, ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
+  await rejectsWith({ storeyId, ...atticStudy, openings: [passage] }, onlyWindowsIssue)
+})
+
+/** The study with only its roof Window, its corners as given. */
+const atticStudyWithRoofWindow = (corners: number[][]) => ({
+  ...atticStudy,
+  openings: [{ ...studyRoofWindow, corners }]
+})
+
+test('a roof Window reaching outside its Ceiling face is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const corners = [
+    [1500, 1300],
+    [2280, 1300],
+    [2280, 1700],
+    [1500, 1700]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudyWithRoofWindow(corners) },
+    { path: ['openings', 0], message: 'Roof Windows must lie inside their Ceiling face' }
+  )
+})
+
+test('a roof Window referencing a missing Ceiling face is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, openings: [{ ...studyRoofWindow, face: 3 }] },
+    { path: ['openings', 0], message: 'Roof Windows must reference an existing Ceiling face' }
+  )
+})
+
+/** The study roof Window with its north-east corner moved 100 mm east, so the corners form no rectangle. */
+const skewedCorners = [
+  [1500, 300],
+  [2280, 300],
+  [2380, 1300],
+  [1500, 1300]
+]
+
+test('a roof Window whose corners do not form a rectangle is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudyWithRoofWindow(skewedCorners) },
+    { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
+  )
+})
+
+test('a roof Window with a corner less than 5 mm off its rectangle passes', async () => {
+  const corners = [
+    [1500, 300],
+    [2280, 300],
+    [2284, 1300],
+    [1500, 1300]
+  ]
+  const room = { storeyId: await saveTestStorey(), ...atticStudyWithRoofWindow(corners) }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a roof Window in a Ceiling face that cannot be used is not checked against that face', async () => {
+  const storeyId = await saveTestStorey()
+  const flatFace = [
+    [0, 0, 800],
+    [4200, 0, 800],
+    [2000, 0, 800]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, ceiling: [flatFace, ...atticStudy.ceiling.slice(1)], openings: [studyRoofWindow] },
+    { path: ['ceiling', 0], message: 'Ceiling faces must enclose an area seen from above' }
+  )
+})
+
+test('a Footprint that cannot be used leaves the roof Windows checked', async () => {
+  const storeyId = await saveTestStorey()
+  const footprint = [
+    [0, 0],
+    [4200, 0]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudyWithRoofWindow(skewedCorners), footprint },
+    { path: ['footprint'], message: 'Too small: expected array to have >=3 items' },
+    { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
   )
 })
