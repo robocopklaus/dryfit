@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Outlet, createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
+import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
 
@@ -25,6 +26,12 @@ const RootComponent = () => (
   </RootDocument>
 )
 
+const NotFound = () => (
+  <main className="grid min-h-svh place-items-center">
+    <h1 className="font-heading text-4xl font-semibold tracking-tight">{m.pageNotFound()}</h1>
+  </main>
+)
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -34,5 +41,6 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: 'stylesheet', href: appCss }]
   }),
-  component: RootComponent
+  component: RootComponent,
+  notFoundComponent: NotFound
 })
