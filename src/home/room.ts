@@ -39,9 +39,13 @@ const hasNoShortEdges = (footprint: Corner[]): boolean =>
 /** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
 const toDoubledPath = (corners: Corner[]): Path64 => corners.map(([x, y]) => ({ x: x * 2, y: y * 2 }))
 
-/** The region grown by the tolerance, on doubled coordinates. */
-const growByTolerance = (region: Paths64): Paths64 =>
-  inflatePaths(region, 2 * tolerance, JoinType.Round, EndType.Polygon)
+/**
+ * The paths' region grown by the tolerance, on doubled coordinates. An offset takes the winding of a
+ * group of paths from one of them and shrinks the paths wound the other way, so the union first winds
+ * every region the same way.
+ */
+const growByTolerance = (paths: Paths64): Paths64 =>
+  inflatePaths(union(paths, FillRule.NonZero), 2 * tolerance, JoinType.Round, EndType.Polygon)
 
 /** Whether a circle wider than the tolerance fits inside the region. */
 const isThick = (region: Paths64): boolean =>
@@ -155,8 +159,7 @@ const geometrySchema = z
       if (hasThickOverlapWithEarlierFaces(face, ceiling.slice(0, i)))
         addIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above')
     }
-    // The union winds every region the same way, so the offset grows each face, however it was wound.
-    const ceilingWithTolerance = growByTolerance(union(ceiling.map(fromAbove), FillRule.NonZero))
+    const ceilingWithTolerance = growByTolerance(ceiling.map(fromAbove))
     for (const [i, segment] of edgeSegments(footprint).entries())
       if (edges[i]?.kind === 'wall' && !isUnderCeiling(segment, ceilingWithTolerance))
         addIssue(['edges', i], 'Walls must lie under the Ceiling along their whole length')
