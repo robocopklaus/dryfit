@@ -8,6 +8,7 @@ import {
   clockwiseFootprint,
   coveredBalcony,
   kitchen,
+  livingRoom,
   openEdge,
   saveTestStorey,
   wall
@@ -33,6 +34,10 @@ const rejectsWith = (room: unknown, ...issues: Issue[]) =>
 
 const intersectsItselfIssue = { path: ['footprint'], message: 'Footprint must not intersect itself' }
 const clockwiseIssue = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
+const fitsWithinWallIssue = { path: ['openings', 0], message: 'Openings must fit within their Wall' }
+const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay below the Ceiling' }
+
+const [studyDoor, studyWindow] = atticStudy.openings
 
 test('a saved Room loads back identical', async () => {
   const storeyId = await saveTestStorey()
@@ -80,7 +85,8 @@ test('a clockwise Footprint is rejected', async () => {
     [4200, 0]
   ]
 
-  await rejectsWith({ storeyId, ...atticStudy, footprint }, clockwiseIssue)
+  // Reversed, the study's Openings land on its knee walls and would reach above the Ceiling.
+  await rejectsWith({ storeyId, ...atticStudy, footprint, openings: [] }, clockwiseIssue)
 })
 
 test('a Footprint with fewer than three corners is rejected', async () => {
@@ -223,7 +229,7 @@ test('a Footprint with all corners on one line is rejected', async () => {
   )
 })
 
-test('an attic Room with a Ceiling of several sloped and flat faces loads back identical', async () => {
+test('an attic Room with a Ceiling of several sloped and flat faces, a Door and a gable Window loads back identical', async () => {
   const room = { storeyId: await saveTestStorey(), ...atticStudy }
   const id = await saveRoom(room)
 
@@ -337,7 +343,7 @@ test('Ceiling faces overlapping seen from above are rejected', async () => {
   )
 })
 
-test('a balcony with Railings on its Open edges and a partly covering Ceiling loads back identical', async () => {
+test('a balcony with Railings on its Open edges, a partly covering Ceiling and a Door loads back identical', async () => {
   const room = { storeyId: await saveTestStorey(), ...coveredBalcony }
   const id = await saveRoom(room)
 
@@ -350,7 +356,8 @@ test('a terrace with only Open edges and no Ceiling faces loads back identical',
     ...coveredBalcony,
     name: 'Terrace',
     edges: [openEdge, openEdge, openEdge, openEdge],
-    ceiling: []
+    ceiling: [],
+    openings: []
   }
   const id = await saveRoom(room)
 
@@ -430,4 +437,154 @@ test('a Wall under Ceiling faces wound either way passes', async () => {
   const id = await saveRoom(room)
 
   assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('an L-shaped living room with a Door and a Passage loads back identical', async () => {
+  const room = { storeyId: await saveTestStorey(), ...livingRoom }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a sliding Door loads back identical', async () => {
+  const slidingDoor = { kind: 'door', edge: 2, offset: 1000, width: 900, height: 2100, leaf: { kind: 'sliding' } }
+  const room = { storeyId: await saveTestStorey(), ...kitchen, openings: [slidingDoor] }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('an Opening wider than its Wall is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 3000 }, studyWindow] },
+    fitsWithinWallIssue
+  )
+})
+
+test('an Opening referencing a missing edge is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, openings: [{ ...studyDoor, edge: 7 }, studyWindow] },
+    { path: ['openings', 0], message: 'Openings must reference an existing edge' }
+  )
+})
+
+test('an Opening on an Open edge is rejected', async () => {
+  const storeyId = await saveTestStorey()
+  const [balconyDoor] = coveredBalcony.openings
+
+  await rejectsWith(
+    { storeyId, ...coveredBalcony, openings: [{ ...balconyDoor, edge: 0 }] },
+    { path: ['openings', 0], message: 'Openings must sit in a Wall, not an Open edge' }
+  )
+})
+
+test('an Opening reaching above a sloped Ceiling is rejected', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, openings: [{ ...studyDoor, offset: 2600 }, studyWindow] },
+    aboveCeilingIssue
+  )
+})
+
+test('an Opening reaching less than 5 mm above the Ceiling passes', async () => {
+  // The lowest Ceiling above the study Door is 2100, where the south slope meets the west gable at y 1300.
+  const room = {
+    storeyId: await saveTestStorey(),
+    ...atticStudy,
+    openings: [{ ...studyDoor, height: 2104 }, studyWindow]
+  }
+  const id = await saveRoom(room)
+
+  assert.deepEqual(await loadRoom(id), { id, ...room })
+})
+
+test('a clockwise Footprint is checked further and reports every problem at once', async () => {
+  const storeyId = await saveTestStorey()
+  // Reversed, edge 3 is the south knee wall from (4200,0) to (0,0): the Door fits along it but the Ceiling there is 800.
+  // The gable Window is left out, as it would land on the north knee wall and reach above the Ceiling too.
+  const footprint = [
+    [0, 0],
+    [0, 3600],
+    [4200, 3600],
+    [4200, 0]
+  ]
+
+  await rejectsWith(
+    { storeyId, ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
+    clockwiseIssue,
+    aboveCeilingIssue
+  )
+})
+
+test('a Room with fewer edges than Footprint corners still has its Openings checked', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 3000, width: 900, height: 2100 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, edges: kitchen.edges.slice(1), openings: [passage] },
+    { path: ['edges'], message: 'Edges must match the Footprint corners one to one' },
+    fitsWithinWallIssue
+  )
+})
+
+test('a malformed Opening leaves the other Openings checked', async () => {
+  const storeyId = await saveTestStorey()
+
+  await rejectsWith(
+    {
+      storeyId,
+      ...atticStudy,
+      openings: [
+        { ...studyDoor, offset: 3000 },
+        { ...studyWindow, sill: 'low' }
+      ]
+    },
+    { path: ['openings', 1, 'sill'], message: 'Invalid input: expected number, received string' },
+    fitsWithinWallIssue
+  )
+})
+
+test('an Opening crossing a valley between two sloped faces is checked at the valley', async () => {
+  const storeyId = await saveTestStorey()
+  // Both faces fall at 45° to a valley at height 2000 along x 7600, so 5 mm to either side the Ceiling is 2005.
+  const ceiling = [
+    [
+      [6000, 0, 3600],
+      [7600, 0, 2000],
+      [7600, 2800, 2000],
+      [6000, 2800, 3600]
+    ],
+    [
+      [7600, 0, 2000],
+      [9200, 0, 3600],
+      [9200, 2800, 3600],
+      [7600, 2800, 2000]
+    ]
+  ]
+  const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2009 }
+
+  await rejectsWith({ storeyId, ...kitchen, ceiling, openings: [passage] }, aboveCeilingIssue)
+})
+
+const wallIssue = (edge: number) => ({
+  path: ['edges', edge],
+  message: 'Walls must lie under the Ceiling along their whole length'
+})
+
+test('an Opening in a Wall without a Ceiling above gets only the Wall error', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2100 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling: [], openings: [passage] },
+    wallIssue(0),
+    wallIssue(1),
+    wallIssue(2),
+    wallIssue(3)
+  )
 })
