@@ -10,7 +10,15 @@ export const globalSetup = async (): Promise<void> => {
 
   url.pathname = '/postgres'
   const server = postgres(url.href, { onnotice: () => {} })
-  await server`drop database if exists ${server(name)} with (force)`
+  try {
+    await server`drop database if exists ${server(name)} with (force)`
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ECONNREFUSED')
+      throw new Error(`Postgres is not running at ${url.host}: start it with \`docker compose up -d --wait\``, {
+        cause: error
+      })
+    throw error
+  }
   await server`create database ${server(name)}`
   await server.end()
 

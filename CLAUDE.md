@@ -6,7 +6,7 @@
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI. Read every ticket with its comments, as `docs/agents/issue-tracker.md` shows: comments carry instructions added after filing.
 
 ### Triage labels
 
