@@ -189,7 +189,7 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', ()
 
 test('a Door or Passage in the Ceiling is rejected with that one error', () => {
   const onlyWindowsIssue = { path: ['openings', 0], message: 'onlyWindowsMaySitInCeiling' }
-  const passage = { kind: 'passage', face: 1, corners: studyRoofWindow.corners }
+  const passage = { ...studyRoofWindow, kind: 'passage', face: 1 }
 
   rejectsWith({ ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
   rejectsWith({ ...atticStudy, openings: [passage] }, onlyWindowsIssue)

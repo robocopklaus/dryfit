@@ -3,6 +3,7 @@
  * given by their corners with a height. Every test lets measurements be off by the tolerance it takes.
  */
 import {
+  areaD,
   Clipper64,
   ClipType,
   difference,
@@ -15,6 +16,8 @@ import {
   type Path64,
   type Paths64,
   type Point64,
+  pointInPolygonD,
+  PointInPolygonResult,
   union
 } from 'clipper2-ts'
 
@@ -36,6 +39,25 @@ export const pointAlong = (segment: Segment, distance: number): Point => {
   const fraction = distance / segmentLength(segment)
   return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction]
 }
+
+/** The polygon's area, positive when it runs counterclockwise and negative when it runs clockwise. */
+export const signedArea = (polygon: Point[]): number => areaD(polygon.map(([x, y]) => ({ x, y })))
+
+const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number => {
+  const [dx, dy] = [bx - ax, by - ay]
+  // A segment of no length leaves the fraction at its start.
+  const fraction = Math.min(Math.max(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0), 1)
+  return Math.hypot(ax + fraction * dx - x, ay + fraction * dy - y)
+}
+
+/** The distance from the point to the region the polygon encloses: 0 inside it or on its boundary. */
+export const distanceToRegion = (point: Point, polygon: Point[]): number =>
+  pointInPolygonD(
+    { x: point[0], y: point[1] },
+    polygon.map(([x, y]) => ({ x, y }))
+  ) === PointInPolygonResult.IsOutside
+    ? Math.min(...segmentsOf(polygon).map(segment => distanceToSegment(point, segment)))
+    : 0
 
 /** Points in space seen from above. */
 export const seenFromAbove = (points: Point3[]): Point[] => points.map(([x, y]): Point => [x, y])
@@ -147,7 +169,7 @@ export const isInside = (points: Point[], regions: Point[][], tolerance: number)
 }
 
 /** The height of the face above a point seen from above, on the plane Newell's method fits through its corners. */
-const heightOnFace = (face: Point3[]) => {
+export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
   const [nx, ny, nz] = face.reduce<Vector>(
     ([sumX, sumY, sumZ], [x, y, height], i) => {
       const [nextX, nextY, nextHeight] = face[(i + 1) % face.length] ?? [x, y, height]

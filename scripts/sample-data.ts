@@ -1,9 +1,13 @@
-export const wall = { kind: 'wall' }
-export const openEdge = { kind: 'open' }
-const openEdgeWithRailing = { kind: 'open', railing: 1000 }
+import type { Room } from '../src/domain/index.ts'
+
+type Edge = Room['edges'][number]
+
+export const wall: Edge = { kind: 'wall' }
+export const openEdge: Edge = { kind: 'open' }
+const openEdgeWithRailing: Edge = { kind: 'open', railing: 1000 }
 
 /** A Room with a flat Ceiling and a Beam spanning it, touching the Footprint at both ends. */
-export const kitchen = {
+export const kitchen: Room = {
   name: 'Kitchen',
   footprint: [
     [6000, 0],
@@ -36,7 +40,7 @@ export const kitchen = {
 }
 
 /** The kitchen's Footprint listed clockwise, which is invalid. */
-export const clockwiseFootprint = [
+export const clockwiseFootprint: Room['footprint'] = [
   [6000, 0],
   [6000, 2800],
   [9200, 2800],
@@ -44,7 +48,7 @@ export const clockwiseFootprint = [
 ]
 
 /** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope and a column. */
-export const atticStudy = {
+export const atticStudy: Room = {
   name: 'Study',
   footprint: [
     [0, 0],
@@ -108,7 +112,7 @@ export const atticStudy = {
 }
 
 /** A balcony with Railings on its Open edges and a roof over its northern strip only. */
-export const coveredBalcony = {
+export const coveredBalcony: Room = {
   name: 'Balcony',
   footprint: [
     [2500, -1500],
@@ -139,7 +143,7 @@ export const coveredBalcony = {
 }
 
 /** An L-shaped Room with a Passage, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
-export const livingRoom = {
+export const livingRoom: Room = {
   name: 'Living room',
   footprint: [
     [0, 0],

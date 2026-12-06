@@ -1,4 +1,5 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "homeTitle": "Willkommen bei DryFit"
+  "homeTitle": "Willkommen bei DryFit",
+  "pageNotFound": "Seite nicht gefunden"
 }

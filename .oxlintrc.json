@@ -30,7 +30,10 @@
       { "allowForKnownSafeCalls": [{ "from": "package", "package": "node:test", "name": ["test"] }] }
     ],
     "typescript/no-misused-promises": "error",
-    "typescript/only-throw-error": "error",
+    "typescript/only-throw-error": [
+      "error",
+      { "allow": [{ "from": "package", "package": "@tanstack/router-core", "name": "NotFoundError" }] }
+    ],
     "typescript/prefer-promise-reject-errors": "error",
     "typescript/explicit-module-boundary-types": "error",
     "react/rules-of-hooks": "error",
