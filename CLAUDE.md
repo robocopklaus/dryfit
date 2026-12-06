@@ -12,6 +12,10 @@ Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
 
+### Pull requests
+
+Open a PR only after `/code-review` has run on its branch; open it as a draft if it must go up earlier.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

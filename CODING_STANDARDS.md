@@ -31,6 +31,8 @@ Test a module through its `index.ts`, the agreed seam for every function it expo
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 
+A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained.
+
 ## Commits and PRs
 
 Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
