@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { after, test } from 'node:test'
 import { db } from '../src/db.ts'
-import { clockwiseFootprint, kitchen, saveTestStorey } from '../src/home/sample-data.ts'
-import { loadRoom } from '../src/home/index.ts'
+import { clockwiseFootprint, kitchen } from '../src/home/sample-data.ts'
+import { loadRoom, saveHome, saveStorey } from '../src/home/index.ts'
 
 after(() => db.$client.end())
+
+const saveTestStorey = async (): Promise<string> =>
+  saveStorey({ homeId: await saveHome({ name: 'Test home' }), name: 'Ground floor', elevation: 0 })
 
 const save = (kind: string, document: unknown) =>
   spawnSync(process.execPath, ['scripts/save.ts', kind], { input: JSON.stringify(document), encoding: 'utf8' })
