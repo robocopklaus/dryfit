@@ -3,9 +3,6 @@ import { test } from 'node:test'
 import { atticStudy, coveredBalcony, kitchen, wall } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
-/** The Storey every Room here belongs to, as `roomSchema` requires one. */
-const storeyId = '00000000-0000-4000-8000-000000000000'
-
 interface Issue {
   path: PropertyKey[]
   message: string
@@ -38,14 +35,11 @@ const atticStudyWithTwistedFace = (height: number) => ({
 })
 
 test('a Ceiling face that is not planar is rejected', () => {
-  rejectsWith(
-    { storeyId, ...atticStudyWithTwistedFace(2450) },
-    { path: ['ceiling', 1], message: 'ceilingFacesMustBePlanar' }
-  )
+  rejectsWith(atticStudyWithTwistedFace(2450), { path: ['ceiling', 1], message: 'ceilingFacesMustBePlanar' })
 })
 
 test('a Ceiling face within 5 mm of planar passes', () => {
-  const room = { storeyId, ...atticStudyWithTwistedFace(2402) }
+  const room = atticStudyWithTwistedFace(2402)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -60,7 +54,7 @@ test('a Ceiling face at the Floor is rejected', () => {
     ]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, ceiling, fixtures: [] }, { path: ['ceiling', 0], message: 'ceilingFacesTooLow' })
+  rejectsWith({ ...kitchen, ceiling, fixtures: [] }, { path: ['ceiling', 0], message: 'ceilingFacesTooLow' })
 })
 
 test('a Ceiling face reaching outside the Footprint is rejected', () => {
@@ -72,7 +66,7 @@ test('a Ceiling face reaching outside the Footprint is rejected', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], atticStudy.ceiling[1], northSlope] },
+    { ...atticStudy, ceiling: [atticStudy.ceiling[0], atticStudy.ceiling[1], northSlope] },
     { path: ['ceiling', 2], message: 'ceilingFacesMustLieInsideFootprint' }
   )
 })
@@ -91,23 +85,23 @@ const kitchenWithCeilingBeyondEastWall = (distance: number) => ({
 })
 
 test('a Ceiling face reaching less than 5 mm outside the Footprint passes', () => {
-  const room = { storeyId, ...kitchenWithCeilingBeyondEastWall(4) }
+  const room = kitchenWithCeilingBeyondEastWall(4)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
 test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected', () => {
-  rejectsWith(
-    { storeyId, ...kitchenWithCeilingBeyondEastWall(6) },
-    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
-  )
+  rejectsWith(kitchenWithCeilingBeyondEastWall(6), {
+    path: ['ceiling', 0],
+    message: 'ceilingFacesMustLieInsideFootprint'
+  })
 })
 
 test('a non-integer leaves the other values of the Room checked', () => {
   const [beam] = kitchen.fixtures
 
   rejectsWith(
-    { storeyId, ...kitchenWithCeilingBeyondEastWall(6), fixtures: [{ ...beam, lowerEdge: 2200.5 }] },
+    { ...kitchenWithCeilingBeyondEastWall(6), fixtures: [{ ...beam, lowerEdge: 2200.5 }] },
     { path: ['fixtures', 0, 'lowerEdge'], message: 'Invalid input: expected int, received number' },
     { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
   )
@@ -125,7 +119,7 @@ test('a Ceiling face that cannot be used leaves the other faces checked against 
   const room = kitchenWithCeilingBeyondEastWall(100)
 
   rejectsWith(
-    { storeyId, ...room, ceiling: [...room.ceiling, kitchenBowtieFace] },
+    { ...room, ceiling: [...room.ceiling, kitchenBowtieFace] },
     { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' },
     { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
   )
@@ -140,7 +134,7 @@ test('a Ceiling face that cannot be used is left out when the other faces are ch
   ]
 
   rejectsWith(
-    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, kitchenBowtieFace, overlappingFace] },
+    { ...kitchen, ceiling: [...kitchen.ceiling, kitchenBowtieFace, overlappingFace] },
     { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' },
     { path: ['ceiling', 2], message: 'ceilingFacesMustNotOverlap' }
   )
@@ -180,7 +174,7 @@ test('a Ceiling face that cannot be used leaves the Walls, Openings and Beams un
   }
 
   rejectsWith(
-    { storeyId, ...kitchen, ceiling: [westFace, eastBowtie], openings: [doorAboveCeiling], fixtures: [eastBeam] },
+    { ...kitchen, ceiling: [westFace, eastBowtie], openings: [doorAboveCeiling], fixtures: [eastBeam] },
     { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' }
   )
 })
@@ -194,7 +188,7 @@ test('Ceiling faces overlapping seen from above are rejected', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], collarBeamCeiling, atticStudy.ceiling[2]] },
+    { ...atticStudy, ceiling: [atticStudy.ceiling[0], collarBeamCeiling, atticStudy.ceiling[2]] },
     { path: ['ceiling', 1], message: 'ceilingFacesMustNotOverlap' }
   )
 })
@@ -203,7 +197,7 @@ test('a Wall not under the Ceiling along its whole length is rejected', () => {
   const [south, east, north] = coveredBalcony.edges
   const edges = [south, east, north, wall]
 
-  rejectsWith({ storeyId, ...coveredBalcony, edges }, { path: ['edges', 3], message: 'wallsMustLieUnderCeiling' })
+  rejectsWith({ ...coveredBalcony, edges }, { path: ['edges', 3], message: 'wallsMustLieUnderCeiling' })
 })
 
 const enclosesNoAreaCeilingIssue = {
@@ -218,7 +212,7 @@ test('a Ceiling face with all corners on one line is rejected', () => {
     [7000, 0, 2450]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
+  rejectsWith({ ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
 })
 
 test('a vertical Ceiling face is rejected', () => {
@@ -229,7 +223,7 @@ test('a vertical Ceiling face is rejected', () => {
     [6000, 0, 2000]
   ]
 
-  rejectsWith({ storeyId, ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
+  rejectsWith({ ...kitchen, ceiling: [...kitchen.ceiling, face] }, enclosesNoAreaCeilingIssue)
 })
 
 test('a Ceiling face crossing itself seen from above is rejected', () => {
@@ -241,7 +235,7 @@ test('a Ceiling face crossing itself seen from above is rejected', () => {
   ]
 
   rejectsWith(
-    { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, bowtie] },
+    { ...kitchen, ceiling: [...kitchen.ceiling, bowtie] },
     { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' }
   )
 })
@@ -259,7 +253,7 @@ test('a Wall under Ceiling faces wound either way passes', () => {
     [5500, 0, 2500],
     [5500, -600, 2500]
   ]
-  const room = { storeyId, ...coveredBalcony, ceiling: [counterclockwiseFace, clockwiseFace] }
+  const room = { ...coveredBalcony, ceiling: [counterclockwiseFace, clockwiseFace] }
 
   assert.deepEqual(roomSchema.parse(room), room)
 })

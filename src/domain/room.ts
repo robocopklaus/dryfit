@@ -93,7 +93,6 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
-  storeyId: z.uuid(),
   name: z.string().min(1)
 })
 

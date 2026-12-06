@@ -7,7 +7,7 @@ import { clockwiseFootprint, kitchen } from './sample-data.ts'
 after(() => db.$client.end())
 
 const saveTestStorey = async (): Promise<string> =>
-  saveStorey({ homeId: await saveHome({ name: 'Test home' }), name: 'Ground floor', elevation: 0 })
+  saveStorey(await saveHome({ name: 'Test home' }), { name: 'Ground floor', elevation: 0 })
 
 const save = (kind: string, document: unknown) =>
   spawnSync(process.execPath, ['scripts/save.ts', kind], { input: JSON.stringify(document), encoding: 'utf8' })
@@ -19,7 +19,7 @@ test('the save command prints the id of a saved Room', async () => {
 
   assert.equal(status, 0)
   const id = stdout.trim()
-  assert.deepEqual(await loadRoom(id), { id, ...room })
+  assert.deepEqual(await loadRoom(id), { id, ...kitchen })
 })
 
 test('the save command exits non-zero with the error path when a document is invalid', () => {
