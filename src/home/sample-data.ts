@@ -6,6 +6,9 @@ export const saveTestStorey = async (): Promise<string> => {
   return saveStorey({ homeId, name: 'Ground floor', elevation: 0 })
 }
 
+const wall = { kind: 'wall' }
+const openEdgeWithRailing = { kind: 'open', railing: 1000 }
+
 export const kitchen = {
   name: 'Kitchen',
   footprint: [
@@ -14,6 +17,7 @@ export const kitchen = {
     [9200, 2800],
     [6000, 2800]
   ],
+  edges: [wall, wall, wall, wall],
   ceiling: [
     [
       [6000, 0, 2450],
@@ -41,6 +45,7 @@ export const atticStudy = {
     [4200, 3600],
     [0, 3600]
   ],
+  edges: [wall, wall, wall, wall],
   ceiling: [
     [
       [0, 0, 800],
@@ -59,6 +64,26 @@ export const atticStudy = {
       [4200, 2000, 2400],
       [4200, 3600, 800],
       [0, 3600, 800]
+    ]
+  ]
+}
+
+/** A balcony with Railings on its Open edges and a roof over its northern strip only. */
+export const coveredBalcony = {
+  name: 'Balcony',
+  footprint: [
+    [2500, -1500],
+    [5500, -1500],
+    [5500, 0],
+    [2500, 0]
+  ],
+  edges: [openEdgeWithRailing, openEdgeWithRailing, wall, openEdgeWithRailing],
+  ceiling: [
+    [
+      [2500, -600, 2500],
+      [5500, -600, 2500],
+      [5500, 0, 2500],
+      [2500, 0, 2500]
     ]
   ]
 }

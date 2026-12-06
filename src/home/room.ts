@@ -1,4 +1,6 @@
 import {
+  Clipper64,
+  ClipType,
   difference,
   EndType,
   FillRule,
@@ -18,6 +20,10 @@ const tolerance = 5
 const millimetres = z.int()
 const footprintCorner = z.tuple([millimetres, millimetres])
 const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
+const footprintEdge = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('wall') }),
+  z.strictObject({ kind: z.literal('open'), railing: millimetres.positive().optional() })
+])
 
 type Corner = z.infer<typeof footprintCorner>
 type CeilingCorner = z.infer<typeof ceilingCorner>
@@ -101,6 +107,16 @@ const isInsideFootprint = (face: CeilingCorner[], footprint: Corner[]): boolean 
 const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
   isThick(intersect([fromAbove(face)], earlierFaces.map(fromAbove), FillRule.NonZero))
 
+/** Whether no point of the edge lies more than the tolerance outside the Ceiling, seen from above. */
+const isUnderCeiling = (edge: Edge, ceilingFromAbove: Paths64): boolean => {
+  const clipper = new Clipper64()
+  clipper.addOpenSubject([toDoubledPath(edge)])
+  clipper.addClip(ceilingFromAbove)
+  const outside: Paths64 = []
+  clipper.execute(ClipType.Difference, FillRule.NonZero, [], outside)
+  return outside.length === 0
+}
+
 const geometrySchema = z
   .strictObject({
     footprint: z
@@ -112,27 +128,42 @@ const geometrySchema = z
       .refine(hasEnclosedArea, { message: 'Footprint must enclose an area', abort: true })
       .refine(isCounterclockwise, { message: 'Footprint must be counterclockwise seen from above', abort: true })
       .refine(hasNoThickOverlap, { message: 'Footprint must not intersect itself', abort: true }),
-    ceiling: z
-      .array(
-        z
-          .array(ceilingCorner)
-          .min(3, { abort: true })
-          .refine(isPlanar, 'Ceiling faces must be planar')
-          .refine(
-            face => face.every(([, , height]) => height >= tolerance),
-            `Ceiling faces must lie at least ${tolerance} mm above the Floor`
-          )
-      )
-      .min(1)
+    edges: z.array(footprintEdge),
+    ceiling: z.array(
+      z
+        .array(ceilingCorner)
+        .min(3, { abort: true })
+        .refine(face => isThick(union([fromAbove(face)], FillRule.NonZero)), {
+          message: 'Ceiling faces must enclose an area seen from above',
+          abort: true
+        })
+        .refine(isPlanar, 'Ceiling faces must be planar')
+        .refine(
+          face => face.every(([, , height]) => height >= tolerance),
+          `Ceiling faces must lie at least ${tolerance} mm above the Floor`
+        )
+    )
   })
-  .superRefine(({ footprint, ceiling }, context) => {
-    const addFaceIssue = (i: number, message: string) =>
-      context.addIssue({ code: 'custom', path: ['ceiling', i], message })
+  .superRefine((geometry, context) => {
+    const { footprint, ceiling } = geometry
+    const addIssue = (path: PropertyKey[], message: string) => context.addIssue({ code: 'custom', path, message })
+    if (geometry.edges.length !== footprint.length)
+      addIssue(['edges'], 'Edges must match the Footprint corners one to one')
     for (const [i, face] of ceiling.entries()) {
-      if (!isInsideFootprint(face, footprint)) addFaceIssue(i, 'Ceiling faces must lie inside the Footprint')
+      if (!isInsideFootprint(face, footprint)) addIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint')
       if (hasThickOverlapWithEarlierFaces(face, ceiling.slice(0, i)))
-        addFaceIssue(i, 'Ceiling faces must not overlap seen from above')
+        addIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above')
     }
+    // The union winds every region the same way, so the offset grows each face, however it was wound.
+    const ceilingFromAbove = inflatePaths(
+      union(ceiling.map(fromAbove), FillRule.NonZero),
+      2 * tolerance,
+      JoinType.Round,
+      EndType.Polygon
+    )
+    for (const [i, edge] of edges(footprint).entries())
+      if (geometry.edges[i]?.kind === 'wall' && !isUnderCeiling(edge, ceilingFromAbove))
+        addIssue(['edges', i], 'Walls must lie under the Ceiling along their whole length')
   })
 
 export const roomSchema = geometrySchema.safeExtend({
