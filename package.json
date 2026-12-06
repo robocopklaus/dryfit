@@ -14,7 +14,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "format": "prettier --write .",
-    "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm test",
+    "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm check:migrations && pnpm test",
+    "check:migrations": "DATABASE_URL=postgres://localhost drizzle-kit generate | tee /dev/stderr | grep -q 'No schema changes'",
     "prepare": "simple-git-hooks",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -56,7 +57,8 @@
     "vite": "8.4.1"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm exec lint-staged --concurrent false"
+    "pre-commit": "pnpm exec lint-staged --concurrent false",
+    "pre-push": "[ \"$(gh pr view --json state -q .state 2>/dev/null)\" != MERGED ] || { echo 'The PR for this branch is merged: branch off main for a new PR.'; exit 1; }"
   },
   "lint-staged": {
     "*.{ts,tsx}": "oxlint --fix --no-error-on-unmatched-pattern",
