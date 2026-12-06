@@ -59,12 +59,6 @@
       }
     },
     {
-      "files": ["scripts/diff-run.ts"],
-      "rules": {
-        "no-restricted-imports": "off"
-      }
-    },
-    {
       "files": ["**/*.tsx"],
       "rules": {
         "typescript/explicit-module-boundary-types": "off"

@@ -1,15 +1,17 @@
+// Compares `roomSchema` at a git ref with the working tree on generated Rooms, grouping the Rooms they differ on.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
+// The ref's roomSchema is loaded from room.ts, as its index.ts may not export it, so the working tree's is too.
+// oxlint-disable-next-line no-restricted-imports
 import { roomSchema } from '../src/home/room.ts'
 import { generateRooms } from './generate-rooms.ts'
 
 type RoomModule = typeof import('../src/home/room.ts')
 
-/** Compares `roomSchema` at a git ref with the working tree on generated Rooms, grouping the Rooms they differ on. */
 const ref = z.string().min(1).parse(process.argv[2])
 const rooms = generateRooms(5000, 1)
 
