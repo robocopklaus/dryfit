@@ -355,6 +355,10 @@ const whenUsableAt = (...fields: PropertyKey[]) => ({
   when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => fields.some(field => isUnusableAt(issue, [field])))
 })
 
+/** The Ceiling faces by index, leaving out each face an issue left unusable. */
+const usableFaces = (ceiling: CeilingCorner[][], issues: z.core.$ZodRawIssue[]): [number, CeilingCorner[]][] =>
+  [...ceiling.entries()].filter(([i]) => !issues.some(issue => isUnusableAt(issue, ['ceiling', i])))
+
 /** A Fixture's outline seen from above. Its issues leave it usable, so it is still checked against the Footprint. */
 const fixtureOutline = z
   .array(footprintCorner)
@@ -438,18 +442,28 @@ const geometrySchema = z
   })
   .superRefine(
     ({ footprint, ceiling }, context) => {
-      for (const [i, face] of ceiling.entries())
+      for (const [i, face] of usableFaces(ceiling, context.issues))
         if (!isInside(seenFromAbove(face), [footprint]))
           context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint'))
     },
-    whenUsableAt('footprint', 'ceiling')
+    // Each face is checked unless it is unusable, so only a problem with the list or the Footprint skips them all.
+    {
+      when: ({ issues }: z.core.ParsePayload) =>
+        !issues.some(issue => isUnusableList(issue, 'ceiling') || isUnusableAt(issue, ['footprint']))
+    }
   )
-  .superRefine(({ ceiling }, context) => {
-    const facesFromAbove = ceiling.map(seenFromAbove)
-    for (const [i, face] of facesFromAbove.entries())
-      if (hasThickOverlapWithEarlierFaces(face, facesFromAbove.slice(0, i)))
-        context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
-  }, whenUsableAt('ceiling'))
+  .superRefine(
+    ({ ceiling }, context) => {
+      const faces = usableFaces(ceiling, context.issues)
+      for (const [j, [i, face]] of faces.entries()) {
+        const earlierFaces = faces.slice(0, j).map(([, earlierFace]) => seenFromAbove(earlierFace))
+        if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
+          context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
+      }
+    },
+    // Unusable faces are left out, so only a problem with the list skips them all.
+    { when: ({ issues }: z.core.ParsePayload) => !issues.some(issue => isUnusableList(issue, 'ceiling')) }
+  )
   .superRefine(
     ({ footprint, edges, ceiling }, context) => {
       const facesFromAbove = ceiling.map(seenFromAbove)
