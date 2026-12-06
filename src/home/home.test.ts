@@ -19,9 +19,11 @@ interface Issue {
   message: string
 }
 
+/** Asserts the Room is rejected with exactly these issues, each custom one reporting a message key (CODING_STANDARDS.md). */
 const rejectsWith = (room: unknown, ...issues: Issue[]) =>
   assert.rejects(saveRoom(room), error => {
     assert.ok(error instanceof z.ZodError)
+    for (const { code, message } of error.issues) if (code === 'custom') assert.match(message, /^[a-z][a-zA-Z0-9]*$/)
     assert.deepEqual(
       error.issues.map(({ path, message }) => ({ path, message })),
       issues
