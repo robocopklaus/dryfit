@@ -548,3 +548,43 @@ test('a malformed Opening leaves the other Openings checked', async () => {
     fitsWithinWallIssue
   )
 })
+
+test('an Opening crossing a valley between two sloped faces is checked at the valley', async () => {
+  const storeyId = await saveTestStorey()
+  // Both faces fall at 45° to a valley at height 2000 along x 7600, so 5 mm to either side the Ceiling is 2005.
+  const ceiling = [
+    [
+      [6000, 0, 3600],
+      [7600, 0, 2000],
+      [7600, 2800, 2000],
+      [6000, 2800, 3600]
+    ],
+    [
+      [7600, 0, 2000],
+      [9200, 0, 3600],
+      [9200, 2800, 3600],
+      [7600, 2800, 2000]
+    ]
+  ]
+  const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2009 }
+
+  await rejectsWith({ storeyId, ...kitchen, ceiling, openings: [passage] }, aboveCeilingIssue)
+})
+
+const wallIssue = (edge: number) => ({
+  path: ['edges', edge],
+  message: 'Walls must lie under the Ceiling along their whole length'
+})
+
+test('an Opening in a Wall without a Ceiling above gets only the Wall error', async () => {
+  const storeyId = await saveTestStorey()
+  const passage = { kind: 'passage', edge: 0, offset: 1000, width: 900, height: 2100 }
+
+  await rejectsWith(
+    { storeyId, ...kitchen, ceiling: [], openings: [passage] },
+    wallIssue(0),
+    wallIssue(1),
+    wallIssue(2),
+    wallIssue(3)
+  )
+})

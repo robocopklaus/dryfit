@@ -169,20 +169,40 @@ const heightOnFace = (face: CeilingCorner[]) => {
   return ([x, y]: Corner): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
 }
 
+/** Where the line crosses the face's edges, seen from above. Edges parallel to the line do not count. */
+const crossingsWithFace = ([[ax, ay], [bx, by]]: Edge, face: CeilingCorner[]): Corner[] =>
+  edgeSegments(face.map(([x, y]): Corner => [x, y])).flatMap(([[cx, cy], [dx, dy]]): Corner[] => {
+    const denominator = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx)
+    if (denominator === 0) return []
+    const alongLine = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / denominator
+    const alongEdge = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / denominator
+    const isCrossing = alongLine >= 0 && alongLine <= 1 && alongEdge >= 0 && alongEdge <= 1
+    return isCrossing ? [[ax + alongLine * (bx - ax), ay + alongLine * (by - ay)]] : []
+  })
+
 /**
  * Whether no point of the line at the given height lies more than the tolerance above the Ceiling. Near the
- * boundary between two faces the higher one counts. The faces above the line change only where it enters or
- * leaves one, so checking those points and the line's ends finds its lowest headroom.
+ * boundary between two faces the higher one counts. The faces above the line change only where it crosses a
+ * face's edge or the edge of its tolerance, and two faces meet at a valley only on a shared edge, so checking those
+ * points and the line's ends finds its lowest headroom. A point under no face is left to the Wall check.
  */
 const isBelowCeiling = (line: Edge, height: number, ceiling: CeilingCorner[][]): boolean => {
-  const faces = ceiling.map(face => ({ region: growByTolerance([fromAbove(face)]), heightAt: heightOnFace(face) }))
+  const faces = ceiling.map(face => ({
+    face,
+    region: growByTolerance([fromAbove(face)]),
+    heightAt: heightOnFace(face)
+  }))
   const path = toDoubledPath(line)
-  const points = [path, ...faces.flatMap(({ region }) => clipLine(ClipType.Intersection, path, region))].flat()
+  const points = [
+    path,
+    ...faces.map(({ face }) => toDoubledPath(crossingsWithFace(line, face))),
+    ...faces.flatMap(({ region }) => clipLine(ClipType.Intersection, path, region))
+  ].flat()
   return points.every(point => {
     const ceilingHeights = faces
       .filter(({ region }) => region.some(part => pointInPolygon(point, part) !== PointInPolygonResult.IsOutside))
       .map(({ heightAt }) => heightAt([point.x / 2, point.y / 2]))
-    return height <= Math.max(...ceilingHeights) + tolerance
+    return ceilingHeights.length === 0 || height <= Math.max(...ceilingHeights) + tolerance
   })
 }
 
@@ -236,7 +256,11 @@ const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix
 const isUnusableAt = (issue: z.core.$ZodRawIssue, path: PropertyKey[]): boolean =>
   isUnusable(issue) && (isPrefix(issue.path ?? [], path) || isPrefix(path, issue.path ?? []))
 
-/** Runs a check only while its value has no unusable issue, so each check can rely on the ones before it. */
+/**
+ * Runs a check only while its value has no unusable issue, so each check can rely on the ones before it. Checks are
+ * gated this way rather than with `abort: true`: once any issue aborts, Zod skips every check that has a `when`, and
+ * a `when` runs even after a type error, so it alone decides what a check may read.
+ */
 const whenUsable = { when: ({ issues }: z.core.ParsePayload) => !issues.some(isUnusable) }
 
 /** Runs a Room-wide check only while the fields it reads are usable. */
