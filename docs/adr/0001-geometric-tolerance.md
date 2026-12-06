@@ -16,6 +16,8 @@ The definition cannot be checked directly, so each kind of rule uses a criterion
 - **Rectangle** (a roof **Window** seen from above): every corner lies within 5 mm of the rectangle centred on the corners' mean whose diagonals keep their directions and take their mean length. A closer rectangle may exist, so this errs on the side of rejecting.
 - **Minimum size**: what a 5 mm deviation could erase is an input error, not noise, so it is rejected: every **Footprint** edge is at least 5 mm long (an **Opening** refers to its **Wall** by edge index, so a stray edge would shift them), every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face and every **Fixture** seen from above.
 
+A bound on a single value, such as a length being positive, is a schema rule rather than a criterion: the **Tolerance** moves measured points, not single values, so a length of −4 mm is an input error, not a deviation (#45).
+
 Tests probe a criterion inside and outside the **Tolerance** (such as 4 mm and 6 mm), not at exactly 5 mm: there the polygon approximating the round offset decides, and the criterion may answer either way.
 
 ## Considered Options
