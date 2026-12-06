@@ -1,257 +1,36 @@
-import {
-  Clipper64,
-  ClipType,
-  difference,
-  EndType,
-  FillRule,
-  getBounds,
-  inflatePaths,
-  intersect,
-  JoinType,
-  type Path64,
-  type Paths64,
-  type Point64,
-  union
-} from 'clipper2-ts'
 import { z } from 'zod'
-
-/** Geometric checks let measurements be off by up to this many millimetres. */
-const tolerance = 5
-
-const millimetres = z.int()
-/** A length is positive, unlike a coordinate or an offset along an edge. */
-const length = millimetres.positive()
-const footprintCorner = z.tuple([millimetres, millimetres])
-const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])
-const footprintEdge = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('wall') }),
-  z.strictObject({ kind: z.literal('open'), railing: length.optional() })
-])
-/** Into the Room or out of it. */
-const swing = z.enum(['in', 'out'])
-/** The Wall by its edge index, and the Opening's near side measured from the edge's start corner. */
-const wallOpeningFields = { edge: z.int(), offset: millimetres, width: length, height: length }
-const wallOpening = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('door'),
-    ...wallOpeningFields,
-    leaf: z.discriminatedUnion('kind', [
-      // The hinge side is seen from inside the Room.
-      z.strictObject({ kind: z.literal('hinged'), hinge: z.enum(['left', 'right']), swing }),
-      z.strictObject({ kind: z.literal('sliding') })
-    ])
-  }),
-  // A Window's height is measured from its sill, which may sit at the Floor.
-  z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres.nonnegative(), swing }),
-  z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
-])
-/** The Ceiling face by its index, and the Window's rectangle seen from above. */
-const roofWindow = z.strictObject({
-  kind: z.literal('window'),
-  face: z.int(),
-  corners: z.array(footprintCorner).length(4)
-})
-type Corner = z.infer<typeof footprintCorner>
-type FootprintEdge = z.infer<typeof footprintEdge>
-type WallOpening = z.infer<typeof wallOpening>
-type RoofWindow = z.infer<typeof roofWindow>
-type CeilingCorner = z.infer<typeof ceilingCorner>
-type Edge = [Corner, Corner]
-type Vector = [number, number, number]
-
-const edgeSegments = (corners: Corner[]): Edge[] =>
-  corners.map((corner, i) => [corner, corners[(i + 1) % corners.length] ?? corner])
-
-const edgeLength = ([[ax, ay], [bx, by]]: Edge): number => Math.hypot(bx - ax, by - ay)
-
-/** Minimum size: whether every edge is at least as long as the tolerance. */
-const hasNoShortEdges = (footprint: Corner[]): boolean =>
-  edgeSegments(footprint).every(edge => edgeLength(edge) >= tolerance)
-
-/** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
-const toDoubledPath = (corners: Corner[]): Path64 =>
-  corners.map(([x, y]) => ({ x: Math.round(x * 2), y: Math.round(y * 2) }))
+import {
+  isBelowFaces,
+  isInside,
+  pointAlong,
+  type Segment,
+  seenFromAbove,
+  segmentLength,
+  segmentsOf
+} from '../lib/geometry.ts'
+import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
+import { checkOutline, type Fixture, fixtureSchema } from './fixture.ts'
+import {
+  canUseFootprint,
+  type Corner,
+  edgesSchema,
+  type FootprintEdge,
+  footprintSchema,
+  hasEdgePerCorner
+} from './footprint.ts'
+import { isRoofWindowRectangle, openingSchema, type RoofWindow, type WallOpening } from './opening.ts'
+import { tolerance } from './tolerance.ts'
 
 /**
- * The paths' region grown by the tolerance, on doubled coordinates. An offset takes the winding of a
- * group of paths from one of them and shrinks the paths wound the other way, so the union first winds
- * every region the same way.
- */
-const growByTolerance = (paths: Paths64): Paths64 =>
-  inflatePaths(union(paths, FillRule.NonZero), 2 * tolerance, JoinType.Round, EndType.Polygon)
-
-/** Whether a circle wider than the tolerance fits inside the region. */
-const isThick = (region: Paths64): boolean =>
-  inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
-
-/** Minimum size: whether the corners enclose a region thicker than the tolerance, wound either way. */
-const hasEnclosedArea = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.NonZero))
-
-/** No overlap: whether the corners run counterclockwise, winding positively around a region thicker than the tolerance. */
-const isCounterclockwise = (corners: Corner[]): boolean => isThick(union([toDoubledPath(corners)], FillRule.Positive))
-
-/** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
-const clockwiseFrame = (path: Path64): Path64 => {
-  const { left, top, right, bottom } = getBounds(path)
-  return [
-    { x: left, y: top },
-    { x: left, y: bottom },
-    { x: right, y: bottom },
-    { x: right, y: top }
-  ]
-}
-
-/** No overlap: whether every region the corners wind around the wrong way or twice is at most as thick as the tolerance. */
-const hasNoThickOverlap = (corners: Corner[]): boolean => {
-  const path = toDoubledPath(corners)
-  return !isThick(union([path], FillRule.Negative)) && !isThick(union([path, clockwiseFrame(path)], FillRule.Positive))
-}
-
-/** No overlap for corners that may run either way: wrong means against their prevailing direction. */
-const hasNoThickOverlapEitherWay = (corners: Corner[]): boolean =>
-  hasNoThickOverlap(isCounterclockwise(corners) ? corners : corners.toReversed())
-
-const minus = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): Vector => [ax - bx, ay - by, az - bz]
-
-const cross = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): Vector => [
-  ay * bz - az * by,
-  az * bx - ax * bz,
-  ax * by - ay * bx
-]
-
-const dot = ([ax, ay, az]: Vector, [bx, by, bz]: Vector): number => ax * bx + ay * by + az * bz
-
-/**
- * Planar: whether all corners lie within the tolerance of one plane. The thinnest slab holding the corners
- * is bounded by planes parallel to two lines through corners, so trying every pair of lines finds it.
- */
-const isPlanar = (face: CeilingCorner[]): boolean => {
-  const directions = face.flatMap((a, i) => face.slice(i + 1).map(b => minus(b, a)))
-  return directions.some((u, i) =>
-    directions.slice(i + 1).some(v => {
-      const normal = cross(u, v)
-      const heights = face.map(corner => dot(normal, corner) / Math.hypot(...normal))
-      return Math.max(...heights) - Math.min(...heights) <= 2 * tolerance
-    })
-  )
-}
-
-/** A Ceiling face seen from above. */
-const seenFromAbove = (face: CeilingCorner[]): Corner[] => face.map(([x, y]): Corner => [x, y])
-
-/** No overlap: whether the face overlaps the earlier faces by more than the tolerance. */
-const hasThickOverlapWithEarlierFaces = (face: Corner[], earlierFaces: Corner[][]): boolean =>
-  isThick(intersect([toDoubledPath(face)], earlierFaces.map(toDoubledPath), FillRule.NonZero))
-
-/** The parts of the doubled line inside the region, or outside it for a difference. */
-const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Paths64 => {
-  const clipper = new Clipper64()
-  clipper.addOpenSubject([line])
-  clipper.addClip(region)
-  const parts: Paths64 = []
-  clipper.execute(clipType, FillRule.NonZero, [], parts)
-  return parts
-}
-
-/**
- * The corners' boundary on doubled coordinates, checked as well as their area, as corners enclosing no area have none
- * to check. Two corners are a line, left open: running back along it would leave a stray point where it turns on a
- * region's edge.
- */
-const toDoubledBoundary = (corners: Corner[]): Path64 => {
-  const path = toDoubledPath(corners)
-  return corners.length > 2 ? [...path, ...path.slice(0, 1)] : path
-}
-
-/** Lies inside or fits: whether no point of the corners lies more than the tolerance outside the regions. */
-const isInside = (corners: Corner[], regions: Corner[][]): boolean => {
-  const regionsWithTolerance = growByTolerance(regions.map(toDoubledPath))
-  return (
-    difference([toDoubledPath(corners)], regionsWithTolerance, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Difference, toDoubledBoundary(corners), regionsWithTolerance).length === 0
-  )
-}
-
-/** The height of the face above a point seen from above, on the plane Newell's method fits through its corners. */
-const heightOnFace = (face: CeilingCorner[]) => {
-  const [nx, ny, nz] = face.reduce<Vector>(
-    ([sumX, sumY, sumZ], [x, y, height], i) => {
-      const [nextX, nextY, nextHeight] = face[(i + 1) % face.length] ?? [x, y, height]
-      return [
-        sumX + (y - nextY) * (height + nextHeight),
-        sumY + (height - nextHeight) * (x + nextX),
-        sumZ + (x - nextX) * (y + nextY)
-      ]
-    },
-    [0, 0, 0]
-  )
-  const [cx, cy, cz] = face
-    .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
-    .map(sum => sum / face.length)
-  return ([x, y]: Corner): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
-}
-
-/**
- * The part of the face's doubled region where its plane lies no more than the tolerance below the height: the region
- * clipped by its bounding box cut along the plane's contour line at that height.
- */
-const whereFaceReaches = (face: CeilingCorner[], region: Paths64, height: number): Paths64 => {
-  const heightAt = heightOnFace(face)
-  const headroom = ({ x, y }: Point64): number => heightAt([x / 2, y / 2]) + tolerance - height
-  const { left, top, right, bottom } = getBounds(region.flat())
-  const box: Path64 = [
-    { x: left, y: top },
-    { x: right, y: top },
-    { x: right, y: bottom },
-    { x: left, y: bottom }
-  ]
-  const reachingSide = box.flatMap((point, i) => {
-    const next = box[(i + 1) % box.length] ?? point
-    const [here, there] = [headroom(point), headroom(next)]
-    const kept = here >= 0 ? [point] : []
-    if (here >= 0 === there >= 0) return kept
-    const along = here / (here - there)
-    const crossing = {
-      x: Math.round(point.x + along * (next.x - point.x)),
-      y: Math.round(point.y + along * (next.y - point.y))
-    }
-    return [...kept, crossing]
-  })
-  return intersect(region, [reachingSide], FillRule.NonZero)
-}
-
-/**
- * Lies inside or fits: whether no point of the area the corners enclose, or of the line two corners form, lies more
- * than the tolerance above the Ceiling at the given height. Each face counts over its region grown by the tolerance, as
- * ADR 0001 sets out, so the corners must not touch the part of those regions that no face reaches. A point under no
- * face is left to other checks.
- */
-const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean => {
-  const faces = ceiling.map(face => ({ face, region: growByTolerance([toDoubledPath(seenFromAbove(face))]) }))
-  const tooLow = difference(
-    faces.flatMap(({ region }) => region),
-    faces.flatMap(({ face, region }) => whereFaceReaches(face, region, height)),
-    FillRule.NonZero
-  )
-  return (
-    intersect([toDoubledPath(corners)], tooLow, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Intersection, toDoubledBoundary(corners), tooLow).length === 0
-  )
-}
-
-/** The point at the given distance from the edge's start corner. */
-const pointAlong = (edge: Edge, distance: number): Corner => {
-  const [[ax, ay], [bx, by]] = edge
-  const fraction = distance / edgeLength(edge)
-  return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction]
-}
-
-/**
- * Lies inside or fits: whether no part of the span from offset to offset + width lies more than the tolerance beyond
+ * Lies inside or fits: whether no part of the span from offset to offset + width lies more than the Tolerance beyond
  * either end of the edge.
  */
-const isWithinEdge = (edge: Edge, offset: number, width: number): boolean =>
-  offset >= -tolerance && offset + width <= edgeLength(edge) + tolerance
+const isWithinEdge = (edge: Segment, offset: number, width: number): boolean =>
+  offset >= -tolerance && offset + width <= segmentLength(edge) + tolerance
+
+/** Lies inside or fits: whether no point of the corners lies more than the Tolerance above the Ceiling at the height. */
+const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean =>
+  isBelowFaces(corners, height, ceiling, tolerance)
 
 /** The first problem of an Opening in a Wall, as each check relies on the ones before it, or undefined when it has none. */
 const wallOpeningIssue = (
@@ -261,7 +40,7 @@ const wallOpeningIssue = (
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
   const { edge, offset, width, height } = opening
-  const segment = edgeSegments(footprint)[edge]
+  const segment = segmentsOf(footprint)[edge]
   if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
   if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
@@ -272,97 +51,21 @@ const wallOpeningIssue = (
 }
 
 /**
- * An Opening with a face sits in the Ceiling, where only a Window may. A Door or Passage there gets that one issue
- * and no other; every other Opening is checked against the shape its place calls for. The shape is picked by hand,
- * since a union would hide the issues of the shape that fits behind a single invalid_union.
- */
-const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((value: unknown, context) => {
-  const isInCeiling = typeof value === 'object' && value !== null && 'face' in value
-  if (isInCeiling && 'kind' in value && (value.kind === 'door' || value.kind === 'passage'))
-    return context.addIssue('onlyWindowsMaySitInCeiling')
-  for (const issue of (isInCeiling ? roofWindow : wallOpening).safeParse(value).error?.issues ?? [])
-    context.addIssue({ ...issue })
-})
-
-/**
- * Rectangle: whether every corner lies within the tolerance of a rectangle with its corners in the same order: the
- * one centred on the corners' mean whose diagonals keep their directions and take their mean length.
- */
-const isRectangle = (corners: Corner[]): boolean => {
-  const [sumX, sumY] = corners.reduce(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
-  const [centreX, centreY] = [sumX / corners.length, sumY / corners.length]
-  // Each diagonal runs from the opposite corner to the corner, so each one appears twice.
-  const diagonals = corners.map((corner, i): Edge => [corners[(i + 2) % corners.length] ?? corner, corner])
-  const halfDiagonal = diagonals.reduce((sum, diagonal) => sum + edgeLength(diagonal), 0) / diagonals.length / 2
-  return diagonals.every(diagonal => {
-    const [[fromX, fromY], [x, y]] = diagonal
-    const scale = halfDiagonal / edgeLength(diagonal)
-    return Math.hypot(centreX + (x - fromX) * scale - x, centreY + (y - fromY) * scale - y) <= tolerance
-  })
-}
-
-/**
  * The first problem of a Window in the Ceiling, as each check relies on the ones before it, or undefined when it has
  * none. A face that cannot be used is not read.
  */
 const roofWindowIssue = (
-  { face, corners }: RoofWindow,
+  roofWindow: RoofWindow,
   ceiling: CeilingCorner[][],
   isFaceUsable: boolean
 ): string | undefined => {
-  const faceCorners = ceiling[face]
+  const faceCorners = ceiling[roofWindow.face]
   if (faceCorners === undefined) return 'roofWindowsMustReferenceExistingCeilingFace'
-  if (!isRectangle(corners)) return 'roofWindowsMustBeRectangles'
-  if (isFaceUsable && !isInside(corners, [seenFromAbove(faceCorners)])) return 'roofWindowsMustLieInsideCeilingFace'
+  if (!isRoofWindowRectangle(roofWindow)) return 'roofWindowsMustBeRectangles'
+  if (isFaceUsable && !isInside(roofWindow.corners, [seenFromAbove(faceCorners)], tolerance))
+    return 'roofWindowsMustLieInsideCeilingFace'
   return undefined
 }
-
-const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix.every((key, i) => key === path[i])
-
-/**
- * Reports the Footprint's problems, each check relying on the ones before it. Returns whether later checks can use
- * the Footprint: a clockwise one they still can.
- */
-const canUseFootprint = (footprint: Corner[], report: (message: string) => void): boolean => {
-  if (!hasNoShortEdges(footprint)) {
-    report('footprintEdgesTooShort')
-    return false
-  }
-  if (!hasEnclosedArea(footprint)) {
-    report('footprintMustEncloseArea')
-    return false
-  }
-  if (!isCounterclockwise(footprint)) report('footprintMustBeCounterclockwise')
-  // A reversed Footprint is reported as clockwise only, so the check reads it counterclockwise.
-  if (hasNoThickOverlapEitherWay(footprint)) return true
-  report('footprintMustNotIntersectItself')
-  return false
-}
-
-/**
- * Reports a Ceiling face's problems, each check relying on the ones before it. Returns whether later checks can use
- * the face: one that is not planar or too low they still can.
- */
-const canUseFace = (face: CeilingCorner[], report: (message: string) => void): boolean => {
-  if (!hasEnclosedArea(seenFromAbove(face))) {
-    report('ceilingFacesMustEncloseArea')
-    return false
-  }
-  if (!hasNoThickOverlapEitherWay(seenFromAbove(face))) {
-    report('ceilingFacesMustNotIntersectThemselves')
-    return false
-  }
-  if (!isPlanar(face)) report('ceilingFacesMustBePlanar')
-  if (face.some(([, , height]) => height < tolerance)) report('ceilingFacesTooLow')
-  return true
-}
-
-/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
-const fixtureSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: z.array(footprintCorner).min(3) }),
-  z.strictObject({ kind: z.literal('beam'), outline: z.array(footprintCorner).min(3), lowerEdge: length })
-])
-type Fixture = z.infer<typeof fixtureSchema>
 
 /** The first problem of a Fixture, as each check relies on the ones before it, or undefined when it has none. */
 const fixtureIssue = (
@@ -370,17 +73,19 @@ const fixtureIssue = (
   footprint: Corner[],
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
-  if (!isInside(fixture.outline, [footprint])) return 'fixturesMustLieInsideFootprint'
+  if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
   if (fixture.kind !== 'beam' || !ceiling) return undefined
-  if (!isInside(fixture.outline, ceiling.map(seenFromAbove))) return 'beamsMustLieUnderCeiling'
+  if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'beamsMustLieUnderCeiling'
   if (!isBelowCeiling(fixture.outline, fixture.lowerEdge, ceiling)) return 'beamsMustHangBelowCeiling'
   return undefined
 }
 
+const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix.every((key, i) => key === path[i])
+
 const geometryShape = z.strictObject({
-  footprint: z.array(footprintCorner).min(3),
-  edges: z.array(footprintEdge),
-  ceiling: z.array(z.array(ceilingCorner).min(3)),
+  footprint: footprintSchema,
+  edges: edgesSchema,
+  ceiling: ceilingSchema,
   openings: z.array(openingSchema),
   fixtures: z.array(fixtureSchema)
 })
@@ -426,27 +131,25 @@ const checkCriteria = (
   if (isListShaped('fixtures'))
     for (const [i, fixture] of fixtures.entries()) {
       if (!isShaped('fixtures', i, 'kind') || !isShaped('fixtures', i, 'outline')) continue
-      if (!hasEnclosedArea(fixture.outline)) report(['fixtures', i, 'outline'], 'fixturesMustEncloseArea')
-      if (!hasNoThickOverlapEitherWay(fixture.outline))
-        report(['fixtures', i, 'outline'], 'fixturesMustNotIntersectThemselves')
+      checkOutline(fixture.outline, message => report(['fixtures', i, 'outline'], message))
     }
 
-  if (canUseEdges && edges.length !== footprint.length) report(['edges'], 'edgesMustMatchFootprintCorners')
+  if (canUseEdges && !hasEdgePerCorner(footprint, edges)) report(['edges'], 'edgesMustMatchFootprintCorners')
 
   if (isFootprintUsable)
     for (const [i, face] of usableFaces)
-      if (!isInside(seenFromAbove(face), [footprint])) report(['ceiling', i], 'ceilingFacesMustLieInsideFootprint')
+      if (!isInside(seenFromAbove(face), [footprint], tolerance))
+        report(['ceiling', i], 'ceilingFacesMustLieInsideFootprint')
 
   for (const [position, [i, face]] of usableFaces.entries()) {
-    const earlierFaces = usableFaces.slice(0, position).map(([, earlierFace]) => seenFromAbove(earlierFace))
-    if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
-      report(['ceiling', i], 'ceilingFacesMustNotOverlap')
+    const earlierFaces = usableFaces.slice(0, position).map(([, earlierFace]) => earlierFace)
+    if (hasThickOverlapWithEarlierFaces(face, earlierFaces)) report(['ceiling', i], 'ceilingFacesMustNotOverlap')
   }
 
   if (canUseEdges && isCeilingUsable) {
     const facesFromAbove = ceiling.map(seenFromAbove)
-    for (const [i, segment] of edgeSegments(footprint).entries())
-      if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove))
+    for (const [i, segment] of segmentsOf(footprint).entries())
+      if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove, tolerance))
         report(['edges', i], 'wallsMustLieUnderCeiling')
   }
 

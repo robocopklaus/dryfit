@@ -1,0 +1,17 @@
+import { z } from 'zod'
+import { hasEnclosedArea, hasNoThickOverlapEitherWay } from '../lib/geometry.ts'
+import { type Corner, footprintCorner } from './footprint.ts'
+import { length, tolerance } from './tolerance.ts'
+
+/** A Fixture blocks its outline seen from above up to the Ceiling: from the Floor, or for a Beam from its lower edge. */
+export const fixtureSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: z.array(footprintCorner).min(3) }),
+  z.strictObject({ kind: z.literal('beam'), outline: z.array(footprintCorner).min(3), lowerEdge: length })
+])
+export type Fixture = z.infer<typeof fixtureSchema>
+
+/** Reports the problems of a Fixture's outline. */
+export const checkOutline = (outline: Corner[], report: (message: string) => void): void => {
+  if (!hasEnclosedArea(outline, tolerance)) report('fixturesMustEncloseArea')
+  if (!hasNoThickOverlapEitherWay(outline, tolerance)) report('fixturesMustNotIntersectThemselves')
+}

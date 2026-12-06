@@ -34,8 +34,9 @@ interface Issue {
 
 const root = join(import.meta.dirname, '..')
 const nodeBuiltinRule = 'import(no-nodejs-modules)'
-const browserMessage = 'The domain layer must run in the browser (CODING_STANDARDS.md).'
-const outsideMessage = 'The domain layer imports nothing from outside itself (CODING_STANDARDS.md).'
+const browserMessage = 'The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md).'
+const outsideMessage =
+  'The domain layer imports from outside itself only the geometry library, and the geometry library nothing from outside src/lib/ (CODING_STANDARDS.md).'
 const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
 const outsideTestsMessage =
   'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
@@ -93,18 +94,20 @@ const specifiers = [
   ...serverOnly,
   '../lib/geometry.ts',
   '@/lib/geometry.ts',
+  '../lib/utils.ts',
+  '@/lib/utils.ts',
   '../../scripts/sample-data.ts'
 ]
 
-test('domain code imports only itself and packages that run in the browser', () => {
+test('domain code imports only itself, the geometry library and packages that run in the browser', () => {
   assertIssues('src/domain/probe.ts', specifiers, [
     ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
     ...issues(browserMessage, ...serverOnly),
     ...issues(
       outsideMessage,
       '../lib/db.server.ts',
-      '../lib/geometry.ts',
-      '@/lib/geometry.ts',
+      '../lib/utils.ts',
+      '@/lib/utils.ts',
       '../../scripts/sample-data.ts'
     )
   ])
@@ -113,8 +116,28 @@ test('domain code imports only itself and packages that run in the browser', () 
 test('domain tests may also import Node built-ins and the sample data in scripts/', () => {
   assertIssues('src/domain/probe.test.ts', specifiers, [
     ...issues(databaseMessage, ...serverOnly),
-    ...issues(outsideTestsMessage, '../lib/db.server.ts', '../lib/geometry.ts', '@/lib/geometry.ts')
+    ...issues(
+      outsideTestsMessage,
+      '../lib/db.server.ts',
+      '../lib/geometry.ts',
+      '@/lib/geometry.ts',
+      '../lib/utils.ts',
+      '@/lib/utils.ts'
+    )
   ])
+})
+
+test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
+  const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), './db.server.ts']
+  assertIssues(
+    'src/lib/geometry.ts',
+    ['zod', 'clipper2-ts', 'node:fs', 'fs', ...geometryServerOnly, '../domain/index.ts', '@/domain/index.ts'],
+    [
+      ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
+      ...issues(browserMessage, ...geometryServerOnly),
+      ...issues(outsideMessage, '../domain/index.ts', '@/domain/index.ts')
+    ]
+  )
 })
 
 test('code outside the domain layer imports it through its index.ts', () => {

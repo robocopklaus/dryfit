@@ -59,7 +59,7 @@
       }
     },
     {
-      "files": ["src/domain/**"],
+      "files": ["src/domain/**", "src/lib/geometry.ts"],
       "plugins": ["import"],
       "rules": {
         "import/no-nodejs-modules": "error",
@@ -76,11 +76,11 @@
                   "**/*.server",
                   "**/*.server.*"
                 ],
-                "message": "The domain layer must run in the browser (CODING_STANDARDS.md)."
+                "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
               },
               {
-                "regex": "^(\\.\\./|@/)",
-                "message": "The domain layer imports nothing from outside itself (CODING_STANDARDS.md)."
+                "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^.]|\\.([^t]|t([^s]|s.)))))))))))))))",
+                "message": "The domain layer imports from outside itself only the geometry library, and the geometry library nothing from outside src/lib/ (CODING_STANDARDS.md)."
               }
             ]
           }
