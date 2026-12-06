@@ -16,20 +16,20 @@ const storeySchema = z.strictObject({
   elevation: z.int()
 })
 
-interface Saved {
+interface Found {
   id: string
 }
 
-const savedId = (kind: string, id: string | undefined, [saved]: Saved[]): string => {
-  if (!saved) throw new Error(`There is no ${kind} with id ${id}`)
-  return saved.id
+const foundId = (kind: string, id: string | undefined, [found]: Found[]): string => {
+  if (!found) throw new Error(`There is no ${kind} with id ${id}`)
+  return found.id
 }
 
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown): Promise<string> => {
   const { id, ...values } = homeSchema.parse(input)
   const returning = { id: home.id }
-  return savedId(
+  return foundId(
     'Home',
     id,
     id
@@ -42,7 +42,7 @@ export const saveHome = async (input: unknown): Promise<string> => {
 export const saveStorey = async (input: unknown): Promise<string> => {
   const { id, ...values } = storeySchema.parse(input)
   const returning = { id: storey.id }
-  return savedId(
+  return foundId(
     'Storey',
     id,
     id
@@ -56,7 +56,7 @@ export const saveRoom = async (input: unknown): Promise<string> => {
   const { id, storeyId, name, ...geometry } = roomSchema.parse(input)
   const values = { storeyId, name, geometry }
   const returning = { id: room.id }
-  return savedId(
+  return foundId(
     'Room',
     id,
     id
@@ -101,5 +101,5 @@ export const loadHome = async (id: string): Promise<Home | undefined> => {
 
 /** Deletes the Home with the given id, with its Storeys and their Rooms. */
 export const deleteHome = async (id: string): Promise<void> => {
-  await db.delete(home).where(eq(home.id, id))
+  foundId('Home', id, await db.delete(home).where(eq(home.id, id)).returning({ id: home.id }))
 }

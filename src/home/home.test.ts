@@ -850,3 +850,7 @@ test('a rejected save of a new Room writes nothing', async () => {
     storeys: [{ id: storeyId, ...storey, rooms: [] }]
   })
 })
+
+test('deleting a Home with an unknown id is rejected', async () => {
+  await assert.rejects(deleteHome(randomUUID()), /no Home/)
+})
