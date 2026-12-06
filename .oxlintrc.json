@@ -80,7 +80,7 @@
               },
               {
                 "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^.]|\\.([^t]|t([^s]|s.)))))))))))))))",
-                "message": "The domain layer imports from outside itself only the geometry library, and the geometry library nothing from outside src/lib/ (CODING_STANDARDS.md)."
+                "message": "The domain layer imports from outside itself only the geometry library, which imports nothing through ../ or @/ (CODING_STANDARDS.md)."
               }
             ]
           }

@@ -1,3 +1,4 @@
+/** Measuring: Room geometry comes in whole millimetres, each measured point off by up to the Tolerance. */
 import { z } from 'zod'
 
 /** Geometric checks let measurements be off by up to this many millimetres. */

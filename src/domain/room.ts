@@ -9,7 +9,7 @@ import {
   segmentsOf
 } from '../lib/geometry.ts'
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
-import { checkOutline, type Fixture, fixtureSchema } from './fixture.ts'
+import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import {
   canUseFootprint,
   type Corner,
@@ -28,10 +28,6 @@ import { tolerance } from './tolerance.ts'
 const isWithinEdge = (edge: Segment, offset: number, width: number): boolean =>
   offset >= -tolerance && offset + width <= segmentLength(edge) + tolerance
 
-/** Lies inside or fits: whether no point of the corners lies more than the Tolerance above the Ceiling at the height. */
-const isBelowCeiling = (corners: Corner[], height: number, ceiling: CeilingCorner[][]): boolean =>
-  isBelowFaces(corners, height, ceiling, tolerance)
-
 /** The first problem of an Opening in a Wall, as each check relies on the ones before it, or undefined when it has none. */
 const wallOpeningIssue = (
   opening: WallOpening,
@@ -45,7 +41,10 @@ const wallOpeningIssue = (
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
   if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
   const top = (opening.kind === 'window' ? opening.sill : 0) + height
-  if (ceiling && !isBelowCeiling([pointAlong(segment, offset), pointAlong(segment, offset + width)], top, ceiling))
+  if (
+    ceiling &&
+    !isBelowFaces([pointAlong(segment, offset), pointAlong(segment, offset + width)], top, ceiling, tolerance)
+  )
     return 'openingsMustStayBelowCeiling'
   return undefined
 }
@@ -76,7 +75,7 @@ const fixtureIssue = (
   if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
   if (fixture.kind !== 'beam' || !ceiling) return undefined
   if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'beamsMustLieUnderCeiling'
-  if (!isBelowCeiling(fixture.outline, fixture.lowerEdge, ceiling)) return 'beamsMustHangBelowCeiling'
+  if (!isBelowFaces(fixture.outline, fixture.lowerEdge, ceiling, tolerance)) return 'beamsMustHangBelowCeiling'
   return undefined
 }
 
@@ -131,7 +130,7 @@ const checkCriteria = (
   if (isListShaped('fixtures'))
     for (const [i, fixture] of fixtures.entries()) {
       if (!isShaped('fixtures', i, 'kind') || !isShaped('fixtures', i, 'outline')) continue
-      checkOutline(fixture.outline, message => report(['fixtures', i, 'outline'], message))
+      checkFixtureOutline(fixture.outline, message => report(['fixtures', i, 'outline'], message))
     }
 
   if (canUseEdges && !hasEdgePerCorner(footprint, edges)) report(['edges'], 'edgesMustMatchFootprintCorners')

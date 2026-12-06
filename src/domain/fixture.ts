@@ -11,7 +11,7 @@ export const fixtureSchema = z.discriminatedUnion('kind', [
 export type Fixture = z.infer<typeof fixtureSchema>
 
 /** Reports the problems of a Fixture's outline. */
-export const checkOutline = (outline: Corner[], report: (message: string) => void): void => {
+export const checkFixtureOutline = (outline: Corner[], report: (message: string) => void): void => {
   if (!hasEnclosedArea(outline, tolerance)) report('fixturesMustEncloseArea')
   if (!hasNoThickOverlapEitherWay(outline, tolerance)) report('fixturesMustNotIntersectThemselves')
 }
