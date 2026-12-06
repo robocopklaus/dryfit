@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "react", "jsx-a11y", "unicorn", "oxc", "node"],
+  "jsPlugins": ["./scripts/oxlint-plugin.ts"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -11,6 +12,7 @@
   },
   "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts"],
   "rules": {
+    "dryfit/boolean-prefix": "error",
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "no-self-compare": "error",
     "no-template-curly-in-string": "error",
