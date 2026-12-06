@@ -38,6 +38,6 @@ test('the save command prints every error of an invalid Room', async () => {
 
   assert.notEqual(status, 0)
   assert.equal(stdout, '')
-  assert.match(stderr, /counterclockwise[^]*at footprint/)
+  assert.match(stderr, /footprintMustBeCounterclockwise[^]*at footprint/)
   assert.match(stderr, /at name/)
 })

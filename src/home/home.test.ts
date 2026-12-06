@@ -29,10 +29,10 @@ const rejectsWith = (room: unknown, ...issues: Issue[]) =>
     return true
   })
 
-const intersectsItselfIssue = { path: ['footprint'], message: 'Footprint must not intersect itself' }
-const clockwiseIssue = { path: ['footprint'], message: 'Footprint must be counterclockwise seen from above' }
-const fitsWithinWallIssue = { path: ['openings', 0], message: 'Openings must fit within their Wall' }
-const aboveCeilingIssue = { path: ['openings', 0], message: 'Openings must stay below the Ceiling' }
+const intersectsItselfIssue = { path: ['footprint'], message: 'footprintMustNotIntersectItself' }
+const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
+const fitsWithinWallIssue = { path: ['openings', 0], message: 'openingsMustFitWithinWall' }
+const aboveCeilingIssue = { path: ['openings', 0], message: 'openingsMustStayBelowCeiling' }
 
 const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 
@@ -160,7 +160,7 @@ test('a Footprint with an edge shorter than 5 mm is rejected', async () => {
     [9200, 2800],
     [6000, 2800]
   ]
-  const shortEdgeIssue = { path: ['footprint'], message: 'Footprint edges must be at least 5 mm long' }
+  const shortEdgeIssue = { path: ['footprint'], message: 'footprintEdgesTooShort' }
   const shortEdge = [
     [6000, 0],
     [9200, 0],
@@ -220,10 +220,7 @@ test('a Footprint with all corners on one line is rejected', async () => {
     [7000, 0]
   ]
 
-  await rejectsWith(
-    { storeyId, ...kitchen, footprint },
-    { path: ['footprint'], message: 'Footprint must enclose an area' }
-  )
+  await rejectsWith({ storeyId, ...kitchen, footprint }, { path: ['footprint'], message: 'footprintMustEncloseArea' })
 })
 
 test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window, a roof Window and a column loads back identical', async () => {
@@ -253,7 +250,7 @@ test('a Ceiling face that is not planar is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...atticStudyWithTwistedFace(2450) },
-    { path: ['ceiling', 1], message: 'Ceiling faces must be planar' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustBePlanar' }
   )
 })
 
@@ -277,7 +274,7 @@ test('a Ceiling face at the Floor is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...kitchen, ceiling, fixtures: [] },
-    { path: ['ceiling', 0], message: 'Ceiling faces must lie at least 5 mm above the Floor' }
+    { path: ['ceiling', 0], message: 'ceilingFacesTooLow' }
   )
 })
 
@@ -292,7 +289,7 @@ test('a Ceiling face reaching outside the Footprint is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], atticStudy.ceiling[1], northSlope] },
-    { path: ['ceiling', 2], message: 'Ceiling faces must lie inside the Footprint' }
+    { path: ['ceiling', 2], message: 'ceilingFacesMustLieInsideFootprint' }
   )
 })
 
@@ -321,7 +318,7 @@ test('a Ceiling face reaching more than 5 mm outside the Footprint is rejected',
 
   await rejectsWith(
     { storeyId, ...kitchenWithCeilingBeyondEastWall(6) },
-    { path: ['ceiling', 0], message: 'Ceiling faces must lie inside the Footprint' }
+    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
   )
 })
 
@@ -339,8 +336,8 @@ test('a Ceiling face that cannot be used leaves the other faces checked against 
 
   await rejectsWith(
     { storeyId, ...room, ceiling: [...room.ceiling, kitchenBowtieFace] },
-    { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' },
-    { path: ['ceiling', 0], message: 'Ceiling faces must lie inside the Footprint' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' },
+    { path: ['ceiling', 0], message: 'ceilingFacesMustLieInsideFootprint' }
   )
 })
 
@@ -355,8 +352,8 @@ test('a Ceiling face that cannot be used is left out when the other faces are ch
 
   await rejectsWith(
     { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, kitchenBowtieFace, overlappingFace] },
-    { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' },
-    { path: ['ceiling', 2], message: 'Ceiling faces must not overlap seen from above' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' },
+    { path: ['ceiling', 2], message: 'ceilingFacesMustNotOverlap' }
   )
 })
 
@@ -396,7 +393,7 @@ test('a Ceiling face that cannot be used leaves the Walls, Openings and Beams un
 
   await rejectsWith(
     { storeyId, ...kitchen, ceiling: [westFace, eastBowtie], openings: [doorAboveCeiling], fixtures: [eastBeam] },
-    { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' }
   )
 })
 
@@ -411,7 +408,7 @@ test('Ceiling faces overlapping seen from above are rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...atticStudy, ceiling: [atticStudy.ceiling[0], collarBeamCeiling, atticStudy.ceiling[2]] },
-    { path: ['ceiling', 1], message: 'Ceiling faces must not overlap seen from above' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustNotOverlap' }
   )
 })
 
@@ -452,10 +449,7 @@ test('a Wall not under the Ceiling along its whole length is rejected', async ()
   const [south, east, north] = coveredBalcony.edges
   const edges = [south, east, north, wall]
 
-  await rejectsWith(
-    { storeyId, ...coveredBalcony, edges },
-    { path: ['edges', 3], message: 'Walls must lie under the Ceiling along their whole length' }
-  )
+  await rejectsWith({ storeyId, ...coveredBalcony, edges }, { path: ['edges', 3], message: 'wallsMustLieUnderCeiling' })
 })
 
 test('a Railing on a Wall is rejected', async () => {
@@ -494,13 +488,13 @@ test('a Room with fewer edges than Footprint corners is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...kitchen, edges: kitchen.edges.slice(1) },
-    { path: ['edges'], message: 'Edges must match the Footprint corners one to one' }
+    { path: ['edges'], message: 'edgesMustMatchFootprintCorners' }
   )
 })
 
 const enclosesNoAreaCeilingIssue = {
   path: ['ceiling', 1],
-  message: 'Ceiling faces must enclose an area seen from above'
+  message: 'ceilingFacesMustEncloseArea'
 }
 
 test('a Ceiling face with all corners on one line is rejected', async () => {
@@ -537,7 +531,7 @@ test('a Ceiling face crossing itself seen from above is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...kitchen, ceiling: [...kitchen.ceiling, bowtie] },
-    { path: ['ceiling', 1], message: 'Ceiling faces must not intersect themselves seen from above' }
+    { path: ['ceiling', 1], message: 'ceilingFacesMustNotIntersectThemselves' }
   )
 })
 
@@ -629,7 +623,7 @@ test('an Opening referencing a missing edge is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...atticStudy, openings: [{ ...studyDoor, edge: 7 }, studyWindow] },
-    { path: ['openings', 0], message: 'Openings must reference an existing edge' }
+    { path: ['openings', 0], message: 'openingsMustReferenceExistingEdge' }
   )
 })
 
@@ -639,7 +633,7 @@ test('an Opening on an Open edge is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...coveredBalcony, openings: [{ ...balconyDoor, edge: 0 }] },
-    { path: ['openings', 0], message: 'Openings must sit in a Wall, not an Open edge' }
+    { path: ['openings', 0], message: 'openingsMustSitInWall' }
   )
 })
 
@@ -688,7 +682,7 @@ test('a Room with fewer edges than Footprint corners still has its Openings chec
 
   await rejectsWith(
     { storeyId, ...kitchen, edges: kitchen.edges.slice(1), openings: [passage] },
-    { path: ['edges'], message: 'Edges must match the Footprint corners one to one' },
+    { path: ['edges'], message: 'edgesMustMatchFootprintCorners' },
     fitsWithinWallIssue
   )
 })
@@ -734,7 +728,7 @@ test('an Opening crossing a valley between two sloped faces is checked at the va
 
 const wallIssue = (edge: number) => ({
   path: ['edges', edge],
-  message: 'Walls must lie under the Ceiling along their whole length'
+  message: 'wallsMustLieUnderCeiling'
 })
 
 test('an Opening in a Wall without a Ceiling above gets only the Wall error', async () => {
@@ -752,7 +746,7 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', as
 
 test('a Door or Passage in the Ceiling is rejected with that one error', async () => {
   const storeyId = await saveTestStorey()
-  const onlyWindowsIssue = { path: ['openings', 0], message: 'Only Windows may sit in the Ceiling' }
+  const onlyWindowsIssue = { path: ['openings', 0], message: 'onlyWindowsMaySitInCeiling' }
   const passage = { kind: 'passage', face: 1, corners: studyRoofWindow.corners }
 
   await rejectsWith({ storeyId, ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
@@ -776,7 +770,7 @@ test('a roof Window reaching outside its Ceiling face is rejected', async () => 
 
   await rejectsWith(
     { storeyId, ...atticStudyWithRoofWindow(corners) },
-    { path: ['openings', 0], message: 'Roof Windows must lie inside their Ceiling face' }
+    { path: ['openings', 0], message: 'roofWindowsMustLieInsideCeilingFace' }
   )
 })
 
@@ -785,7 +779,7 @@ test('a roof Window referencing a missing Ceiling face is rejected', async () =>
 
   await rejectsWith(
     { storeyId, ...atticStudy, openings: [{ ...studyRoofWindow, face: 3 }] },
-    { path: ['openings', 0], message: 'Roof Windows must reference an existing Ceiling face' }
+    { path: ['openings', 0], message: 'roofWindowsMustReferenceExistingCeilingFace' }
   )
 })
 
@@ -802,7 +796,7 @@ test('a roof Window whose corners do not form a rectangle is rejected', async ()
 
   await rejectsWith(
     { storeyId, ...atticStudyWithRoofWindow(skewedCorners) },
-    { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
+    { path: ['openings', 0], message: 'roofWindowsMustBeRectangles' }
   )
 })
 
@@ -829,7 +823,7 @@ test('a roof Window in a Ceiling face that cannot be used is not checked against
 
   await rejectsWith(
     { storeyId, ...atticStudy, ceiling: [flatFace, ...atticStudy.ceiling.slice(1)], openings: [studyRoofWindow] },
-    { path: ['ceiling', 0], message: 'Ceiling faces must enclose an area seen from above' }
+    { path: ['ceiling', 0], message: 'ceilingFacesMustEncloseArea' }
   )
 })
 
@@ -843,7 +837,7 @@ test('a Footprint that cannot be used leaves the roof Windows checked', async ()
   await rejectsWith(
     { storeyId, ...atticStudyWithRoofWindow(skewedCorners), footprint },
     { path: ['footprint'], message: 'Too small: expected array to have >=3 items' },
-    { path: ['openings', 0], message: 'Roof Windows must be rectangles seen from above' }
+    { path: ['openings', 0], message: 'roofWindowsMustBeRectangles' }
   )
 })
 
@@ -860,7 +854,7 @@ const columnOutsideStudy = {
 
 const outsideFootprintIssue = (fixture: number) => ({
   path: ['fixtures', fixture],
-  message: 'Fixtures must lie inside the Footprint'
+  message: 'fixturesMustLieInsideFootprint'
 })
 
 test('a Fixture outside the Footprint is rejected', async () => {
@@ -909,10 +903,10 @@ test('a Beam 1 mm above the Floor loads back identical', async () => {
   assert.deepEqual(await loadRoom(id), { id, ...room })
 })
 
-const aboveCeilingBeamIssue = { path: ['fixtures', 0], message: 'Beams must hang below the Ceiling' }
+const aboveCeilingBeamIssue = { path: ['fixtures', 0], message: 'beamsMustHangBelowCeiling' }
 const uncoveredBeamIssue = {
   path: ['fixtures', 0],
-  message: 'Beams must lie under the Ceiling over their whole outline'
+  message: 'beamsMustLieUnderCeiling'
 }
 
 test('a Beam reaching more than 5 mm above a flat Ceiling is rejected', async () => {
@@ -1135,7 +1129,7 @@ test('a Footprint that cannot be used leaves the Fixtures unchecked', async () =
 
 const enclosesNoAreaFixtureIssue = {
   path: ['fixtures', 0, 'outline'],
-  message: 'Fixtures must enclose an area seen from above'
+  message: 'fixturesMustEncloseArea'
 }
 
 test('a Fixture with all corners on one line is rejected', async () => {
@@ -1184,7 +1178,7 @@ test('a Fixture crossing itself seen from above is rejected', async () => {
 
   await rejectsWith(
     { storeyId, ...atticStudy, fixtures: [bowtie] },
-    { path: ['fixtures', 0, 'outline'], message: 'Fixtures must not intersect themselves seen from above' }
+    { path: ['fixtures', 0, 'outline'], message: 'fixturesMustNotIntersectThemselves' }
   )
 })
 
@@ -1224,7 +1218,7 @@ test('a clockwise Fixture crossing itself by more than 5 mm is rejected', async 
 
   await rejectsWith(
     { storeyId, ...atticStudy, fixtures: [columnCrossingItself(6)] },
-    { path: ['fixtures', 0, 'outline'], message: 'Fixtures must not intersect themselves seen from above' }
+    { path: ['fixtures', 0, 'outline'], message: 'fixturesMustNotIntersectThemselves' }
   )
 })
 

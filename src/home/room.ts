@@ -262,12 +262,12 @@ const wallOpeningIssue = (
 ): string | undefined => {
   const { edge, offset, width, height } = opening
   const segment = edgeSegments(footprint)[edge]
-  if (!segment || !edges[edge]) return 'Openings must reference an existing edge'
-  if (edges[edge].kind !== 'wall') return 'Openings must sit in a Wall, not an Open edge'
-  if (!isWithinEdge(segment, offset, width)) return 'Openings must fit within their Wall'
+  if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
+  if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
+  if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
   const top = (opening.kind === 'window' ? opening.sill : 0) + height
   if (ceiling && !isBelowCeiling([pointAlong(segment, offset), pointAlong(segment, offset + width)], top, ceiling))
-    return 'Openings must stay below the Ceiling'
+    return 'openingsMustStayBelowCeiling'
   return undefined
 }
 
@@ -279,7 +279,7 @@ const wallOpeningIssue = (
 const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((value: unknown, context) => {
   const isInCeiling = typeof value === 'object' && value !== null && 'face' in value
   if (isInCeiling && 'kind' in value && (value.kind === 'door' || value.kind === 'passage'))
-    return context.addIssue('Only Windows may sit in the Ceiling')
+    return context.addIssue('onlyWindowsMaySitInCeiling')
   for (const issue of (isInCeiling ? roofWindow : wallOpening).safeParse(value).error?.issues ?? [])
     context.addIssue({ ...issue })
 })
@@ -311,10 +311,9 @@ const roofWindowIssue = (
   isFaceUsable: boolean
 ): string | undefined => {
   const faceCorners = ceiling[face]
-  if (faceCorners === undefined) return 'Roof Windows must reference an existing Ceiling face'
-  if (!isRectangle(corners)) return 'Roof Windows must be rectangles seen from above'
-  if (isFaceUsable && !isInside(corners, [seenFromAbove(faceCorners)]))
-    return 'Roof Windows must lie inside their Ceiling face'
+  if (faceCorners === undefined) return 'roofWindowsMustReferenceExistingCeilingFace'
+  if (!isRectangle(corners)) return 'roofWindowsMustBeRectangles'
+  if (isFaceUsable && !isInside(corners, [seenFromAbove(faceCorners)])) return 'roofWindowsMustLieInsideCeilingFace'
   return undefined
 }
 
@@ -373,12 +372,12 @@ const fixtureOutline = z
   .array(footprintCorner)
   .min(3)
   .refine(hasEnclosedArea, {
-    message: 'Fixtures must enclose an area seen from above',
+    message: 'fixturesMustEncloseArea',
     params: stillUsable,
     ...whenUsable
   })
   .refine(hasNoThickOverlapEitherWay, {
-    message: 'Fixtures must not intersect themselves seen from above',
+    message: 'fixturesMustNotIntersectThemselves',
     params: stillUsable,
     ...whenUsable
   })
@@ -395,11 +394,10 @@ const fixtureIssue = (
   footprint: Corner[],
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
-  if (!isInside(fixture.outline, [footprint])) return 'Fixtures must lie inside the Footprint'
+  if (!isInside(fixture.outline, [footprint])) return 'fixturesMustLieInsideFootprint'
   if (fixture.kind !== 'beam' || !ceiling) return undefined
-  if (!isInside(fixture.outline, ceiling.map(seenFromAbove)))
-    return 'Beams must lie under the Ceiling over their whole outline'
-  if (!isBelowCeiling(fixture.outline, fixture.lowerEdge, ceiling)) return 'Beams must hang below the Ceiling'
+  if (!isInside(fixture.outline, ceiling.map(seenFromAbove))) return 'beamsMustLieUnderCeiling'
+  if (!isBelowCeiling(fixture.outline, fixture.lowerEdge, ceiling)) return 'beamsMustHangBelowCeiling'
   return undefined
 }
 
@@ -408,16 +406,16 @@ const geometrySchema = z
     footprint: z
       .array(footprintCorner)
       .min(3)
-      .refine(hasNoShortEdges, { message: `Footprint edges must be at least ${tolerance} mm long`, ...whenUsable })
-      .refine(hasEnclosedArea, { message: 'Footprint must enclose an area', ...whenUsable })
+      .refine(hasNoShortEdges, { message: 'footprintEdgesTooShort', ...whenUsable })
+      .refine(hasEnclosedArea, { message: 'footprintMustEncloseArea', ...whenUsable })
       .refine(isCounterclockwise, {
-        message: 'Footprint must be counterclockwise seen from above',
+        message: 'footprintMustBeCounterclockwise',
         params: stillUsable,
         ...whenUsable
       })
       // A reversed Footprint is reported as clockwise only, so the check reads it counterclockwise.
       .refine(hasNoThickOverlapEitherWay, {
-        message: 'Footprint must not intersect itself',
+        message: 'footprintMustNotIntersectItself',
         ...whenUsable
       }),
     edges: z.array(footprintEdge),
@@ -426,16 +424,16 @@ const geometrySchema = z
         .array(ceilingCorner)
         .min(3)
         .refine(face => hasEnclosedArea(seenFromAbove(face)), {
-          message: 'Ceiling faces must enclose an area seen from above',
+          message: 'ceilingFacesMustEncloseArea',
           ...whenUsable
         })
         .refine(face => hasNoThickOverlapEitherWay(seenFromAbove(face)), {
-          message: 'Ceiling faces must not intersect themselves seen from above',
+          message: 'ceilingFacesMustNotIntersectThemselves',
           ...whenUsable
         })
-        .refine(isPlanar, { message: 'Ceiling faces must be planar', params: stillUsable, ...whenUsable })
+        .refine(isPlanar, { message: 'ceilingFacesMustBePlanar', params: stillUsable, ...whenUsable })
         .refine(face => face.every(([, , height]) => height >= tolerance), {
-          message: `Ceiling faces must lie at least ${tolerance} mm above the Floor`,
+          message: 'ceilingFacesTooLow',
           params: stillUsable,
           ...whenUsable
         })
@@ -445,7 +443,7 @@ const geometrySchema = z
   })
   .refine(({ footprint, edges }) => edges.length === footprint.length, {
     path: ['edges'],
-    message: 'Edges must match the Footprint corners one to one',
+    message: 'edgesMustMatchFootprintCorners',
     params: stillUsable,
     ...whenUsableAt('footprint', 'edges')
   })
@@ -453,7 +451,7 @@ const geometrySchema = z
     ({ footprint, ceiling }, context) => {
       for (const [i, face] of usableFaces(ceiling, context.issues))
         if (!isInside(seenFromAbove(face), [footprint]))
-          context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must lie inside the Footprint'))
+          context.addIssue(usableIssue(['ceiling', i], 'ceilingFacesMustLieInsideFootprint'))
     },
     whenListUsable('ceiling', 'footprint')
   )
@@ -462,7 +460,7 @@ const geometrySchema = z
     for (const [position, [i, face]] of faces.entries()) {
       const earlierFaces = faces.slice(0, position).map(([, earlierFace]) => seenFromAbove(earlierFace))
       if (hasThickOverlapWithEarlierFaces(seenFromAbove(face), earlierFaces))
-        context.addIssue(usableIssue(['ceiling', i], 'Ceiling faces must not overlap seen from above'))
+        context.addIssue(usableIssue(['ceiling', i], 'ceilingFacesMustNotOverlap'))
     }
   }, whenListUsable('ceiling'))
   .superRefine(
@@ -470,7 +468,7 @@ const geometrySchema = z
       const facesFromAbove = ceiling.map(seenFromAbove)
       for (const [i, segment] of edgeSegments(footprint).entries())
         if (edges[i]?.kind === 'wall' && !isInside(segment, facesFromAbove))
-          context.addIssue(usableIssue(['edges', i], 'Walls must lie under the Ceiling along their whole length'))
+          context.addIssue(usableIssue(['edges', i], 'wallsMustLieUnderCeiling'))
     },
     whenUsableAt('footprint', 'edges', 'ceiling')
   )
