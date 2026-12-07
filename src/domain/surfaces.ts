@@ -67,7 +67,8 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
 }
 
 /**
- * The Floor, the Walls and the Ceiling faces of a Room, each with its front facing into the Room. A loaded Room is not
+ * The Floor, the Walls and the Ceiling of a Room, its faces and the steps between them, each with its front facing
+ * into the Room. A loaded Room is not
  * validated again (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd.
  */
 export const surfacesOf = ({ footprint, edges, ceiling }: Room): Surface[] => {

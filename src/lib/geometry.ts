@@ -78,9 +78,12 @@ const sharedPart = (segment: Segment, other: Segment, tolerance: number): Segmen
   // How far a point lies to the left of the other segment's line.
   const across = (x: number, y: number): number => ((dx - cx) * (y - cy) - (dy - cy) * (x - cx)) / otherLength
   const [alongC, alongD] = [along(cx, cy), along(dx, dy)]
-  const near = stretchWithin(across(ax, ay), across(bx, by), -tolerance, tolerance)
-  if (!near) return []
-  const [start, end] = [Math.max(Math.min(alongC, alongD), near[0]), Math.min(Math.max(alongC, alongD), near[1])]
+  const nearStretch = stretchWithin(across(ax, ay), across(bx, by), -tolerance, tolerance)
+  if (!nearStretch) return []
+  const [start, end] = [
+    Math.max(Math.min(alongC, alongD), nearStretch[0]),
+    Math.min(Math.max(alongC, alongD), nearStretch[1])
+  ]
   return (end - start) * length > tolerance
     ? [[pointAlong(segment, start * length), pointAlong(segment, end * length)]]
     : []

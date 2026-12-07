@@ -224,6 +224,34 @@ test('Ceiling faces whose borders lie more than the Tolerance apart seen from ab
   assert.deepEqual(stepsOf(withLowerFace(6, 0)), [])
 })
 
+test('where Ceiling faces cross in height along their border, the step turns to face the other way', () => {
+  // The lowered face rises from 2300 in the south to 2700 in the north, crossing the other face's 2500.
+  const tilted = lowerFace.map(([x, y]): Face[number] => [x, y, 2300 + ((y - 2800) * 400) / 3200])
+  const steps = stepsOf({ ...kitchenDiner, ceiling: [higherFace, tilted] })
+
+  assert.deepEqual(steps.map(facing), [
+    [-1, 0, 0],
+    [1, 0, 0]
+  ])
+  assert.deepEqual(
+    steps.map(({ corners }) => corners.map(corner => corner.map(Math.round))),
+    [
+      [
+        [6600, 4440, 2505],
+        [6600, 6000, 2700],
+        [6600, 6000, 2500],
+        [6600, 4440, 2500]
+      ],
+      [
+        [6600, 2800, 2300],
+        [6600, 4360, 2495],
+        [6600, 4360, 2500],
+        [6600, 2800, 2500]
+      ]
+    ]
+  )
+})
+
 const clockwise = (face: Face): Face => face.toReversed()
 
 test('a step faces into the Room whichever order and direction its faces are listed in', () => {
