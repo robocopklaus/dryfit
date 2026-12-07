@@ -33,10 +33,10 @@ const without = (lines: string[], removed: string[]): string[] => {
 const messagesOf = (lines: string[]): string[] =>
   [...new Set(lines.map(line => line.slice(line.indexOf(': ') + 2)))].toSorted()
 
-/** The Room's surfaces as `term: corners` lines, or why computing them threw. */
+/** The Room's surfaces as `term: corners and holes` lines, or why computing them threw. */
 const surfaceLinesOf = (surfaces: DomainModule['surfacesOf'], room: Room): string[] => {
   try {
-    return surfaces(room).map(({ term, corners }) => `${term}: ${JSON.stringify(corners)}`)
+    return surfaces(room).map(({ term, ...shape }) => `${term}: ${JSON.stringify(shape)}`)
   } catch (error) {
     return [`throws: ${String(error)}`]
   }

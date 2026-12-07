@@ -1,6 +1,7 @@
 /** Points, polygons and the regions they enclose, seen from above. */
 import {
   areaD,
+  booleanOpDWithPolyTree,
   Clipper64,
   ClipType,
   difference,
@@ -15,6 +16,8 @@ import {
   type Paths64,
   pointInPolygonD,
   PointInPolygonResult,
+  type PolyPathD,
+  PolyTreeD,
   union
 } from 'clipper2-ts'
 
@@ -35,6 +38,37 @@ export const pointAlong = (segment: Segment, distance: number): Point => {
 }
 
 const toPathD = (polygon: Point[]): PathD => polygon.map(([x, y]) => ({ x, y }))
+
+/** A polygon and the holes inside it. */
+export interface PolygonWithHoles {
+  outline: Point[]
+  holes: Point[][]
+}
+
+const toPoints = (path: PathD | null): Point[] => (path ?? []).map(({ x, y }): Point => [x, y])
+
+const childrenOf = (node: PolyPathD): PolyPathD[] => Array.from({ length: node.count }, (_, i) => node.child(i))
+
+/** The polygons below a node of a clipped tree, where outlines and holes alternate, so an outline in a hole is a polygon of its own. */
+const polygonsBelow = (node: PolyPathD): PolygonWithHoles[] =>
+  childrenOf(node).flatMap(outlineNode => [
+    { outline: toPoints(outlineNode.poly), holes: childrenOf(outlineNode).map(holeNode => toPoints(holeNode.poly)) },
+    ...childrenOf(outlineNode).flatMap(polygonsBelow)
+  ])
+
+const isFinitePolygon = (polygon: Point[]): boolean => polygon.flat().every(Number.isFinite)
+
+/**
+ * What the polygon encloses once the holes are cut out: a hole reaching beyond the polygon becomes a notch, and one
+ * cutting it apart leaves several polygons. A polygon or hole with a point that is not finite is left out.
+ */
+export const cutHoles = (polygon: Point[], holes: Point[][]): PolygonWithHoles[] => {
+  if (!isFinitePolygon(polygon)) return []
+  const tree = new PolyTreeD()
+  const clips = holes.filter(isFinitePolygon).map(toPathD)
+  booleanOpDWithPolyTree(ClipType.Difference, [toPathD(polygon)], clips, tree, FillRule.NonZero)
+  return polygonsBelow(tree)
+}
 
 /** The polygon's area, positive when it runs counterclockwise and negative when it runs clockwise. */
 export const signedArea = (polygon: Point[]): number => areaD(toPathD(polygon))

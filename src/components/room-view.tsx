@@ -1,16 +1,16 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Box3, Matrix4, Shape, Vector2, Vector3 } from 'three'
+import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
-import { normalOf } from '@/lib/geometry/index.ts'
+import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 
 interface RoomViewProps {
   readonly surfaces: Surface[]
 }
 
 interface FlatSurface {
-  /** The surface's corners in its own plane. */
-  shape: Shape
+  /** The surface in its own plane, its holes cut out. */
+  shapes: Shape[]
   /** Places the shape's plane in the Room, its front facing the Room's inside. */
   matrix: Matrix4
 }
@@ -18,11 +18,20 @@ interface FlatSurface {
 const colours: Record<Surface['term'], string> = { floor: '#bdbdbd', wall: '#e5e5e5', ceiling: '#d1d1d1' }
 const fieldOfView = 50
 
+const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
+
+/** A polygon with holes as a shape three can triangulate. */
+const toShape = ({ outline, holes }: PolygonWithHoles): Shape => {
+  const shape = new Shape(toVectors(outline))
+  shape.holes = holes.map(hole => new Path(toVectors(hole)))
+  return shape
+}
+
 /**
  * The surface flattened onto its plane. The plane's axes are chosen so its normal points the way the corners run
  * counterclockwise, which is the side three draws as the front.
  */
-const toFlat = ({ corners }: Surface): FlatSurface => {
+const toFlat = ({ corners, holes }: Surface): FlatSurface => {
   const points = corners.map(corner => new Vector3(...corner))
   const normal = new Vector3(...normalOf(corners)).normalize()
   // The plane's axes u and v, with u × v = normal.
@@ -32,8 +41,12 @@ const toFlat = ({ corners }: Surface): FlatSurface => {
   u.normalize()
   const v = new Vector3().crossVectors(normal, u)
   const offset = points[0]?.dot(normal) ?? 0
+  const inPlane = (polygon: Point3[]): Point[] =>
+    polygon.map(corner => new Vector3(...corner)).map((point): Point => [point.dot(u), point.dot(v)])
   return {
-    shape: new Shape(points.map(point => new Vector2(point.dot(u), point.dot(v)))),
+    // Cutting the holes out first turns one that reaches beyond the surface, as the Tolerance allows, into a notch:
+    // three triangulates such a hole wrongly. A surface without area, whose plane is unknown, is left out.
+    shapes: cutHoles(inPlane(corners), holes.map(inPlane)).map(toShape),
     matrix: new Matrix4().makeBasis(u, v, normal).setPosition(normal.clone().multiplyScalar(offset))
   }
 }
@@ -58,10 +71,10 @@ export const RoomView = ({ surfaces }: RoomViewProps) => {
       <directionalLight position={[4, 10, 7]} intensity={2.5} />
       <group rotation-x={-Math.PI / 2} scale={0.001}>
         {surfaces.map((surface, i) => {
-          const { shape, matrix } = toFlat(surface)
+          const { shapes, matrix } = toFlat(surface)
           return (
             <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
-              <shapeGeometry args={[shape]} />
+              <shapeGeometry args={[shapes]} />
               {/* Pushed back a little, so the edges on top of it do not flicker. */}
               <meshStandardMaterial
                 color={colours[surface.term]}

@@ -9,7 +9,7 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database.
-- `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface.
+- `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface. Its tests may also import Node built-ins.
 - Routes and components use both. Framework folders and generated code live outside the layers.
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the boundaries of the domain layer and the geometry library, as the framework does not check packages, and `scripts/lint-boundary.test.ts` pins where those boundaries lie.
@@ -35,7 +35,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test the domain layer through its `index.ts`, without a database. Tests and scripts share the sample Rooms and their parts in `scripts/sample-data.ts`: test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
+Test the domain layer through its `index.ts`, without a database. Test an export of the geometry library that the domain layer does not use through the geometry library's `index.ts`. Tests and scripts share the sample Rooms and their parts in `scripts/sample-data.ts`: test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 

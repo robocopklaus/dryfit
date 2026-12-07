@@ -43,5 +43,8 @@ export const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((v
     context.addIssue({ ...issue })
 })
 
+/** Where an Opening in a Wall starts above the Floor: a Window at its sill, any other at the Floor. */
+export const bottomOf = (opening: WallOpening): number => (opening.kind === 'window' ? opening.sill : 0)
+
 /** Rectangle: whether the Window in the Ceiling is a rectangle seen from above. */
 export const isRoofWindowRectangle = ({ corners }: RoofWindow): boolean => isRectangle(corners, tolerance)
