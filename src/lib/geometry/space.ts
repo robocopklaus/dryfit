@@ -11,9 +11,11 @@ import {
 } from 'clipper2-ts'
 import {
   clipLine,
+  clipPolygons,
   distanceToRegion,
   growBy,
   type Point,
+  type PolygonWithHoles,
   type Segment,
   segmentsOf,
   toDoubledBoundary,
@@ -78,6 +80,12 @@ export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
   return ([x, y]: Point): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
 }
 
+/** The face nearest the point seen from above, if there is any. */
+const nearestFace = (point: Point, faces: Point3[][]): Point3[] | undefined => {
+  const distances = faces.map(face => distanceToRegion(point, seenFromAbove(face)))
+  return faces[distances.indexOf(Math.min(...distances))]
+}
+
 /**
  * The faces' heights above the segment seen from above, as points running along it: on the plane of the face nearest
  * seen from above, extended where the segment runs under no face. The points bend where the nearest face changes, and
@@ -105,8 +113,7 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
   // The face nearest the middle of each stretch between breaks, so a stretch under no face takes the nearest one.
   const stretches = breaks.slice(1).map((end, i) => {
     const start = breaks[i] ?? 0
-    const distances = regions.map(region => distanceToRegion(pointAt((start + end) / 2), region))
-    return { start, end, face: faces[distances.indexOf(Math.min(...distances))] }
+    return { start, end, face: nearestFace(pointAt((start + end) / 2), faces) }
   })
   return stretches
     .flatMap(({ start, end, face }, i) => {
@@ -126,6 +133,32 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
       // The higher height wins, so the points never run below the nearest face.
       return [...points.slice(0, -1), [x, y, Math.max(height, previous[2])]]
     }, [])
+}
+
+/**
+ * The region the polygon encloses split by the faces seen from above, each part lifted onto the plane of its face: the
+ * face it lies under or, for a part under no face, the one nearest its corners' mean seen from above, extended. Each
+ * outline runs counterclockwise seen from above and each hole clockwise. Empty without faces.
+ */
+export const liftedOntoFaces = (polygon: Point[], faces: Point3[][]): PolygonWithHoles<Point3>[] => {
+  const parts = [
+    ...faces.flatMap(face =>
+      clipPolygons(ClipType.Intersection, [polygon], [seenFromAbove(face)]).map(part => ({ part, face }))
+    ),
+    ...clipPolygons(ClipType.Difference, [polygon], faces.map(seenFromAbove)).map(part => {
+      const [sumX, sumY] = part.outline.reduce<Point>(
+        ([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY],
+        [0, 0]
+      )
+      return { part, face: nearestFace([sumX / part.outline.length, sumY / part.outline.length], faces) }
+    })
+  ]
+  return parts.flatMap(({ part: { outline, holes }, face }) => {
+    if (!face) return []
+    const heightAt = heightOnFace(face)
+    const lift = (points: Point[]): Point3[] => points.map((point): Point3 => [...point, heightAt(point)])
+    return [{ outline: lift(outline), holes: holes.map(lift) }]
+  })
 }
 
 /**

@@ -40,9 +40,9 @@ export const pointAlong = (segment: Segment, distance: number): Point => {
 const toPathD = (polygon: Point[]): PathD => polygon.map(([x, y]) => ({ x, y }))
 
 /** A polygon and the holes inside it. */
-export interface PolygonWithHoles {
-  outline: Point[]
-  holes: Point[][]
+export interface PolygonWithHoles<TPoint = Point> {
+  outline: TPoint[]
+  holes: TPoint[][]
 }
 
 const toPoints = (path: PathD | null): Point[] => (path ?? []).map(({ x, y }): Point => [x, y])
@@ -59,16 +59,21 @@ const polygonsBelow = (node: PolyPathD): PolygonWithHoles[] =>
 const isFinitePolygon = (polygon: Point[]): boolean => polygon.flat().every(Number.isFinite)
 
 /**
+ * What a boolean operation on the regions the polygons enclose leaves, each outline running counterclockwise and each
+ * hole clockwise.
+ */
+export const clipPolygons = (clipType: ClipType, subjects: Point[][], clips: Point[][]): PolygonWithHoles[] => {
+  const tree = new PolyTreeD()
+  booleanOpDWithPolyTree(clipType, subjects.map(toPathD), clips.map(toPathD), tree, FillRule.NonZero)
+  return polygonsBelow(tree)
+}
+
+/**
  * What the polygon encloses once the holes are cut out: a hole reaching beyond the polygon becomes a notch, and one
  * cutting it apart leaves several polygons. A polygon or hole with a point that is not finite is left out.
  */
-export const cutHoles = (polygon: Point[], holes: Point[][]): PolygonWithHoles[] => {
-  if (!isFinitePolygon(polygon)) return []
-  const tree = new PolyTreeD()
-  const clips = holes.filter(isFinitePolygon).map(toPathD)
-  booleanOpDWithPolyTree(ClipType.Difference, [toPathD(polygon)], clips, tree, FillRule.NonZero)
-  return polygonsBelow(tree)
-}
+export const cutHoles = (polygon: Point[], holes: Point[][]): PolygonWithHoles[] =>
+  isFinitePolygon(polygon) ? clipPolygons(ClipType.Difference, [polygon], holes.filter(isFinitePolygon)) : []
 
 /** The polygon's area, positive when it runs counterclockwise and negative when it runs clockwise. */
 export const signedArea = (polygon: Point[]): number => areaD(toPathD(polygon))

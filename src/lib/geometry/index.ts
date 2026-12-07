@@ -20,4 +20,13 @@ export {
   signedArea,
   stretchWithin
 } from './plane.ts'
-export { heightOnFace, heightsAlong, isBelowFaces, isPlanar, normalOf, type Point3, seenFromAbove } from './space.ts'
+export {
+  heightOnFace,
+  heightsAlong,
+  isBelowFaces,
+  isPlanar,
+  liftedOntoFaces,
+  normalOf,
+  type Point3,
+  seenFromAbove
+} from './space.ts'
