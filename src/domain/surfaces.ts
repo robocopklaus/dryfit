@@ -79,7 +79,7 @@ const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
  * Wall run beyond the faces. Each Opening is a hole in its Wall or its Ceiling face as measured, so it may reach as
  * far beyond the surface as the Tolerance lets it. A loaded Room is not validated again (ADR 0002), so this reads any
  * Room without throwing, though one today's criteria reject may look odd: an Opening whose Wall or face is missing
- * leaves no hole.
+ * leaves no hole, and a Footprint edge of no length gets no Wall.
  */
 export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
@@ -87,7 +87,7 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surfa
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
     const [a, b] = edge
     const top = heightsAlong(edge, ceiling, tolerance)
-    if (edges[i]?.kind !== 'wall' || top.length === 0) return []
+    if (edges[i]?.kind !== 'wall' || segmentLength(edge) === 0 || top.length === 0) return []
     const holes = openings.flatMap(opening =>
       'face' in opening || opening.edge !== i ? [] : [inward(holeIn(edge, opening))]
     )
