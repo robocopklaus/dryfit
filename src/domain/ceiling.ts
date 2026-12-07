@@ -5,7 +5,7 @@ import {
   hasThickOverlapWith,
   isPlanar,
   seenFromAbove
-} from '../lib/geometry.ts'
+} from '../lib/geometry/index.ts'
 import { millimetres, tolerance } from './tolerance.ts'
 
 const ceilingCorner = z.tuple([millimetres, millimetres, millimetres])

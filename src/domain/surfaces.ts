@@ -10,7 +10,7 @@ import {
   sharedBorders,
   signedArea,
   stretchWithin
-} from '../lib/geometry.ts'
+} from '../lib/geometry/index.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
 

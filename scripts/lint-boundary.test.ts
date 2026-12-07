@@ -36,11 +36,12 @@ const root = join(import.meta.dirname, '..')
 const nodeBuiltinRule = 'import(no-nodejs-modules)'
 const browserMessage = 'The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md).'
 const outsideMessage =
-  'The domain layer imports from outside itself only the geometry library, which imports nothing through ../ or @/ (CODING_STANDARDS.md).'
+  'The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/ (CODING_STANDARDS.md).'
 const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
 const outsideTestsMessage =
   'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
 const throughIndexMessage = 'Import the domain layer through its index.ts (CODING_STANDARDS.md).'
+const throughGeometryIndexMessage = 'Import the geometry library through its index.ts (CODING_STANDARDS.md).'
 
 const issues = (message: string, ...specifiers: string[]): Issue[] =>
   specifiers.map(specifier => ({ specifier, message }))
@@ -92,8 +93,10 @@ const specifiers = [
   'node:fs',
   'fs',
   ...serverOnly,
-  '../lib/geometry.ts',
-  '@/lib/geometry.ts',
+  '../lib/geometry/index.ts',
+  '@/lib/geometry/index.ts',
+  '../lib/geometry/plane.ts',
+  '@/lib/geometry/plane.ts',
   '../lib/utils.ts',
   '@/lib/utils.ts',
   '../../scripts/sample-data.ts'
@@ -106,6 +109,8 @@ test('domain code imports only itself, the geometry library and packages that ru
     ...issues(
       outsideMessage,
       '../lib/db.server.ts',
+      '../lib/geometry/plane.ts',
+      '@/lib/geometry/plane.ts',
       '../lib/utils.ts',
       '@/lib/utils.ts',
       '../../scripts/sample-data.ts'
@@ -119,8 +124,10 @@ test('domain tests may also import Node built-ins and the sample data in scripts
     ...issues(
       outsideTestsMessage,
       '../lib/db.server.ts',
-      '../lib/geometry.ts',
-      '@/lib/geometry.ts',
+      '../lib/geometry/index.ts',
+      '@/lib/geometry/index.ts',
+      '../lib/geometry/plane.ts',
+      '@/lib/geometry/plane.ts',
       '../lib/utils.ts',
       '@/lib/utils.ts'
     )
@@ -128,29 +135,37 @@ test('domain tests may also import Node built-ins and the sample data in scripts
 })
 
 test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
-  const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), './db.server.ts']
+  const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), '../db.server.ts']
   assertIssues(
-    'src/lib/geometry.ts',
+    'src/lib/geometry/probe.ts',
     [
       'zod',
       'clipper2-ts',
+      './plane.ts',
       'node:fs',
       'fs',
       ...geometryServerOnly,
-      './utils.ts',
+      '../utils.ts',
       '@/lib/utils.ts',
-      '../domain/index.ts',
+      '../../domain/index.ts',
       '@/domain/index.ts'
     ],
     [
       ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
       ...issues(browserMessage, ...geometryServerOnly),
-      ...issues(outsideMessage, '@/lib/utils.ts', '../domain/index.ts', '@/domain/index.ts')
+      ...issues(
+        outsideMessage,
+        '../db.server.ts',
+        '../utils.ts',
+        '@/lib/utils.ts',
+        '../../domain/index.ts',
+        '@/domain/index.ts'
+      )
     ]
   )
 })
 
-test('code outside the domain layer imports it through its index.ts', () => {
+test('code outside the domain layer imports it and the geometry library through their index.ts', () => {
   assertIssues(
     'src/lib/probe.ts',
     [
@@ -162,8 +177,15 @@ test('code outside the domain layer imports it through its index.ts', () => {
       '../domain/index.ts',
       '@/domain/index.ts',
       '../domain/room.ts',
-      '@/domain/room.ts'
+      '@/domain/room.ts',
+      './geometry/index.ts',
+      '@/lib/geometry/index.ts',
+      './geometry/plane.ts',
+      '@/lib/geometry/plane.ts'
     ],
-    issues(throughIndexMessage, '../domain/room.ts', '@/domain/room.ts')
+    [
+      ...issues(throughIndexMessage, '../domain/room.ts', '@/domain/room.ts'),
+      ...issues(throughGeometryIndexMessage, './geometry/plane.ts', '@/lib/geometry/plane.ts')
+    ]
   )
 })
