@@ -14,7 +14,7 @@ Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the boundaries of the domain layer and the geometry library, as the framework does not check packages, and `scripts/lint-boundary.test.ts` pins where those boundaries lie.
 
-Keep a file, tests included, under about 300 lines; split a longer one along `GLOSSARY.md` terms.
+Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` terms.
 
 ## TypeScript
 
@@ -43,7 +43,7 @@ Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-g
 
 A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema, run it with `pnpm diff-run <ref>`.
 
-A new or changed geometric criterion shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained.
+A new or changed geometric criterion, as `docs/adr/0001-geometric-tolerance.md` defines one, shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained.
 
 ## Commits and PRs
 
