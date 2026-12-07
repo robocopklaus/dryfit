@@ -35,7 +35,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test the domain layer through its `index.ts`, without a database. Tests and scripts share the sample Rooms and their parts in `scripts/sample-data.ts`: test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
+Test the domain layer through its `index.ts`, without a database. Test an export of the geometry library that the domain layer does not use through the geometry library's `index.ts`. Tests and scripts share the sample Rooms and their parts in `scripts/sample-data.ts`: test material, not part of the model. Test the database layer through the functions `db.server.ts` exports, against the test database, and only for what the database adds: saving, loading and deleting.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 

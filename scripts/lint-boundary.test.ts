@@ -134,35 +134,43 @@ test('domain tests may also import Node built-ins and the sample data in scripts
   ])
 })
 
+const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), '../db.server.ts']
+
+const geometrySpecifiers = [
+  'zod',
+  'clipper2-ts',
+  './plane.ts',
+  'node:fs',
+  'fs',
+  ...geometryServerOnly,
+  '../utils.ts',
+  '@/lib/utils.ts',
+  '../../domain/index.ts',
+  '@/domain/index.ts'
+]
+
+const geometryOutsideIssues = issues(
+  outsideMessage,
+  '../db.server.ts',
+  '../utils.ts',
+  '@/lib/utils.ts',
+  '../../domain/index.ts',
+  '@/domain/index.ts'
+)
+
 test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
-  const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), '../db.server.ts']
-  assertIssues(
-    'src/lib/geometry/probe.ts',
-    [
-      'zod',
-      'clipper2-ts',
-      './plane.ts',
-      'node:fs',
-      'fs',
-      ...geometryServerOnly,
-      '../utils.ts',
-      '@/lib/utils.ts',
-      '../../domain/index.ts',
-      '@/domain/index.ts'
-    ],
-    [
-      ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
-      ...issues(browserMessage, ...geometryServerOnly),
-      ...issues(
-        outsideMessage,
-        '../db.server.ts',
-        '../utils.ts',
-        '@/lib/utils.ts',
-        '../../domain/index.ts',
-        '@/domain/index.ts'
-      )
-    ]
-  )
+  assertIssues('src/lib/geometry/probe.ts', geometrySpecifiers, [
+    ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
+    ...issues(browserMessage, ...geometryServerOnly),
+    ...geometryOutsideIssues
+  ])
+})
+
+test('geometry library tests may also import Node built-ins', () => {
+  assertIssues('src/lib/geometry/probe.test.ts', geometrySpecifiers, [
+    ...issues(browserMessage, ...geometryServerOnly),
+    ...geometryOutsideIssues
+  ])
 })
 
 test('code outside the domain layer imports it and the geometry library through their index.ts', () => {

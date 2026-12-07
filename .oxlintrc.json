@@ -125,6 +125,13 @@
       }
     },
     {
+      "files": ["src/lib/geometry/**/*.test.ts"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    },
+    {
       "files": ["**/*.tsx"],
       "rules": {
         "typescript/explicit-module-boundary-types": "off"
