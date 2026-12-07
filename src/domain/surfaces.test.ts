@@ -242,7 +242,10 @@ test('a step faces into the Room whichever order and direction its faces are lis
   for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
 })
 
-/** Whether the Room has a valid shape: Zod reports every shape issue under a code of its own, the criteria as custom. */
+/**
+ * Whether the Room has a valid shape, as its issues are all custom: those of the criteria, and of a Door or Passage in
+ * the Ceiling, which `generateRooms` cannot produce as it adds no keys.
+ */
 const hasValidShape = (room: unknown): room is Room =>
   !roomSchema.safeParse(room).error?.issues.some(({ code }) => code !== 'custom')
 

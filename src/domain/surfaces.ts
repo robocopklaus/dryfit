@@ -87,7 +87,6 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surfa
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
     const [a, b] = edge
     const top = heightsAlong(edge, ceiling, tolerance)
-    // An edge of no length, where a corner is listed twice, has no Wall to hold an Opening.
     if (edges[i]?.kind !== 'wall' || segmentLength(edge) === 0 || top.length === 0) return []
     const holes = openings.flatMap(opening =>
       'face' in opening || opening.edge !== i ? [] : [inward(holeIn(edge, opening))]
