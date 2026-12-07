@@ -26,12 +26,12 @@ The camera looks from +x, −y and above, and every surface is drawn from the in
 
 ## Before screenshots
 
-Run the base branch from a worktree and screenshot it like the branch:
+Screenshot `main` the same way, from a worktree:
 
-1. Stop the branch's dev server: only one serves port 3000.
-2. `git worktree add <scratchpad>/before main`, then `ln -s` the repo's `node_modules` into it and copy its `.env`.
-3. Run `pnpm dev` there. It shares the database, so the ids `pnpm seed` printed still open the same Rooms.
-4. Afterwards stop it and `git worktree remove --force <scratchpad>/before`.
+1. Stop the branch's dev server as the `pnpm check` section below does: only one serves port 3000.
+2. `git worktree add --detach <scratchpad>/before main`, then `ln -s` the repo's `node_modules` into it and copy its `.env`.
+3. Run `pnpm dev` there and wait for it as step 3 above says. It shares the database, so the ids `pnpm seed` printed open the same Rooms.
+4. Once its screenshots pass, stop it, `git worktree remove --force <scratchpad>/before` and restart the branch's dev server.
 
 ## `pnpm check` beside the dev server
 
