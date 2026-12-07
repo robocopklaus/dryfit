@@ -64,7 +64,7 @@ test('an attic Room whose Ceiling falls short of its Walls and parts at the ridg
   assert.deepEqual(roomSchema.parse(atticBedroom), atticBedroom)
 })
 
-test('a balcony with Railings on its Open edges, a partly covering Ceiling, a Door and a Beam passes', () => {
+test('a balcony with Railings on its Open edges, a partly covering Ceiling, a Door and two columns passes', () => {
   assert.deepEqual(roomSchema.parse(coveredBalcony), coveredBalcony)
 })
 
