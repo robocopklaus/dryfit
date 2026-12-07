@@ -1,6 +1,6 @@
 /**
- * Lints probe imports against .oxlintrc.json, so the domain layer's boundary
- * stays where CODING_STANDARDS.md draws it.
+ * Lints probe files against .oxlintrc.json, so the domain layer's boundary,
+ * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -49,11 +49,8 @@ const issues = (message: string, ...specifiers: string[]): Issue[] =>
 const sorted = (list: Issue[]): Issue[] =>
   list.toSorted((a, b) => `${a.specifier} ${a.message}`.localeCompare(`${b.specifier} ${b.message}`))
 
-/**
- * Lints a file at `path` that imports each specifier on its own line, with the
- * repo's config copied into a temporary directory, and asserts every issue.
- */
-const assertIssues = (path: string, specifiers: string[], expected: Issue[]): void => {
+/** Lints `source` as a file at `path`, with the repo's config copied into a temporary directory. */
+const lint = (path: string, source: string): Diagnostic[] => {
   const dir = mkdtempSync(join(tmpdir(), 'lint-boundary-'))
   try {
     const config: object = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8'))
@@ -61,20 +58,25 @@ const assertIssues = (path: string, specifiers: string[], expected: Issue[]): vo
     // Type-aware rules need the repo's tsconfig and play no part in the boundary.
     writeFileSync(join(dir, '.oxlintrc.json'), JSON.stringify({ ...config, jsPlugins: [plugin], options: {} }))
     mkdirSync(join(dir, dirname(path)), { recursive: true })
-    writeFileSync(join(dir, path), specifiers.map(specifier => `import '${specifier}'\n`).join(''))
+    writeFileSync(join(dir, path), source)
     const oxlint = join(root, 'node_modules/.bin/oxlint')
     const { stdout } = spawnSync(oxlint, ['--format', 'json', path], { cwd: dir, encoding: 'utf8' })
     const { diagnostics }: Report = JSON.parse(stdout)
-    const actual = diagnostics
-      .filter(({ code }) => code !== 'import(no-unassigned-import)')
-      .map(({ code, help, labels }) => ({
-        specifier: specifiers[labels[0].span.line - 1],
-        message: code === nodeBuiltinRule ? code : help
-      }))
-    assert.deepEqual(sorted(actual), sorted(expected))
+    return diagnostics
   } finally {
     rmSync(dir, { recursive: true })
   }
+}
+
+/** Lints a file at `path` that imports each specifier on its own line, and asserts every issue. */
+const assertIssues = (path: string, specifiers: string[], expected: Issue[]): void => {
+  const actual = lint(path, specifiers.map(specifier => `import '${specifier}'\n`).join(''))
+    .filter(({ code }) => code !== 'import(no-unassigned-import)')
+    .map(({ code, help, labels }) => ({
+      specifier: specifiers[labels[0].span.line - 1],
+      message: code === nodeBuiltinRule ? code : help
+    }))
+  assert.deepEqual(sorted(actual), sorted(expected))
 }
 
 const serverOnly = [
@@ -196,4 +198,23 @@ test('code outside the domain layer imports it and the geometry library through 
       ...issues(throughGeometryIndexMessage, './geometry/plane.ts', '@/lib/geometry/plane.ts')
     ]
   )
+})
+
+const customIssueRule = 'dryfit(custom-issue-from-criteria)'
+const customIssueLines = [
+  "context.addIssue('someKey')",
+  "context.addIssue({ code: 'custom', path: [], message: 'someKey' })",
+  'schema.refine(isValid)',
+  'context.addIssue({ ...issue })'
+]
+
+/** The lines of `customIssueLines` that raise a custom issue in a file at `path`. */
+const customIssuesAt = (path: string): string[] =>
+  lint(path, customIssueLines.join('\n'))
+    .filter(({ code }) => code === customIssueRule)
+    .map(({ labels }) => customIssueLines[labels[0].span.line - 1])
+
+test('the domain layer raises a custom issue only where it checks its criteria', () => {
+  assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 3))
+  assert.deepEqual(customIssuesAt('src/domain/room.ts'), [])
 })
