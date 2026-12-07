@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom, atticStudy, kitchenDiner } from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy, kitchen, kitchenDiner, wall } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 type Face = Room['ceiling'][number]
@@ -111,4 +111,16 @@ const southWallTop = (room: Room): number[] | undefined =>
 test("where two Ceiling faces meet within the Tolerance of the same height above a Wall, the Wall's top edge only bends", () => {
   assert.deepEqual(southWallTop(withLowerFaceRaisedBy(296)), [2496, 2500, 2500])
   assert.deepEqual(southWallTop(withLowerFaceRaisedBy(294)), [2494, 2494, 2500, 2500])
+})
+
+test('a Footprint corner listed twice leaves an edge of no length with no Wall, so an Opening on it leaves no hole', () => {
+  const [southWest, southEast, ...north] = kitchen.footprint
+  const room: Room = {
+    ...kitchen,
+    footprint: [southWest, southEast, southEast, ...north],
+    edges: [wall, ...kitchen.edges],
+    openings: [{ kind: 'passage', edge: 1, offset: 0, width: 800, height: 2000 }]
+  }
+
+  assert.deepEqual(wallsOf(room), wallsOf(kitchen))
 })

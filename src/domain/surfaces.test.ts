@@ -8,7 +8,8 @@ import {
   kitchenDiner,
   livingRoom
 } from '../../scripts/sample-data.ts'
-import { type Room, type Surface, surfacesOf } from './index.ts'
+import { generateRooms } from '../../scripts/generate-rooms.ts'
+import { type Room, roomSchema, type Surface, surfacesOf } from './index.ts'
 
 type Direction = [number, number, number]
 type Face = Room['ceiling'][number]
@@ -239,4 +240,14 @@ test('a step faces into the Room whichever order and direction its faces are lis
   ]
 
   for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
+})
+
+/** Whether the Room has a valid shape: Zod reports every shape issue under a code of its own, the criteria as custom. */
+const hasValidShape = (room: unknown): room is Room =>
+  !roomSchema.safeParse(room).error?.issues.some(({ code }) => code !== 'custom')
+
+test("every Room with a valid shape shows surfaces with finite coordinates, whatever today's criteria say about it", () => {
+  for (const room of generateRooms(5000, 1).filter(hasValidShape))
+    for (const { corners, holes } of surfacesOf(room))
+      assert.ok([corners, ...holes].flat(2).every(Number.isFinite), JSON.stringify(room))
 })
