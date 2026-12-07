@@ -58,7 +58,7 @@ _Avoid_: Archway, breakthrough
 ## Fixtures
 
 **Fixture**:
-A fixed part of the building inside a **Room** that takes up space up to the **Ceiling**: a chimney, a column, a **Beam** or a **Stair**. Furniture, including a fitted kitchen, is never a **Fixture**.
+A fixed part of the building inside a **Room**, under its **Ceiling**, that takes up space up to the **Ceiling**: a chimney, a column, a **Beam** or a **Stair**. Furniture, including a fitted kitchen, is never a **Fixture**.
 _Avoid_: Obstacle, built-in
 
 **Beam**:

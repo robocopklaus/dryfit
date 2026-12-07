@@ -73,9 +73,10 @@ const fixtureIssue = (
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
   if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
-  if (fixture.kind !== 'beam' || !ceiling) return undefined
-  if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'beamsMustLieUnderCeiling'
-  if (!isBelowFaces(fixture.outline, fixture.lowerEdge, ceiling, tolerance)) return 'beamsMustHangBelowCeiling'
+  if (!ceiling) return undefined
+  if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'fixturesMustLieUnderCeiling'
+  if (fixture.kind === 'beam' && !isBelowFaces(fixture.outline, fixture.lowerEdge, ceiling, tolerance))
+    return 'beamsMustHangBelowCeiling'
   return undefined
 }
 

@@ -68,24 +68,13 @@ test('a balcony with Railings on its Open edges, a partly covering Ceiling and a
   assert.deepEqual(roomSchema.parse(coveredBalcony), coveredBalcony)
 })
 
-test('a terrace with only Open edges, no Ceiling faces and a column passes', () => {
+test('a terrace with only Open edges and no Ceiling faces passes', () => {
   const room = {
     ...coveredBalcony,
     name: 'Terrace',
     edges: [openEdge, openEdge, openEdge, openEdge],
     ceiling: [],
-    openings: [],
-    fixtures: [
-      {
-        kind: 'column',
-        outline: [
-          [3000, -1000],
-          [3200, -1000],
-          [3200, -800],
-          [3000, -800]
-        ]
-      }
-    ]
+    openings: []
   }
 
   assert.deepEqual(roomSchema.parse(room), room)
