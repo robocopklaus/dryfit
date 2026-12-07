@@ -3,6 +3,7 @@
  * given by their corners with a height. Every test lets measurements be off by the tolerance it takes.
  */
 export {
+  cutHoles,
   hasEnclosedArea,
   hasNoThickOverlapEitherWay,
   hasThickOverlapWith,
@@ -11,6 +12,7 @@ export {
   isRectangle,
   type Point,
   pointAlong,
+  type PolygonWithHoles,
   type Segment,
   segmentLength,
   segmentsOf,

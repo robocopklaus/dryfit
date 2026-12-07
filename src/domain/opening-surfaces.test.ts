@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import { atticStudy, coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
-const withTerm = (room: Room, term: Surface['term']): Surface[] =>
+const surfacesOfTerm = (room: Room, term: Surface['term']): Surface[] =>
   surfacesOf(room).filter(surface => surface.term === term)
 
 test("a Door is a hole in its Wall from the Floor up, at its offset along the Wall's edge", () => {
-  const [, , , westWall] = withTerm(atticStudy, 'wall')
+  const [, , , westWall] = surfacesOfTerm(atticStudy, 'wall')
 
   assert.deepEqual(westWall?.holes, [
     [
@@ -20,7 +20,7 @@ test("a Door is a hole in its Wall from the Floor up, at its offset along the Wa
 })
 
 test("a Window is a hole in its Wall from its sill up, at its offset along the Wall's edge", () => {
-  const [, eastWall] = withTerm(atticStudy, 'wall')
+  const [, eastWall] = surfacesOfTerm(atticStudy, 'wall')
 
   assert.deepEqual(eastWall?.holes, [
     [
@@ -33,7 +33,7 @@ test("a Window is a hole in its Wall from its sill up, at its offset along the W
 })
 
 test("a roof Window is a hole in its Ceiling face: its rectangle seen from above, lifted onto the face's plane", () => {
-  const [southSlope] = withTerm(atticStudy, 'ceiling')
+  const [southSlope] = surfacesOfTerm(atticStudy, 'ceiling')
 
   assert.deepEqual(southSlope?.holes, [
     [
@@ -46,7 +46,7 @@ test("a roof Window is a hole in its Ceiling face: its rectangle seen from above
 })
 
 test('a Door and a Passage are holes in their Walls', () => {
-  const [southWall, , , , northWall] = withTerm(livingRoom, 'wall')
+  const [southWall, , , , northWall] = surfacesOfTerm(livingRoom, 'wall')
 
   assert.deepEqual(southWall?.holes, [
     [
@@ -66,8 +66,8 @@ test('a Door and a Passage are holes in their Walls', () => {
   ])
 })
 
-test('a Door between two Rooms is a hole in the Wall of each, in the same place', () => {
-  const [wall] = withTerm(coveredBalcony, 'wall')
+test("a Door seen from the balcony is a hole in its Wall where the living room's Door is", () => {
+  const [wall] = surfacesOfTerm(coveredBalcony, 'wall')
 
   assert.deepEqual(wall?.holes, [
     [

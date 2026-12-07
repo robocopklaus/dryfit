@@ -1,9 +1,8 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { booleanOpDWithPolyTree, ClipType, FillRule, type PathD, type PolyPathD, PolyTreeD } from 'clipper2-ts'
 import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
-import { normalOf, type Point3 } from '@/lib/geometry/index.ts'
+import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 
 interface RoomViewProps {
   readonly surfaces: Surface[]
@@ -19,27 +18,13 @@ interface FlatSurface {
 const colours: Record<Surface['term'], string> = { floor: '#bdbdbd', wall: '#e5e5e5', ceiling: '#d1d1d1' }
 const fieldOfView = 50
 
-const toPath = (points: Vector2[]): PathD => points.map(({ x, y }) => ({ x, y }))
-const toPoints = (path: PathD | null): Vector2[] => (path ?? []).map(({ x, y }) => new Vector2(x, y))
-const childrenOf = (node: PolyPathD): PolyPathD[] => Array.from({ length: node.count }, (_, i) => node.child(i))
+const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
 
-/** The shapes below the node of a cut: outlines and holes alternate down its tree, so an outline in a hole is a shape of its own. */
-const shapesIn = (node: PolyPathD): Shape[] =>
-  childrenOf(node).flatMap(outlineNode => {
-    const shape = new Shape(toPoints(outlineNode.poly))
-    shape.holes = childrenOf(outlineNode).map(holeNode => new Path(toPoints(holeNode.poly)))
-    return [shape, ...childrenOf(outlineNode).flatMap(shapesIn)]
-  })
-
-/**
- * The shapes the outline leaves once the holes are cut out. Cutting them out first turns a hole that reaches beyond
- * the outline, as the Tolerance allows, into a notch: three triangulates such a hole wrongly.
- */
-const shapesOf = (outline: Vector2[], holes: Vector2[][]): Shape[] => {
-  const tree = new PolyTreeD()
-  // To a tenth of a millimetre.
-  booleanOpDWithPolyTree(ClipType.Difference, [toPath(outline)], holes.map(toPath), tree, FillRule.NonZero, 1)
-  return shapesIn(tree)
+/** A polygon with holes as a shape three can triangulate. */
+const toShape = ({ outline, holes }: PolygonWithHoles): Shape => {
+  const shape = new Shape(toVectors(outline))
+  shape.holes = holes.map(hole => new Path(toVectors(hole)))
+  return shape
 }
 
 /**
@@ -56,10 +41,12 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
   u.normalize()
   const v = new Vector3().crossVectors(normal, u)
   const offset = points[0]?.dot(normal) ?? 0
-  const inPlane = (polygon: Point3[]): Vector2[] =>
-    polygon.map(corner => new Vector3(...corner)).map(point => new Vector2(point.dot(u), point.dot(v)))
+  const inPlane = (polygon: Point3[]): Point[] =>
+    polygon.map(corner => new Vector3(...corner)).map((point): Point => [point.dot(u), point.dot(v)])
   return {
-    shapes: shapesOf(inPlane(corners), holes.map(inPlane)),
+    // Cutting the holes out first turns one that reaches beyond the surface, as the Tolerance allows, into a notch:
+    // three triangulates such a hole wrongly. A surface without area, whose plane is unknown, is left out.
+    shapes: cutHoles(inPlane(corners), holes.map(inPlane)).map(toShape),
     matrix: new Matrix4().makeBasis(u, v, normal).setPosition(normal.clone().multiplyScalar(offset))
   }
 }

@@ -4,6 +4,7 @@ import {
   type Point,
   type Point3,
   pointAlong,
+  type Segment,
   seenFromAbove,
   segmentLength,
   segmentsOf,
@@ -11,6 +12,7 @@ import {
   signedArea,
   stretchWithin
 } from '../lib/geometry/index.ts'
+import { bottomOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
 
@@ -20,7 +22,7 @@ export interface Surface {
   term: 'floor' | 'wall' | 'ceiling'
   /** Corners in millimetres, x and y as in the Footprint, z up from the Floor, counterclockwise seen from inside the Room. */
   corners: Point3[]
-  /** The Openings in the surface, each a rectangle whose corners run the other way round. */
+  /** The Openings in the surface as measured, each running the other way round from the corners. */
   holes: Point3[][]
 }
 
@@ -58,6 +60,19 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
   })
 }
 
+/** The rectangle an Opening leaves in the Wall above the edge, running the other way round from the Wall's corners. */
+const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
+  const { offset, width, height } = opening
+  const [near, far] = [pointAlong(edge, offset), pointAlong(edge, offset + width)]
+  const bottom = bottomOf(opening)
+  return [
+    [...near, bottom],
+    [...far, bottom],
+    [...far, bottom + height],
+    [...near, bottom + height]
+  ]
+}
+
 /**
  * The Floor, the Walls and the Ceiling of a Room, its faces and the steps between them, each with its front facing
  * into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended where the Tolerance lets the
@@ -73,20 +88,9 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surfa
     const [a, b] = edge
     const top = heightsAlong(edge, ceiling, tolerance)
     if (edges[i]?.kind !== 'wall' || top.length === 0) return []
-    const holes = openings.flatMap((opening): Point3[][] => {
-      if ('face' in opening || opening.edge !== i) return []
-      const { offset, width, height } = opening
-      const [near, far] = [pointAlong(edge, offset), pointAlong(edge, offset + width)]
-      const bottom = opening.kind === 'window' ? opening.sill : 0
-      return [
-        inward([
-          [...near, bottom],
-          [...far, bottom],
-          [...far, bottom + height],
-          [...near, bottom + height]
-        ])
-      ]
-    })
+    const holes = openings.flatMap(opening =>
+      'face' in opening || opening.edge !== i ? [] : [inward(holeIn(edge, opening))]
+    )
     return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }]
   })
   return [
