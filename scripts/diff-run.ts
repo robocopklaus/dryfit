@@ -1,5 +1,6 @@
 // Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on every Room whose
-// shape the working tree accepts, whatever the criteria say, grouping the Rooms they differ on. Both load them from
+// shape the working tree accepts, whatever the criteria say, grouping the Rooms they differ on. Each group of
+// `roomSchema` also counts the messages both versions report, which tell why a Room rejected by both is rejected. Both load them from
 // src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
@@ -49,10 +50,7 @@ const subjectsOf = (lines: string[]): string =>
 
 const verdict = (issues: string[]): string => (issues.length === 0 ? 'accepted' : 'rejected')
 
-/**
- * Rooms whose issues differ the same way, shown by the first of them, with how many of them keep each message both
- * versions report, which tells why a Room rejected either way is rejected.
- */
+/** Rooms whose issues differ the same way, shown by the first of them, and how many report each message in both versions. */
 interface Group {
   count: number
   change: string
@@ -74,11 +72,12 @@ try {
     groups: Map<string, Group>,
     key: string,
     first: Omit<Group, 'count' | 'kept'>,
-    kept: string[] = []
+    kept: string[]
   ): void => {
     const group = groups.get(key) ?? { ...first, count: 0, kept: new Map() }
+    group.count++
     for (const message of kept) group.kept.set(message, (group.kept.get(message) ?? 0) + 1)
-    groups.set(key, { ...group, count: group.count + 1 })
+    groups.set(key, group)
   }
   let [oldAccepted, newAccepted] = [0, 0]
   for (const room of rooms) {
@@ -86,7 +85,7 @@ try {
       const [oldLines, newLines] = [surfaceLinesOf(old.surfacesOf, room), surfaceLinesOf(surfacesOf, room)]
       const [removed, added] = [without(oldLines, newLines), without(newLines, oldLines)]
       const change = subjectsOf([...removed, ...added])
-      if (change) countIn(surfaceGroups, change, { change, removed, added, room })
+      if (change) countIn(surfaceGroups, change, { change, removed, added, room }, [])
     }
     const [oldIssues, newIssues] = [issuesOf(old.roomSchema, room), issuesOf(roomSchema, room)]
     if (oldIssues.length === 0) oldAccepted++
@@ -114,8 +113,10 @@ try {
       for (const line of removed) console.log(`  - ${line}`)
       for (const line of added) console.log(`  + ${line}`)
       if (kept.size > 0) {
-        const counts = [...kept].toSorted(([, a], [, b]) => b - a).map(([message, keptBy]) => `${message} ×${keptBy}`)
-        console.log(`  kept: ${counts.join(', ')}`)
+        const tallies = [...kept]
+          .toSorted(([, a], [, b]) => b - a)
+          .map(([message, roomCount]) => `${message} ×${roomCount}`)
+        console.log(`  kept: ${tallies.join(', ')}`)
       }
       console.log(`  ${JSON.stringify(room)}`)
     }
