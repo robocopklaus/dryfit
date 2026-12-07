@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { hasEnclosedArea, hasNoThickOverlapEitherWay } from '../lib/geometry.ts'
+import { hasEnclosedArea, hasNoThickOverlapEitherWay } from '../lib/geometry/index.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
 import { length, tolerance } from './tolerance.ts'
 

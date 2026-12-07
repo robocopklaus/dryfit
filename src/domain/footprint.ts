@@ -5,7 +5,7 @@ import {
   isCounterclockwise,
   segmentLength,
   segmentsOf
-} from '../lib/geometry.ts'
+} from '../lib/geometry/index.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
 export const footprintCorner = z.tuple([millimetres, millimetres])

@@ -2,7 +2,7 @@ import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Box3, Matrix4, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
-import { normalOf } from '@/lib/geometry.ts'
+import { normalOf } from '@/lib/geometry/index.ts'
 
 interface RoomViewProps {
   readonly surfaces: Surface[]

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isRectangle } from '../lib/geometry.ts'
+import { isRectangle } from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 

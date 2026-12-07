@@ -7,7 +7,7 @@ import {
   seenFromAbove,
   segmentLength,
   segmentsOf
-} from '../lib/geometry.ts'
+} from '../lib/geometry/index.ts'
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import {

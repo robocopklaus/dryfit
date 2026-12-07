@@ -224,3 +224,31 @@ export const kitchenDiner: Room = {
   openings: [],
   fixtures: []
 }
+
+/** An attic Room under a pitched roof whose slopes were measured 3 mm short of its Walls and 3 mm apart at the ridge, as the Tolerance allows. */
+export const atticBedroom: Room = {
+  name: 'Bedroom',
+  footprint: [
+    [4200, 0],
+    [7400, 0],
+    [7400, 3600],
+    [4200, 3600]
+  ],
+  edges: [wall, wall, wall, wall],
+  ceiling: [
+    [
+      [4203, 3, 1003],
+      [7397, 3, 1003],
+      [7397, 1799, 2799],
+      [4203, 1799, 2799]
+    ],
+    [
+      [4203, 1802, 2798],
+      [7397, 1802, 2798],
+      [7397, 3597, 1003],
+      [4203, 3597, 1003]
+    ]
+  ],
+  openings: [],
+  fixtures: []
+}

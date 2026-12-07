@@ -50,6 +50,10 @@
           {
             "group": ["**/domain/*", "!**/domain/index.ts"],
             "message": "Import the domain layer through its index.ts (CODING_STANDARDS.md)."
+          },
+          {
+            "group": ["**/geometry/*", "!**/geometry/index.ts"],
+            "message": "Import the geometry library through its index.ts (CODING_STANDARDS.md)."
           }
         ]
       }
@@ -63,7 +67,7 @@
       }
     },
     {
-      "files": ["src/domain/**", "src/lib/geometry.ts"],
+      "files": ["src/domain/**", "src/lib/geometry/**"],
       "plugins": ["import"],
       "rules": {
         "import/no-nodejs-modules": "error",
@@ -83,8 +87,8 @@
                 "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
               },
               {
-                "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^.]|\\.([^t]|t([^s]|s.)))))))))))))))",
-                "message": "The domain layer imports from outside itself only the geometry library, which imports nothing through ../ or @/ (CODING_STANDARDS.md)."
+                "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^/]|/([^i]|i([^n]|n([^d]|d([^e]|e([^x]|x([^.]|\\.([^t]|t([^s]|s.)))))))))))))))))))))",
+                "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/ (CODING_STANDARDS.md)."
               }
             ]
           }
