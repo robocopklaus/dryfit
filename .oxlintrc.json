@@ -125,6 +125,18 @@
       }
     },
     {
+      "files": ["src/domain/**"],
+      "rules": {
+        "dryfit/custom-issue-from-criteria": "error"
+      }
+    },
+    {
+      "files": ["src/domain/room.ts"],
+      "rules": {
+        "dryfit/custom-issue-from-criteria": "off"
+      }
+    },
+    {
       "files": ["src/lib/geometry/**/*.test.ts"],
       "plugins": ["import"],
       "rules": {
