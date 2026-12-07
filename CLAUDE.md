@@ -2,6 +2,8 @@
 
 @CODING_STANDARDS.md
 
+Run `pnpm exec oxlint` with every typecheck: `max-lines` decides early whether a file must split.
+
 ## Agent skills
 
 ### Issue tracker

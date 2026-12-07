@@ -24,6 +24,15 @@ Read each image: it passes when it shows the Room's surfaces, not a blank canvas
 
 The camera looks from +x, −y and above, and every surface is drawn from the inside only, so a screenshot shows a surface only where its inside faces the camera. A sample Room meant to show a surface in a screenshot turns that surface's inside toward +x, −y or up.
 
+## Before screenshots
+
+Run the base branch from a worktree and screenshot it like the branch:
+
+1. Stop the branch's dev server: only one serves port 3000.
+2. `git worktree add <scratchpad>/before main`, then `ln -s` the repo's `node_modules` into it and copy its `.env`.
+3. Run `pnpm dev` there. It shares the database, so the ids `pnpm seed` printed still open the same Rooms.
+4. Afterwards stop it and `git worktree remove --force <scratchpad>/before`.
+
 ## `pnpm check` beside the dev server
 
 `pnpm check` runs `vite build`, which regenerates `src/paraglide`; a dev server running meanwhile then answers every page with a 500, `Cannot find module 'virtual:paraglide/…'`. Stop the dev server before `pnpm check` with `lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill`, and start it again afterwards.

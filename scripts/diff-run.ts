@@ -1,12 +1,12 @@
-// Compares `roomSchema` at a git ref with the working tree on generated Rooms, grouping the Rooms they differ on.
-// Both load it from src/domain/index.ts, so the ref must be from after the domain layer was split off.
+// Compares `roomSchema` at a git ref with the working tree on generated Rooms, grouping the Rooms they differ on, and
+// `surfacesOf` on the Rooms either accepts. Both load them from src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import { roomSchema } from '../src/domain/index.ts'
+import { roomSchema, surfacesOf } from '../src/domain/index.ts'
 import { generateRooms } from './generate-rooms.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
@@ -50,6 +50,9 @@ try {
   symlinkSync(resolve('node_modules'), join(directory, 'node_modules'))
   const old: DomainModule = await import(pathToFileURL(join(directory, 'src/domain/index.ts')).href)
 
+  const roomsWithOtherSurfaces = rooms
+    .flatMap(room => roomSchema.safeParse(room).data ?? old.roomSchema.safeParse(room).data ?? [])
+    .filter(room => JSON.stringify(old.surfacesOf(room)) !== JSON.stringify(surfacesOf(room)))
   const groups = new Map<string, Group>()
   let [oldAccepted, newAccepted] = [0, 0]
   for (const room of rooms) {
@@ -74,6 +77,8 @@ try {
     for (const line of added) console.log(`  + ${line}`)
     console.log(`  ${JSON.stringify(room)}`)
   }
+  console.log(`\nsurfacesOf: ${roomsWithOtherSurfaces.length} differences, the first shown by its Room:`)
+  for (const room of roomsWithOtherSurfaces.slice(0, 1)) console.log(`  ${JSON.stringify(room)}`)
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }
