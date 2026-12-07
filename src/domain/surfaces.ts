@@ -82,10 +82,10 @@ const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
  */
 const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
   const { outline } = fixture
-  const at = (height: number): Point3[] => outline.map(([x, y]): Point3 => [x, y, height])
+  const outlineAt = (height: number): Point3[] => outline.map(([x, y]): Point3 => [x, y, height])
   // The outline may run either way, as no criterion orders it, so its signed area tells which side is out.
   const outward = (corners: Point3[]): Point3[] => (signedArea(outline) > 0 ? corners : corners.toReversed())
-  if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(at(0)), holes: [] }]
+  if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
   const bottom = fixture.kind === 'beam' ? fixture.lowerEdge : 0
   const sides = segmentsOf(outline).flatMap((edge): Surface[] => {
     if (segmentLength(edge) === 0) return []
@@ -94,9 +94,9 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
     return [{ term: 'fixture', corners: outward([[...a, bottom], [...b, bottom], ...top]), holes: [] }]
   })
   return [
-    { term: 'fixture', corners: outward(at(bottom).toReversed()), holes: [] },
+    { term: 'fixture', corners: outward(outlineAt(bottom).toReversed()), holes: [] },
     ...sides,
-    ...liftedOntoFaces(outline, ceiling).map(({ outline: corners, holes }): Surface => ({
+    ...liftedOntoFaces(outline, ceiling, tolerance).map(({ outline: corners, holes }): Surface => ({
       term: 'fixture',
       corners,
       holes

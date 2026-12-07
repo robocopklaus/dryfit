@@ -78,6 +78,7 @@ export const RoomView = ({ surfaces }: RoomViewProps) => {
       <group rotation-x={-Math.PI / 2} scale={0.001}>
         {surfaces.map((surface, i) => {
           const { shapes, matrix } = toFlat(surface)
+          const offset = surface.term === 'floor' ? 2 : 1
           return (
             <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
               <shapeGeometry args={[shapes]} />
@@ -86,8 +87,8 @@ export const RoomView = ({ surfaces }: RoomViewProps) => {
               <meshStandardMaterial
                 color={colours[surface.term]}
                 polygonOffset
-                polygonOffsetFactor={surface.term === 'floor' ? 2 : 1}
-                polygonOffsetUnits={surface.term === 'floor' ? 2 : 1}
+                polygonOffsetFactor={offset}
+                polygonOffsetUnits={offset}
               />
               <Edges color="#262626" />
             </mesh>

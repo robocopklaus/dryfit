@@ -149,3 +149,22 @@ test('a Fixture whose outline runs clockwise shows the same prism, facing out', 
 
   assert.deepEqual(sorted(fixturesOf({ ...kitchen, fixtures })), sorted(fixturesOf(kitchen)))
 })
+
+test('a Fixture reaching up to 5 mm beyond the Ceiling beside where two faces meet takes each face where a Wall would', () => {
+  // The column reaches 3 mm beyond the east Wall's edge, alongside both the south slope and the flat face north of it.
+  const column: Room['fixtures'][number] = {
+    kind: 'column',
+    outline: [
+      [4100, 1500],
+      [4203, 1500],
+      [4203, 1700],
+      [4100, 1700]
+    ]
+  }
+  const heights = fixturesOf({ ...atticStudy, fixtures: [column] }).flatMap(({ corners }) =>
+    corners.map(([, , z]) => z)
+  )
+
+  // The south slope reaches 2400 where it meets the flat face at y 1600, and up to 2405 within the Tolerance beyond.
+  assert.ok(Math.max(...heights) <= 2405, String(Math.max(...heights)))
+})

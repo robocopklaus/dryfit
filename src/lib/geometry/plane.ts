@@ -142,6 +142,10 @@ export const toDoubledPath = (points: Point[]): Path64 =>
 export const growBy = (paths: Paths64, tolerance: number): Paths64 =>
   inflatePaths(union(paths, FillRule.NonZero), 2 * tolerance, JoinType.Round, EndType.Polygon)
 
+/** The region the polygon encloses grown by the tolerance, as polygons. */
+export const grownBy = (polygon: Point[], tolerance: number): Point[][] =>
+  growBy([toDoubledPath(polygon)], tolerance).map(path => path.map(({ x, y }): Point => [x / 2, y / 2]))
+
 /** Whether a circle wider than the tolerance fits inside the region. */
 const isThick = (region: Paths64, tolerance: number): boolean =>
   inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0

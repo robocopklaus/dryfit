@@ -14,6 +14,7 @@ import {
   clipPolygons,
   distanceToRegion,
   growBy,
+  grownBy,
   type Point,
   type PolygonWithHoles,
   type Segment,
@@ -135,24 +136,37 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
     }, [])
 }
 
+/** A part of a region and the face it is lifted onto. */
+interface FacePart {
+  part: PolygonWithHoles
+  face: Point3[] | undefined
+}
+
+/** The polygons and holes of the parts, wound so that a fill by non-zero winding keeps the holes empty. */
+const pathsOf = (parts: PolygonWithHoles[]): Point[][] => parts.flatMap(({ outline, holes }) => [outline, ...holes])
+
 /**
- * The region the polygon encloses split by the faces seen from above, each part lifted onto the plane of its face: the
- * face it lies under or, for a part under no face, the one nearest its corners' mean seen from above, extended. Each
- * outline runs counterclockwise seen from above and each hole clockwise. Empty without faces.
+ * The region the polygon encloses split by the faces seen from above, each part lifted onto the plane of its face,
+ * extended: the face it lies under, else one it lies within the tolerance of, as for the heights along a segment, else
+ * the one nearest its corners' mean. Each outline runs counterclockwise seen from above and each hole clockwise. Empty
+ * without faces.
  */
-export const liftedOntoFaces = (polygon: Point[], faces: Point3[][]): PolygonWithHoles<Point3>[] => {
-  const parts = [
-    ...faces.flatMap(face =>
-      clipPolygons(ClipType.Intersection, [polygon], [seenFromAbove(face)]).map(part => ({ part, face }))
-    ),
-    ...clipPolygons(ClipType.Difference, [polygon], faces.map(seenFromAbove)).map(part => {
-      const [sumX, sumY] = part.outline.reduce<Point>(
-        ([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY],
-        [0, 0]
-      )
-      return { part, face: nearestFace([sumX / part.outline.length, sumY / part.outline.length], faces) }
-    })
+export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: number): PolygonWithHoles<Point3>[] => {
+  // Each face in turn claims what lies under it, then what lies within the tolerance of it and is still unclaimed.
+  const claims = [
+    ...faces.map(face => ({ face, area: [seenFromAbove(face)] })),
+    ...faces.map(face => ({ face, area: grownBy(seenFromAbove(face), tolerance) }))
   ]
+  const parts: FacePart[] = []
+  let unclaimed: PolygonWithHoles[] = [{ outline: polygon, holes: [] }]
+  for (const { face, area } of claims) {
+    parts.push(...clipPolygons(ClipType.Intersection, pathsOf(unclaimed), area).map(part => ({ part, face })))
+    unclaimed = clipPolygons(ClipType.Difference, pathsOf(unclaimed), area)
+  }
+  for (const part of unclaimed) {
+    const [sumX, sumY] = part.outline.reduce<Point>(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
+    parts.push({ part, face: nearestFace([sumX / part.outline.length, sumY / part.outline.length], faces) })
+  }
   return parts.flatMap(({ part: { outline, holes }, face }) => {
     if (!face) return []
     const heightAt = heightOnFace(face)
