@@ -1,9 +1,11 @@
 ---
 name: run-dryfit
-description: Run DryFit locally and screenshot a Room. Use to see a change in the running app or to take the screenshots a PR shows.
+description: Run DryFit locally and screenshot the sample Rooms. Use to see a change in the running app or to take the screenshots a PR shows.
 ---
 
 # Run DryFit
+
+To drive the app by hand, such as with Claude in Chrome:
 
 1. Set up as `README.md`'s Getting started says, with `pnpm dev > <scratchpad>/dev.log 2>&1` in the background; it serves http://localhost:3000. A second `pnpm dev` exits at once with `Found another Vite dev process`, which only its log shows.
 2. Save the sample Rooms with `pnpm seed`, as `README.md` says. A Room shows in 3D at `/rooms/<id>`.
@@ -11,27 +13,11 @@ description: Run DryFit locally and screenshot a Room. Use to see a change in th
 
 ## Screenshots
 
-Headless Chrome draws WebGL only through SwiftShader, and the virtual time budget lets the scene render before the capture. Its own profile lets it run beside an open Chrome:
-
-```sh
-"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
-  --user-data-dir=<scratchpad>/chrome-profile --use-angle=swiftshader --enable-unsafe-swiftshader \
-  --hide-scrollbars --window-size=1280,800 --virtual-time-budget=20000 \
-  --screenshot=<scratchpad>/<room>.png http://localhost:3000/rooms/<id>
-```
+`pnpm screenshot <scratchpad>/<dir>` screenshots every sample Room in the working tree, and `pnpm screenshot <scratchpad>/<dir> main` the same at `main`, for the before screenshots a PR shows. It needs neither the steps above nor a dev server, leaves a running one alone and prints each image's path; on a failure, read `<dir>/vite.log`. At a ref it shows the working tree's sample Rooms, so a sample Room the ref's model does not know yet shows as the ref reads it.
 
 Read each image: it passes when it shows the Room's surfaces, not a blank canvas or an error page. Orbiting, zooming and other input need Claude in Chrome. `gh` uploads no images: name each screenshot's full path for the user to drop into the PR.
 
 The camera looks from +x, −y and above, and every surface is drawn from the inside only, so a screenshot shows a surface only where its inside faces the camera. A sample Room meant to show a surface in a screenshot turns that surface's inside toward +x, −y or up.
-
-## Before screenshots
-
-Screenshot `main` the same way, from a worktree:
-
-1. Stop the branch's dev server as the `pnpm check` section below does: only one serves port 3000.
-2. `git worktree add --detach <scratchpad>/before main`, then `ln -s` the repo's `node_modules` into it and copy its `.env`.
-3. Run `pnpm dev` there and wait for it as step 3 above says. It shares the database, so the ids `pnpm seed` printed open the same Rooms.
-4. Once its screenshots pass, stop it, `git worktree remove --force <scratchpad>/before` and restart the branch's dev server.
 
 ## `pnpm check` beside the dev server
 

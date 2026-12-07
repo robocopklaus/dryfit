@@ -252,3 +252,6 @@ export const atticBedroom: Room = {
   openings: [],
   fixtures: []
 }
+
+/** Every sample Room, in the order the scripts save them. */
+export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
