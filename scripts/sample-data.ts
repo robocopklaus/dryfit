@@ -111,7 +111,7 @@ export const atticStudy: Room = {
   ]
 }
 
-/** A balcony with Railings on its Open edges, a roof over its northern strip only and two columns under the Ceiling's front corners. */
+/** A balcony with Railings on its Open edges, a Ceiling over its northern strip only and two columns under its front corners. */
 export const coveredBalcony: Room = {
   name: 'Balcony',
   footprint: [
