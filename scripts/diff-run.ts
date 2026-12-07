@@ -1,5 +1,6 @@
-// Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on the Rooms with a
-// valid shape in the working tree, rejected ones too, grouping the Rooms they differ on. Both load them from src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
+// Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on every Room whose
+// shape the working tree accepts, whatever the criteria say, grouping the Rooms they differ on. Both load them from
+// src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
