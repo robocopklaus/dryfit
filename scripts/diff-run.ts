@@ -49,13 +49,17 @@ const subjectsOf = (lines: string[]): string =>
 
 const verdict = (issues: string[]): string => (issues.length === 0 ? 'accepted' : 'rejected')
 
-/** Rooms whose issues differ the same way, shown by the first of them. */
+/**
+ * Rooms whose issues differ the same way, shown by the first of them, with how many of them keep each message both
+ * versions report, which tells why a Room rejected either way is rejected.
+ */
 interface Group {
   count: number
   change: string
   removed: string[]
   added: string[]
   room: unknown
+  kept: Map<string, number>
 }
 
 const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
@@ -65,9 +69,15 @@ try {
   const old: DomainModule = await import(pathToFileURL(join(directory, 'src/domain/index.ts')).href)
 
   const [schemaGroups, surfaceGroups] = [new Map<string, Group>(), new Map<string, Group>()]
-  /** Counts the Room in the group of Rooms that differ the same way, which the key names. */
-  const countIn = (groups: Map<string, Group>, key: string, first: Omit<Group, 'count'>): void => {
-    const group = groups.get(key) ?? { ...first, count: 0 }
+  /** Counts the Room, and the messages it keeps, in the group of Rooms that differ the same way, which the key names. */
+  const countIn = (
+    groups: Map<string, Group>,
+    key: string,
+    first: Omit<Group, 'count' | 'kept'>,
+    kept: string[] = []
+  ): void => {
+    const group = groups.get(key) ?? { ...first, count: 0, kept: new Map() }
+    for (const message of kept) group.kept.set(message, (group.kept.get(message) ?? 0) + 1)
     groups.set(key, { ...group, count: group.count + 1 })
   }
   let [oldAccepted, newAccepted] = [0, 0]
@@ -84,12 +94,12 @@ try {
     const [removed, added] = [without(oldIssues, newIssues), without(newIssues, oldIssues)]
     if (removed.length === 0 && added.length === 0) continue
     const change = `${verdict(oldIssues)} → ${verdict(newIssues)}`
-    countIn(schemaGroups, JSON.stringify([change, messagesOf(removed), messagesOf(added)]), {
-      change,
-      removed,
-      added,
-      room
-    })
+    countIn(
+      schemaGroups,
+      JSON.stringify([change, messagesOf(removed), messagesOf(added)]),
+      { change, removed, added, room },
+      messagesOf(without(newIssues, added))
+    )
   }
 
   console.log(`${ref}: ${oldAccepted} of ${rooms.length} Rooms accepted`)
@@ -97,10 +107,16 @@ try {
   for (const [name, groups] of Object.entries({ roomSchema: schemaGroups, surfacesOf: surfaceGroups })) {
     const differences = [...groups.values()].reduce((sum, group) => sum + group.count, 0)
     console.log(`\n${name}: ${differences} differences in ${groups.size} groups, each shown by its first Room:`)
-    for (const { count, change, removed, added, room } of [...groups.values()].toSorted((a, b) => b.count - a.count)) {
+    for (const { count, change, removed, added, room, kept } of [...groups.values()].toSorted(
+      (a, b) => b.count - a.count
+    )) {
       console.log(`\n${change}: ${count}`)
       for (const line of removed) console.log(`  - ${line}`)
       for (const line of added) console.log(`  + ${line}`)
+      if (kept.size > 0) {
+        const counts = [...kept].toSorted(([, a], [, b]) => b - a).map(([message, keptBy]) => `${message} ×${keptBy}`)
+        console.log(`  kept: ${counts.join(', ')}`)
+      }
       console.log(`  ${JSON.stringify(room)}`)
     }
   }
