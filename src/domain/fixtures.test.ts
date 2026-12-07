@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
-import { roomSchema } from './index.ts'
+import { type Room, roomSchema } from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -87,8 +87,18 @@ test('a Fixture reaching less than 5 mm outside the Footprint passes', () => {
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
+type FixtureKind = Room['fixtures'][number]['kind']
+
+/** Each kind of Fixture with its name in a test's name, a Glossary term capitalised. */
+const fixtureKinds: [FixtureKind, string][] = [
+  ['chimney', 'chimney'],
+  ['column', 'column'],
+  ['stair', 'Stair'],
+  ['beam', 'Beam']
+]
+
 /** A Fixture of the kind along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
-const balconyFixture = (kind: string, south: number) => ({
+const balconyFixture = (kind: FixtureKind, south: number) => ({
   kind,
   outline: [
     [3000, south],
@@ -101,12 +111,12 @@ const balconyFixture = (kind: string, south: number) => ({
 
 const uncoveredFixtureIssue = { path: ['fixtures', 0], message: 'fixturesMustLieUnderCeiling' }
 
-for (const kind of ['chimney', 'column', 'stair', 'beam']) {
-  test(`a ${kind} reaching more than 5 mm beyond the Ceiling seen from above is rejected`, () => {
+for (const [kind, name] of fixtureKinds) {
+  test(`a ${name} reaching more than 5 mm beyond the Ceiling seen from above is rejected`, () => {
     rejectsWith({ ...coveredBalcony, fixtures: [balconyFixture(kind, -606)] }, uncoveredFixtureIssue)
   })
 
-  test(`a ${kind} reaching less than 5 mm beyond the Ceiling seen from above passes`, () => {
+  test(`a ${name} reaching less than 5 mm beyond the Ceiling seen from above passes`, () => {
     const room = { ...coveredBalcony, fixtures: [balconyFixture(kind, -604)] }
 
     assert.deepEqual(roomSchema.parse(room), room)
