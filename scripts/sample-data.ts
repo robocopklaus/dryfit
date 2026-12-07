@@ -111,7 +111,7 @@ export const atticStudy: Room = {
   ]
 }
 
-/** A balcony with Railings on its Open edges and a roof over its northern strip only. */
+/** A balcony with Railings on its Open edges, a Ceiling over its northern strip only and two columns under its front corners. */
 export const coveredBalcony: Room = {
   name: 'Balcony',
   footprint: [
@@ -139,7 +139,26 @@ export const coveredBalcony: Room = {
       leaf: { kind: 'hinged', hinge: 'right', swing: 'out' }
     }
   ],
-  fixtures: []
+  fixtures: [
+    {
+      kind: 'column',
+      outline: [
+        [2500, -600],
+        [2620, -600],
+        [2620, -480],
+        [2500, -480]
+      ]
+    },
+    {
+      kind: 'column',
+      outline: [
+        [5380, -600],
+        [5500, -600],
+        [5500, -480],
+        [5380, -480]
+      ]
+    }
+  ]
 }
 
 /** An L-shaped Room with a Passage, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
