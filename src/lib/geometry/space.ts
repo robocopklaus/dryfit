@@ -103,16 +103,19 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
   )
   const pointAt = (fraction: number): Point => [ax + fraction * dx, ay + fraction * dy]
   // The face nearest the middle of each stretch between breaks, so a stretch under no face takes the nearest one.
-  const nearest = breaks.slice(1).map((end, i) => {
+  const stretches = breaks.slice(1).map((end, i) => {
     const start = breaks[i] ?? 0
     const distances = regions.map(region => distanceToRegion(pointAt((start + end) / 2), region))
     return { start, end, face: faces[distances.indexOf(Math.min(...distances))] }
   })
-  return nearest
+  return stretches
     .flatMap(({ start, end, face }, i) => {
       if (!face) return []
       // Stretches under the same face run straight on.
-      const ends = [...(face === nearest[i - 1]?.face ? [] : [start]), ...(face === nearest[i + 1]?.face ? [] : [end])]
+      const ends = [
+        ...(face === stretches[i - 1]?.face ? [] : [start]),
+        ...(face === stretches[i + 1]?.face ? [] : [end])
+      ]
       return ends.map((fraction): Point3 => [...pointAt(fraction), heightOnFace(face)(pointAt(fraction))])
     })
     .reduce<Point3[]>((points, point) => {
