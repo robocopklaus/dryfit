@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cutHoles, type Point, type PolygonWithHoles, signedArea } from './index.ts'
 
-interface Areas {
+interface PolygonAreas {
   outline: number
   holes: number[]
 }
@@ -15,7 +15,7 @@ const rectangle = (left: number, bottom: number, right: number, top: number): Po
 ]
 
 /** The area of each polygon and its holes, largest first, as the points' order is the clipper's own. */
-const areasOf = (polygons: PolygonWithHoles[]): Areas[] =>
+const areasOf = (polygons: PolygonWithHoles[]): PolygonAreas[] =>
   polygons
     .map(({ outline, holes }) => ({
       outline: Math.abs(signedArea(outline)),
@@ -31,13 +31,30 @@ test('a hole inside the polygon stays a hole', () => {
   ])
 })
 
-test('a hole reaching beyond the polygon becomes a notch, and one reaching across it cuts it apart', () => {
+test('a hole reaching beyond the polygon becomes a notch', () => {
   assert.deepEqual(areasOf(cutHoles(wall, [rectangle(-3, 0, 900, 2100)])), [
     { outline: 3200 * 2450 - 900 * 2100, holes: [] }
   ])
+})
+
+test('a hole reaching across the polygon cuts it apart', () => {
   assert.deepEqual(areasOf(cutHoles(wall, [rectangle(1000, 0, 1900, 2453)])), [
     { outline: 1300 * 2450, holes: [] },
     { outline: 1000 * 2450, holes: [] }
+  ])
+})
+
+test('holes framing a ring leave the part inside it as a polygon of its own', () => {
+  const ring = [
+    rectangle(1000, 500, 2000, 600),
+    rectangle(1000, 1400, 2000, 1500),
+    rectangle(1000, 500, 1100, 1500),
+    rectangle(1900, 500, 2000, 1500)
+  ]
+
+  assert.deepEqual(areasOf(cutHoles(wall, ring)), [
+    { outline: 3200 * 2450, holes: [1000 * 1000] },
+    { outline: 800 * 800, holes: [] }
   ])
 })
 
