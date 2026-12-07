@@ -15,7 +15,13 @@ interface FlatSurface {
   matrix: Matrix4
 }
 
-const colours: Record<Surface['term'], string> = { floor: '#bdbdbd', wall: '#e5e5e5', ceiling: '#d1d1d1' }
+const colours: Record<Surface['term'], string> = {
+  floor: '#bdbdbd',
+  wall: '#e5e5e5',
+  ceiling: '#d1d1d1',
+  fixture: '#a3a3a3',
+  railing: '#8a8a8a'
+}
 const fieldOfView = 50
 
 const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
@@ -72,15 +78,17 @@ export const RoomView = ({ surfaces }: RoomViewProps) => {
       <group rotation-x={-Math.PI / 2} scale={0.001}>
         {surfaces.map((surface, i) => {
           const { shapes, matrix } = toFlat(surface)
+          const offset = surface.term === 'floor' ? 2 : 1
           return (
             <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
               <shapeGeometry args={[shapes]} />
-              {/* Pushed back a little, so the edges on top of it do not flicker. */}
+              {/* Pushed back a little, so the edges on top of it do not flicker, and the Floor further, so a Fixture's
+                  outline on it does not either. */}
               <meshStandardMaterial
                 color={colours[surface.term]}
                 polygonOffset
-                polygonOffsetFactor={1}
-                polygonOffsetUnits={1}
+                polygonOffsetFactor={offset}
+                polygonOffsetUnits={offset}
               />
               <Edges color="#262626" />
             </mesh>

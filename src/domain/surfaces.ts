@@ -1,6 +1,7 @@
 import {
   heightOnFace,
   heightsAlong,
+  liftedOntoFaces,
   type Point,
   type Point3,
   pointAlong,
@@ -12,6 +13,7 @@ import {
   signedArea,
   stretchWithin
 } from '../lib/geometry/index.ts'
+import type { Fixture } from './fixture.ts'
 import { bottomOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
@@ -19,7 +21,7 @@ import { tolerance } from './tolerance.ts'
 /** A surface of a Room as a viewer sees it. */
 export interface Surface {
   /** The Glossary term the surface shows. */
-  term: 'floor' | 'wall' | 'ceiling'
+  term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing'
   /** Corners in millimetres, x and y as in the Footprint, z up from the Floor, counterclockwise seen from inside the Room. */
   corners: Point3[]
   /** The Openings in the surface as measured, each running the other way round from the corners. */
@@ -74,14 +76,44 @@ const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
 }
 
 /**
- * The Floor, the Walls and the Ceiling of a Room, its faces and the steps between them, each with its front facing
- * into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended where the Tolerance lets the
- * Wall run beyond the faces. Each Opening is a hole in its Wall or its Ceiling face as measured, so it may reach as
- * far beyond the surface as the Tolerance lets it. A loaded Room is not validated again (ADR 0002), so this reads any
- * Room without throwing, though one today's criteria reject may look odd: an Opening whose Wall or face is missing
- * leaves no hole, and a Footprint edge of no length gets no Wall.
+ * A Fixture as a prism over its outline, each surface facing out of it: from the Floor or, for a Beam, from its lower
+ * edge up to the Ceiling, whose heights its sides' top edges and its top take as a Wall's top edge does. In a Room
+ * without Ceiling faces it is its outline on the Floor.
  */
-export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surface[] => {
+const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
+  const { outline } = fixture
+  const outlineAt = (height: number): Point3[] => outline.map(([x, y]): Point3 => [x, y, height])
+  // The outline may run either way, as no criterion orders it, so its signed area tells which side is out.
+  const outward = (corners: Point3[]): Point3[] => (signedArea(outline) > 0 ? corners : corners.toReversed())
+  if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
+  const bottom = fixture.kind === 'beam' ? fixture.lowerEdge : 0
+  const sides = segmentsOf(outline).flatMap((edge): Surface[] => {
+    if (segmentLength(edge) === 0) return []
+    const [a, b] = edge
+    const top = heightsAlong(edge, ceiling, tolerance).toReversed()
+    return [{ term: 'fixture', corners: outward([[...a, bottom], [...b, bottom], ...top]), holes: [] }]
+  })
+  return [
+    { term: 'fixture', corners: outward(outlineAt(bottom).toReversed()), holes: [] },
+    ...sides,
+    ...liftedOntoFaces(outline, ceiling, tolerance).map(({ outline: corners, holes }): Surface => ({
+      term: 'fixture',
+      corners,
+      holes
+    }))
+  ]
+}
+
+/**
+ * The Floor, the Walls, the Railings and the Ceiling of a Room, its faces and the steps between them, and its Fixtures,
+ * each with its front facing into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended
+ * where the Tolerance lets the Wall run beyond the faces, and so does a Fixture. Each Opening is a hole in its Wall or
+ * its Ceiling face as measured, so it may reach as far beyond the surface as the Tolerance lets it. A loaded Room is
+ * not validated again (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look
+ * odd: an Opening whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or
+ * Railing.
+ */
+export const surfacesOf = ({ footprint, edges, ceiling, openings, fixtures }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
   const inward = (corners: Point3[]): Point3[] => (signedArea(footprint) > 0 ? corners : corners.toReversed())
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
@@ -93,9 +125,21 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surfa
     )
     return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }]
   })
+  const railings = segmentsOf(footprint).flatMap(([a, b], i): Surface[] => {
+    const edge = edges[i]
+    if (edge?.kind !== 'open' || edge.railing === undefined || segmentLength([a, b]) === 0) return []
+    const corners: Point3[] = [
+      [...b, 0],
+      [...a, 0],
+      [...a, edge.railing],
+      [...b, edge.railing]
+    ]
+    return [{ term: 'railing', corners: inward(corners), holes: [] }]
+  })
   return [
     { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])), holes: [] },
     ...walls,
+    ...railings,
     // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.
     ...ceiling.map((corners, i): Surface => {
       const heightAt = heightOnFace(corners)
@@ -110,6 +154,7 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surfa
         holes
       }
     }),
-    ...ceiling.flatMap((face, i) => ceiling.slice(i + 1).flatMap(other => stepsBetween(face, other)))
+    ...ceiling.flatMap((face, i) => ceiling.slice(i + 1).flatMap(other => stepsBetween(face, other))),
+    ...fixtures.flatMap(fixture => fixtureSurfaces(fixture, ceiling))
   ]
 }

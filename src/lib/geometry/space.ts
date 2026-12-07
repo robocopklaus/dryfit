@@ -11,9 +11,12 @@ import {
 } from 'clipper2-ts'
 import {
   clipLine,
+  clipPolygons,
   distanceToRegion,
   growBy,
+  grownBy,
   type Point,
+  type PolygonWithHoles,
   type Segment,
   segmentsOf,
   toDoubledBoundary,
@@ -78,6 +81,12 @@ export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
   return ([x, y]: Point): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
 }
 
+/** The face nearest the point seen from above, if there is any. */
+const nearestFace = (point: Point, faces: Point3[][]): Point3[] | undefined => {
+  const distances = faces.map(face => distanceToRegion(point, seenFromAbove(face)))
+  return faces[distances.indexOf(Math.min(...distances))]
+}
+
 /**
  * The faces' heights above the segment seen from above, as points running along it: on the plane of the face nearest
  * seen from above, extended where the segment runs under no face. The points bend where the nearest face changes, and
@@ -105,8 +114,7 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
   // The face nearest the middle of each stretch between breaks, so a stretch under no face takes the nearest one.
   const stretches = breaks.slice(1).map((end, i) => {
     const start = breaks[i] ?? 0
-    const distances = regions.map(region => distanceToRegion(pointAt((start + end) / 2), region))
-    return { start, end, face: faces[distances.indexOf(Math.min(...distances))] }
+    return { start, end, face: nearestFace(pointAt((start + end) / 2), faces) }
   })
   return stretches
     .flatMap(({ start, end, face }, i) => {
@@ -126,6 +134,45 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
       // The higher height wins, so the points never run below the nearest face.
       return [...points.slice(0, -1), [x, y, Math.max(height, previous[2])]]
     }, [])
+}
+
+/** A part of a region and the face it is lifted onto. */
+interface FacePart {
+  part: PolygonWithHoles
+  face: Point3[] | undefined
+}
+
+/** The polygons and holes of the parts, wound so that a fill by non-zero winding keeps the holes empty. */
+const pathsOf = (parts: PolygonWithHoles[]): Point[][] => parts.flatMap(({ outline, holes }) => [outline, ...holes])
+
+/**
+ * The region the polygon encloses split by the faces seen from above, each part lifted onto the plane of its face,
+ * extended: the face it lies under, else one it lies within the tolerance of, as for the heights along a segment, else
+ * the one nearest its corners' mean. Each outline runs counterclockwise seen from above and each hole clockwise. Empty
+ * without faces.
+ */
+export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: number): PolygonWithHoles<Point3>[] => {
+  // Each face in turn claims what lies under it, then what lies within the tolerance of it and is still unclaimed.
+  const claims = [
+    ...faces.map(face => ({ face, area: [seenFromAbove(face)] })),
+    ...faces.map(face => ({ face, area: grownBy(seenFromAbove(face), tolerance) }))
+  ]
+  const parts: FacePart[] = []
+  let unclaimed: PolygonWithHoles[] = [{ outline: polygon, holes: [] }]
+  for (const { face, area } of claims) {
+    parts.push(...clipPolygons(ClipType.Intersection, pathsOf(unclaimed), area).map(part => ({ part, face })))
+    unclaimed = clipPolygons(ClipType.Difference, pathsOf(unclaimed), area)
+  }
+  for (const part of unclaimed) {
+    const [sumX, sumY] = part.outline.reduce<Point>(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
+    parts.push({ part, face: nearestFace([sumX / part.outline.length, sumY / part.outline.length], faces) })
+  }
+  return parts.flatMap(({ part: { outline, holes }, face }) => {
+    if (!face) return []
+    const heightAt = heightOnFace(face)
+    const lift = (points: Point[]): Point3[] => points.map((point): Point3 => [...point, heightAt(point)])
+    return [{ outline: lift(outline), holes: holes.map(lift) }]
+  })
 }
 
 /**

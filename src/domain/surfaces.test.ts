@@ -17,6 +17,9 @@ type Face = Room['ceiling'][number]
 const withTerm = (surfaces: Surface[], term: Surface['term']): Surface[] =>
   surfaces.filter(surface => surface.term === term)
 
+/** The kitchen without its Beam, so it shows only its Floor, Walls and Ceiling. */
+const kitchenWithoutBeam: Room = { ...kitchen, fixtures: [] }
+
 /** The unit direction a level or upright surface faces, by Newell's normal of its corners. */
 const facing = ({ corners }: Surface): Direction => {
   const normal = corners.reduce<Direction>(
@@ -33,7 +36,7 @@ const facing = ({ corners }: Surface): Direction => {
 }
 
 test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every edge and its Ceiling', () => {
-  assert.deepEqual(surfacesOf(kitchen), [
+  assert.deepEqual(surfacesOf(kitchenWithoutBeam), [
     {
       term: 'floor',
       corners: [
@@ -124,6 +127,41 @@ test('a balcony shows no Wall along its Open edges and its Ceiling over the cove
   )
 })
 
+test("a balcony's Railings stand along its Open edges at their height, facing into the Room", () => {
+  assert.deepEqual(withTerm(surfacesOf(coveredBalcony), 'railing'), [
+    {
+      term: 'railing',
+      corners: [
+        [5500, -1500, 0],
+        [2500, -1500, 0],
+        [2500, -1500, 1000],
+        [5500, -1500, 1000]
+      ],
+      holes: []
+    },
+    {
+      term: 'railing',
+      corners: [
+        [5500, 0, 0],
+        [5500, -1500, 0],
+        [5500, -1500, 1000],
+        [5500, 0, 1000]
+      ],
+      holes: []
+    },
+    {
+      term: 'railing',
+      corners: [
+        [2500, -1500, 0],
+        [2500, 0, 0],
+        [2500, 0, 1000],
+        [2500, -1500, 1000]
+      ],
+      holes: []
+    }
+  ])
+})
+
 test('an L-shaped Room shows its whole Footprint as the Floor and a Wall facing inward above every edge', () => {
   const surfaces = surfacesOf(livingRoom)
 
@@ -141,7 +179,7 @@ test('an L-shaped Room shows its whole Footprint as the Floor and a Wall facing 
 })
 
 test('a Room with a clockwise Footprint, saved under an older criterion, still faces its Floor up and its Walls inward', () => {
-  const surfaces = surfacesOf({ ...kitchen, footprint: clockwiseFootprint })
+  const surfaces = surfacesOf({ ...kitchenWithoutBeam, footprint: clockwiseFootprint })
 
   assert.deepEqual(surfaces.map(facing), [
     [0, 0, 1],
@@ -154,7 +192,7 @@ test('a Room with a clockwise Footprint, saved under an older criterion, still f
 })
 
 test("a Room today's criteria reject, with Walls but no Ceiling faces and too few edges, shows its Floor only", () => {
-  const room = { ...kitchen, edges: [kitchen.edges[0]], ceiling: [] }
+  const room = { ...kitchenWithoutBeam, edges: [kitchen.edges[0]], ceiling: [] }
 
   assert.deepEqual(surfacesOf(room), withTerm(surfacesOf(kitchen), 'floor'))
 })
