@@ -1,6 +1,6 @@
 import {
-  distanceToRegion,
   heightOnFace,
+  heightsAlong,
   type Point,
   type Point3,
   pointAlong,
@@ -20,16 +20,6 @@ export interface Surface {
   term: 'floor' | 'wall' | 'ceiling'
   /** Corners in millimetres, x and y as in the Footprint, z up from the Floor, counterclockwise seen from inside the Room. */
   corners: Point3[]
-}
-
-/**
- * The height of the Ceiling above the point, on the plane of the face nearest seen from above, extended, as the
- * Tolerance lets a Wall reach up to 5 mm beyond the faces. Undefined in a Room without Ceiling faces.
- */
-const ceilingHeightAbove = (ceiling: Point3[][], point: Point): number | undefined => {
-  const distances = ceiling.map(face => distanceToRegion(point, seenFromAbove(face)))
-  const nearest = ceiling[distances.indexOf(Math.min(...distances))]
-  return nearest && heightOnFace(nearest)(point)
 }
 
 /**
@@ -68,27 +58,18 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
 
 /**
  * The Floor, the Walls and the Ceiling of a Room, its faces and the steps between them, each with its front facing
- * into the Room. A loaded Room is not
- * validated again (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd.
+ * into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended where the Tolerance lets the
+ * Wall run beyond the faces. A loaded Room is not validated again (ADR 0002), so this reads any Room without throwing,
+ * though one today's criteria reject may look odd.
  */
 export const surfacesOf = ({ footprint, edges, ceiling }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
   const inward = (corners: Point3[]): Point3[] => (signedArea(footprint) > 0 ? corners : corners.toReversed())
-  // For now a Wall's top edge runs straight between the Ceiling heights above its corners.
-  const walls = segmentsOf(footprint).flatMap(([a, b], i): Surface[] => {
-    const [heightAtA, heightAtB] = [ceilingHeightAbove(ceiling, a), ceilingHeightAbove(ceiling, b)]
-    if (edges[i]?.kind !== 'wall' || heightAtA === undefined || heightAtB === undefined) return []
-    return [
-      {
-        term: 'wall',
-        corners: inward([
-          [...b, 0],
-          [...a, 0],
-          [...a, heightAtA],
-          [...b, heightAtB]
-        ])
-      }
-    ]
+  const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
+    const [a, b] = edge
+    const top = heightsAlong(edge, ceiling, tolerance)
+    if (edges[i]?.kind !== 'wall' || top.length === 0) return []
+    return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]) }]
   })
   return [
     { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])) },

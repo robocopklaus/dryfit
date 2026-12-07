@@ -146,37 +146,6 @@ test('a Room with a clockwise Footprint, saved under an older criterion, still f
   ])
 })
 
-test('a knee Wall reaches up to the sloped Ceiling face above it', () => {
-  const [, , northWall] = withTerm(surfacesOf(atticStudy), 'wall')
-
-  assert.deepEqual(northWall?.corners, [
-    [0, 3600, 0],
-    [4200, 3600, 0],
-    [4200, 3600, 800],
-    [0, 3600, 800]
-  ])
-})
-
-test('a Wall up to 5 mm beyond the Ceiling faces reaches up to the plane of the nearest face, extended', () => {
-  const [southSlope, collarBeamCeiling] = atticStudy.ceiling
-  const northSlopeShortOfWall: Room['ceiling'][number] = [
-    [0, 2000, 2400],
-    [4200, 2000, 2400],
-    [4200, 3596, 804],
-    [0, 3596, 804]
-  ]
-  const room = { ...atticStudy, ceiling: [southSlope, collarBeamCeiling, northSlopeShortOfWall] }
-
-  const [, , northWall] = withTerm(surfacesOf(room), 'wall')
-
-  assert.deepEqual(northWall?.corners, [
-    [0, 3600, 0],
-    [4200, 3600, 0],
-    [4200, 3600, 800],
-    [0, 3600, 800]
-  ])
-})
-
 test("a Room today's criteria reject, with Walls but no Ceiling faces and too few edges, shows its Floor only", () => {
   const room = { ...kitchen, edges: [kitchen.edges[0]], ceiling: [] }
 

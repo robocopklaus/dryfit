@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  atticBedroom,
   atticStudy,
   clockwiseFootprint,
   coveredBalcony,
@@ -57,6 +58,10 @@ test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a g
 
 test('a Room with a Ceiling lowered over part of it passes', () => {
   assert.deepEqual(roomSchema.parse(kitchenDiner), kitchenDiner)
+})
+
+test('an attic Room whose Ceiling falls short of its Walls and parts at the ridge, each by less than the Tolerance, passes', () => {
+  assert.deepEqual(roomSchema.parse(atticBedroom), atticBedroom)
 })
 
 test('a balcony with Railings on its Open edges, a partly covering Ceiling and a Door passes', () => {

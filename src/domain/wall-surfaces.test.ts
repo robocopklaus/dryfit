@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { atticBedroom, atticStudy, kitchenDiner } from '../../scripts/sample-data.ts'
+import { type Room, type Surface, surfacesOf } from './index.ts'
+
+type Face = Room['ceiling'][number]
+
+const wallsOf = (room: Room): Surface[] => surfacesOf(room).filter(surface => surface.term === 'wall')
+
+const [higherFace = [], lowerFace = []] = kitchenDiner.ceiling
+
+/** The kitchen-diner with its lowered Ceiling face raised, in millimetres. */
+const withLowerFaceRaisedBy = (raisedBy: number): Room => ({
+  ...kitchenDiner,
+  ceiling: [higherFace, lowerFace.map(([x, y, z]): Face[number] => [x, y, z + raisedBy])]
+})
+
+test('a knee Wall reaches up to the sloped Ceiling face above it', () => {
+  const [, , northWall] = wallsOf(atticStudy)
+
+  assert.deepEqual(northWall?.corners, [
+    [0, 3600, 0],
+    [4200, 3600, 0],
+    [4200, 3600, 800],
+    [0, 3600, 800]
+  ])
+})
+
+test("a gable Wall's top edge follows the Ceiling and bends where it crosses both Ceiling face borders", () => {
+  const [, eastWall, , westWall] = wallsOf(atticStudy)
+
+  assert.deepEqual(eastWall?.corners, [
+    [4200, 3600, 0],
+    [4200, 0, 0],
+    [4200, 0, 800],
+    [4200, 1600, 2400],
+    [4200, 2000, 2400],
+    [4200, 3600, 800]
+  ])
+  assert.deepEqual(westWall?.corners, [
+    [0, 0, 0],
+    [0, 3600, 0],
+    [0, 3600, 800],
+    [0, 2000, 2400],
+    [0, 1600, 2400],
+    [0, 0, 800]
+  ])
+})
+
+test('Walls up to 5 mm beyond the Ceiling faces and below a gap between them meet the Ceiling without a gap', () => {
+  assert.deepEqual(
+    wallsOf(atticBedroom).map(({ corners }) => corners),
+    [
+      [
+        [7400, 0, 0],
+        [4200, 0, 0],
+        [4200, 0, 1000],
+        [7400, 0, 1000]
+      ],
+      [
+        [7400, 3600, 0],
+        [7400, 0, 0],
+        [7400, 0, 1000],
+        [7400, 1802, 2802],
+        [7400, 3600, 1000]
+      ],
+      [
+        [4200, 3600, 0],
+        [7400, 3600, 0],
+        [7400, 3600, 1000],
+        [4200, 3600, 1000]
+      ],
+      [
+        [4200, 0, 0],
+        [4200, 3600, 0],
+        [4200, 3600, 1000],
+        [4200, 1802, 2802],
+        [4200, 0, 1000]
+      ]
+    ]
+  )
+})
+
+test("where two Ceiling faces meet at different heights above a Wall, the Wall's top edge steps vertically", () => {
+  const [southWall, , northWall] = wallsOf(kitchenDiner)
+
+  assert.deepEqual(southWall?.corners, [
+    [9200, 2800, 0],
+    [6000, 2800, 0],
+    [6000, 2800, 2200],
+    [6600, 2800, 2200],
+    [6600, 2800, 2500],
+    [9200, 2800, 2500]
+  ])
+  assert.deepEqual(northWall?.corners, [
+    [6000, 6000, 0],
+    [9200, 6000, 0],
+    [9200, 6000, 2500],
+    [6600, 6000, 2500],
+    [6600, 6000, 2200],
+    [6000, 6000, 2200]
+  ])
+})
+
+/** The heights along the top edge of the Room's first Wall. */
+const southWallTop = (room: Room): number[] | undefined =>
+  wallsOf(room)[0]
+    ?.corners.slice(2)
+    .map(([, , z]) => z)
+
+test("where two Ceiling faces meet within the Tolerance of the same height above a Wall, the Wall's top edge only bends", () => {
+  assert.deepEqual(southWallTop(withLowerFaceRaisedBy(296)), [2496, 2500, 2500])
+  assert.deepEqual(southWallTop(withLowerFaceRaisedBy(294)), [2494, 2494, 2500, 2500])
+})

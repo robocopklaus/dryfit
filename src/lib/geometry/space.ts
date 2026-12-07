@@ -9,7 +9,16 @@ import {
   type Paths64,
   type Point64
 } from 'clipper2-ts'
-import { clipLine, growBy, type Point, toDoubledBoundary, toDoubledPath } from './plane.ts'
+import {
+  clipLine,
+  distanceToRegion,
+  growBy,
+  type Point,
+  type Segment,
+  segmentsOf,
+  toDoubledBoundary,
+  toDoubledPath
+} from './plane.ts'
 
 /** A point with its height. */
 export type Point3 = [number, number, number]
@@ -67,6 +76,53 @@ export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
     .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
     .map(sum => sum / face.length)
   return ([x, y]: Point): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
+}
+
+/**
+ * The faces' heights above the segment seen from above, as points running along it: on the plane of the face nearest
+ * seen from above, extended where the segment runs under no face. The points bend where the nearest face changes, and
+ * step vertically there where the faces' heights differ by more than the tolerance; within it they take the higher
+ * one. Empty without faces.
+ */
+export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: number): Point3[] => {
+  const [[ax, ay], [bx, by]] = segment
+  const [dx, dy] = [bx - ax, by - ay]
+  const regions = faces.map(seenFromAbove)
+  // Where the nearest face may change, as fractions of the segment: where a region's corner lies alongside it or its
+  // border crosses it.
+  const fractions = regions.flatMap(region => [
+    ...region.map(([x, y]) => ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)),
+    ...segmentsOf(region).flatMap(([[cx, cy], [ex, ey]]) => {
+      const across = dx * (ey - cy) - dy * (ex - cx)
+      const alongOther = ((cx - ax) * dy - (cy - ay) * dx) / across
+      return alongOther >= 0 && alongOther <= 1 ? [((cx - ax) * (ey - cy) - (cy - ay) * (ex - cx)) / across] : []
+    })
+  ])
+  const breaks = [...new Set([0, ...fractions.filter(fraction => fraction > 0 && fraction < 1), 1])].toSorted(
+    (first, second) => first - second
+  )
+  const pointAt = (fraction: number): Point => [ax + fraction * dx, ay + fraction * dy]
+  // The face nearest the middle of each stretch between breaks, so a stretch under no face takes the nearest one.
+  const nearest = breaks.slice(1).map((end, i) => {
+    const start = breaks[i] ?? 0
+    const distances = regions.map(region => distanceToRegion(pointAt((start + end) / 2), region))
+    return { start, end, face: faces[distances.indexOf(Math.min(...distances))] }
+  })
+  return nearest
+    .flatMap(({ start, end, face }, i) => {
+      if (!face) return []
+      // Stretches under the same face run straight on.
+      const ends = [...(face === nearest[i - 1]?.face ? [] : [start]), ...(face === nearest[i + 1]?.face ? [] : [end])]
+      return ends.map((fraction): Point3 => [...pointAt(fraction), heightOnFace(face)(pointAt(fraction))])
+    })
+    .reduce<Point3[]>((points, point) => {
+      const previous = points.at(-1)
+      const [x, y, height] = point
+      if (!previous || previous[0] !== x || previous[1] !== y || Math.abs(height - previous[2]) > tolerance)
+        return [...points, point]
+      // The higher height wins, so the points never run below the nearest face.
+      return [...points.slice(0, -1), [x, y, Math.max(height, previous[2])]]
+    }, [])
 }
 
 /**
