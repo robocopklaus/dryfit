@@ -1,6 +1,6 @@
-import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
+import { atticStudy, coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
 
-const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom]
+const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom, kitchenDiner]
 
 /** How likely each number or list of a sample Room is to change. */
 const changeRate = 0.02

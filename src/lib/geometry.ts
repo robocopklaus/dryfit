@@ -59,6 +59,42 @@ export const distanceToRegion = (point: Point, polygon: Point[]): number =>
     ? Math.min(...segmentsOf(polygon).map(segment => distanceToSegment(point, segment)))
     : 0
 
+/** The stretch of [0, 1] over which a value running linearly from `from` to `to` lies within the bounds, if any. */
+export const stretchWithin = (from: number, to: number, low: number, high: number): [number, number] | undefined => {
+  if (from === to) return from >= low && from <= high ? [0, 1] : undefined
+  const [first, second] = [(low - from) / (to - from), (high - from) / (to - from)]
+  const [start, end] = [Math.max(Math.min(first, second), 0), Math.min(Math.max(first, second), 1)]
+  return start < end ? [start, end] : undefined
+}
+
+/** The part of the first segment within the tolerance of the second's line and alongside it, if longer than the tolerance. */
+const sharedPart = (segment: Segment, other: Segment, tolerance: number): Segment[] => {
+  const [[ax, ay], [bx, by]] = segment
+  const [[cx, cy], [dx, dy]] = other
+  const [length, otherLength] = [segmentLength(segment), segmentLength(other)]
+  if (length === 0 || otherLength === 0) return []
+  // Where the other segment's ends fall along the first, as fractions of it.
+  const along = (x: number, y: number): number => ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length ** 2
+  // How far a point lies to the left of the other segment's line.
+  const across = (x: number, y: number): number => ((dx - cx) * (y - cy) - (dy - cy) * (x - cx)) / otherLength
+  const [alongC, alongD] = [along(cx, cy), along(dx, dy)]
+  const near = stretchWithin(across(ax, ay), across(bx, by), -tolerance, tolerance)
+  if (!near) return []
+  const [start, end] = [Math.max(Math.min(alongC, alongD), near[0]), Math.min(Math.max(alongC, alongD), near[1])]
+  return (end - start) * length > tolerance
+    ? [[pointAlong(segment, start * length), pointAlong(segment, end * length)]]
+    : []
+}
+
+/**
+ * Where the borders of two polygons lie within the tolerance of each other for longer than the tolerance: the parts
+ * of the first polygon's border, each running the way that border does.
+ */
+export const sharedBorders = (polygon: Point[], other: Point[], tolerance: number): Segment[] =>
+  segmentsOf(polygon).flatMap(segment =>
+    segmentsOf(other).flatMap(otherSegment => sharedPart(segment, otherSegment, tolerance))
+  )
+
 /** Points in space seen from above. */
 export const seenFromAbove = (points: Point3[]): Point[] => points.map(([x, y]): Point => [x, y])
 

@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, clockwiseFootprint, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
+import {
+  atticStudy,
+  clockwiseFootprint,
+  coveredBalcony,
+  kitchen,
+  kitchenDiner,
+  livingRoom
+} from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 type Direction = [number, number, number]
+type Face = Room['ceiling'][number]
 
 const withTerm = (surfaces: Surface[], term: Surface['term']): Surface[] =>
   surfaces.filter(surface => surface.term === term)
@@ -173,4 +181,58 @@ test("a Room today's criteria reject, with Walls but no Ceiling faces and too fe
   const room = { ...kitchen, edges: [kitchen.edges[0]], ceiling: [] }
 
   assert.deepEqual(surfacesOf(room), withTerm(surfacesOf(kitchen), 'floor'))
+})
+
+/** The vertical surfaces of the Ceiling: the steps between its faces. */
+const stepsOf = (room: Room): Surface[] =>
+  withTerm(surfacesOf(room), 'ceiling').filter(surface => facing(surface)[2] === 0)
+
+const [higherFace = [], lowerFace = []] = kitchenDiner.ceiling
+
+/** The kitchen-diner with its lowered Ceiling face narrowed away from the other face and raised, in millimetres. */
+const withLowerFace = (narrowedBy: number, raisedBy: number): Room => ({
+  ...kitchenDiner,
+  ceiling: [higherFace, lowerFace.map(([x, y, z]): Face[number] => [x === 6600 ? x - narrowedBy : x, y, z + raisedBy])]
+})
+
+test('a Ceiling lowered over part of a Room steps vertically between its faces, facing into the Room', () => {
+  assert.deepEqual(stepsOf(kitchenDiner), [
+    {
+      term: 'ceiling',
+      corners: [
+        [6600, 2800, 2200],
+        [6600, 6000, 2200],
+        [6600, 6000, 2500],
+        [6600, 2800, 2500]
+      ]
+    }
+  ])
+  assert.deepEqual(stepsOf(kitchenDiner).map(facing), [[1, 0, 0]])
+})
+
+test('Ceiling faces meeting at the same height within the Tolerance do not step', () => {
+  assert.deepEqual(stepsOf(atticStudy), [])
+  assert.deepEqual(stepsOf(withLowerFace(0, 296)), [])
+  assert.deepEqual(
+    stepsOf(withLowerFace(0, 294)).map(({ corners }) => corners.map(([, , z]) => z)),
+    [[2494, 2494, 2500, 2500]]
+  )
+})
+
+test('Ceiling faces whose borders lie more than the Tolerance apart seen from above do not step', () => {
+  assert.deepEqual(stepsOf(withLowerFace(4, 0)).map(facing), [[1, 0, 0]])
+  assert.deepEqual(stepsOf(withLowerFace(6, 0)), [])
+})
+
+const clockwise = (face: Face): Face => face.toReversed()
+
+test('a step faces into the Room whichever order and direction its faces are listed in', () => {
+  const listings = [
+    [lowerFace, higherFace],
+    [clockwise(higherFace), lowerFace],
+    [lowerFace, clockwise(higherFace)],
+    [clockwise(lowerFace), clockwise(higherFace)]
+  ]
+
+  for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
 })
