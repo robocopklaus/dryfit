@@ -23,9 +23,10 @@ interface Identifier {
   name?: string
 }
 
-interface Property {
+/** A property or a spread element, which has neither key nor value. */
+interface Property extends Node {
   key?: Identifier
-  value: Expression
+  value?: Expression
 }
 
 /** A member expression names its property. */
@@ -58,13 +59,18 @@ interface CallVisitor {
 const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
   annotation?.typeAnnotation.type === 'TSBooleanKeyword'
 
-/** Whether the call is `.refine(…)`, `.addIssue('key')` or `.addIssue({ code: 'custom', … })`. */
+/**
+ * Whether the call raises a custom issue: `.refine(…)`, `z.custom(predicate)`, `.addIssue('key')`, or `.addIssue({…})`
+ * with the code `custom` or, unless it spreads an issue that brings its own, with no code, which Zod reads as custom.
+ */
 const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
   const name = callee.type === 'MemberExpression' ? callee.property?.name : undefined
-  if (name === 'refine') return true
-  if (name !== 'addIssue') return false
-  if (typeof first?.value === 'string') return true
-  return !!first?.properties?.some(({ key, value }) => key?.name === 'code' && value.value === 'custom')
+  if (name === 'refine' || (name === 'custom' && first)) return true
+  if (name !== 'addIssue' || !first) return false
+  if (typeof first.value === 'string') return true
+  if (first.type !== 'ObjectExpression') return false
+  const code = first.properties?.find(({ key }) => key?.name === 'code')
+  return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
 }
 
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
@@ -91,7 +97,7 @@ export default {
             context.report({
               node,
               message:
-                "Report a custom issue only through checkCriteria in src/domain/room.ts; a shape issue keeps Zod's own code (CODING_STANDARDS.md)."
+                "Report a custom issue only through checkCriteria in src/domain/room.ts; a shape issue keeps Zod's own code (CODING_STANDARDS.md, Validation)."
             })
         }
       })
