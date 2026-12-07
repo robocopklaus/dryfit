@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { coveredBalcony, kitchen } from '../../scripts/sample-data.ts'
+import { kitchen } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
 interface Issue {
@@ -36,10 +36,6 @@ test('a Beam 1 mm above the Floor passes', () => {
 })
 
 const aboveCeilingBeamIssue = { path: ['fixtures', 0], message: 'beamsMustHangBelowCeiling' }
-const uncoveredBeamIssue = {
-  path: ['fixtures', 0],
-  message: 'beamsMustLieUnderCeiling'
-}
 
 test('a Beam reaching more than 5 mm above a flat Ceiling is rejected', () => {
   const [beam] = kitchen.fixtures
@@ -144,37 +140,6 @@ test('a Beam reaching less than 5 mm above the lower side of a step in the Ceili
   const room = beamAcrossStep(2009)
 
   assert.deepEqual(roomSchema.parse(room), room)
-})
-
-/** A Beam along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
-const balconyBeam = (south: number) => ({
-  kind: 'beam',
-  outline: [
-    [3000, south],
-    [3200, south],
-    [3200, 0],
-    [3000, 0]
-  ],
-  lowerEdge: 2200
-})
-
-test('a Beam reaching more than 5 mm beyond the Ceiling seen from above is rejected', () => {
-  rejectsWith({ ...coveredBalcony, fixtures: [balconyBeam(-606)] }, uncoveredBeamIssue)
-})
-
-test('a Beam reaching less than 5 mm beyond the Ceiling seen from above passes', () => {
-  const room = { ...coveredBalcony, fixtures: [balconyBeam(-604)] }
-
-  assert.deepEqual(roomSchema.parse(room), room)
-})
-
-const wallIssue = (edge: number) => ({
-  path: ['edges', edge],
-  message: 'wallsMustLieUnderCeiling'
-})
-
-test('a Beam in a Room without Ceiling faces is rejected', () => {
-  rejectsWith({ ...kitchen, ceiling: [] }, wallIssue(0), wallIssue(1), wallIssue(2), wallIssue(3), uncoveredBeamIssue)
 })
 
 test('a Ceiling that cannot be used leaves the Beams unchecked against it', () => {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, kitchen, livingRoom } from '../../scripts/sample-data.ts'
+import { atticStudy, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
 import { roomSchema } from './index.ts'
 
 interface Issue {
@@ -85,6 +85,44 @@ test('a Fixture reaching less than 5 mm outside the Footprint passes', () => {
   const room = { ...kitchen, fixtures: [{ ...beam, outline }] }
 
   assert.deepEqual(roomSchema.parse(room), room)
+})
+
+/** A Fixture of the kind along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
+const balconyFixture = (kind: string, south: number) => ({
+  kind,
+  outline: [
+    [3000, south],
+    [3200, south],
+    [3200, 0],
+    [3000, 0]
+  ],
+  ...(kind === 'beam' && { lowerEdge: 2200 })
+})
+
+const uncoveredFixtureIssue = { path: ['fixtures', 0], message: 'fixturesMustLieUnderCeiling' }
+
+for (const kind of ['chimney', 'column', 'stair', 'beam']) {
+  test(`a ${kind} reaching more than 5 mm beyond the Ceiling seen from above is rejected`, () => {
+    rejectsWith({ ...coveredBalcony, fixtures: [balconyFixture(kind, -606)] }, uncoveredFixtureIssue)
+  })
+
+  test(`a ${kind} reaching less than 5 mm beyond the Ceiling seen from above passes`, () => {
+    const room = { ...coveredBalcony, fixtures: [balconyFixture(kind, -604)] }
+
+    assert.deepEqual(roomSchema.parse(room), room)
+  })
+}
+
+const wallIssue = (edge: number) => ({ path: ['edges', edge], message: 'wallsMustLieUnderCeiling' })
+
+test('a Fixture in a Room without Ceiling faces is rejected', () => {
+  const [chimney] = livingRoom.fixtures
+
+  rejectsWith(
+    { ...livingRoom, ceiling: [], fixtures: [chimney] },
+    ...[0, 1, 2, 3, 4, 5].map(wallIssue),
+    uncoveredFixtureIssue
+  )
 })
 
 test('a Footprint that cannot be used leaves the Fixtures unchecked', () => {
