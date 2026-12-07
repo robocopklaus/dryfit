@@ -8,8 +8,8 @@ import {
   kitchenDiner,
   livingRoom
 } from '../../scripts/sample-data.ts'
-import { generateRooms } from '../../scripts/generate-rooms.ts'
-import { type Room, roomSchema, type Surface, surfacesOf } from './index.ts'
+import { generateRooms, hasValidShape } from '../../scripts/generate-rooms.ts'
+import { type Room, type Surface, surfacesOf } from './index.ts'
 
 type Direction = [number, number, number]
 type Face = Room['ceiling'][number]
@@ -241,13 +241,6 @@ test('a step faces into the Room whichever order and direction its faces are lis
 
   for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
 })
-
-/**
- * Whether the Room has a valid shape, as its issues are all custom: those of the criteria, and of a Door or Passage in
- * the Ceiling, which `generateRooms` cannot produce as it adds no keys.
- */
-const hasValidShape = (room: unknown): room is Room =>
-  !roomSchema.safeParse(room).error?.issues.some(({ code }) => code !== 'custom')
 
 test("every Room with a valid shape shows surfaces with finite coordinates, whatever today's criteria say about it", () => {
   for (const room of generateRooms(5000, 1).filter(hasValidShape))

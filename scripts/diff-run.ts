@@ -1,5 +1,5 @@
-// Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on the Rooms either
-// accepts, grouping the Rooms they differ on. Both load them from src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
+// Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on the Rooms with a
+// valid shape in the working tree, rejected ones too, grouping the Rooms they differ on. Both load them from src/domain/index.ts, so the ref must be from after `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
 import { type Room, roomSchema, surfacesOf } from '../src/domain/index.ts'
-import { generateRooms } from './generate-rooms.ts'
+import { generateRooms, hasValidShape } from './generate-rooms.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
 
@@ -71,9 +71,8 @@ try {
   }
   let [oldAccepted, newAccepted] = [0, 0]
   for (const room of rooms) {
-    const accepted = roomSchema.safeParse(room).data ?? old.roomSchema.safeParse(room).data
-    if (accepted) {
-      const [oldLines, newLines] = [surfaceLinesOf(old.surfacesOf, accepted), surfaceLinesOf(surfacesOf, accepted)]
+    if (hasValidShape(room)) {
+      const [oldLines, newLines] = [surfaceLinesOf(old.surfacesOf, room), surfaceLinesOf(surfacesOf, room)]
       const [removed, added] = [without(oldLines, newLines), without(newLines, oldLines)]
       const change = subjectsOf([...removed, ...added])
       if (change) countIn(surfaceGroups, change, { change, removed, added, room })

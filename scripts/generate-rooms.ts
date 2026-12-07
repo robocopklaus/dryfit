@@ -1,3 +1,4 @@
+import { type Room, roomSchema } from '../src/domain/index.ts'
 import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
 
 const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom]
@@ -39,3 +40,11 @@ export const generateRooms = (count: number, seed: number): unknown[] => {
   }
   return Array.from({ length: count }, () => change(sampleRooms[Math.floor(random() * sampleRooms.length)]))
 }
+
+/**
+ * Whether the Room has a valid shape, which `surfacesOf` must read whatever today's criteria say about it: its issues
+ * are all custom. Custom issues come from the criteria, and from a Door or Passage in the Ceiling, which this generator
+ * cannot produce as it adds no keys.
+ */
+export const hasValidShape = (room: unknown): room is Room =>
+  !roomSchema.safeParse(room).error?.issues.some(({ code }) => code !== 'custom')
