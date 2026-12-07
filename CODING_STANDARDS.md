@@ -31,7 +31,7 @@ Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <c
 
 ## Validation
 
-Validate untrusted input (server function input, form data, environment variables, external API responses) with a Zod 4 schema. A schema reports a problem a user can fix with a camelCase message key as its message, such as `footprintMustNotIntersectItself`; the UI that shows the problem renders it as `m[key]()` (see UI and text). Zod's built-in messages are for logs and developer errors; a UI renders the built-in issues a user can fix from their `code` and bounds. Leave Zod's global `z.config()` locale unset: it is shared across concurrent requests in different locales.
+Validate untrusted input (server function input, form data, environment variables, external API responses) with a Zod 4 schema. A schema reports a problem a user can fix with a camelCase message key as its message, such as `footprintMustNotIntersectItself`; the UI that shows the problem renders it as `m[key]()` (see UI and text). Only a check that relates values, such as a geometric criterion, reports its problem as `custom`; a problem with the shape of the input or the bounds of a single value keeps Zod's own code, so code may tell the two apart by their code. Zod's built-in messages are for logs and developer errors; a UI renders the built-in issues a user can fix from their `code` and bounds. Leave Zod's global `z.config()` locale unset: it is shared across concurrent requests in different locales.
 
 ## Tests
 

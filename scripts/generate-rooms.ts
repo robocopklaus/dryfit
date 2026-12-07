@@ -43,8 +43,7 @@ export const generateRooms = (count: number, seed: number): unknown[] => {
 
 /**
  * Whether `roomSchema` accepts the Room's shape, whatever today's criteria say: then all its issues are custom, and
- * `surfacesOf` must read it. One shape issue is custom too, a Door or Passage in the Ceiling (#94); this generator
- * cannot produce it, as it changes only numbers and lists.
+ * `surfacesOf` must read it.
  */
 export const hasValidShape = (room: unknown): room is Room =>
   !roomSchema.safeParse(room).error?.issues.some(({ code }) => code !== 'custom')
