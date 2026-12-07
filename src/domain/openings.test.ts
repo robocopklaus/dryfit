@@ -187,12 +187,19 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', ()
   )
 })
 
-test('a Door or Passage in the Ceiling is rejected with that one error', () => {
-  const onlyWindowsIssue = { path: ['openings', 0], message: 'onlyWindowsMaySitInCeiling' }
-  const passage = { ...studyRoofWindow, kind: 'passage', face: 1 }
+const onlyWindowsIssue = { path: ['openings', 0, 'kind'], message: 'Invalid input: expected "window"' }
 
-  rejectsWith({ ...atticStudy, openings: [{ ...studyDoor, face: 1 }] }, onlyWindowsIssue)
-  rejectsWith({ ...atticStudy, openings: [passage] }, onlyWindowsIssue)
+test('a Passage in the Ceiling is rejected by its kind alone', () => {
+  rejectsWith({ ...atticStudy, openings: [{ ...studyRoofWindow, kind: 'passage' }] }, onlyWindowsIssue)
+})
+
+test('a Door in the Ceiling is rejected by every field that does not fit a roof Window', () => {
+  rejectsWith(
+    { ...atticStudy, openings: [{ ...studyDoor, face: 1 }] },
+    onlyWindowsIssue,
+    { path: ['openings', 0, 'corners'], message: 'Invalid input: expected array, received undefined' },
+    { path: ['openings', 0], message: 'Unrecognized keys: "edge", "offset", "width", "height", "leaf"' }
+  )
 })
 
 /** The study with only its roof Window, its corners as given. */
