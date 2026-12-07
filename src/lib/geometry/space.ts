@@ -74,7 +74,8 @@ export const normalOf = (face: Point3[]): Point3 =>
 
 /**
  * The height of the face above a point seen from above, on the plane Newell's method fits through its corners; the
- * mean height of its corners if it encloses no area seen from above, as that plane is then upright or undefined.
+ * mean height of its corners if its signed area seen from above is zero, as when it encloses no area, since that plane
+ * is then upright or undefined.
  */
 export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
   const [nx, ny, nz] = normalOf(face)
