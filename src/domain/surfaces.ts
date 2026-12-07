@@ -20,6 +20,8 @@ export interface Surface {
   term: 'floor' | 'wall' | 'ceiling'
   /** Corners in millimetres, x and y as in the Footprint, z up from the Floor, counterclockwise seen from inside the Room. */
   corners: Point3[]
+  /** The Openings in the surface, each a rectangle whose corners run the other way round. */
+  holes: Point3[][]
 }
 
 /**
@@ -51,7 +53,7 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
         [...to, higher(to)]
       ]
       // These corners face left of the border; the step faces the higher face's side, where the Room lies beside it.
-      return [{ term: 'ceiling', corners: isFaceLeft !== isOtherHigher ? corners : corners.toReversed() }]
+      return [{ term: 'ceiling', corners: isFaceLeft !== isOtherHigher ? corners : corners.toReversed(), holes: [] }]
     })
   })
 }
@@ -59,26 +61,51 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
 /**
  * The Floor, the Walls and the Ceiling of a Room, its faces and the steps between them, each with its front facing
  * into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended where the Tolerance lets the
- * Wall run beyond the faces. A loaded Room is not validated again (ADR 0002), so this reads any Room without throwing,
- * though one today's criteria reject may look odd.
+ * Wall run beyond the faces. Each Opening is a hole in its Wall or its Ceiling face as measured, so it may reach as
+ * far beyond the surface as the Tolerance lets it. A loaded Room is not validated again (ADR 0002), so this reads any
+ * Room without throwing, though one today's criteria reject may look odd: an Opening whose Wall or face is missing
+ * leaves no hole.
  */
-export const surfacesOf = ({ footprint, edges, ceiling }: Room): Surface[] => {
+export const surfacesOf = ({ footprint, edges, ceiling, openings }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
   const inward = (corners: Point3[]): Point3[] => (signedArea(footprint) > 0 ? corners : corners.toReversed())
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
     const [a, b] = edge
     const top = heightsAlong(edge, ceiling, tolerance)
     if (edges[i]?.kind !== 'wall' || top.length === 0) return []
-    return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]) }]
+    const holes = openings.flatMap((opening): Point3[][] => {
+      if ('face' in opening || opening.edge !== i) return []
+      const { offset, width, height } = opening
+      const [near, far] = [pointAlong(edge, offset), pointAlong(edge, offset + width)]
+      const bottom = opening.kind === 'window' ? opening.sill : 0
+      return [
+        inward([
+          [...near, bottom],
+          [...far, bottom],
+          [...far, bottom + height],
+          [...near, bottom + height]
+        ])
+      ]
+    })
+    return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }]
   })
   return [
-    { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])) },
+    { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])), holes: [] },
     ...walls,
-    // A Ceiling face faces down, so it runs clockwise seen from above.
-    ...ceiling.map((corners): Surface => ({
-      term: 'ceiling',
-      corners: signedArea(seenFromAbove(corners)) > 0 ? corners.toReversed() : corners
-    })),
+    // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.
+    ...ceiling.map((corners, i): Surface => {
+      const heightAt = heightOnFace(corners)
+      const holes = openings.flatMap((opening): Point3[][] => {
+        if (!('face' in opening) || opening.face !== i) return []
+        const hole = opening.corners.map((point): Point3 => [...point, heightAt(point)])
+        return [signedArea(opening.corners) > 0 ? hole : hole.toReversed()]
+      })
+      return {
+        term: 'ceiling',
+        corners: signedArea(seenFromAbove(corners)) > 0 ? corners.toReversed() : corners,
+        holes
+      }
+    }),
     ...ceiling.flatMap((face, i) => ceiling.slice(i + 1).flatMap(other => stepsBetween(face, other)))
   ]
 }

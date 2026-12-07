@@ -40,7 +40,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [9200, 0, 0],
         [9200, 2800, 0],
         [6000, 2800, 0]
-      ]
+      ],
+      holes: []
     },
     {
       term: 'wall',
@@ -49,7 +50,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [6000, 0, 0],
         [6000, 0, 2450],
         [9200, 0, 2450]
-      ]
+      ],
+      holes: []
     },
     {
       term: 'wall',
@@ -58,7 +60,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [9200, 0, 0],
         [9200, 0, 2450],
         [9200, 2800, 2450]
-      ]
+      ],
+      holes: []
     },
     {
       term: 'wall',
@@ -67,7 +70,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [9200, 2800, 0],
         [9200, 2800, 2450],
         [6000, 2800, 2450]
-      ]
+      ],
+      holes: []
     },
     {
       term: 'wall',
@@ -76,7 +80,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [6000, 2800, 0],
         [6000, 2800, 2450],
         [6000, 0, 2450]
-      ]
+      ],
+      holes: []
     },
     {
       term: 'ceiling',
@@ -85,7 +90,8 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
         [9200, 2800, 2450],
         [9200, 0, 2450],
         [6000, 0, 2450]
-      ]
+      ],
+      holes: []
     }
   ])
 })
@@ -93,35 +99,35 @@ test('a Room with a flat Ceiling shows its Floor, a rectangular Wall above every
 test('a balcony shows no Wall along its Open edges and its Ceiling over the covered strip only', () => {
   const surfaces = surfacesOf(coveredBalcony)
 
-  assert.deepEqual(withTerm(surfaces, 'wall'), [
-    {
-      term: 'wall',
-      corners: [
+  assert.deepEqual(
+    withTerm(surfaces, 'wall').map(({ corners }) => corners),
+    [
+      [
         [2500, 0, 0],
         [5500, 0, 0],
         [5500, 0, 2500],
         [2500, 0, 2500]
       ]
-    }
-  ])
-  assert.deepEqual(withTerm(surfaces, 'ceiling'), [
-    {
-      term: 'ceiling',
-      corners: [
+    ]
+  )
+  assert.deepEqual(
+    withTerm(surfaces, 'ceiling').map(({ corners }) => corners),
+    [
+      [
         [2500, 0, 2500],
         [5500, 0, 2500],
         [5500, -600, 2500],
         [2500, -600, 2500]
       ]
-    }
-  ])
+    ]
+  )
 })
 
 test('an L-shaped Room shows its whole Footprint as the Floor and a Wall facing inward above every edge', () => {
   const surfaces = surfacesOf(livingRoom)
 
   assert.deepEqual(withTerm(surfaces, 'floor'), [
-    { term: 'floor', corners: livingRoom.footprint.map(([x, y]) => [x, y, 0]) }
+    { term: 'floor', corners: livingRoom.footprint.map(([x, y]) => [x, y, 0]), holes: [] }
   ])
   assert.deepEqual(withTerm(surfaces, 'wall').map(facing), [
     [0, 1, 0],
@@ -173,7 +179,8 @@ test('a Ceiling lowered over part of a Room steps vertically between its faces, 
         [6600, 6000, 2200],
         [6600, 6000, 2500],
         [6600, 2800, 2500]
-      ]
+      ],
+      holes: []
     }
   ])
   assert.deepEqual(stepsOf(kitchenDiner).map(facing), [[1, 0, 0]])
