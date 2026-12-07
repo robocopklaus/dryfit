@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom, atticStudy, kitchen, kitchenDiner, wall } from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy, kitchen, kitchenDiner, openEdge, wall } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 type Face = Room['ceiling'][number]
@@ -124,4 +124,27 @@ test('a Footprint corner listed twice leaves an edge of no length with no Wall, 
 
   // The kitchen has no Openings, so its Walls have no holes.
   assert.deepEqual(wallsOf(room), wallsOf(kitchen))
+})
+
+test("a Wall under a Ceiling face that encloses no area seen from above, which today's criteria reject, reaches the mean height of the face's corners", () => {
+  const ceiling: Face[] = [
+    [
+      [6000, 0, 2400],
+      [7600, 1400, 2500],
+      [9200, 2800, 2600]
+    ]
+  ]
+  const room = { ...kitchen, edges: [wall, openEdge, openEdge, openEdge], ceiling, fixtures: [] }
+
+  assert.deepEqual(
+    wallsOf(room).map(({ corners }) => corners),
+    [
+      [
+        [9200, 0, 0],
+        [6000, 0, 0],
+        [6000, 0, 2500],
+        [9200, 0, 2500]
+      ]
+    ]
+  )
 })
