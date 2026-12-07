@@ -5,6 +5,7 @@ import {
   clockwiseFootprint,
   coveredBalcony,
   kitchen,
+  kitchenDiner,
   livingRoom,
   openEdge
 } from '../../scripts/sample-data.ts'
@@ -52,6 +53,10 @@ test('a Room that names its Storey is rejected, as its position in the Home says
 
 test('an attic Room with a Ceiling of several sloped and flat faces, a Door, a gable Window, a roof Window and a column passes', () => {
   assert.deepEqual(roomSchema.parse(atticStudy), atticStudy)
+})
+
+test('a Room with a Ceiling lowered over part of it passes', () => {
+  assert.deepEqual(roomSchema.parse(kitchenDiner), kitchenDiner)
 })
 
 test('a balcony with Railings on its Open edges, a partly covering Ceiling and a Door passes', () => {

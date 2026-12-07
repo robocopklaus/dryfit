@@ -27,7 +27,7 @@ The flat, walkable bottom surface of a **Room**, level with its **Storey**.
 _Avoid_: Ground
 
 **Ceiling**:
-The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky.
+The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky. Where two faces meet at different heights, the **Ceiling** steps vertically between them.
 _Avoid_: Roof
 
 **Wall**:

@@ -196,3 +196,31 @@ export const livingRoom: Room = {
     }
   ]
 }
+
+/** A Room with a flat Ceiling lowered over the fitted kitchen along its west Wall, so the Ceiling steps between its faces. */
+export const kitchenDiner: Room = {
+  name: 'Kitchen-diner',
+  footprint: [
+    [6000, 2800],
+    [9200, 2800],
+    [9200, 6000],
+    [6000, 6000]
+  ],
+  edges: [wall, wall, wall, wall],
+  ceiling: [
+    [
+      [6600, 2800, 2500],
+      [9200, 2800, 2500],
+      [9200, 6000, 2500],
+      [6600, 6000, 2500]
+    ],
+    [
+      [6000, 2800, 2200],
+      [6600, 2800, 2200],
+      [6600, 6000, 2200],
+      [6000, 6000, 2200]
+    ]
+  ],
+  openings: [],
+  fixtures: []
+}
