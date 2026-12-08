@@ -4,14 +4,14 @@ import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 
-interface RoomViewProps {
+interface SurfacesViewProps {
   readonly surfaces: Surface[]
 }
 
 interface FlatSurface {
   /** The surface in its own plane, its holes cut out. */
   shapes: Shape[]
-  /** Places the shape's plane in the Room, its front facing the Room's inside. */
+  /** Places the shape's plane in space, its front facing the inside of the surface's Room. */
   matrix: Matrix4
 }
 
@@ -58,11 +58,11 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
 }
 
 /**
- * The Room's surfaces in 3D, drawn from the inside only, so the Walls and the Ceiling facing the camera drop away. The
- * Room's millimetres become metres and its z axis three's up axis; the camera orbits the Room's centre from a distance
- * that fits the whole Room.
+ * Surfaces in 3D, such as a Room's or all of a Storey's, each drawn from the inside of its Room only, so the Walls and
+ * the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the camera orbits
+ * the centre of all surfaces from a distance that fits them all.
  */
-export const RoomView = ({ surfaces }: RoomViewProps) => {
+export const SurfacesView = ({ surfaces }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(
     surfaces.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )

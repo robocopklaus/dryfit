@@ -1,6 +1,6 @@
-import { ClientOnly, createFileRoute, getRouteApi, notFound } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi, notFound } from '@tanstack/react-router'
 import { PlaceBreadcrumb } from '@/components/place-breadcrumb.tsx'
-import { RoomView } from '@/components/room-view.tsx'
+import { SurfacesPage } from '@/components/surfaces-page.tsx'
 import { surfacesOf } from '@/domain/index.ts'
 
 const homeRoute = getRouteApi('/homes/$homeId')
@@ -11,15 +11,11 @@ const RoomPage = () => {
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
   return (
-    <main className="relative h-svh">
-      <ClientOnly>
-        <RoomView surfaces={surfacesOf(room)} />
-      </ClientOnly>
-      <header className="absolute top-4 left-4 flex flex-col gap-1">
-        <PlaceBreadcrumb home={home} storey={storey} room={room} />
-        <h1 className="font-heading text-xl font-semibold tracking-tight">{room.name}</h1>
-      </header>
-    </main>
+    <SurfacesPage
+      heading={room.name}
+      breadcrumb={<PlaceBreadcrumb home={home} storey={storey} room={room} />}
+      surfaces={surfacesOf(room)}
+    />
   )
 }
 
