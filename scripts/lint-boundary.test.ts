@@ -255,10 +255,18 @@ const colocatedLines = [
   "import './c/-folder/file.tsx'",
   "import '../../d/-elsewhere.tsx'",
   "import '@/routes/d/-elsewhere.tsx'",
+  "export * from './c/-level-below.tsx'",
+  "export { x } from '../../d/-elsewhere.tsx'",
+  "void import('./c/-level-below.tsx')",
+  "export * from './-same-level.tsx'",
+  "void import('../-level-above.tsx')",
   "import '@/components/link-list.tsx'",
   "import 'react'"
 ]
 
 test('a file whose name starts with - is imported only from its own directory or below it', () => {
-  assert.deepEqual(reportedLines('src/routes/a/b/probe.tsx', colocatedRule, colocatedLines), colocatedLines.slice(4, 8))
+  assert.deepEqual(
+    reportedLines('src/routes/a/b/probe.tsx', colocatedRule, colocatedLines),
+    colocatedLines.slice(4, 11)
+  )
 })
