@@ -77,7 +77,7 @@ export const normalOf = (face: Point3[]): Point3 =>
  * without bound; the mean height of its corners if its signed area seen from above is zero, as when it encloses no
  * area, since that plane is then upright or undefined.
  */
-const planeOf = (face: Point3[]): ((point: Point) => number) => {
+const heightOnPlane = (face: Point3[]): ((point: Point) => number) => {
   const [nx, ny, nz] = normalOf(face)
   const [cx, cy, cz] = face
     .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
@@ -91,7 +91,7 @@ const planeOf = (face: Point3[]): ((point: Point) => number) => {
  * highest corner or below its lowest, so a nearly upright plane stays near the face however far from it the point lies.
  */
 export const heightOnFace = (face: Point3[], tolerance: number): ((point: Point) => number) => {
-  const plane = planeOf(face)
+  const plane = heightOnPlane(face)
   const heights = face.map(([, , height]) => height)
   const [lowest, highest] = [Math.min(...heights) - tolerance, Math.max(...heights) + tolerance]
   return point => Math.min(Math.max(plane(point), lowest), highest)
@@ -196,7 +196,7 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
  * clipped by its bounding box cut along the plane's contour line at that height. The cut needs the plane unbounded.
  */
 const whereFaceReaches = (face: Point3[], region: Paths64, height: number, tolerance: number): Paths64 => {
-  const heightAt = planeOf(face)
+  const heightAt = heightOnPlane(face)
   const headroom = ({ x, y }: Point64): number => heightAt([x / 2, y / 2]) + tolerance - height
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
