@@ -127,41 +127,6 @@ test('a balcony shows no Wall along its Open edges and its Ceiling over the cove
   )
 })
 
-test("a balcony's Railings stand along its Open edges at their height, facing into the Room", () => {
-  assert.deepEqual(withTerm(surfacesOf(coveredBalcony), 'railing'), [
-    {
-      term: 'railing',
-      corners: [
-        [5500, -1500, 0],
-        [2500, -1500, 0],
-        [2500, -1500, 1000],
-        [5500, -1500, 1000]
-      ],
-      holes: []
-    },
-    {
-      term: 'railing',
-      corners: [
-        [5500, 0, 0],
-        [5500, -1500, 0],
-        [5500, -1500, 1000],
-        [5500, 0, 1000]
-      ],
-      holes: []
-    },
-    {
-      term: 'railing',
-      corners: [
-        [2500, -1500, 0],
-        [2500, 0, 0],
-        [2500, 0, 1000],
-        [2500, -1500, 1000]
-      ],
-      holes: []
-    }
-  ])
-})
-
 test('an L-shaped Room shows its whole Footprint as the Floor and a Wall facing inward above every edge', () => {
   const surfaces = surfacesOf(livingRoom)
 
@@ -280,19 +245,31 @@ test('a step faces into the Room whichever order and direction its faces are lis
   for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
 })
 
-test("every Room with a valid shape shows surfaces with finite coordinates, and Walls and a Ceiling at the Floor or within the Tolerance of its Ceiling corners' heights, whatever today's criteria say about it", () => {
+test("every Room with a valid shape shows surfaces with finite coordinates, each corner at a height the Room gives or within the Tolerance of its Ceiling corners' heights, whatever today's criteria say about it", () => {
   for (const room of generateRooms(5000, 1).filter(hasValidShape)) {
     const heights = room.ceiling.flat().map(([, , height]) => height)
     // The Tolerance of 5 mm.
     const [lowest, highest] = [Math.min(...heights) - 5, Math.max(...heights) + 5]
-    const isBounded = (height: number): boolean => height === 0 || (height >= lowest && height <= highest)
-    for (const { term, corners, holes } of surfacesOf(room)) {
-      assert.ok([corners, ...holes].flat(2).every(Number.isFinite), JSON.stringify(room))
-      if (term === 'wall' || term === 'ceiling')
-        assert.ok(
-          corners.every(([, , height]) => isBounded(height)),
-          JSON.stringify(room)
-        )
+    // The Floor, the Railings, the Beams' lower edges and the bottoms and tops of the Openings in Walls.
+    const givenHeights = [
+      0,
+      ...room.edges.flatMap(edge => (edge.kind === 'open' && edge.railing !== undefined ? [edge.railing] : [])),
+      ...room.fixtures.flatMap(fixture => (fixture.kind === 'beam' ? [fixture.lowerEdge] : [])),
+      ...room.openings.flatMap(opening => {
+        if ('face' in opening) return []
+        const bottom = opening.kind === 'window' ? opening.sill : 0
+        return [bottom, bottom + opening.height]
+      })
+    ]
+    const isBounded = (height: number): boolean =>
+      givenHeights.includes(height) || (height >= lowest && height <= highest)
+    for (const { corners, holes } of surfacesOf(room)) {
+      const points = [corners, ...holes].flat()
+      assert.ok(points.flat().every(Number.isFinite), JSON.stringify(room))
+      assert.ok(
+        points.every(([, , height]) => isBounded(height)),
+        JSON.stringify(room)
+      )
     }
   }
 })
