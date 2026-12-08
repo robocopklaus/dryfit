@@ -1,6 +1,6 @@
 # Triage Labels
 
-The skills speak in terms of seven canonical triage roles: two categories and five states. This file maps those roles to the actual label strings used in this repo's issue tracker.
+The skills speak in terms of canonical triage roles, categories and states. This file maps those roles to the actual label strings used in this repo's issue tracker.
 
 | Label in mattpocock/skills | Label in our tracker | Meaning                                  |
 | -------------------------- | -------------------- | ---------------------------------------- |

@@ -12,7 +12,7 @@ Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI
 
 ### Triage labels
 
-Default vocabulary: categories `bug`, `enhancement`; states `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+Category and state labels: see `docs/agents/triage-labels.md`.
 
 ### Pull requests
 
