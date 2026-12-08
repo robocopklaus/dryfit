@@ -30,10 +30,30 @@ const testHome = (): TestHome => {
   return { name: `Test home ${key}`, slug: `test-home-${key}` }
 }
 
+/** A Home whose only Storey, its ground floor, holds the Rooms. */
+const homeWith = (name: string, rooms: unknown[]) => ({
+  name,
+  storeys: [{ name: 'Ground floor', elevation: 0, rooms }]
+})
+
+/** The names of the Rooms on each Storey of the saved Home with the given slug. */
+const roomNamesOf = async (slug: string): Promise<string[][] | undefined> =>
+  (await loadHome(slug))?.storeys.map(storey => storey.rooms.map(room => room.name))
+
+/** Seeds the document over the test Home, asserts the run failed and left that Home alone, and returns its report. */
+const failedReport = async ({ slug }: TestHome, document: unknown): Promise<string> => {
+  const saved = await loadHome(slug)
+  const { status, stdout, stderr } = seed(document)
+  assert.notEqual(status, 0)
+  assert.equal(stdout, '')
+  assert.deepEqual(await loadHome(slug), saved)
+  return stderr
+}
+
 test('the seed command saves the Home in a file and prints the path and name of each of its pages', async () => {
   const { name, slug } = testHome()
 
-  const { status, stdout } = seed({ name, storeys: [{ name: 'Ground floor', elevation: 0, rooms: [kitchen] }] })
+  const { status, stdout } = seed(homeWith(name, [kitchen]))
 
   assert.equal(status, 0)
   assert.equal(
@@ -46,40 +66,43 @@ test('the seed command saves the Home in a file and prints the path and name of 
       ''
     ].join('\n')
   )
-  assert.deepEqual(
-    (await loadHome(slug))?.storeys.map(storey => storey.rooms.map(room => room.name)),
-    [['Kitchen']]
-  )
+  assert.deepEqual(await roomNamesOf(slug), [['Kitchen']])
 })
 
 test('seeding a Home again replaces the one saved before', async () => {
   const { name, slug } = testHome()
-  seed({ name, storeys: [{ name: 'Ground floor', elevation: 0, rooms: [kitchen] }] })
+  seed(homeWith(name, [kitchen]))
 
-  const { status } = seed({ name, storeys: [{ name: 'Ground floor', elevation: 0, rooms: [livingRoom] }] })
+  const { status } = seed(homeWith(name, [livingRoom]))
 
   assert.equal(status, 0)
-  assert.deepEqual(
-    (await loadHome(slug))?.storeys.map(storey => storey.rooms.map(room => room.name)),
-    [['Living room']]
-  )
+  assert.deepEqual(await roomNamesOf(slug), [['Living room']])
 })
 
 test('an invalid Home leaves the one saved before as it was and is reported with every issue and its path', async () => {
-  const { name, slug } = testHome()
-  seed({ name, storeys: [{ name: 'Ground floor', elevation: 0, rooms: [kitchen] }] })
-  const saved = await loadHome(slug)
+  const home = testHome()
+  seed(homeWith(home.name, [kitchen]))
 
-  const { status, stdout, stderr } = seed({
-    name,
-    storeys: [
-      { name: 'Ground floor', elevation: 0, rooms: [{ ...livingRoom, footprint: clockwiseFootprint }, livingRoom] }
-    ]
-  })
+  const report = await failedReport(home, homeWith(home.name, [{ ...kitchen, footprint: clockwiseFootprint }, kitchen]))
 
-  assert.notEqual(status, 0)
-  assert.equal(stdout, '')
-  assert.match(stderr, /footprintMustBeCounterclockwise\n {2}→ at storeys\[0\]\.rooms\[0\]\.footprint/)
-  assert.match(stderr, /nameMustBeUnique\n {2}→ at storeys\[0\]\.rooms\[1\]\.name/)
-  assert.deepEqual(await loadHome(slug), saved)
+  assert.equal(
+    report,
+    [
+      '✖ footprintMustBeCounterclockwise',
+      '  → at storeys[0].rooms[0].footprint',
+      '✖ nameMustBeUnique',
+      '  → at storeys[0].rooms[1].name',
+      ''
+    ].join('\n')
+  )
+})
+
+test('a Home the database refuses leaves the one saved before as it was', async () => {
+  const home = testHome()
+  seed(homeWith(home.name, [kitchen]))
+
+  // The database stores no NUL character in text, which no schema rules out.
+  const report = await failedReport(home, homeWith(home.name, [livingRoom, { ...kitchen, name: 'Kitchen\u0000' }]))
+
+  assert.match(report, /Failed query/)
 })

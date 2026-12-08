@@ -227,7 +227,7 @@ const reportedLines = (path: string, rule: string, lines: string[]): string[] =>
 /** The lines of `customIssueLines` that raise a custom issue in a file at `path`. */
 const customIssuesAt = (path: string): string[] => reportedLines(path, customIssueRule, customIssueLines)
 
-test('the domain layer raises a custom issue only where it checks its criteria', () => {
+test('the domain layer raises a custom issue only where it checks its criteria or Names', () => {
   assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
   assert.deepEqual(customIssuesAt('src/domain/room.ts'), [])
   assert.deepEqual(customIssuesAt('src/domain/home.ts'), [])

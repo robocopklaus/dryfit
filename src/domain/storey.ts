@@ -5,7 +5,7 @@ import type { SavedRoom } from './room.ts'
 export const storeySchema = z.strictObject({
   id: z.uuid().optional(),
   name: nameSchema,
-  elevation: z.int()
+  elevation: z.int32()
 })
 
 /** A saved Storey with its Rooms. */

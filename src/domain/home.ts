@@ -30,15 +30,18 @@ const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem) =>
       for (const [i, value] of items.entries()) {
         const name: unknown = (value as Partial<Named> | null)?.name
         if (typeof name !== 'string') continue
-        if (slugs.has(slugOf(name)))
-          context.addIssue({ code: 'custom', path: [i, 'name'], message: 'nameMustBeUnique' })
-        slugs.add(slugOf(name))
+        const slug = slugOf(name)
+        if (slugs.has(slug)) context.addIssue({ code: 'custom', path: [i, 'name'], message: 'nameMustBeUnique' })
+        slugs.add(slug)
       }
     },
     { when: () => true }
   )
 
-/** A Home with all its Storeys and their Rooms, before any of them is saved. */
+/**
+ * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
+ * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
+ */
 export const wholeHomeSchema = homeSchema.omit({ id: true }).extend({
   storeys: withUniqueNames(storeySchema.omit({ id: true }).extend({ rooms: withUniqueNames(roomSchema) }))
 })
