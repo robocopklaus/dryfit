@@ -1,5 +1,9 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "homeTitle": "Welcome to DryFit",
-  "pageNotFound": "Page not found"
+  "pageNotFound": "Page not found",
+  "homesTitle": "Homes",
+  "noHomes": "There are no Homes yet.",
+  "noStoreys": "This Home has no Storeys yet.",
+  "noRooms": "This Storey has no Rooms yet.",
+  "breadcrumb": "Breadcrumb"
 }

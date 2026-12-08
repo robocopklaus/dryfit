@@ -1,12 +1,24 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+import { LinkListPage } from '@/components/link-list-page.tsx'
+import { loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
 
-const Home = () => (
-  <main className="grid min-h-svh place-items-center">
-    <h1 className="font-heading text-4xl font-semibold tracking-tight">{m.homeTitle()}</h1>
-  </main>
+const getHomes = createServerFn({ method: 'GET' }).handler(() => loadHomes())
+
+const Homes = () => (
+  <LinkListPage
+    heading={m.homesTitle()}
+    empty={m.noHomes()}
+    links={Route.useLoaderData().map(home => (
+      <Link key={home.id} to="/homes/$homeId" params={{ homeId: home.id }}>
+        {home.name}
+      </Link>
+    ))}
+  />
 )
 
 export const Route = createFileRoute('/')({
-  component: Home
+  loader: () => getHomes(),
+  component: Homes
 })

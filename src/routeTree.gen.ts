@@ -10,43 +10,97 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as RoomsRoomIdRouteImport } from './routes/rooms.$roomId'
+import { Route as HomesHomeIdRouteImport } from './routes/homes.$homeId'
+import { Route as HomesHomeIdIndexRouteImport } from './routes/homes.$homeId.index'
+import { Route as HomesHomeIdStoreysStoreyIdRouteImport } from './routes/homes.$homeId.storeys.$storeyId'
+import { Route as HomesHomeIdStoreysStoreyIdIndexRouteImport } from './routes/homes.$homeId.storeys.$storeyId.index'
+import { Route as HomesHomeIdStoreysStoreyIdRoomsRoomIdRouteImport } from './routes/homes.$homeId.storeys.$storeyId.rooms.$roomId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const RoomsRoomIdRoute = RoomsRoomIdRouteImport.update({
-  id: '/rooms/$roomId',
-  path: '/rooms/$roomId',
+const HomesHomeIdRoute = HomesHomeIdRouteImport.update({
+  id: '/homes/$homeId',
+  path: '/homes/$homeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HomesHomeIdIndexRoute = HomesHomeIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => HomesHomeIdRoute,
+} as any)
+const HomesHomeIdStoreysStoreyIdRoute =
+  HomesHomeIdStoreysStoreyIdRouteImport.update({
+    id: '/storeys/$storeyId',
+    path: '/storeys/$storeyId',
+    getParentRoute: () => HomesHomeIdRoute,
+  } as any)
+const HomesHomeIdStoreysStoreyIdIndexRoute =
+  HomesHomeIdStoreysStoreyIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => HomesHomeIdStoreysStoreyIdRoute,
+  } as any)
+const HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute =
+  HomesHomeIdStoreysStoreyIdRoomsRoomIdRouteImport.update({
+    id: '/rooms/$roomId',
+    path: '/rooms/$roomId',
+    getParentRoute: () => HomesHomeIdStoreysStoreyIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/rooms/$roomId': typeof RoomsRoomIdRoute
+  '/homes/$homeId': typeof HomesHomeIdRouteWithChildren
+  '/homes/$homeId/': typeof HomesHomeIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId': typeof HomesHomeIdStoreysStoreyIdRouteWithChildren
+  '/homes/$homeId/storeys/$storeyId/': typeof HomesHomeIdStoreysStoreyIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId/rooms/$roomId': typeof HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/rooms/$roomId': typeof RoomsRoomIdRoute
+  '/homes/$homeId': typeof HomesHomeIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId': typeof HomesHomeIdStoreysStoreyIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId/rooms/$roomId': typeof HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/rooms/$roomId': typeof RoomsRoomIdRoute
+  '/homes/$homeId': typeof HomesHomeIdRouteWithChildren
+  '/homes/$homeId/': typeof HomesHomeIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId': typeof HomesHomeIdStoreysStoreyIdRouteWithChildren
+  '/homes/$homeId/storeys/$storeyId/': typeof HomesHomeIdStoreysStoreyIdIndexRoute
+  '/homes/$homeId/storeys/$storeyId/rooms/$roomId': typeof HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/rooms/$roomId'
+  fullPaths:
+    | '/'
+    | '/homes/$homeId'
+    | '/homes/$homeId/'
+    | '/homes/$homeId/storeys/$storeyId'
+    | '/homes/$homeId/storeys/$storeyId/'
+    | '/homes/$homeId/storeys/$storeyId/rooms/$roomId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/rooms/$roomId'
-  id: '__root__' | '/' | '/rooms/$roomId'
+  to:
+    | '/'
+    | '/homes/$homeId'
+    | '/homes/$homeId/storeys/$storeyId'
+    | '/homes/$homeId/storeys/$storeyId/rooms/$roomId'
+  id:
+    | '__root__'
+    | '/'
+    | '/homes/$homeId'
+    | '/homes/$homeId/'
+    | '/homes/$homeId/storeys/$storeyId'
+    | '/homes/$homeId/storeys/$storeyId/'
+    | '/homes/$homeId/storeys/$storeyId/rooms/$roomId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  RoomsRoomIdRoute: typeof RoomsRoomIdRoute
+  HomesHomeIdRoute: typeof HomesHomeIdRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +112,78 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/rooms/$roomId': {
-      id: '/rooms/$roomId'
-      path: '/rooms/$roomId'
-      fullPath: '/rooms/$roomId'
-      preLoaderRoute: typeof RoomsRoomIdRouteImport
+    '/homes/$homeId': {
+      id: '/homes/$homeId'
+      path: '/homes/$homeId'
+      fullPath: '/homes/$homeId'
+      preLoaderRoute: typeof HomesHomeIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/homes/$homeId/': {
+      id: '/homes/$homeId/'
+      path: '/'
+      fullPath: '/homes/$homeId/'
+      preLoaderRoute: typeof HomesHomeIdIndexRouteImport
+      parentRoute: typeof HomesHomeIdRoute
+    }
+    '/homes/$homeId/storeys/$storeyId': {
+      id: '/homes/$homeId/storeys/$storeyId'
+      path: '/storeys/$storeyId'
+      fullPath: '/homes/$homeId/storeys/$storeyId'
+      preLoaderRoute: typeof HomesHomeIdStoreysStoreyIdRouteImport
+      parentRoute: typeof HomesHomeIdRoute
+    }
+    '/homes/$homeId/storeys/$storeyId/': {
+      id: '/homes/$homeId/storeys/$storeyId/'
+      path: '/'
+      fullPath: '/homes/$homeId/storeys/$storeyId/'
+      preLoaderRoute: typeof HomesHomeIdStoreysStoreyIdIndexRouteImport
+      parentRoute: typeof HomesHomeIdStoreysStoreyIdRoute
+    }
+    '/homes/$homeId/storeys/$storeyId/rooms/$roomId': {
+      id: '/homes/$homeId/storeys/$storeyId/rooms/$roomId'
+      path: '/rooms/$roomId'
+      fullPath: '/homes/$homeId/storeys/$storeyId/rooms/$roomId'
+      preLoaderRoute: typeof HomesHomeIdStoreysStoreyIdRoomsRoomIdRouteImport
+      parentRoute: typeof HomesHomeIdStoreysStoreyIdRoute
     }
   }
 }
 
+interface HomesHomeIdStoreysStoreyIdRouteChildren {
+  HomesHomeIdStoreysStoreyIdIndexRoute: typeof HomesHomeIdStoreysStoreyIdIndexRoute
+  HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute: typeof HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute
+}
+
+const HomesHomeIdStoreysStoreyIdRouteChildren: HomesHomeIdStoreysStoreyIdRouteChildren =
+  {
+    HomesHomeIdStoreysStoreyIdIndexRoute: HomesHomeIdStoreysStoreyIdIndexRoute,
+    HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute:
+      HomesHomeIdStoreysStoreyIdRoomsRoomIdRoute,
+  }
+
+const HomesHomeIdStoreysStoreyIdRouteWithChildren =
+  HomesHomeIdStoreysStoreyIdRoute._addFileChildren(
+    HomesHomeIdStoreysStoreyIdRouteChildren,
+  )
+
+interface HomesHomeIdRouteChildren {
+  HomesHomeIdIndexRoute: typeof HomesHomeIdIndexRoute
+  HomesHomeIdStoreysStoreyIdRoute: typeof HomesHomeIdStoreysStoreyIdRouteWithChildren
+}
+
+const HomesHomeIdRouteChildren: HomesHomeIdRouteChildren = {
+  HomesHomeIdIndexRoute: HomesHomeIdIndexRoute,
+  HomesHomeIdStoreysStoreyIdRoute: HomesHomeIdStoreysStoreyIdRouteWithChildren,
+}
+
+const HomesHomeIdRouteWithChildren = HomesHomeIdRoute._addFileChildren(
+  HomesHomeIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  RoomsRoomIdRoute: RoomsRoomIdRoute,
+  HomesHomeIdRoute: HomesHomeIdRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
