@@ -213,11 +213,14 @@ const customIssueLines = [
   'z.custom()'
 ]
 
+/** The lines that `rule` reports when they make up a file at `path`. */
+const reportedLines = (path: string, rule: string, lines: string[]): string[] =>
+  lint(path, lines.join('\n'))
+    .filter(({ code }) => code === rule)
+    .map(({ labels }) => lines[labels[0].span.line - 1])
+
 /** The lines of `customIssueLines` that raise a custom issue in a file at `path`. */
-const customIssuesAt = (path: string): string[] =>
-  lint(path, customIssueLines.join('\n'))
-    .filter(({ code }) => code === customIssueRule)
-    .map(({ labels }) => customIssueLines[labels[0].span.line - 1])
+const customIssuesAt = (path: string): string[] => reportedLines(path, customIssueRule, customIssueLines)
 
 test('the domain layer raises a custom issue only where it checks its criteria', () => {
   assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
@@ -229,14 +232,15 @@ const linkAsButtonRule = 'dryfit(link-styled-as-button)'
 const buttonLines = [
   'void (<Button render={<Link to="/" />} />)',
   'void (<Button render={<a href="/" />} />)',
+  'void (<Button render={props => <Link {...props} to="/" />} />)',
+  'void (<Button {...props} render={<span />} />)',
   'void (<Button render={<span />} />)',
   'void (<BreadcrumbLink render={<Link to="/" />} />)',
   'void (<Link to="/" className={buttonVariants()} />)'
 ]
 
 test('a link styled as a button is a Link with buttonVariants, not a Button rendering a link', () => {
-  const reported = lint('src/components/probe.tsx', buttonLines.join('\n'))
-    .filter(({ code }) => code === linkAsButtonRule)
-    .map(({ labels }) => buttonLines[labels[0].span.line - 1])
-  assert.deepEqual(reported, buttonLines.slice(0, 2))
+  assert.deepEqual(reportedLines('src/components/probe.tsx', linkAsButtonRule, buttonLines), buttonLines.slice(0, 3))
+  // shadcn's own components may render a link through a Button.
+  assert.deepEqual(reportedLines('src/components/ui/probe.tsx', linkAsButtonRule, buttonLines), [])
 })

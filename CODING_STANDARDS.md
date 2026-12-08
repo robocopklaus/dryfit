@@ -29,7 +29,9 @@ Render user-facing text via `m.<key>()` (Paraglide), with the key added to every
 
 Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
 
-A claim about what a page renders, such as its markup, its roles or where a URL leads, holds once the page `pnpm dev` serves shows it: check it there as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says, in review as in implementation.
+A link styled as a button is a `Link` with `buttonVariants`, so it stays a link to assistive technology; `dryfit/link-styled-as-button` reports a `Button` that renders one.
+
+Check a claim about what a page renders, such as its markup, its roles or where a URL redirects, against the page `pnpm dev` serves, as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says.
 
 ## Validation
 

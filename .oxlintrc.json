@@ -132,6 +132,12 @@
       }
     },
     {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "dryfit/link-styled-as-button": "off"
+      }
+    },
+    {
       "files": ["src/domain/room.ts"],
       "rules": {
         "dryfit/custom-issue-from-criteria": "off"

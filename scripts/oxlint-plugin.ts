@@ -48,27 +48,28 @@ interface RuleContext {
   report: (report: Report) => void
 }
 
-interface JsxName {
-  name?: string
-}
-
-/** A JSX element names its tag on its opening element. */
-interface JsxElement extends Node {
-  openingElement: JsxOpeningElement
+/**
+ * An expression in a JSX attribute: an element names its tag on its opening element, and an arrow function, such as
+ * `render={props => <Link {...props} />}`, carries the element it returns as its body.
+ */
+interface JsxExpression extends Node {
+  openingElement?: JsxOpeningElement
+  body?: JsxExpression
 }
 
 /** An attribute's value; an expression container holds the expression between its braces. */
 interface JsxAttributeValue extends Node {
-  expression?: JsxElement
+  expression?: JsxExpression
 }
 
+/** An attribute, or a spread of attributes, which has no name. */
 interface JsxAttribute extends Node {
-  name: JsxName
+  name?: Identifier
   value?: JsxAttributeValue | null
 }
 
 interface JsxOpeningElement extends Node {
-  name: JsxName
+  name: Identifier
   attributes: JsxAttribute[]
 }
 
@@ -101,13 +102,16 @@ const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
   return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
 }
 
+/** The tag of the element an attribute's expression gives, directly or as what an arrow function returns. */
+const renderedTag = (expression: JsxExpression | undefined): string | undefined =>
+  expression?.openingElement?.name.name ?? (expression?.body && renderedTag(expression.body))
+
 /** The `render` attribute of a shadcn `Button` that renders a link, which Base UI then marks as a button. */
-const linkRenderedByButton = ({ name, attributes }: JsxOpeningElement): JsxAttribute | undefined =>
+const renderOfButtonAsLink = ({ name, attributes }: JsxOpeningElement): JsxAttribute | undefined =>
   name.name === 'Button'
     ? attributes.find(
-        attribute =>
-          attribute.name.name === 'render' &&
-          ['Link', 'a'].includes(attribute.value?.expression?.openingElement?.name.name ?? '')
+        ({ name: attribute, value }) =>
+          attribute?.name === 'render' && ['Link', 'a'].includes(renderedTag(value?.expression) ?? '')
       )
     : undefined
 
@@ -131,7 +135,7 @@ export default {
     'link-styled-as-button': {
       create: (context: RuleContext): JsxOpeningElementVisitor => ({
         JSXOpeningElement: node => {
-          const render = linkRenderedByButton(node)
+          const render = renderOfButtonAsLink(node)
           if (render)
             context.report({
               node: render,
