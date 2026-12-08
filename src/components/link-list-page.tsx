@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
+import { LinkList } from './link-list.tsx'
 
 interface LinkListPageProps {
   readonly heading: string
@@ -17,14 +18,6 @@ export const LinkListPage = ({ heading, breadcrumb, emptyMessage, links }: LinkL
       {breadcrumb}
       <h1 className="font-heading text-4xl font-semibold tracking-tight">{heading}</h1>
     </header>
-    {links.length ? (
-      <ul className="flex flex-col gap-2 text-lg [&_a]:underline [&_a]:underline-offset-4">
-        {links.map(link => (
-          <li key={link.key}>{link}</li>
-        ))}
-      </ul>
-    ) : (
-      <p className="text-muted-foreground">{emptyMessage}</p>
-    )}
+    <LinkList emptyMessage={emptyMessage} links={links} />
   </main>
 )
