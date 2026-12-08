@@ -55,9 +55,7 @@ export const PlanView = ({ homeId, storey }: PlanViewProps) => {
                     y2={-by}
                     vectorEffect="non-scaling-stroke"
                     strokeLinecap="square"
-                    className={
-                      room.edges[i]?.kind === 'open' ? 'stroke-foreground stroke-1' : 'stroke-foreground stroke-3'
-                    }
+                    className={`stroke-foreground ${room.edges[i]?.kind === 'open' ? 'stroke-1' : 'stroke-3'}`}
                   />
                 ))}
               </g>
