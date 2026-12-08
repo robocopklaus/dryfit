@@ -19,9 +19,9 @@ const saveTestStorey = async (): Promise<TestStorey> => {
   return { homeId, storeyId: await saveStorey(homeId, { name: 'Ground floor', elevation: 0 }) }
 }
 
-/** Loads the Room with the given id under any Storey of the Home with the given id, or undefined when there is none. */
-const loadRoomOf = async (homeId: string, id: string): Promise<SavedRoom | undefined> =>
-  (await loadHome(homeId))?.storeys.flatMap(({ rooms }) => rooms).find(room => room.id === id)
+/** Loads the Room with the given id under the test Storey, or undefined when it is not there. */
+const loadRoomOf = async ({ homeId, storeyId }: TestStorey, id: string): Promise<SavedRoom | undefined> =>
+  (await loadHome(homeId))?.storeys.find(storey => storey.id === storeyId)?.rooms.find(room => room.id === id)
 
 interface Issue {
   path: PropertyKey[]
@@ -46,27 +46,30 @@ const isUnknownParentError = (error: unknown): boolean =>
 const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
 
 test('a saved Room loads back identical', async () => {
-  const { homeId, storeyId } = await saveTestStorey()
+  const testStorey = await saveTestStorey()
+  const { storeyId } = testStorey
   const id = await saveRoom(storeyId, kitchen)
 
-  assert.deepEqual(await loadRoomOf(homeId, id), { id, ...kitchen })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { id, ...kitchen })
 })
 
 test('saving a Room with an existing id replaces it', async () => {
-  const { homeId, storeyId } = await saveTestStorey()
+  const testStorey = await saveTestStorey()
+  const { storeyId } = testStorey
   const id = await saveRoom(storeyId, kitchen)
   const pantry = { id, ...kitchen, name: 'Pantry' }
 
   assert.equal(await saveRoom(storeyId, pantry), id)
-  assert.deepEqual(await loadRoomOf(homeId, id), pantry)
+  assert.deepEqual(await loadRoomOf(testStorey, id), pantry)
 })
 
 test('saving a Room with an unknown id is rejected and writes nothing', async () => {
-  const { homeId, storeyId } = await saveTestStorey()
+  const testStorey = await saveTestStorey()
+  const { storeyId } = testStorey
   const id = randomUUID()
 
   await assert.rejects(saveRoom(storeyId, { id, ...kitchen }), /no Room/)
-  assert.equal(await loadRoomOf(homeId, id), undefined)
+  assert.equal(await loadRoomOf(testStorey, id), undefined)
 })
 
 test('saving a Storey under an unknown Home is rejected and leaves it unchanged', async () => {
@@ -79,19 +82,21 @@ test('saving a Storey under an unknown Home is rejected and leaves it unchanged'
 })
 
 test('saving a Room under an unknown Storey is rejected and leaves it unchanged', async () => {
-  const { homeId, storeyId } = await saveTestStorey()
+  const testStorey = await saveTestStorey()
+  const { storeyId } = testStorey
   const id = await saveRoom(storeyId, kitchen)
 
   await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }), isUnknownParentError)
-  assert.deepEqual(await loadRoomOf(homeId, id), { id, ...kitchen })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { id, ...kitchen })
 })
 
 test('a rejected save leaves the previous version unchanged', async () => {
-  const { homeId, storeyId } = await saveTestStorey()
+  const testStorey = await saveTestStorey()
+  const { storeyId } = testStorey
   const id = await saveRoom(storeyId, kitchen)
 
   await rejectsWith(saveRoom(storeyId, { id, ...kitchen, footprint: clockwiseFootprint }), clockwiseIssue)
-  assert.deepEqual(await loadRoomOf(homeId, id), { id, ...kitchen })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { id, ...kitchen })
 })
 
 test('a Home loads with its Storeys ordered by elevation and each Room under its Storey', async () => {

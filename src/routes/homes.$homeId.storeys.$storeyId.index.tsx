@@ -13,7 +13,7 @@ const StoreyPage = () => {
     <LinkListPage
       heading={storey.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
-      empty={m.noRooms()}
+      emptyMessage={m.noRooms()}
       links={storey.rooms.map(room => (
         <Link
           key={room.id}

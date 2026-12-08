@@ -11,9 +11,9 @@ interface SavedSampleHome {
   rooms: RoomPage[]
 }
 
-/** Saves the sample Home under the given name and returns its id with the path of each of its Rooms' pages. */
-export const saveSampleHome = async (name: string): Promise<SavedSampleHome> => {
-  const homeId = await saveHome({ name })
+/** Saves the sample Home and returns its id with the path of each of its Rooms' pages. */
+export const saveSampleHome = async (): Promise<SavedSampleHome> => {
+  const homeId = await saveHome({ name: sampleHome.name })
   const rooms: RoomPage[] = []
   for (const { rooms: storeyRooms, ...storey } of sampleHome.storeys) {
     const storeyId = await saveStorey(homeId, storey)

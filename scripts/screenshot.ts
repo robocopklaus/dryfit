@@ -1,5 +1,5 @@
 // Screenshots every sample Room in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
-// the working tree. It saves the sample Home under a name of its own, deleted afterwards, and serves them from a dev server of
+// the working tree. It saves the sample Home, deleted afterwards, and serves its Rooms from a dev server of
 // its own on port 3100, logging to <dir>/vite.log, so a dev server on port 3000 can keep running.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -30,9 +30,9 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the sample Home under a name of its own and screenshots each Room from the dev server, deleting it afterwards. */
+/** Saves the sample Home and screenshots each of its Rooms from the dev server, deleting the Home afterwards. */
 const screenshotRooms = async (): Promise<void> => {
-  const { homeId, rooms } = await saveSampleHome('Screenshot home')
+  const { homeId, rooms } = await saveSampleHome()
   try {
     for (const room of rooms) {
       const url = `http://localhost:${port}${room.path}`

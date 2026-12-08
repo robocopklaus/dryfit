@@ -5,13 +5,13 @@ interface LinkListPageProps {
   /** Shows where the page sits, above its heading. */
   readonly breadcrumb?: ReactNode
   /** Says the list is empty when there are no links. */
-  readonly empty: string
+  readonly emptyMessage: string
   /** Each link carries a key. */
   readonly links: ReactElement[]
 }
 
 /** A page that lists links to the places one level down, such as the Storeys of a Home. */
-export const LinkListPage = ({ heading, breadcrumb, empty, links }: LinkListPageProps) => (
+export const LinkListPage = ({ heading, breadcrumb, emptyMessage, links }: LinkListPageProps) => (
   <main className="mx-auto flex max-w-2xl flex-col gap-6 p-8">
     <header className="flex flex-col gap-2">
       {breadcrumb}
@@ -24,7 +24,7 @@ export const LinkListPage = ({ heading, breadcrumb, empty, links }: LinkListPage
         ))}
       </ul>
     ) : (
-      <p className="text-muted-foreground">{empty}</p>
+      <p className="text-muted-foreground">{emptyMessage}</p>
     )}
   </main>
 )

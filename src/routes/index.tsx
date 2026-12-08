@@ -9,7 +9,7 @@ const getHomes = createServerFn({ method: 'GET' }).handler(() => loadHomes())
 const Homes = () => (
   <LinkListPage
     heading={m.homesTitle()}
-    empty={m.noHomes()}
+    emptyMessage={m.noHomes()}
     links={Route.useLoaderData().map(home => (
       <Link key={home.id} to="/homes/$homeId" params={{ homeId: home.id }}>
         {home.name}
