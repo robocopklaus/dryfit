@@ -14,7 +14,8 @@ const randomFrom = (seed: number) => () => {
 
 /**
  * Generates Rooms from the sample Rooms, each number and list changed only now and then so that a fair share is
- * accepted. A number moves within twice the Tolerance or far; a list loses, doubles or reverses its items.
+ * accepted. A number moves within twice the Tolerance or far; a list loses, doubles or reverses its items, or folds
+ * back along them to its start, so that a list of points encloses no area.
  */
 export const generateRooms = (count: number, seed: number): unknown[] => {
   const random = randomFrom(seed)
@@ -22,9 +23,10 @@ export const generateRooms = (count: number, seed: number): unknown[] => {
   const changeList = (items: unknown[]): unknown[] => {
     const i = Math.floor(random() * items.length)
     const choice = random()
-    if (choice < 1 / 3) return items.toSpliced(i, 1)
-    if (choice < 2 / 3) return items.toSpliced(i, 0, items[i])
-    return items.toReversed()
+    if (choice < 1 / 4) return items.toSpliced(i, 1)
+    if (choice < 2 / 4) return items.toSpliced(i, 0, items[i])
+    if (choice < 3 / 4) return items.toReversed()
+    return [...items, ...items.slice(1, -1).toReversed()]
   }
   const change = (value: unknown): unknown => {
     if (typeof value === 'number') return random() < changeRate ? value + integer(random() < 0.5 ? 10 : 2000) : value
