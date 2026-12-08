@@ -9,7 +9,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm seed` saves the sample Home from `scripts/sample-data.ts` in place of any saved before, and prints the path and name of each of its pages: the Home's, its Storeys' and their Rooms'. The start page lists every saved Home.
+`pnpm seed` saves the sample Home from `scripts/sample-data.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys' and their Rooms'. The start page lists every saved Home.
 
 `pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
 
