@@ -14,8 +14,7 @@ const randomFrom = (seed: number) => () => {
 
 /**
  * Generates Rooms from the sample Rooms, each number and list changed only now and then so that a fair share is
- * accepted. A number moves within twice the Tolerance or far; a list loses, doubles or reverses its items, or folds
- * back along them to its start, so that a list of points encloses no area.
+ * accepted. A number moves within twice the Tolerance or far; a list loses, doubles, reverses or folds back its items.
  */
 export const generateRooms = (count: number, seed: number): unknown[] => {
   const random = randomFrom(seed)
