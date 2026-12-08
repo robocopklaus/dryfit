@@ -1,7 +1,5 @@
 import { type Room, roomSchema } from '../src/domain/index.ts'
-import { atticStudy, coveredBalcony, kitchen, livingRoom } from './sample-data.ts'
-
-const sampleRooms = [kitchen, atticStudy, coveredBalcony, livingRoom]
+import { sampleRooms } from './sample-data.ts'
 
 /** How likely each number or list of a sample Room is to change. */
 const changeRate = 0.02
