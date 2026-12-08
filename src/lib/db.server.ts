@@ -8,6 +8,9 @@ export const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.
 
 export const db = drizzle({ connection: { url: databaseUrl, onnotice: () => {} } })
 
+/** The database, or a transaction on it, that a save or delete runs in. */
+export type Executor = Pick<typeof db, 'insert' | 'update' | 'delete'>
+
 interface Found {
   id: string
 }
@@ -18,7 +21,7 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
 }
 
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
-export const saveHome = async (input: unknown): Promise<string> => {
+export const saveHome = async (input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = homeSchema.parse(input)
   const values = { slug: slugOf(fields.name), ...fields }
   const returning = { id: home.id }
@@ -26,13 +29,13 @@ export const saveHome = async (input: unknown): Promise<string> => {
     'Home',
     id,
     id
-      ? await db.update(home).set(values).where(eq(home.id, id)).returning(returning)
-      : await db.insert(home).values(values).returning(returning)
+      ? await executor.update(home).set(values).where(eq(home.id, id)).returning(returning)
+      : await executor.insert(home).values(values).returning(returning)
   )
 }
 
 /** Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries. Returns its id. */
-export const saveStorey = async (homeId: string, input: unknown): Promise<string> => {
+export const saveStorey = async (homeId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = storeySchema.parse(input)
   const values = { homeId, slug: slugOf(fields.name), ...fields }
   const returning = { id: storey.id }
@@ -40,8 +43,8 @@ export const saveStorey = async (homeId: string, input: unknown): Promise<string
     'Storey',
     id,
     id
-      ? await db.update(storey).set(values).where(eq(storey.id, id)).returning(returning)
-      : await db.insert(storey).values(values).returning(returning)
+      ? await executor.update(storey).set(values).where(eq(storey.id, id)).returning(returning)
+      : await executor.insert(storey).values(values).returning(returning)
   )
 }
 
@@ -49,7 +52,7 @@ export const saveStorey = async (homeId: string, input: unknown): Promise<string
  * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries.
  * Returns its id.
  */
-export const saveRoom = async (storeyId: string, input: unknown): Promise<string> => {
+export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, name, ...geometry } = roomSchema.parse(input)
   const values = { storeyId, slug: slugOf(name), name, geometry }
   const returning = { id: room.id }
@@ -57,8 +60,8 @@ export const saveRoom = async (storeyId: string, input: unknown): Promise<string
     'Room',
     id,
     id
-      ? await db.update(room).set(values).where(eq(room.id, id)).returning(returning)
-      : await db.insert(room).values(values).returning(returning)
+      ? await executor.update(room).set(values).where(eq(room.id, id)).returning(returning)
+      : await executor.insert(room).values(values).returning(returning)
   )
 }
 
@@ -90,6 +93,6 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
 }
 
 /** Deletes the Home with the given id, with its Storeys and their Rooms. */
-export const deleteHome = async (id: string): Promise<void> => {
-  foundId('Home', id, await db.delete(home).where(eq(home.id, id)).returning({ id: home.id }))
+export const deleteHome = async (id: string, executor: Executor = db): Promise<void> => {
+  foundId('Home', id, await executor.delete(home).where(eq(home.id, id)).returning({ id: home.id }))
 }

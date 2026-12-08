@@ -139,7 +139,7 @@
       }
     },
     {
-      "files": ["src/domain/room.ts"],
+      "files": ["src/domain/room.ts", "src/domain/home.ts"],
       "rules": {
         "dryfit/custom-issue-from-criteria": "off"
       }

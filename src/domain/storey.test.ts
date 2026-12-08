@@ -23,3 +23,10 @@ test('a Storey that names its Home is rejected, as its position in the Home says
     { path: [], message: 'Unrecognized key: "homeId"' }
   )
 })
+
+test('a Storey whose elevation a 32-bit integer cannot hold is rejected', () => {
+  rejectsWith(
+    { name: 'Attic', elevation: 2 ** 31 },
+    { path: ['elevation'], message: 'Too big: expected number to be <=2147483647' }
+  )
+})
