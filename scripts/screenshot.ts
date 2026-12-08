@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
+import { slugOf } from '../src/domain/index.ts'
 import { db } from '../src/lib/db.server.ts'
 import { saveSampleHome } from './save-sample-home.ts'
 
@@ -37,7 +38,7 @@ const screenshotPages = async (): Promise<void> => {
     // The first answer also warms the server up.
     const status = await statusOnceUp(url)
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
-    const file = join(output, `${page.name.toLowerCase().replaceAll(' ', '-')}.png`)
+    const file = join(output, `${slugOf(page.name)}.png`)
     // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
     execFileSync(
       chrome,

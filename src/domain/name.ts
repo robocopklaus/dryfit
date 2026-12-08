@@ -1,11 +1,14 @@
 import { z } from 'zod'
 
-/** The letters and digits of a name, lowercased and joined by single hyphens: two names are the same Name when their slugs are. */
+/**
+ * The words of a name, its runs of letters with their marks and of digits, lowercased and joined by single hyphens: two
+ * names are the same Name when their slugs are. Lowercasing comes first, as it can split a letter into one and a mark.
+ */
 export const slugOf = (name: string): string =>
   name
-    .normalize('NFC')
     .toLowerCase()
-    .split(/[^\p{L}\p{N}]+/u)
+    .normalize('NFC')
+    .split(/[^\p{L}\p{M}\p{N}]+/u)
     .filter(Boolean)
     .join('-')
 

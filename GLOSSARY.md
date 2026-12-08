@@ -21,7 +21,7 @@ A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its
 _Avoid_: Outdoor area, space
 
 **Name**:
-What a person calls a **Home**, a **Storey** or a **Room**, unique among all **Homes**, among the **Storeys** of its **Home** and among the **Rooms** of its **Storey**. Two names that differ only in case or in the characters between their letters and digits are the same name.
+What a person calls a **Home**, a **Storey** or a **Room**, unique among all **Homes**, among the **Storeys** of its **Home** and among the **Rooms** of its **Storey**. Two names that differ only in case, or in the characters other than letters and digits that separate or surround their words, are the same name.
 _Avoid_: Title, label
 
 ## Room geometry

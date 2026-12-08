@@ -33,6 +33,14 @@ test('a slug keeps letters outside the Latin alphabet as they are', () => {
   assert.equal(slugOf('寝室'), '寝室')
 })
 
+test('a slug keeps the marks that letters carry in their script', () => {
+  assert.equal(
+    slugOf('\u0939\u093f\u0928\u094d\u0926\u0940 \u0915\u092e\u0930\u093e'),
+    '\u0939\u093f\u0928\u094d\u0926\u0940-\u0915\u092e\u0930\u093e'
+  )
+  assert.equal(slugOf('\u0130stanbul'), 'i\u0307stanbul')
+})
+
 test('a name with a letter written as a base letter and a combining mark has the slug of its single-letter form', () => {
   assert.equal(slugOf('Ku\u0308che'), 'k\u00fcche')
 })

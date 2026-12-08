@@ -19,8 +19,8 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
 
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown): Promise<string> => {
-  const { id, name } = homeSchema.parse(input)
-  const values = { slug: slugOf(name), name }
+  const { id, ...fields } = homeSchema.parse(input)
+  const values = { slug: slugOf(fields.name), ...fields }
   const returning = { id: home.id }
   return foundId(
     'Home',
