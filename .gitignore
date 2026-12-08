@@ -5,3 +5,5 @@ dist/
 project.inlang/cache/
 .env
 .claude/settings.local.json
+# Homes and notes kept on this machine only, such as files for `pnpm seed <file>`.
+/local/

@@ -10,7 +10,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { db } from '../src/lib/db.server.ts'
-import { saveSampleHome } from './save-sample-home.ts'
+import { sampleHome } from './sample-data.ts'
+import { seedHome } from './seed-home.ts'
 
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -33,7 +34,7 @@ const statusOnceUp = async (url: string): Promise<number> => {
 
 /** Saves the sample Home and screenshots each of its pages from the dev server. */
 const screenshotPages = async (): Promise<void> => {
-  for (const page of await saveSampleHome()) {
+  for (const page of await seedHome(sampleHome)) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
     const status = await statusOnceUp(url)

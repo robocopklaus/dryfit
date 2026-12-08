@@ -230,6 +230,7 @@ const customIssuesAt = (path: string): string[] => reportedLines(path, customIss
 test('the domain layer raises a custom issue only where it checks its criteria', () => {
   assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
   assert.deepEqual(customIssuesAt('src/domain/room.ts'), [])
+  assert.deepEqual(customIssuesAt('src/domain/home.ts'), [])
   assert.deepEqual(customIssuesAt('src/lib/probe.ts'), [])
 })
 
