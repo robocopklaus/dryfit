@@ -4,7 +4,7 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
-`local/` holds a developer's own Homes and notes, which git ignores: they stay on this machine, so write commits, issues and PRs without their contents.
+Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead.
 
 ## Agent skills
 
