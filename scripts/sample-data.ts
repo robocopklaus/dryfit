@@ -272,5 +272,8 @@ export const atticBedroom: Room = {
   fixtures: []
 }
 
-/** Every sample Room, in the order the scripts save them. */
+/**
+ * Every sample Room, in the order the scripts save them and `generateRooms` draws them: reordering changes every
+ * generated Room.
+ */
 export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
