@@ -1,7 +1,7 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { LinkList } from '@/components/link-list.tsx'
 import { PlaceBreadcrumb } from '@/components/place-breadcrumb.tsx'
-import { ScenePage } from '@/components/scene-page.tsx'
+import { SurfacesPage } from '@/components/surfaces-page.tsx'
 import { surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 
@@ -13,7 +13,7 @@ const StoreyPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   return (
-    <ScenePage
+    <SurfacesPage
       heading={storey.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
       surfaces={storey.rooms.flatMap(surfacesOf)}
@@ -30,7 +30,7 @@ const StoreyPage = () => {
           </Link>
         ))}
       />
-    </ScenePage>
+    </SurfacesPage>
   )
 }
 

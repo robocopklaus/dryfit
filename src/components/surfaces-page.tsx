@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Surface } from '@/domain/index.ts'
 import { SurfacesView } from './surfaces-view.tsx'
 
-interface ScenePageProps {
+interface SurfacesPageProps {
   readonly heading: string
   /** Shows where the page sits, above its heading. */
   readonly breadcrumb: ReactNode
@@ -14,7 +14,7 @@ interface ScenePageProps {
 }
 
 /** A page filled by surfaces in 3D, such as a Room's, with its breadcrumb and heading in the top left corner. */
-export const ScenePage = ({ heading, breadcrumb, surfaces, children }: ScenePageProps) => (
+export const SurfacesPage = ({ heading, breadcrumb, surfaces, children }: SurfacesPageProps) => (
   <main className="relative h-svh">
     {surfaces.length > 0 && (
       <ClientOnly>
