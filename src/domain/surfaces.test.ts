@@ -280,8 +280,19 @@ test('a step faces into the Room whichever order and direction its faces are lis
   for (const ceiling of listings) assert.deepEqual(stepsOf({ ...kitchenDiner, ceiling }).map(facing), [[1, 0, 0]])
 })
 
-test("every Room with a valid shape shows surfaces with finite coordinates, whatever today's criteria say about it", () => {
-  for (const room of generateRooms(5000, 1).filter(hasValidShape))
-    for (const { corners, holes } of surfacesOf(room))
+test("every Room with a valid shape shows surfaces with finite coordinates, and Walls and a Ceiling at the Floor or within the Tolerance of its Ceiling corners' heights, whatever today's criteria say about it", () => {
+  for (const room of generateRooms(5000, 1).filter(hasValidShape)) {
+    const heights = room.ceiling.flat().map(([, , height]) => height)
+    // The Tolerance of 5 mm.
+    const [lowest, highest] = [Math.min(...heights) - 5, Math.max(...heights) + 5]
+    const isBounded = (height: number): boolean => height === 0 || (height >= lowest && height <= highest)
+    for (const { term, corners, holes } of surfacesOf(room)) {
       assert.ok([corners, ...holes].flat(2).every(Number.isFinite), JSON.stringify(room))
+      if (term === 'wall' || term === 'ceiling')
+        assert.ok(
+          corners.every(([, , height]) => isBounded(height)),
+          JSON.stringify(room)
+        )
+    }
+  }
 })
