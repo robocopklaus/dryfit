@@ -1,6 +1,6 @@
-// Screenshots every sample Room in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
-// the working tree. It saves the sample Home, deleted afterwards, and serves its Rooms from a dev server of
-// its own on port 3100, logging to <dir>/vite.log, so a dev server on port 3000 can keep running.
+// Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
+// without one, in the working tree. It saves the sample Home, deleted afterwards, and serves its pages from a dev server
+// of its own on port 3100, logging to <dir>/vite.log, so a dev server on port 3000 can keep running.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync } from 'node:fs'
@@ -30,16 +30,16 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the sample Home and screenshots each of its Rooms from the dev server, deleting the Home afterwards. */
-const screenshotRooms = async (): Promise<void> => {
-  const { homeId, rooms } = await saveSampleHome()
+/** Saves the sample Home and screenshots each of its pages from the dev server, deleting the Home afterwards. */
+const screenshotPages = async (): Promise<void> => {
+  const { homeId, pages } = await saveSampleHome()
   try {
-    for (const room of rooms) {
-      const url = `http://localhost:${port}${room.path}`
+    for (const page of pages) {
+      const url = `http://localhost:${port}${page.path}`
       // The first answer also warms the server up.
       const status = await statusOnceUp(url)
       if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
-      const file = join(output, `${room.name.toLowerCase().replaceAll(' ', '-')}.png`)
+      const file = join(output, `${page.name.toLowerCase().replaceAll(' ', '-')}.png`)
       // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
       execFileSync(
         chrome,
@@ -63,7 +63,7 @@ const screenshotRooms = async (): Promise<void> => {
   }
 }
 
-/** Serves the app from the directory while the sample Rooms are screenshot, and stops the server once it is done. */
+/** Serves the app from the directory while the sample Home's pages are screenshot, and stops the server once it is done. */
 const serveAndScreenshot = async (root: string): Promise<void> => {
   // A server left over from an earlier run would answer in place of this one.
   if (
@@ -85,7 +85,7 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotRooms()
+    await screenshotPages()
   } finally {
     server.kill()
     await exited.catch(() => undefined)
