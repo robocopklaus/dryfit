@@ -1,5 +1,6 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
+import { ClientOnly } from '@tanstack/react-router'
 import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
@@ -60,7 +61,7 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
 /**
  * Surfaces in 3D, such as a Room's or all of a Storey's, each drawn from the inside of its Room only, so the Walls and
  * the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the camera orbits
- * the centre of all surfaces from a distance that fits them all.
+ * the centre of all surfaces from a distance that fits them all. It fills the whole page behind the page's heading.
  */
 export const SurfacesView = ({ surfaces }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(
@@ -72,30 +73,34 @@ export const SurfacesView = ({ surfaces }: SurfacesViewProps) => {
   const distance = radius / Math.sin(((fieldOfView / 2) * Math.PI) / 180)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
-    <Canvas camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[4, 10, 7]} intensity={2.5} />
-      <group rotation-x={-Math.PI / 2} scale={0.001}>
-        {surfaces.map((surface, i) => {
-          const { shapes, matrix } = toFlat(surface)
-          const offset = surface.term === 'floor' ? 2 : 1
-          return (
-            <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
-              <shapeGeometry args={[shapes]} />
-              {/* Pushed back a little, so the edges on top of it do not flicker, and the Floor further, so a Fixture's
-                  outline on it does not either. */}
-              <meshStandardMaterial
-                color={colours[surface.term]}
-                polygonOffset
-                polygonOffsetFactor={offset}
-                polygonOffsetUnits={offset}
-              />
-              <Edges color="#262626" />
-            </mesh>
-          )
-        })}
-      </group>
-      <OrbitControls target={centre} makeDefault />
-    </Canvas>
+    <div className="absolute inset-0">
+      <ClientOnly>
+        <Canvas camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
+          <ambientLight intensity={0.9} />
+          <directionalLight position={[4, 10, 7]} intensity={2.5} />
+          <group rotation-x={-Math.PI / 2} scale={0.001}>
+            {surfaces.map((surface, i) => {
+              const { shapes, matrix } = toFlat(surface)
+              const offset = surface.term === 'floor' ? 2 : 1
+              return (
+                <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
+                  <shapeGeometry args={[shapes]} />
+                  {/* Pushed back a little, so the edges on top of it do not flicker, and the Floor further, so a Fixture's
+                      outline on it does not either. */}
+                  <meshStandardMaterial
+                    color={colours[surface.term]}
+                    polygonOffset
+                    polygonOffsetFactor={offset}
+                    polygonOffsetUnits={offset}
+                  />
+                  <Edges color="#262626" />
+                </mesh>
+              )
+            })}
+          </group>
+          <OrbitControls target={centre} makeDefault />
+        </Canvas>
+      </ClientOnly>
+    </div>
   )
 }
