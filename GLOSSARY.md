@@ -9,8 +9,12 @@ The dwelling a person furnishes: a house, an apartment or a maisonette.
 _Avoid_: House, apartment, property, building, project
 
 **Storey**:
-One level of a **Home**, placed at its elevation; an apartment is a **Home** with one **Storey**. All **Rooms** of a **Storey** share its position in space.
+One level of a **Home**, placed at its elevation: the height of its **Floors** above the **Home**'s reference level. All **Storeys** of a **Home** are drawn in the same frame, so their **Plans** lie exactly above one another, and all **Rooms** of a **Storey** share its position in space. An apartment is a **Home** with one **Storey**.
 _Avoid_: Floor (as a level), level
+
+**Plan**:
+A **Storey** seen from above: the **Footprints** of its **Rooms** in place.
+_Avoid_: Floor plan, layout
 
 **Room**:
 A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart.

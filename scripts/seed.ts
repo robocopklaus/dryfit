@@ -1,11 +1,9 @@
-/** Saves the sample Rooms in a new Home and prints each Room's id and name. */
-import { db, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
-import { sampleRooms } from './sample-data.ts'
+/** Saves the sample Home and prints the path and name of each of its Rooms' pages. */
+import { db } from '../src/lib/db.server.ts'
+import { saveSampleHome } from './save-sample-home.ts'
 
 try {
-  const homeId = await saveHome({ name: 'Sample home' })
-  const storeyId = await saveStorey(homeId, { name: 'Ground floor', elevation: 0 })
-  for (const room of sampleRooms) console.log(`${await saveRoom(storeyId, room)} ${room.name}`)
+  for (const { path, name } of (await saveSampleHome()).rooms) console.log(`${path} ${name}`)
 } finally {
   await db.$client.end()
 }

@@ -1,5 +1,5 @@
 // Screenshots every sample Room in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
-// the working tree. It saves the Rooms in a Home of its own, deleted afterwards, and serves them from a dev server of
+// the working tree. It saves the sample Home, deleted afterwards, and serves its Rooms from a dev server of
 // its own on port 3100, logging to <dir>/vite.log, so a dev server on port 3000 can keep running.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -8,8 +8,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
-import { db, deleteHome, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
-import { sampleRooms } from './sample-data.ts'
+import { db, deleteHome } from '../src/lib/db.server.ts'
+import { saveSampleHome } from './save-sample-home.ts'
 
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -30,13 +30,12 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the sample Rooms in a Home of its own and screenshots each from the dev server, deleting the Home afterwards. */
+/** Saves the sample Home and screenshots each of its Rooms from the dev server, deleting the Home afterwards. */
 const screenshotRooms = async (): Promise<void> => {
-  const homeId = await saveHome({ name: 'Screenshot home' })
+  const { homeId, rooms } = await saveSampleHome()
   try {
-    const storeyId = await saveStorey(homeId, { name: 'Ground floor', elevation: 0 })
-    for (const room of sampleRooms) {
-      const url = `http://localhost:${port}/rooms/${await saveRoom(storeyId, room)}`
+    for (const room of rooms) {
+      const url = `http://localhost:${port}${room.path}`
       // The first answer also warms the server up.
       const status = await statusOnceUp(url)
       if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)

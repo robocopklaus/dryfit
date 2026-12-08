@@ -272,8 +272,25 @@ export const atticBedroom: Room = {
   fixtures: []
 }
 
-/**
- * Every sample Room, in the order the scripts save them and `generateRooms` draws them: reordering changes every
- * generated Room.
- */
+/** Every sample Room, in the order `generateRooms` draws them: reordering changes every generated Room. */
 export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
+
+interface SampleStorey {
+  name: string
+  elevation: number
+  rooms: Room[]
+}
+
+interface SampleHome {
+  name: string
+  storeys: SampleStorey[]
+}
+
+/** The sample Rooms on the Storeys they stand on, as the scripts save them. */
+export const sampleHome: SampleHome = {
+  name: 'Sample home',
+  storeys: [
+    { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, livingRoom, kitchenDiner] },
+    { name: 'Attic', elevation: 2800, rooms: [atticStudy, atticBedroom] }
+  ]
+}

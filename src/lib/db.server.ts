@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
-import { homeSchema, roomSchema, storeySchema, type Home, type Room } from '../domain/index.ts'
+import { homeSchema, roomSchema, storeySchema, type Home, type SavedRoom } from '../domain/index.ts'
 import { home, room, storey } from './tables.server.ts'
 
 export const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)
@@ -62,13 +62,11 @@ export const saveRoom = async (storeyId: string, input: unknown): Promise<string
 }
 
 /** Reshapes a row into a Room without validating it again, so a Room saved under a looser criterion still loads. */
-const toRoom = ({ id, name, geometry }: typeof room.$inferSelect): Room => ({ id, name, ...geometry })
+const toRoom = ({ id, name, geometry }: typeof room.$inferSelect): SavedRoom => ({ id, name, ...geometry })
 
-/** Loads the Room with the given id, or undefined when there is none. */
-export const loadRoom = async (id: string): Promise<Room | undefined> => {
-  const [row] = await db.select().from(room).where(eq(room.id, id))
-  return row && toRoom(row)
-}
+/** Loads every Home without its Storeys, ordered by name. */
+export const loadHomes = (): Promise<Omit<Home, 'storeys'>[]> =>
+  db.select({ id: home.id, name: home.name }).from(home).orderBy(asc(home.name))
 
 /** Loads the Home with the given id, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
 export const loadHome = async (id: string): Promise<Home | undefined> => {

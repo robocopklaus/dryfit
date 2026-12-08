@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Room } from './room.ts'
+import type { SavedRoom } from './room.ts'
 
 export const storeySchema = z.strictObject({
   id: z.uuid().optional(),
@@ -10,5 +10,5 @@ export const storeySchema = z.strictObject({
 /** A saved Storey with its Rooms. */
 export interface Storey extends z.infer<typeof storeySchema> {
   id: string
-  rooms: Room[]
+  rooms: SavedRoom[]
 }

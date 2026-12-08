@@ -192,3 +192,8 @@ export const roomSchema = z.custom<RoomGeometry>().transform((value, context) =>
 })
 
 export type Room = z.infer<typeof roomSchema>
+
+/** A saved Room, which always carries its id. */
+export interface SavedRoom extends Room {
+  id: string
+}
