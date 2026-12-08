@@ -1,26 +1,29 @@
 import { saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
 import { sampleHome } from './sample-data.ts'
 
-interface RoomPage {
+interface Page {
+  /** The name of the Home, Storey or Room the page shows. */
   name: string
   path: string
 }
 
 interface SavedSampleHome {
   homeId: string
-  rooms: RoomPage[]
+  /** The Home's page, then each Storey's page followed by its Rooms' pages. */
+  pages: Page[]
 }
 
-/** Saves the sample Home and returns its id with the path of each of its Rooms' pages. */
+/** Saves the sample Home and returns its id with the path of every page it has: its own, its Storeys' and their Rooms'. */
 export const saveSampleHome = async (): Promise<SavedSampleHome> => {
   const homeId = await saveHome({ name: sampleHome.name })
-  const rooms: RoomPage[] = []
-  for (const { rooms: storeyRooms, ...storey } of sampleHome.storeys) {
+  const homePath = `/homes/${homeId}`
+  const pages: Page[] = [{ name: sampleHome.name, path: homePath }]
+  for (const { rooms, ...storey } of sampleHome.storeys) {
     const storeyId = await saveStorey(homeId, storey)
-    for (const room of storeyRooms) {
-      const path = `/homes/${homeId}/storeys/${storeyId}/rooms/${await saveRoom(storeyId, room)}`
-      rooms.push({ name: room.name, path })
-    }
+    const storeyPath = `${homePath}/storeys/${storeyId}`
+    pages.push({ name: storey.name, path: storeyPath })
+    for (const room of rooms)
+      pages.push({ name: room.name, path: `${storeyPath}/rooms/${await saveRoom(storeyId, room)}` })
   }
-  return { homeId, rooms }
+  return { homeId, pages }
 }
