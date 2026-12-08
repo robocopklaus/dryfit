@@ -5,5 +5,8 @@
   "noHomes": "Es gibt noch kein Zuhause.",
   "noStoreys": "Dieses Zuhause hat noch keine Geschosse.",
   "noRooms": "Dieses Geschoss hat noch keine Räume.",
-  "breadcrumb": "Pfadnavigation"
+  "breadcrumb": "Pfadnavigation",
+  "view": "Ansicht",
+  "threeD": "3D",
+  "plan": "Grundriss"
 }

@@ -5,5 +5,8 @@
   "noHomes": "There are no Homes yet.",
   "noStoreys": "This Home has no Storeys yet.",
   "noRooms": "This Storey has no Rooms yet.",
-  "breadcrumb": "Breadcrumb"
+  "breadcrumb": "Breadcrumb",
+  "view": "View",
+  "threeD": "3D",
+  "plan": "Plan"
 }

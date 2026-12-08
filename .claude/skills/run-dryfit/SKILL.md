@@ -8,14 +8,14 @@ description: Run DryFit locally and screenshot the sample Home's pages. Use to s
 To drive the app by hand, such as with Claude in Chrome:
 
 1. Set up as `README.md`'s Getting started says, with `pnpm dev > <scratchpad>/dev.log 2>&1` in the background; it serves http://localhost:3000. A second `pnpm dev` exits at once with `Found another Vite dev process`, which only its log shows.
-2. Save the sample Home with `pnpm seed`, as `README.md` says. It prints the path of each of its pages: the Home's, each Storey's, where all its Rooms show together in 3D, and each Room's, where the Room shows in 3D.
+2. Save the sample Home with `pnpm seed`, as `README.md` says. It prints the path of each of its pages: the Home's, each Storey's, where all its Rooms show together in 3D, the same with `?view=plan`, where they show as the Storey's Plan, and each Room's, where the Room shows in 3D.
 3. The server is ready when `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000<path>` prints `200` for a path `pnpm seed` printed; that first request also warms it up. On a 500, read `<scratchpad>/dev.log`.
 
 ## Screenshots
 
 `pnpm screenshot <scratchpad>/<dir>` screenshots every page of the sample Home in the working tree, one image named after the Home, Storey or Room each page shows, and `pnpm screenshot <scratchpad>/<dir> main` the same at `main`, for the before screenshots a PR shows. It needs neither the steps above nor a dev server, leaves a running one alone and prints each image's path; on a failure, read `<dir>/vite.log`. At a ref it shows the working tree's sample Home, so a sample Room the ref's model does not know yet shows as the ref reads it. A ref from before #119 serves Rooms only at `/rooms/<id>`, so the script finds none of its pages there: take before screenshots of such a ref with the script as it stood there, run from a worktree of that ref.
 
-Read each image: a Home page passes when it lists its Storeys, a Storey page when it lists its Rooms and shows all their surfaces in place, and a Room page when it shows the Room's surfaces, not a blank canvas or an error page. The start page shows whatever else is saved besides the sample Home, so it is no part of the run: screenshot it by hand when a change shows there. Orbiting, zooming and other input need Claude in Chrome. `gh` uploads no images: name each screenshot's full path for the user to drop into the PR.
+Read each image: a Home page passes when it lists its Storeys, a Storey page when it lists its Rooms and shows all their surfaces in place, its Plan when it shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored, and a Room page when it shows the Room's surfaces, not a blank canvas or an error page. The start page shows whatever else is saved besides the sample Home, so it is no part of the run: screenshot it by hand when a change shows there. Orbiting, zooming and other input need Claude in Chrome. `gh` uploads no images: name each screenshot's full path for the user to drop into the PR.
 
 The camera looks from +x, −y and above, and every surface is drawn from the inside only, so a screenshot shows a surface only where its inside faces the camera. A sample Room meant to show a surface in a screenshot turns that surface's inside toward +x, −y or up.
 

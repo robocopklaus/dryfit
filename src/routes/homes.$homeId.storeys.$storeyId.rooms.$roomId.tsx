@@ -1,6 +1,7 @@
 import { createFileRoute, getRouteApi, notFound } from '@tanstack/react-router'
 import { PlaceBreadcrumb } from '@/components/place-breadcrumb.tsx'
-import { SurfacesPage } from '@/components/surfaces-page.tsx'
+import { PlacePage } from '@/components/place-page.tsx'
+import { SurfacesView } from '@/components/surfaces-view.tsx'
 import { surfacesOf } from '@/domain/index.ts'
 
 const homeRoute = getRouteApi('/homes/$homeId')
@@ -11,10 +12,10 @@ const RoomPage = () => {
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
   return (
-    <SurfacesPage
+    <PlacePage
       heading={room.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} room={room} />}
-      surfaces={surfacesOf(room)}
+      view={<SurfacesView surfaces={surfacesOf(room)} />}
     />
   )
 }
