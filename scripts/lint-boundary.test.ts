@@ -1,6 +1,7 @@
 /**
  * Lints probe files against .oxlintrc.json, so the domain layer's boundary,
- * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them.
+ * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them,
+ * and a link styled as a button stays a link.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -212,14 +213,34 @@ const customIssueLines = [
   'z.custom()'
 ]
 
+/** The lines that `rule` reports when they make up a file at `path`. */
+const reportedLines = (path: string, rule: string, lines: string[]): string[] =>
+  lint(path, lines.join('\n'))
+    .filter(({ code }) => code === rule)
+    .map(({ labels }) => lines[labels[0].span.line - 1])
+
 /** The lines of `customIssueLines` that raise a custom issue in a file at `path`. */
-const customIssuesAt = (path: string): string[] =>
-  lint(path, customIssueLines.join('\n'))
-    .filter(({ code }) => code === customIssueRule)
-    .map(({ labels }) => customIssueLines[labels[0].span.line - 1])
+const customIssuesAt = (path: string): string[] => reportedLines(path, customIssueRule, customIssueLines)
 
 test('the domain layer raises a custom issue only where it checks its criteria', () => {
   assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
   assert.deepEqual(customIssuesAt('src/domain/room.ts'), [])
   assert.deepEqual(customIssuesAt('src/lib/probe.ts'), [])
+})
+
+const linkAsButtonRule = 'dryfit(link-styled-as-button)'
+const buttonLines = [
+  'void (<Button render={<Link to="/" />} />)',
+  'void (<Button render={<a href="/" />} />)',
+  'void (<Button render={props => <Link {...props} to="/" />} />)',
+  'void (<Button {...props} render={<span />} />)',
+  'void (<Button render={<span />} />)',
+  'void (<BreadcrumbLink render={<Link to="/" />} />)',
+  'void (<Link to="/" className={buttonVariants()} />)'
+]
+
+test('a link styled as a button is a Link with buttonVariants, not a Button rendering a link', () => {
+  assert.deepEqual(reportedLines('src/components/probe.tsx', linkAsButtonRule, buttonLines), buttonLines.slice(0, 3))
+  // shadcn's own components may render a link through a Button.
+  assert.deepEqual(reportedLines('src/components/ui/probe.tsx', linkAsButtonRule, buttonLines), [])
 })

@@ -13,6 +13,7 @@
   "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts"],
   "rules": {
     "dryfit/boolean-prefix": "error",
+    "dryfit/link-styled-as-button": "error",
     "max-lines": ["error", { "max": 300 }],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "no-self-compare": "error",
@@ -128,6 +129,12 @@
       "files": ["src/domain/**"],
       "rules": {
         "dryfit/custom-issue-from-criteria": "error"
+      }
+    },
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "dryfit/link-styled-as-button": "off"
       }
     },
     {

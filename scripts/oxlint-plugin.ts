@@ -48,12 +48,41 @@ interface RuleContext {
   report: (report: Report) => void
 }
 
+/**
+ * An expression in a JSX attribute: an element names its tag on its opening element, and an arrow function, such as
+ * `render={props => <Link {...props} />}`, carries the element it returns as its body.
+ */
+interface JsxExpression extends Node {
+  openingElement?: JsxOpeningElement
+  body?: JsxExpression
+}
+
+/** An attribute's value; an expression container holds the expression between its braces. */
+interface JsxAttributeValue extends Node {
+  expression?: JsxExpression
+}
+
+/** An attribute, or a spread of attributes, which has no name. */
+interface JsxAttribute extends Node {
+  name?: Identifier
+  value?: JsxAttributeValue | null
+}
+
+interface JsxOpeningElement extends Node {
+  name: Identifier
+  attributes: JsxAttribute[]
+}
+
 interface DeclaratorVisitor {
   VariableDeclarator: (node: Declarator) => void
 }
 
 interface CallVisitor {
   CallExpression: (node: Call) => void
+}
+
+interface JsxOpeningElementVisitor {
+  JSXOpeningElement: (node: JsxOpeningElement) => void
 }
 
 const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
@@ -73,6 +102,19 @@ const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
   return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
 }
 
+/** The tag of the element an attribute's expression gives, directly or as what an arrow function returns. */
+const renderedTag = (expression: JsxExpression | undefined): string | undefined =>
+  expression?.openingElement?.name.name ?? (expression?.body && renderedTag(expression.body))
+
+/** The `render` attribute of a shadcn `Button` that renders a link, which Base UI then marks as a button. */
+const renderOfButtonAsLink = ({ name, attributes }: JsxOpeningElement): JsxAttribute | undefined =>
+  name.name === 'Button'
+    ? attributes.find(
+        ({ name: attribute, value }) =>
+          attribute?.name === 'render' && ['Link', 'a'].includes(renderedTag(value?.expression) ?? '')
+      )
+    : undefined
+
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
 export default {
@@ -86,6 +128,19 @@ export default {
             context.report({
               node: id,
               message: `Boolean '${id.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+            })
+        }
+      })
+    },
+    'link-styled-as-button': {
+      create: (context: RuleContext): JsxOpeningElementVisitor => ({
+        JSXOpeningElement: node => {
+          const render = renderOfButtonAsLink(node)
+          if (render)
+            context.report({
+              node: render,
+              message:
+                'A Button rendering a link gives it role="button", so it reads as a button: style the Link with buttonVariants instead.'
             })
         }
       })
