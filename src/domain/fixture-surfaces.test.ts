@@ -112,17 +112,17 @@ test('a column, a chimney and a Stair are prisms from the Floor up to the Ceilin
   assert.deepEqual(heightsOfFixtures({ ...livingRoom, fixtures: [stair] }), floorToCeiling(2500))
 })
 
-test("a Fixture beyond the Ceiling, saved before every Fixture had to lie under it, reaches up to the nearest face's plane, extended", () => {
-  // The column stands north of the south slope, which rises 1 mm per mm northward from 800 at the Wall.
+test("a Fixture beyond the Ceiling, saved before every Fixture had to lie under it, reaches up to the nearest face's plane, extended no more than the Tolerance above the face's highest corner", () => {
+  // The column stands north of the south slope, which rises 1 mm per mm northward from 800 at the Wall to 2400.
   const [southSlope = []] = atticStudy.ceiling
   const room: Room = { ...atticStudy, ceiling: [southSlope] }
 
-  assert.deepEqual(heightsOfFixtures(room), [[0], [0, 2500], [0, 2500, 2660], [0, 2660], [0, 2500, 2660], [2500, 2660]])
+  assert.deepEqual(heightsOfFixtures(room), [[0], [0, 2405], [0, 2405], [0, 2405], [0, 2405], [2405]])
   assert.deepEqual(fixturesOf(room).at(-1)?.corners, [
-    [2800, 1700, 2500],
-    [2920, 1700, 2500],
-    [2920, 1860, 2660],
-    [2800, 1860, 2660]
+    [2800, 1700, 2405],
+    [2920, 1700, 2405],
+    [2920, 1860, 2405],
+    [2800, 1860, 2405]
   ])
 })
 

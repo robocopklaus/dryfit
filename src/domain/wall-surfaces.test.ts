@@ -148,3 +148,18 @@ test("a Wall under a Ceiling face that encloses no area seen from above, which t
     ]
   )
 })
+
+test("Walls beyond a Ceiling face thinner than the Tolerance, which today's criteria reject, reach no more than the Tolerance above its highest corner", () => {
+  // 4 mm thin seen from above, rising from 2400 to 2500 mm across it, so its plane is nearly upright.
+  const ceiling: Face[] = [
+    [
+      [6000, 0, 2400],
+      [9200, 0, 2400],
+      [9200, 4, 2500],
+      [6000, 4, 2500]
+    ]
+  ]
+  const room = { ...kitchen, ceiling, fixtures: [] }
+
+  assert.equal(Math.max(...wallsOf(room).flatMap(({ corners }) => corners.map(([, , height]) => height))), 2505)
+})

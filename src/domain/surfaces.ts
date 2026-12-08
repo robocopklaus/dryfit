@@ -33,7 +33,7 @@ export interface Surface {
  * lower face's border up to the higher face's, wherever the heights there differ by more than the Tolerance.
  */
 const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
-  const [heightOfFace, heightOfOther] = [heightOnFace(face), heightOnFace(other)]
+  const [heightOfFace, heightOfOther] = [heightOnFace(face, tolerance), heightOnFace(other, tolerance)]
   // The face lies to the left of its border where it runs counterclockwise seen from above.
   const isFaceLeft = signedArea(seenFromAbove(face)) > 0
   // How far the other face lies above this one.
@@ -107,11 +107,11 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
 /**
  * The Floor, the Walls, the Railings and the Ceiling of a Room, its faces and the steps between them, and its Fixtures,
  * each with its front facing into the Room. A Wall reaches up to the Ceiling face nearest seen from above, extended
- * where the Tolerance lets the Wall run beyond the faces, and so does a Fixture. Each Opening is a hole in its Wall or
- * its Ceiling face as measured, so it may reach as far beyond the surface as the Tolerance lets it. A loaded Room is
- * not validated again (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look
- * odd: an Opening whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or
- * Railing.
+ * where the Tolerance lets the Wall run beyond the faces, and so does a Fixture; a face never reaches more than the
+ * Tolerance above its highest corner or below its lowest. Each Opening is a hole in its Wall or its Ceiling face as
+ * measured, so it may reach as far beyond the surface as the Tolerance lets it. A loaded Room is not validated again
+ * (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd: an Opening
+ * whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or Railing.
  */
 export const surfacesOf = ({ footprint, edges, ceiling, openings, fixtures }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
@@ -142,7 +142,7 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings, fixtures }: Ro
     ...railings,
     // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.
     ...ceiling.map((corners, i): Surface => {
-      const heightAt = heightOnFace(corners)
+      const heightAt = heightOnFace(corners, tolerance)
       const holes = openings.flatMap((opening): Point3[][] => {
         if (!('face' in opening) || opening.face !== i) return []
         const hole = opening.corners.map((point): Point3 => [...point, heightAt(point)])

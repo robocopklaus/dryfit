@@ -73,17 +73,28 @@ export const normalOf = (face: Point3[]): Point3 =>
   )
 
 /**
- * The height of the face above a point seen from above, on the plane Newell's method fits through its corners; the
- * mean height of its corners if its signed area seen from above is zero, as when it encloses no area, since that plane
- * is then upright or undefined.
+ * The height of the plane Newell's method fits through the face's corners above a point seen from above, extended
+ * without bound; the mean height of its corners if its signed area seen from above is zero, as when it encloses no
+ * area, since that plane is then upright or undefined.
  */
-export const heightOnFace = (face: Point3[]): ((point: Point) => number) => {
+const planeOf = (face: Point3[]): ((point: Point) => number) => {
   const [nx, ny, nz] = normalOf(face)
   const [cx, cy, cz] = face
     .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
     .map(sum => sum / face.length)
   if (nz === 0) return () => cz
   return ([x, y]: Point): number => cz - (nx * (x - cx) + ny * (y - cy)) / nz
+}
+
+/**
+ * The height of the face above a point seen from above, on its plane but never more than the tolerance above its
+ * highest corner or below its lowest, so a nearly upright plane stays near the face however far from it the point lies.
+ */
+export const heightOnFace = (face: Point3[], tolerance: number): ((point: Point) => number) => {
+  const plane = planeOf(face)
+  const heights = face.map(([, , height]) => height)
+  const [lowest, highest] = [Math.min(...heights) - tolerance, Math.max(...heights) + tolerance]
+  return point => Math.min(Math.max(plane(point), lowest), highest)
 }
 
 /** The face nearest the point seen from above, if there is any. */
@@ -93,10 +104,10 @@ const nearestFace = (point: Point, faces: Point3[][]): Point3[] | undefined => {
 }
 
 /**
- * The faces' heights above the segment seen from above, as points running along it: on the plane of the face nearest
- * seen from above, extended where the segment runs under no face. The points bend where the nearest face changes, and
- * step vertically there where the faces' heights differ by more than the tolerance; within it they take the higher
- * one. Empty without faces.
+ * The faces' heights above the segment seen from above, as points running along it: on the face nearest seen from
+ * above, extended where the segment runs under no face. The points bend where the nearest face changes, and step
+ * vertically there where the faces' heights differ by more than the tolerance; within it they take the higher one.
+ * Empty without faces.
  */
 export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: number): Point3[] => {
   const [[ax, ay], [bx, by]] = segment
@@ -129,7 +140,7 @@ export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: num
         ...(face === stretches[i - 1]?.face ? [] : [start]),
         ...(face === stretches[i + 1]?.face ? [] : [end])
       ]
-      return ends.map((fraction): Point3 => [...pointAt(fraction), heightOnFace(face)(pointAt(fraction))])
+      return ends.map((fraction): Point3 => [...pointAt(fraction), heightOnFace(face, tolerance)(pointAt(fraction))])
     })
     .reduce<Point3[]>((points, point) => {
       const previous = points.at(-1)
@@ -151,10 +162,10 @@ interface FacePart {
 const pathsOf = (parts: PolygonWithHoles[]): Point[][] => parts.flatMap(({ outline, holes }) => [outline, ...holes])
 
 /**
- * The region the polygon encloses split by the faces seen from above, each part lifted onto the plane of its face,
- * extended: the face it lies under, else one it lies within the tolerance of, as for the heights along a segment, else
- * the one nearest its corners' mean. Each outline runs counterclockwise seen from above and each hole clockwise. Empty
- * without faces.
+ * The region the polygon encloses split by the faces seen from above, each part lifted onto its face, extended: the
+ * face it lies under, else one it lies within the tolerance of, as for the heights along a segment, else the one
+ * nearest its corners' mean. Each outline runs counterclockwise seen from above and each hole clockwise. Empty without
+ * faces.
  */
 export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: number): PolygonWithHoles<Point3>[] => {
   // Each face in turn claims what lies under it, then what lies within the tolerance of it and is still unclaimed.
@@ -174,7 +185,7 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
   }
   return parts.flatMap(({ part: { outline, holes }, face }) => {
     if (!face) return []
-    const heightAt = heightOnFace(face)
+    const heightAt = heightOnFace(face, tolerance)
     const lift = (points: Point[]): Point3[] => points.map((point): Point3 => [...point, heightAt(point)])
     return [{ outline: lift(outline), holes: holes.map(lift) }]
   })
@@ -182,10 +193,10 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
 
 /**
  * The part of the face's doubled region where its plane lies no more than the tolerance below the height: the region
- * clipped by its bounding box cut along the plane's contour line at that height.
+ * clipped by its bounding box cut along the plane's contour line at that height. The cut needs the plane unbounded.
  */
 const whereFaceReaches = (face: Point3[], region: Paths64, height: number, tolerance: number): Paths64 => {
-  const heightAt = heightOnFace(face)
+  const heightAt = planeOf(face)
   const headroom = ({ x, y }: Point64): number => heightAt([x / 2, y / 2]) + tolerance - height
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
