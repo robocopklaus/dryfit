@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import test from 'node:test'
 
 interface Span {
@@ -50,7 +50,10 @@ const issues = (message: string, ...specifiers: string[]): Issue[] =>
 const sorted = (list: Issue[]): Issue[] =>
   list.toSorted((a, b) => `${a.specifier} ${a.message}`.localeCompare(`${b.specifier} ${b.message}`))
 
-/** Lints `source` as a file at `path`, with the repo's config copied into a temporary directory. */
+/**
+ * Lints `source` as a file at `path` under `src/`, with the repo's config copied into a temporary directory. Oxlint runs
+ * from `src/`, as an editor may, so a rule that reads the working directory instead of the file's path fails here.
+ */
 const lint = (path: string, source: string): Diagnostic[] => {
   const dir = mkdtempSync(join(tmpdir(), 'lint-boundary-'))
   try {
@@ -61,7 +64,9 @@ const lint = (path: string, source: string): Diagnostic[] => {
     mkdirSync(join(dir, dirname(path)), { recursive: true })
     writeFileSync(join(dir, path), source)
     const oxlint = join(root, 'node_modules/.bin/oxlint')
-    const { stdout } = spawnSync(oxlint, ['--format', 'json', path], { cwd: dir, encoding: 'utf8' })
+    const src = join(dir, 'src')
+    const args = ['-c', '../.oxlintrc.json', '--format', 'json', relative(src, join(dir, path))]
+    const { stdout } = spawnSync(oxlint, args, { cwd: src, encoding: 'utf8' })
     const { diagnostics }: Report = JSON.parse(stdout)
     return diagnostics
   } finally {
