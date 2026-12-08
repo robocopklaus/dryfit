@@ -1,17 +1,18 @@
 /**
  * Checks that each file in `src/components/` and each `-` file beside a route lies where CODING_STANDARDS.md's
  * Colocation section places it: in the nearest directory of the route tree that holds every file using it, or in
- * `src/components/` where that directory is `src/routes/`. `dryfit/colocated-import` already reports one that lies too
- * low; this reports one that lies too high, or that nothing uses any more.
+ * `src/components/` where that directory is `src/routes/`; a file in a `-` folder lies in that folder, so it is reported
+ * too, as the section places files, not folders. `dryfit/colocated-import` already reports one that lies too low; this
+ * reports one that lies too high, or that nothing uses any more.
  */
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { basename, dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import test from 'node:test'
 
-/** A file one of the files outside the layers imports, and the directory it counts that user in. */
+/** A file some source file imports, and the directory that importing file counts as. */
 interface Use {
-  file: string
+  imported: string
   place: string
 }
 
@@ -38,12 +39,22 @@ const importsOf = (file: string): string[] =>
     .filter(specifier => specifier.startsWith('.') || specifier.startsWith('@/'))
     .map(specifier => (specifier.startsWith('@/') ? join(src, specifier.slice(2)) : join(dirname(file), specifier)))
 
-const isPlaced = (file: string): boolean =>
-  (file.startsWith(components + sep) && !file.startsWith(ui + sep)) ||
-  (file.startsWith(routes + sep) && basename(file).startsWith('-'))
+const isTest = (file: string): boolean => file.includes('.test.')
 
-/** The directory a file uses code from, as far as placing that code goes: a component counts as `src/routes/`. */
-const placeOf = (file: string): string => (file.startsWith(components + sep) ? routes : dirname(file))
+/** A component, or a file under a route whose name, or that of a folder it lies in, starts with `-`; not a test. */
+const isPlaced = (file: string): boolean =>
+  !isTest(file) &&
+  ((file.startsWith(components + sep) && !file.startsWith(ui + sep)) ||
+    (file.startsWith(routes + sep) &&
+      relative(routes, file)
+        .split(sep)
+        .some(part => part.startsWith('-'))))
+
+/**
+ * The directory a file counts as when it uses code: its own for a file under `src/routes/`, and `src/routes/` for
+ * any other, such as a component or `src/router.tsx`.
+ */
+const placeOf = (file: string): string => (file.startsWith(routes + sep) ? dirname(file) : routes)
 
 const isWithin = (dir: string, ancestor: string): boolean => {
   const path = relative(ancestor, dir)
@@ -58,12 +69,12 @@ const commonAncestor = (dirs: string[]): string =>
   })
 
 const misplacements = (): Misplacement[] => {
-  const files = [...sourcesIn(routes), ...sourcesIn(components)].filter(file => !file.startsWith(ui + sep))
-  const users = files
-    .filter(file => !file.includes('.test.'))
-    .flatMap(user => importsOf(user).map((file): Use => ({ file, place: placeOf(user) })))
+  const files = sourcesIn(src)
+  const uses = files
+    .filter(file => !isTest(file))
+    .flatMap(user => importsOf(user).map((imported): Use => ({ imported, place: placeOf(user) })))
   return files.filter(isPlaced).flatMap(file => {
-    const places = users.filter(user => user.file === file).map(({ place }) => place)
+    const places = uses.filter(({ imported }) => imported === file).map(({ place }) => place)
     const ancestor = places.length ? commonAncestor(places) : undefined
     const expected = ancestor === routes ? components : ancestor
     return expected === dirname(file)
