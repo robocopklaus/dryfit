@@ -48,12 +48,40 @@ interface RuleContext {
   report: (report: Report) => void
 }
 
+interface JsxName {
+  name?: string
+}
+
+/** A JSX element names its tag on its opening element. */
+interface JsxElement extends Node {
+  openingElement: JsxOpeningElement
+}
+
+/** An attribute's value; an expression container holds the expression between its braces. */
+interface JsxAttributeValue extends Node {
+  expression?: JsxElement
+}
+
+interface JsxAttribute extends Node {
+  name: JsxName
+  value?: JsxAttributeValue | null
+}
+
+interface JsxOpeningElement extends Node {
+  name: JsxName
+  attributes: JsxAttribute[]
+}
+
 interface DeclaratorVisitor {
   VariableDeclarator: (node: Declarator) => void
 }
 
 interface CallVisitor {
   CallExpression: (node: Call) => void
+}
+
+interface JsxOpeningElementVisitor {
+  JSXOpeningElement: (node: JsxOpeningElement) => void
 }
 
 const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
@@ -73,6 +101,16 @@ const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
   return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
 }
 
+/** The `render` attribute of a shadcn `Button` that renders a link, which Base UI then marks as a button. */
+const linkRenderedByButton = ({ name, attributes }: JsxOpeningElement): JsxAttribute | undefined =>
+  name.name === 'Button'
+    ? attributes.find(
+        attribute =>
+          attribute.name.name === 'render' &&
+          ['Link', 'a'].includes(attribute.value?.expression?.openingElement?.name.name ?? '')
+      )
+    : undefined
+
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
 export default {
@@ -86,6 +124,19 @@ export default {
             context.report({
               node: id,
               message: `Boolean '${id.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+            })
+        }
+      })
+    },
+    'link-styled-as-button': {
+      create: (context: RuleContext): JsxOpeningElementVisitor => ({
+        JSXOpeningElement: node => {
+          const render = linkRenderedByButton(node)
+          if (render)
+            context.report({
+              node: render,
+              message:
+                'A Button rendering a link gives it role="button", so it reads as a button: style the Link with buttonVariants instead.'
             })
         }
       })

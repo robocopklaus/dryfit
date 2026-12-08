@@ -1,6 +1,7 @@
 /**
  * Lints probe files against .oxlintrc.json, so the domain layer's boundary,
- * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them.
+ * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them,
+ * and a link styled as a button stays a link.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -222,4 +223,20 @@ test('the domain layer raises a custom issue only where it checks its criteria',
   assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
   assert.deepEqual(customIssuesAt('src/domain/room.ts'), [])
   assert.deepEqual(customIssuesAt('src/lib/probe.ts'), [])
+})
+
+const linkAsButtonRule = 'dryfit(link-styled-as-button)'
+const buttonLines = [
+  'void (<Button render={<Link to="/" />} />)',
+  'void (<Button render={<a href="/" />} />)',
+  'void (<Button render={<span />} />)',
+  'void (<BreadcrumbLink render={<Link to="/" />} />)',
+  'void (<Link to="/" className={buttonVariants()} />)'
+]
+
+test('a link styled as a button is a Link with buttonVariants, not a Button rendering a link', () => {
+  const reported = lint('src/components/probe.tsx', buttonLines.join('\n'))
+    .filter(({ code }) => code === linkAsButtonRule)
+    .map(({ labels }) => buttonLines[labels[0].span.line - 1])
+  assert.deepEqual(reported, buttonLines.slice(0, 2))
 })

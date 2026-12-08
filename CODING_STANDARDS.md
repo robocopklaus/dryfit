@@ -29,6 +29,8 @@ Render user-facing text via `m.<key>()` (Paraglide), with the key added to every
 
 Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
 
+A claim about what a page renders, such as its markup, its roles or where a URL leads, holds once the page `pnpm dev` serves shows it: check it there as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says, in review as in implementation.
+
 ## Validation
 
 Validate untrusted input (server function input, form data, environment variables, external API responses) with a Zod 4 schema. A schema reports a problem a user can fix with a camelCase message key as its message, such as `footprintMustNotIntersectItself`; the UI that shows the problem renders it as `m[key]()` (see UI and text). A shape issue, a value of the wrong type or outside its bounds, keeps Zod's own code; only a check run on a well-shaped value, such as a geometric criterion, reports the code `custom`, so a caller can tell the two apart by their `code`. Zod's built-in messages are for logs and developer errors; a UI renders the built-in issues a user can fix from their `code` and bounds. Leave Zod's global `z.config()` locale unset: it is shared across concurrent requests in different locales.
