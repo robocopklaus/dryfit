@@ -8,7 +8,7 @@ Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a f
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI. Read every ticket with its comments, using the **Read an issue** command in `docs/agents/issue-tracker.md`: comments carry instructions added after filing.
+Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI as `docs/agents/issue-tracker.md` says: open it before you file an issue or read one. Read every ticket with its comments, using its **Read an issue** command: comments carry instructions added after filing.
 
 ### Triage labels
 
