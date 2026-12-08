@@ -22,7 +22,7 @@ export const PlaceBreadcrumb = ({ home, storey, room }: PlaceBreadcrumbProps) =>
     <BreadcrumbList>
       <BreadcrumbItem>
         <BreadcrumbLink
-          render={<Link to="/homes/$homeId" params={{ homeId: home.id }} activeOptions={{ exact: true }} />}
+          render={<Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }} activeOptions={{ exact: true }} />}
         >
           {home.name}
         </BreadcrumbLink>
@@ -33,8 +33,8 @@ export const PlaceBreadcrumb = ({ home, storey, room }: PlaceBreadcrumbProps) =>
           <BreadcrumbLink
             render={
               <Link
-                to="/homes/$homeId/storeys/$storeyId"
-                params={{ homeId: home.id, storeyId: storey.id }}
+                to="/homes/$homeSlug/storeys/$storeySlug"
+                params={{ homeSlug: home.slug, storeySlug: storey.slug }}
                 activeOptions={{ exact: true }}
               />
             }
