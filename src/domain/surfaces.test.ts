@@ -251,7 +251,7 @@ test("every Room with a valid shape shows surfaces with finite coordinates, each
     // The Tolerance of 5 mm.
     const [lowest, highest] = [Math.min(...heights) - 5, Math.max(...heights) + 5]
     // The Floor, the Railings, the Beams' lower edges and the bottoms and tops of the Openings in Walls.
-    const given = [
+    const givenHeights = [
       0,
       ...room.edges.flatMap(edge => (edge.kind === 'open' && edge.railing !== undefined ? [edge.railing] : [])),
       ...room.fixtures.flatMap(fixture => (fixture.kind === 'beam' ? [fixture.lowerEdge] : [])),
@@ -261,7 +261,8 @@ test("every Room with a valid shape shows surfaces with finite coordinates, each
         return [bottom, bottom + opening.height]
       })
     ]
-    const isBounded = (height: number): boolean => given.includes(height) || (height >= lowest && height <= highest)
+    const isBounded = (height: number): boolean =>
+      givenHeights.includes(height) || (height >= lowest && height <= highest)
     for (const { corners, holes } of surfacesOf(room)) {
       const points = [corners, ...holes].flat()
       assert.ok(points.flat().every(Number.isFinite), JSON.stringify(room))
