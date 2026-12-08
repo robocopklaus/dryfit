@@ -13,10 +13,10 @@ export const globalSetup = async (): Promise<void> => {
   try {
     await server`drop database if exists ${server(name)} with (force)`
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ECONNREFUSED')
-      throw new Error(`Postgres is not running at ${url.host}: start it with \`docker compose up -d --wait\``, {
-        cause: error
-      })
+    if (error instanceof Error && 'code' in error && error.code === 'ECONNREFUSED') {
+      console.error(`Postgres is not reachable on ${url.host}: start it with \`docker compose up -d --wait\``)
+      process.exit(1)
+    }
     throw error
   }
   await server`create database ${server(name)}`
