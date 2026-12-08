@@ -4,6 +4,8 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
+Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead.
+
 ## Agent skills
 
 ### Issue tracker
