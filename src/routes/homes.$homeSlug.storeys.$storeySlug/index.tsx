@@ -10,8 +10,8 @@ import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from './-place-page.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
 
-const homeRoute = getRouteApi('/homes/$homeId')
-const storeyRoute = getRouteApi('/homes/$homeId/storeys/$storeyId')
+const homeRoute = getRouteApi('/homes/$homeSlug')
+const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
 /** `plan` shows the Storey's Plan; without it, or with any other value, the page shows the Storey in 3D. */
 const searchSchema = z.object({ view: z.literal('plan').optional().catch(undefined) })
@@ -42,7 +42,7 @@ const ViewSwitch = () => (
 )
 
 interface PlanViewProps {
-  readonly homeId: string
+  readonly homeSlug: string
   /** A Storey with at least one Room. */
   readonly storey: Storey
 }
@@ -56,7 +56,7 @@ const labelPrecision = 10
  * lettering on a plan, and sits at the point of its Footprint farthest from its edges, so inside even an L-shaped Room.
  * The Plan fits the space beside or below the page's heading.
  */
-const PlanView = ({ homeId, storey }: PlanViewProps) => {
+const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const corners = storey.rooms.flatMap(({ footprint }) => footprint)
   const xs = corners.map(([x]) => x)
   const ys = corners.map(([, y]) => y)
@@ -103,8 +103,8 @@ const PlanView = ({ homeId, storey }: PlanViewProps) => {
             return (
               <Link
                 key={room.id}
-                to="/homes/$homeId/storeys/$storeyId/rooms/$roomId"
-                params={{ homeId, storeyId: storey.id, roomId: room.id }}
+                to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
+                params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 text-sm font-medium whitespace-nowrap underline underline-offset-4"
                 style={{ left: `${((x - left) / width) * 100}%`, top: `${((top - y) / height) * 100}%` }}
               >
@@ -134,7 +134,7 @@ const StoreyPage = () => {
       view={
         hasRooms &&
         (view === 'plan' ? (
-          <PlanView homeId={home.id} storey={storey} />
+          <PlanView homeSlug={home.slug} storey={storey} />
         ) : (
           <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
         ))
@@ -146,8 +146,8 @@ const StoreyPage = () => {
         links={storey.rooms.map(room => (
           <Link
             key={room.id}
-            to="/homes/$homeId/storeys/$storeyId/rooms/$roomId"
-            params={{ homeId: home.id, storeyId: storey.id, roomId: room.id }}
+            to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
+            params={{ homeSlug: home.slug, storeySlug: storey.slug, roomSlug: room.slug }}
           >
             {room.name}
           </Link>
@@ -157,7 +157,7 @@ const StoreyPage = () => {
   )
 }
 
-export const Route = createFileRoute('/homes/$homeId/storeys/$storeyId/')({
+export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/')({
   validateSearch: searchSchema,
   component: StoreyPage
 })

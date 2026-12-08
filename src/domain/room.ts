@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { nameSchema } from './name.ts'
 import {
   isBelowFaces,
   isInside,
@@ -94,7 +95,7 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
-  name: z.string().min(1)
+  name: nameSchema
 })
 
 /**
@@ -193,7 +194,8 @@ export const roomSchema = z.custom<RoomGeometry>().transform((value, context) =>
 
 export type Room = z.infer<typeof roomSchema>
 
-/** A saved Room, which always carries its id. */
+/** A saved Room, which always carries its id and slug. */
 export interface SavedRoom extends Room {
   id: string
+  slug: string
 }

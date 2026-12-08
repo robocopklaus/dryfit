@@ -8,6 +8,13 @@
       "when": 1796509081677,
       "tag": "0000_violet_praxagora",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796762379517,
+      "tag": "0001_slugs",
+      "breakpoints": true
     }
   ]
 }

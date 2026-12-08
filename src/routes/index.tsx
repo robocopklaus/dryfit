@@ -11,7 +11,7 @@ const Homes = () => (
     heading={m.homesTitle()}
     emptyMessage={m.noHomes()}
     links={Route.useLoaderData().map(home => (
-      <Link key={home.id} to="/homes/$homeId" params={{ homeId: home.id }}>
+      <Link key={home.id} to="/homes/$homeSlug" params={{ homeSlug: home.slug }}>
         {home.name}
       </Link>
     ))}

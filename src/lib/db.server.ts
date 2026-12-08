@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
-import { homeSchema, roomSchema, storeySchema, type Home, type SavedRoom } from '../domain/index.ts'
+import { homeSchema, roomSchema, slugOf, storeySchema, type Home, type SavedRoom } from '../domain/index.ts'
 import { home, room, storey } from './tables.server.ts'
 
 export const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)
@@ -19,7 +19,8 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
 
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown): Promise<string> => {
-  const { id, ...values } = homeSchema.parse(input)
+  const { id, name } = homeSchema.parse(input)
+  const values = { slug: slugOf(name), name }
   const returning = { id: home.id }
   return foundId(
     'Home',
@@ -33,7 +34,7 @@ export const saveHome = async (input: unknown): Promise<string> => {
 /** Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries. Returns its id. */
 export const saveStorey = async (homeId: string, input: unknown): Promise<string> => {
   const { id, ...fields } = storeySchema.parse(input)
-  const values = { homeId, ...fields }
+  const values = { homeId, slug: slugOf(fields.name), ...fields }
   const returning = { id: storey.id }
   return foundId(
     'Storey',
@@ -50,7 +51,7 @@ export const saveStorey = async (homeId: string, input: unknown): Promise<string
  */
 export const saveRoom = async (storeyId: string, input: unknown): Promise<string> => {
   const { id, name, ...geometry } = roomSchema.parse(input)
-  const values = { storeyId, name, geometry }
+  const values = { storeyId, slug: slugOf(name), name, geometry }
   const returning = { id: room.id }
   return foundId(
     'Room',
@@ -62,20 +63,20 @@ export const saveRoom = async (storeyId: string, input: unknown): Promise<string
 }
 
 /** Reshapes a row into a Room without validating it again, so a Room saved under a looser criterion still loads. */
-const toRoom = ({ id, name, geometry }: typeof room.$inferSelect): SavedRoom => ({ id, name, ...geometry })
+const toRoom = ({ id, slug, name, geometry }: typeof room.$inferSelect): SavedRoom => ({ id, slug, name, ...geometry })
 
 /** Loads every Home without its Storeys, ordered by name. */
 export const loadHomes = (): Promise<Omit<Home, 'storeys'>[]> =>
-  db.select({ id: home.id, name: home.name }).from(home).orderBy(asc(home.name))
+  db.select({ id: home.id, slug: home.slug, name: home.name }).from(home).orderBy(asc(home.name))
 
-/** Loads the Home with the given id, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
-export const loadHome = async (id: string): Promise<Home | undefined> => {
-  const [homeRow] = await db.select().from(home).where(eq(home.id, id))
+/** Loads the Home with the given slug, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
+export const loadHome = async (slug: string): Promise<Home | undefined> => {
+  const [homeRow] = await db.select().from(home).where(eq(home.slug, slug))
   if (!homeRow) return undefined
   const storeyRows = await db
-    .select({ id: storey.id, name: storey.name, elevation: storey.elevation })
+    .select({ id: storey.id, slug: storey.slug, name: storey.name, elevation: storey.elevation })
     .from(storey)
-    .where(eq(storey.homeId, id))
+    .where(eq(storey.homeId, homeRow.id))
     .orderBy(asc(storey.elevation))
   const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
   const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))

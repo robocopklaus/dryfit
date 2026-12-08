@@ -40,7 +40,7 @@ test('a Room with a Beam above the Floor, touching the Footprint at both ends, p
 test('a rejected Room reports every problem', () => {
   rejectsWith(
     { ...kitchen, footprint: clockwiseFootprint, name: '' },
-    { path: ['name'], message: 'Too small: expected string to have >=1 characters' },
+    { path: ['name'], message: 'nameMustContainLetterOrDigit' },
     clockwiseIssue
   )
 })
