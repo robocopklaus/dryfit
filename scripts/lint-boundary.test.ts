@@ -1,7 +1,7 @@
 /**
  * Lints probe files against .oxlintrc.json, so the domain layer's boundary,
  * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them,
- * and a link styled as a button stays a link.
+ * a link styled as a button stays a link, and a file beside a route serves only its own directory.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -243,4 +243,30 @@ test('a link styled as a button is a Link with buttonVariants, not a Button rend
   assert.deepEqual(reportedLines('src/components/probe.tsx', linkAsButtonRule, buttonLines), buttonLines.slice(0, 3))
   // shadcn's own components may render a link through a Button.
   assert.deepEqual(reportedLines('src/components/ui/probe.tsx', linkAsButtonRule, buttonLines), [])
+})
+
+const colocatedRule = 'dryfit(colocated-import)'
+const colocatedLines = [
+  "import './-same-level.tsx'",
+  "import '../-level-above.tsx'",
+  "import './-folder/file.tsx'",
+  "import '@/routes/a/-level-above.tsx'",
+  "import './c/-level-below.tsx'",
+  "import './c/-folder/file.tsx'",
+  "import '../../d/-elsewhere.tsx'",
+  "import '@/routes/d/-elsewhere.tsx'",
+  "export * from './c/-level-below.tsx'",
+  "export { x } from '../../d/-elsewhere.tsx'",
+  "void import('./c/-level-below.tsx')",
+  "export * from './-same-level.tsx'",
+  "void import('../-level-above.tsx')",
+  "import '@/components/link-list.tsx'",
+  "import 'react'"
+]
+
+test('a file whose name starts with - is imported only from its own directory or below it', () => {
+  assert.deepEqual(
+    reportedLines('src/routes/a/b/probe.tsx', colocatedRule, colocatedLines),
+    colocatedLines.slice(4, 11)
+  )
 })

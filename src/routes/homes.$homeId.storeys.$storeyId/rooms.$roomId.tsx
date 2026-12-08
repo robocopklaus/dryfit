@@ -1,8 +1,8 @@
 import { createFileRoute, getRouteApi, notFound } from '@tanstack/react-router'
-import { PlaceBreadcrumb } from '@/components/place-breadcrumb.tsx'
-import { PlacePage } from '@/components/place-page.tsx'
-import { SurfacesView } from '@/components/surfaces-view.tsx'
 import { surfacesOf } from '@/domain/index.ts'
+import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
+import { PlacePage } from './-place-page.tsx'
+import { SurfacesView } from './-surfaces-view.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeId')
 const storeyRoute = getRouteApi('/homes/$homeId/storeys/$storeyId')

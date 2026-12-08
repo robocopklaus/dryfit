@@ -10,11 +10,15 @@ Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database.
 - `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface. Its tests may also import Node built-ins.
-- Routes and components use both. Framework folders and generated code live outside the layers.
+- Routes and components use both and live outside the layers, where Colocation below places them. Framework folders and generated code live outside the layers too.
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the boundaries of the domain layer and the geometry library, as the framework does not check packages, and `scripts/lint-boundary.test.ts` pins where those boundaries lie.
 
 Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` terms; the geometry library, which names none, splits into what lies in the plane and what lies in space.
+
+## Colocation
+
+Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second file uses it, or the route file splits as `max-lines` demands, it moves into a file beside the route whose name starts with `-`, in the nearest directory of the route tree that holds every file using it now, and it moves up or down as they come and go; its tests move with it and never count. Where that directory is `src/routes/`, it lives in `src/components/`, and a component there counts as `src/routes/` for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports a reference to a `-` file from outside its directory. `src/components/ui/` stays where shadcn's CLI writes it.
 
 ## TypeScript
 

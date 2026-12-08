@@ -1,4 +1,5 @@
 /** Oxlint rules for the coding standards no built-in rule covers. */
+import { dirname, join, relative, sep } from 'node:path'
 
 interface TypeAnnotation {
   typeAnnotation: { type: string }
@@ -48,6 +49,19 @@ interface RuleContext {
   report: (report: Report) => void
 }
 
+/** A rule's context also names the file it lints, by its absolute path. */
+interface FileRuleContext extends RuleContext {
+  filename: string
+}
+
+/**
+ * An import or export declaration, or a dynamic `import()`, which names a module by a literal as its source, by any
+ * other expression, or, for an export of local names, not at all.
+ */
+interface ModuleReference extends Node {
+  source?: Expression | null
+}
+
 /**
  * An expression in a JSX attribute: an element names its tag on its opening element, and an arrow function, such as
  * `render={props => <Link {...props} />}`, carries the element it returns as its body.
@@ -79,6 +93,13 @@ interface DeclaratorVisitor {
 
 interface CallVisitor {
   CallExpression: (node: Call) => void
+}
+
+interface ModuleReferenceVisitor {
+  ImportDeclaration: (node: ModuleReference) => void
+  ImportExpression: (node: ModuleReference) => void
+  ExportNamedDeclaration: (node: ModuleReference) => void
+  ExportAllDeclaration: (node: ModuleReference) => void
 }
 
 interface JsxOpeningElementVisitor {
@@ -115,6 +136,35 @@ const renderOfButtonAsLink = ({ name, attributes }: JsxOpeningElement): JsxAttri
       )
     : undefined
 
+/**
+ * The directory that holds the deepest file or folder named with a leading `-` on the imported path, which only code
+ * in that directory or below it may import; undefined for a package or a path without such a name. `@/` stands for
+ * the `src/` directory the importing file lies in.
+ */
+const importableWithin = (specifier: string, filename: string): string | undefined => {
+  const src = filename.lastIndexOf(`${sep}src${sep}`)
+  const path = specifier.startsWith('@/')
+    ? src >= 0 && join(filename.slice(0, src), 'src', specifier.slice(2))
+    : specifier.startsWith('.') && join(dirname(filename), specifier)
+  const segments = path ? path.split(sep) : []
+  const index = segments.findLastIndex(segment => segment.startsWith('-'))
+  return index > 0 ? segments.slice(0, index).join(sep) : undefined
+}
+
+/** Reports a reference to a `-` file from outside the directory that holds it. */
+const checkColocated =
+  (context: FileRuleContext) =>
+  ({ source }: ModuleReference): void => {
+    const specifier = source?.value
+    const scope = typeof specifier === 'string' ? importableWithin(specifier, context.filename) : undefined
+    if (source && scope && relative(scope, context.filename).startsWith(`..${sep}`))
+      context.report({
+        node: source,
+        message:
+          'A file whose name starts with - serves only its own directory: move it up to where all its users meet (CODING_STANDARDS.md, Colocation).'
+      })
+  }
+
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
 export default {
@@ -144,6 +194,17 @@ export default {
             })
         }
       })
+    },
+    'colocated-import': {
+      create: (context: FileRuleContext): ModuleReferenceVisitor => {
+        const check = checkColocated(context)
+        return {
+          ImportDeclaration: check,
+          ImportExpression: check,
+          ExportNamedDeclaration: check,
+          ExportAllDeclaration: check
+        }
+      }
     },
     'custom-issue-from-criteria': {
       create: (context: RuleContext): CallVisitor => ({
