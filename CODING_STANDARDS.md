@@ -14,6 +14,8 @@ Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the boundaries of the domain layer and the geometry library, as the framework does not check packages, and `scripts/lint-boundary.test.ts` pins where those boundaries lie.
 
+Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second route uses it, or the route outgrows `max-lines`, it moves into a file beside the route whose name starts with `-`, at the nearest common ancestor of the routes that use it now, and moves up or down as they come and go; tests move with it and never count. Where that ancestor is the root of the routes, it lives in `src/components/`, and a component there counts as the root for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports an import of a `-` file from outside its directory. `src/components/ui/` stays where shadcn's CLI writes it.
+
 Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` terms; the geometry library, which names none, splits into what lies in the plane and what lies in space.
 
 ## TypeScript

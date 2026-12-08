@@ -1,4 +1,5 @@
 /** Oxlint rules for the coding standards no built-in rule covers. */
+import { dirname, join, relative, sep } from 'node:path'
 
 interface TypeAnnotation {
   typeAnnotation: { type: string }
@@ -48,6 +49,20 @@ interface RuleContext {
   report: (report: Report) => void
 }
 
+/** A rule's context also names the file it lints and the directory oxlint runs in, both absolute. */
+interface FileRuleContext extends RuleContext {
+  filename: string
+  cwd: string
+}
+
+interface Literal extends Node {
+  value: string
+}
+
+interface ImportDeclaration extends Node {
+  source: Literal
+}
+
 /**
  * An expression in a JSX attribute: an element names its tag on its opening element, and an arrow function, such as
  * `render={props => <Link {...props} />}`, carries the element it returns as its body.
@@ -79,6 +94,10 @@ interface DeclaratorVisitor {
 
 interface CallVisitor {
   CallExpression: (node: Call) => void
+}
+
+interface ImportVisitor {
+  ImportDeclaration: (node: ImportDeclaration) => void
 }
 
 interface JsxOpeningElementVisitor {
@@ -115,6 +134,21 @@ const renderOfButtonAsLink = ({ name, attributes }: JsxOpeningElement): JsxAttri
       )
     : undefined
 
+/**
+ * The directory that holds the deepest file or folder named with a leading `-` on the imported path, which only code
+ * in that directory or below it may import; undefined for a package or a path without such a name.
+ */
+const colocationScope = (specifier: string, { filename, cwd }: FileRuleContext): string | undefined => {
+  const path = specifier.startsWith('@/')
+    ? join(cwd, 'src', specifier.slice(2))
+    : specifier.startsWith('.')
+      ? join(dirname(filename), specifier)
+      : undefined
+  const segments = path?.split(sep) ?? []
+  const index = segments.findLastIndex(segment => segment.startsWith('-'))
+  return index > 0 ? segments.slice(0, index).join(sep) : undefined
+}
+
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
 export default {
@@ -141,6 +175,19 @@ export default {
               node: render,
               message:
                 'A Button rendering a link gives it role="button", so it reads as a button: style the Link with buttonVariants instead.'
+            })
+        }
+      })
+    },
+    'colocated-import': {
+      create: (context: FileRuleContext): ImportVisitor => ({
+        ImportDeclaration: ({ source }) => {
+          const scope = colocationScope(source.value, context)
+          if (scope && relative(scope, context.filename).startsWith('..'))
+            context.report({
+              node: source,
+              message:
+                'A file or folder whose name starts with - serves only its own directory: move it up to where all its users meet (CODING_STANDARDS.md, Colocation).'
             })
         }
       })
