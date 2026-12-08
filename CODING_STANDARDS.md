@@ -18,7 +18,7 @@ Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` te
 
 ## Colocation
 
-Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second file uses it, or the route file splits as `max-lines` demands, it moves into a file beside the route whose name starts with `-`, in the nearest directory of the route tree that holds every file using it now, and it moves up or down as they come and go; its tests move with it and never count. Where that directory is `src/routes/`, it lives in `src/components/`, and a component there counts as `src/routes/` for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports a reference to a `-` file from outside its directory. `src/components/ui/` stays where shadcn's CLI writes it.
+Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second file uses it, or the route file splits as `max-lines` demands, it moves into a file beside the route whose name starts with `-`, in the nearest directory of the route tree that holds every file using it now, and it moves up or down as they come and go; its tests move with it and never count. Where that directory is `src/routes/`, it lives in `src/components/`, and a component there counts as `src/routes/` for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports a reference to a `-` file from outside its directory, and `scripts/colocation.test.ts` a file that lies higher than the files using it need, or that nothing uses. `src/components/ui/` stays where shadcn's CLI writes it.
 
 ## TypeScript
 
@@ -51,7 +51,7 @@ Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-g
 
 A property test over generated Rooms asserts a bound its output owes to the Room it came from, such as heights within the Tolerance of the Ceiling's, not only that the output is finite or does not throw.
 
-A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema and its surfaces, run it with `pnpm diff-run <ref>`.
+A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema and its surfaces, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte.
 
 A new or changed geometric criterion, as `docs/adr/0001-geometric-tolerance.md` defines one, shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained and updates the items `docs/adr/0001-geometric-tolerance.md` lists for that criterion.
 
