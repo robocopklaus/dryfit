@@ -13,11 +13,13 @@ pnpm dev
 
 `pnpm seed <file>` does the same for the Home in a JSON file shaped like the sample Home: `{ name, groundLevel, storeys: [{ name, elevation, rooms }] }`, where `groundLevel` may be left out. An invalid Home is rejected with every error and its path, and nothing is saved. Keep a Home of your own under `local/`, which git ignores; a git worktree does not carry it, so pass its absolute path there.
 
+The file is the Home's source of truth: put a correction into the file and seed it again. So that nothing saved past the file is lost, `pnpm seed <file>` first compares the file with the Home saved under its name, matching Storeys and Rooms by name. When a saved Ground level, Storey elevation or Room differs from the file's, or a saved Storey or Room is missing from it, it saves nothing and lists each with its path in the file and its saved value, in the file's shape, to copy into the file. What only the file holds is new and passes. `pnpm seed <file> --replace` skips the comparison and discards what was saved.
+
 `pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
 
 ## Saving a home
 
-`pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one; an unknown `id` is an error. A Storey names its Home in `homeId`, and a Room its Storey in `storeyId`. A name its Home or Storey already holds, or for a Home any saved Home, is an error, as `GLOSSARY.md` says under **Name**. Invalid documents are rejected with every error and its path.
+`pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one; an unknown `id` is an error. A Storey names its Home in `homeId`, and a Room its Storey in `storeyId`. A name its Home or Storey already holds, or for a Home any saved Home, is an error, as `GLOSSARY.md` says under **Name**. Invalid documents are rejected with every error and its path. Saving into a Home seeded from a file makes the next `pnpm seed <file>` refuse until the file holds the change, as above.
 
 ```sh
 pnpm save home <<< '{ "name": "My home" }'
