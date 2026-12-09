@@ -58,7 +58,10 @@ const measuredKitchen: Room = {
   ceiling: kitchen.ceiling.map(face => face.map(([x, y]) => [x, y, 2440]))
 }
 
-/** Saves the Room in place of the one of the same name on the first Storey of the saved Home, as `pnpm save room` does. */
+/**
+ * Saves the Room on the first Storey of the saved Home, in place of the one of the same name if there is one, as `pnpm
+ * save room` does.
+ */
 const saveOver = async (slug: string, room: Room) => {
   const [storey] = (await loadHome(slug))?.storeys ?? []
   assert.ok(storey)
@@ -71,12 +74,12 @@ interface Refusal {
   saved: unknown
 }
 
-const closing = 'Copy each saved value into the file, or seed with --replace to discard it.'
+const replaceHint = 'Copy each saved value into the file, or seed with --replace to discard it.'
 
 /** Seeds the document over the test Home, asserts it was refused as it was, and returns each value the report lists. */
 const refusalsOf = async (home: TestHome, document: unknown): Promise<Refusal[]> => {
   const lines = (await failedReport(home, document)).split('\n')
-  assert.deepEqual(lines.slice(-2), [closing, ''])
+  assert.deepEqual(lines.slice(-2), [replaceHint, ''])
   const refusals: Refusal[] = []
   for (let i = 0; i < lines.length - 2; i += 3) {
     const [message = '', where = '', saved = ''] = lines.slice(i, i + 3)
@@ -177,12 +180,13 @@ test('a Room saved since the file was seeded keeps the file from being seeded ov
   ])
 })
 
-test('a Room only saved keeps the file from being seeded, with the saved Room and the list it belongs in', async () => {
+test('a Room only saved keeps the file from being seeded, with its Name, its Storey and the list it belongs in', async () => {
   const home = testHome()
-  seed(homeWith(home.name, [kitchen, livingRoom]))
+  seed(homeWith(home.name, [livingRoom]))
+  await saveOver(home.slug, kitchen)
 
   assert.deepEqual(await refusalsOf(home, homeWith(home.name, [livingRoom])), [
-    { message: 'Only saved', where: 'in storeys[0].rooms', saved: kitchen }
+    { message: 'Only saved', where: 'Kitchen on Ground floor, in storeys[0].rooms', saved: kitchen }
   ])
 })
 
@@ -200,11 +204,29 @@ test('a Storey elevation saved since the file was seeded keeps the file from bei
 
 test('a Storey only saved keeps the file from being seeded, with the saved Storey and its Rooms', async () => {
   const home = testHome()
-  const cellar = { name: 'Cellar', elevation: -2400, rooms: [livingRoom] }
-  seed({ name: home.name, storeys: [{ name: 'Ground floor', elevation: 0, rooms: [kitchen] }, cellar] })
+  seed(homeWith(home.name, [kitchen]))
+  const saved = await loadHome(home.slug)
+  assert.ok(saved)
+  await saveRoom(await saveStorey(saved.id, { name: 'Cellar', elevation: -2400 }), livingRoom)
 
   assert.deepEqual(await refusalsOf(home, homeWith(home.name, [kitchen])), [
-    { message: 'Only saved', where: 'in storeys', saved: cellar }
+    {
+      message: 'Only saved',
+      where: 'Cellar, in storeys',
+      saved: { name: 'Cellar', elevation: -2400, rooms: [livingRoom] }
+    }
+  ])
+})
+
+test('a Storey renamed only in case since the file was seeded keeps the file from being seeded over it', async () => {
+  const home = testHome()
+  seed(homeWith(home.name, [kitchen]))
+  const saved = await loadHome(home.slug)
+  assert.ok(saved?.storeys[0])
+  await saveStorey(saved.id, { id: saved.storeys[0].id, name: 'Ground Floor', elevation: 0 })
+
+  assert.deepEqual(await refusalsOf(home, homeWith(home.name, [kitchen])), [
+    { message: 'The saved value differs', where: 'at storeys[0].name', saved: 'Ground Floor' }
   ])
 })
 

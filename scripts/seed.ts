@@ -2,7 +2,7 @@
  * `pnpm seed [file] [--replace]`: saves the Home in the JSON file, or without one the sample Home, in place of any Home
  * saved under its name, and prints the path and name of each of its pages. An invalid Home is reported with every issue
  * and its path. A file is first compared with the saved Home: without --replace, a saved value that differs from the
- * file's or that the file lacks is reported with its path and saved value instead, and nothing is saved.
+ * file's or that the file lacks is reported with where it lies and its saved value instead, and nothing is saved.
  */
 import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
@@ -17,11 +17,9 @@ try {
   const [file] = z.array(z.string().min(1)).max(1).parse(positionals)
   const home: unknown = file === undefined ? sampleHome : JSON.parse(readFileSync(file, 'utf8'))
   const differences = file === undefined || values.replace ? [] : await savedDifferences(home)
-  for (const { path, isOnlySaved, saved } of differences)
+  for (const { where, isOnlySaved, saved } of differences)
     console.error(
-      isOnlySaved
-        ? `✖ Only saved\n  → in ${path}\n  saved: ${JSON.stringify(saved)}`
-        : `✖ The saved value differs\n  → at ${path}\n  saved: ${JSON.stringify(saved)}`
+      `✖ ${isOnlySaved ? 'Only saved' : 'The saved value differs'}\n  → ${where}\n  saved: ${JSON.stringify(saved)}`
     )
   if (differences.length > 0) {
     console.error('Copy each saved value into the file, or seed with --replace to discard it.')
