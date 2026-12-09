@@ -28,6 +28,8 @@ try {
   console.log(await saves[kind](JSON.parse(readFileSync(0, 'utf8'))))
 } catch (error) {
   console.error(error instanceof z.ZodError ? z.prettifyError(error) : String(error))
+  // A failed query hides why, such as a database that is down, in its cause.
+  if (error instanceof Error && error.cause !== undefined) console.error(error.cause)
   process.exitCode = 1
 } finally {
   await db.$client.end()
