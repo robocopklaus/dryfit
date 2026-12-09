@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { storeySchema } from './index.ts'
+import { generateRooms, hasValidShape } from '../../scripts/generate-rooms.ts'
+import { type SavedRoom, type Storey, type Surface, storeySchema, surfacesInHome, surfacesOf } from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -29,4 +30,21 @@ test('a Storey whose elevation a 32-bit integer cannot hold is rejected', () => 
     { name: 'Attic', elevation: 2 ** 31 },
     { path: ['elevation'], message: 'Too big: expected number to be <=2147483647' }
   )
+})
+
+test("a Storey's Rooms show in their Home's frame with every corner and hole exactly its elevation above where the Room alone shows it", () => {
+  const rooms = generateRooms(2000, 1)
+    .filter(hasValidShape)
+    .map((room, i): SavedRoom => ({ ...room, id: String(i), slug: String(i) }))
+  for (const elevation of [-2750, 0, 2800]) {
+    const storey: Storey = { id: 'storey', slug: 'storey', name: 'Attic', elevation, rooms }
+    const raise = (points: Surface['corners']): Surface['corners'] =>
+      points.map(([x, y, height]) => [x, y, height + elevation])
+    assert.deepEqual(
+      surfacesInHome(storey),
+      rooms
+        .flatMap(surfacesOf)
+        .map(surface => ({ ...surface, corners: raise(surface.corners), holes: surface.holes.map(raise) }))
+    )
+  }
 })

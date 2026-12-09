@@ -2,8 +2,7 @@ import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-ro
 import { z } from 'zod'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
-import { surfacesOf, type Storey, type Surface } from '@/domain/index.ts'
-import type { Point3 } from '@/lib/geometry/index.ts'
+import { surfacesInHome, type Storey } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlacePage } from './-place-page.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
@@ -12,14 +11,6 @@ const homeRoute = getRouteApi('/homes/$homeSlug')
 
 /** The slug of the Storey above which the Home is cut away; without it the page shows every Storey. */
 const searchSchema = z.object({ upTo: z.string().optional().catch(undefined) })
-
-/** The surfaces of the Storey's Rooms in the Home's frame: raised from the Storey's Floor by its elevation. */
-const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
-  const raise = (points: Point3[]): Point3[] => points.map(([x, y, height]): Point3 => [x, y, height + elevation])
-  return rooms
-    .flatMap(surfacesOf)
-    .map(surface => ({ ...surface, corners: raise(surface.corners), holes: surface.holes.map(raise) }))
-}
 
 interface CutAwayProps {
   /** At least two Storeys, highest first. */
