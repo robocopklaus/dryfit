@@ -1,12 +1,12 @@
-// Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
-// without one, in the working tree. It migrates the database as the working tree's migrations say, saves the sample Home
-// in place of any saved under its name, and serves its pages from a dev server of its own on port 3100, logging to
+// Screenshots the pages of a Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
+// the working tree. It migrates the database as the working tree's migrations say, saves the Home, by default the sample
+// Home, in place of any saved under its name, and serves its pages from a dev server of its own on port 3100, logging to
 // <dir>/vite.log, so a dev server on port 3000 can keep running. `--file <path>` takes the Home in that JSON file in
 // place of the sample Home, `--only <part>,<part>` only the pages whose image name contains one of the parts, and
 // `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, openSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -56,12 +56,14 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the Home and screenshots each of its pages asked for from the dev server, on each screen. */
-const screenshotPages = async (): Promise<void> => {
-  const pages = (await seedHome(home))
-    .map(({ name, path }) => ({ name: slugOf(name), path }))
-    .filter(({ name }) => parts === undefined || parts.some(part => name.includes(part)))
-  if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
+interface Page {
+  /** The image's name, without the screen's suffix. */
+  name: string
+  path: string
+}
+
+/** Screenshots each page from the dev server on each screen. */
+const screenshotPages = async (pages: Page[]): Promise<void> => {
   for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
@@ -69,6 +71,8 @@ const screenshotPages = async (): Promise<void> => {
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
     for (const { suffix, size } of screens) {
       const file = join(output, `${page.name}${suffix}.png`)
+      // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
+      rmSync(file, { force: true })
       // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
       execFileSync(
         chrome,
@@ -85,13 +89,14 @@ const screenshotPages = async (): Promise<void> => {
         ],
         { stdio: 'ignore' }
       )
+      if (!existsSync(file)) throw new Error(`Chrome saved no image of ${url} at ${size}.`)
       console.log(file)
     }
   }
 }
 
 /** Serves the app from the directory while the Home's pages are screenshot, and stops the server once it is done. */
-const serveAndScreenshot = async (root: string): Promise<void> => {
+const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
   // A server left over from an earlier run would answer in place of this one.
   if (
     await fetch(`http://localhost:${port}`).then(
@@ -112,7 +117,7 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotPages()
+    await screenshotPages(pages)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
@@ -123,17 +128,22 @@ mkdirSync(output, { recursive: true })
 try {
   // With the working tree's migrations, as the Home is saved with its code.
   await migrate(db, { migrationsFolder: 'drizzle' })
+  // Saved first, so an invalid Home or parts that name no page fail before a server starts.
+  const pages = (await seedHome(home))
+    .map(({ name, path }) => ({ name: slugOf(name), path }))
+    .filter(({ name }) => parts === undefined || parts.some(part => name.includes(part)))
+  if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
   if (ref) {
     const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
     execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
     try {
       // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
       execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
-      await serveAndScreenshot(worktree)
+      await serveAndScreenshot(worktree, pages)
     } finally {
       execFileSync('git', ['worktree', 'remove', '--force', worktree])
     }
-  } else await serveAndScreenshot('.')
+  } else await serveAndScreenshot('.', pages)
 } finally {
   await db.$client.end()
 }
