@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
+import { sampleHome } from '../../scripts/sample-home.ts'
 import {
   atticBedroom,
   atticStudy,
@@ -84,6 +86,68 @@ test('a Storey without Rooms is rejected with that issue', () => {
   rejectsWith(
     { name: 'Test home', storeys: [{ name: 'Ground floor', elevation: 0 }] },
     { path: ['storeys', 0, 'rooms'], message: 'Invalid input: expected array, received undefined' }
+  )
+})
+
+interface ValueAtPath {
+  path: PropertyKey[]
+  value: unknown
+}
+
+/** Every value inside `value`, with its path. */
+const valuesIn = (value: unknown, path: PropertyKey[] = []): ValueAtPath[] =>
+  typeof value === 'object' && value !== null
+    ? Object.entries(value).flatMap(([key, child]: [string, unknown]) => {
+        const childPath = [...path, Array.isArray(value) ? Number(key) : key]
+        return [{ path: childPath, value: child }, ...valuesIn(child, childPath)]
+      })
+    : []
+
+/** `value` with the value at `path` replaced by `by`, or left out where `by` is undefined. */
+const replaced = (value: unknown, [key, ...rest]: PropertyKey[], by: unknown): unknown => {
+  if (key === undefined) return by
+  if (Array.isArray(value)) return value.map((item: unknown, i) => (i === key ? replaced(item, rest, by) : item))
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .map(([name, child]: [string, unknown]) => [name, name === key ? replaced(child, rest, by) : child])
+      .filter(([, child]) => child !== undefined)
+  )
+}
+
+const kindOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value)
+
+test('a value of another kind anywhere in a Home is reported at its path', () => {
+  const unreported = valuesIn(sampleHome).flatMap(({ path, value }) =>
+    [null, 5, 'x', [], {}]
+      .filter(by => kindOf(by) !== kindOf(value))
+      .filter(
+        by =>
+          !wholeHomeSchema
+            .safeParse(replaced(sampleHome, path, by))
+            .error?.issues.some(issue => isDeepStrictEqual(issue.path, path))
+      )
+      .map(by => `${path.join('.')} := ${JSON.stringify(by)}`)
+  )
+
+  assert.deepEqual(unreported, [])
+})
+
+test('a Home missing any value is accepted, or reports an issue inside the item that held it', () => {
+  const unreported = valuesIn(sampleHome)
+    .map(({ path }) => path)
+    .filter(path => {
+      const { error } = wholeHomeSchema.safeParse(replaced(sampleHome, path, undefined))
+      const parent = path.slice(0, -1)
+      return (
+        error !== undefined &&
+        !error.issues.some(issue => isDeepStrictEqual(issue.path.slice(0, parent.length), parent))
+      )
+    })
+
+  assert.deepEqual(
+    unreported.map(path => path.join('.')),
+    []
   )
 })
 
