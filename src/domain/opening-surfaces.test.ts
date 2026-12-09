@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy, coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 const surfacesOfTerm = (room: Room, term: Surface['term']): Surface[] =>
@@ -28,6 +28,19 @@ test("a Window is a hole in its Wall from its sill up, at its offset along the W
       [4200, 2200, 900],
       [4200, 2200, 2000],
       [4200, 1400, 2000]
+    ]
+  ])
+})
+
+test('a Window whose top slopes is a hole in its Wall whose top slopes from its near to its far side', () => {
+  const [, eastWall] = surfacesOfTerm(atticBedroom, 'wall')
+
+  assert.deepEqual(eastWall?.holes, [
+    [
+      [7400, 400, 800],
+      [7400, 1400, 800],
+      [7400, 1400, 2150],
+      [7400, 400, 1150]
     ]
   ])
 })

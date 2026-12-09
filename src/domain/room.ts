@@ -3,6 +3,7 @@ import { nameSchema } from './name.ts'
 import {
   isBelowFaces,
   isInside,
+  type Point3,
   pointAlong,
   type Segment,
   seenFromAbove,
@@ -19,7 +20,7 @@ import {
   footprintSchema,
   hasEdgePerCorner
 } from './footprint.ts'
-import { bottomOf, isRoofWindowRectangle, openingSchema, type RoofWindow, type WallOpening } from './opening.ts'
+import { isRoofWindowRectangle, openingSchema, type RoofWindow, topsOf, type WallOpening } from './opening.ts'
 import { tolerance } from './tolerance.ts'
 
 /**
@@ -36,17 +37,19 @@ const wallOpeningIssue = (
   edges: FootprintEdge[],
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
-  const { edge, offset, width, height } = opening
+  const { edge, offset, width } = opening
+  // Only a Window's heights may be 0, and only one of them.
+  if (opening.kind === 'window' && opening.height === 0 && !opening.farHeight) return 'windowsMustNotBeEmpty'
   const segment = segmentsOf(footprint)[edge]
   if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
   if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
-  const top = bottomOf(opening) + height
-  if (
-    ceiling &&
-    !isBelowFaces([pointAlong(segment, offset), pointAlong(segment, offset + width)], top, ceiling, tolerance)
-  )
-    return 'openingsMustStayBelowCeiling'
+  const [nearTop, farTop] = topsOf(opening)
+  const top: Point3[] = [
+    [...pointAlong(segment, offset), nearTop],
+    [...pointAlong(segment, offset + width), farTop]
+  ]
+  if (ceiling && !isBelowFaces(top, ceiling, tolerance)) return 'openingsMustStayBelowCeiling'
   return undefined
 }
 
@@ -76,7 +79,14 @@ const fixtureIssue = (
   if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
   if (!ceiling) return undefined
   if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'fixturesMustLieUnderCeiling'
-  if (fixture.kind === 'beam' && !isBelowFaces(fixture.outline, fixture.lowerEdge, ceiling, tolerance))
+  if (
+    fixture.kind === 'beam' &&
+    !isBelowFaces(
+      fixture.outline.map(([x, y]): Point3 => [x, y, fixture.lowerEdge]),
+      ceiling,
+      tolerance
+    )
+  )
     return 'beamsMustHangBelowCeiling'
   return undefined
 }

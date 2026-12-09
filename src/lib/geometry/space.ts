@@ -192,12 +192,17 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
 }
 
 /**
- * The part of the face's doubled region where its plane lies no more than the tolerance below the height: the region
- * clipped by its bounding box cut along the plane's contour line at that height. The cut needs the plane unbounded.
+ * The part of the face's doubled region where its plane lies no more than the tolerance below the other plane: the
+ * region clipped by its bounding box cut along the line where the two planes meet. The cut needs both planes unbounded.
  */
-const whereFaceReaches = (face: Point3[], region: Paths64, height: number, tolerance: number): Paths64 => {
-  const heightAt = heightOnPlane(face)
-  const headroom = ({ x, y }: Point64): number => heightAt([x / 2, y / 2]) + tolerance - height
+const whereFaceReaches = (
+  face: Point3[],
+  region: Paths64,
+  heightAt: (point: Point) => number,
+  tolerance: number
+): Paths64 => {
+  const faceHeightAt = heightOnPlane(face)
+  const headroom = ({ x, y }: Point64): number => faceHeightAt([x / 2, y / 2]) + tolerance - heightAt([x / 2, y / 2])
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
     { x: left, y: top },
@@ -221,20 +226,34 @@ const whereFaceReaches = (face: Point3[], region: Paths64, height: number, toler
 }
 
 /**
- * Lies inside or fits: whether no point of the area the points enclose, or of the line two points form, lies more
- * than the tolerance above the faces at the given height. Each face counts over its region grown by the tolerance, as
- * ADR 0001 sets out, so the points must not touch the part of those regions that no face reaches. A point under no
- * face is left to other checks.
+ * The height of the line through two points above a point seen from above, extended without bound along the line and
+ * level across it; the first point's height if the two coincide seen from above.
  */
-export const isBelowFaces = (points: Point[], height: number, faces: Point3[][], tolerance: number): boolean => {
+const heightOnLine = ([[ax, ay, aHeight], [bx, by, bHeight]]: [Point3, Point3]): ((point: Point) => number) => {
+  const [dx, dy] = [bx - ax, by - ay]
+  const lengthSquared = dx * dx + dy * dy
+  if (lengthSquared === 0) return () => aHeight
+  return ([x, y]: Point): number => aHeight + ((bHeight - aHeight) * ((x - ax) * dx + (y - ay) * dy)) / lengthSquared
+}
+
+/**
+ * Lies inside or fits: whether no point of the area the points enclose, or of the line two points form, lies more
+ * than the tolerance above the faces. The points lie in one plane, which for a line is level across it. Each face
+ * counts over its region grown by the tolerance, as ADR 0001 sets out, so the points must not touch the part of those
+ * regions that no face reaches. A point under no face is left to other checks.
+ */
+export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: number): boolean => {
+  const [first, second] = points
+  const heightAt = first && second && points.length === 2 ? heightOnLine([first, second]) : heightOnPlane(points)
   const regions = faces.map(face => ({ face, region: growBy([toDoubledPath(seenFromAbove(face))], tolerance) }))
   const tooLow = difference(
     regions.flatMap(({ region }) => region),
-    regions.flatMap(({ face, region }) => whereFaceReaches(face, region, height, tolerance)),
+    regions.flatMap(({ face, region }) => whereFaceReaches(face, region, heightAt, tolerance)),
     FillRule.NonZero
   )
+  const outline = seenFromAbove(points)
   return (
-    intersect([toDoubledPath(points)], tooLow, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Intersection, toDoubledBoundary(points), tooLow).length === 0
+    intersect([toDoubledPath(outline)], tooLow, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Intersection, toDoubledBoundary(outline), tooLow).length === 0
   )
 }

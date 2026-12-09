@@ -17,8 +17,16 @@ const wallOpening = z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('sliding') })
     ])
   }),
-  // A Window's height is measured from its sill, which may sit at the Floor.
-  z.strictObject({ kind: z.literal('window'), ...wallOpeningFields, sill: millimetres.nonnegative(), swing }),
+  // A Window's heights are measured from its sill, which may sit at the Floor: its height at its near side and, where
+  // its top slopes, its far height at its far side. One of them may be 0, as in a triangular Window.
+  z.strictObject({
+    kind: z.literal('window'),
+    ...wallOpeningFields,
+    height: millimetres.nonnegative(),
+    farHeight: millimetres.nonnegative().optional(),
+    sill: millimetres.nonnegative(),
+    swing
+  }),
   z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
 ])
 /** The Ceiling face by its index, and the Window's rectangle seen from above. */
@@ -43,6 +51,13 @@ export const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((v
 
 /** Where an Opening in a Wall starts above the Floor: a Window at its sill, any other at the Floor. */
 export const bottomOf = (opening: WallOpening): number => (opening.kind === 'window' ? opening.sill : 0)
+
+/** How high above the Floor an Opening in a Wall reaches at its near and at its far side. */
+export const topsOf = (opening: WallOpening): [number, number] => {
+  const bottom = bottomOf(opening)
+  const farHeight = opening.kind === 'window' ? opening.farHeight : undefined
+  return [bottom + opening.height, bottom + (farHeight ?? opening.height)]
+}
 
 /** Rectangle: whether the Window in the Ceiling is a rectangle seen from above. */
 export const isRoofWindowRectangle = ({ corners }: RoofWindow): boolean => isRectangle(corners, tolerance)
