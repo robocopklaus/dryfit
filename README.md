@@ -3,11 +3,13 @@
 ## Getting started
 
 ```sh
-cp .env.example .env
+pnpm install
 docker compose up -d
 pnpm db:migrate
 pnpm dev
 ```
+
+`pnpm install` creates `.env` from `.env.example` when it is missing, and leaves an existing one alone: set `DATABASE_URL` there to use another database.
 
 `pnpm seed` saves the sample Home from `scripts/sample-home.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys', each also with its Plan, and their Rooms'. The start page lists every saved Home.
 

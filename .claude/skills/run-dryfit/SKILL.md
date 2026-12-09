@@ -11,7 +11,7 @@ To drive the app by hand, such as with Claude in Chrome:
 2. Save the sample Home with `pnpm seed`, as `README.md` says. It prints the path and name of each of its pages, as `seedHome` in `scripts/seed.ts` lists them.
 3. The server is ready when `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000<path>` prints `200` for a path `pnpm seed` printed; that first request also warms it up. On a 500, read `<scratchpad>/dev.log`.
 4. The server renders each page in full, `aria-current` included, and redirects a URL whose search param a route rejects to the URL without it, so `curl` shows both before any script runs.
-5. To drive a git ref by hand, such as for before screenshots orbited to a surface the fixed camera cannot see, serve it from a worktree of its own: `git worktree add --detach <dir> <ref>`, then in `<dir>` run `pnpm install --frozen-lockfile --offline`, copy `.env` into it and start `node_modules/.bin/vite dev --port <port> --strictPort --bypass-lock`. Without `.env` every page answers 500. Remove the worktree with `git worktree remove --force <dir>` once done.
+5. To drive a git ref by hand, such as for before screenshots orbited to a surface the fixed camera cannot see, serve it from a worktree of its own: `git worktree add --detach <dir> <ref>`, then in `<dir>` run `pnpm install --frozen-lockfile --offline`, which creates `.env` there, or at a ref whose install does not, copy `.env` in by hand, and start `node_modules/.bin/vite dev --port <port> --strictPort --bypass-lock`. Remove the worktree with `git worktree remove --force <dir>` once done.
 
 ## Screenshots
 
