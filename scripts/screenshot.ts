@@ -1,11 +1,12 @@
 // Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
-// without one, in the working tree. It recreates a database of its own, dryfit_screenshot beside the one `.env` names,
-// migrates it and saves the sample Home to it with that code's own migrations and `pnpm seed`, and serves the pages from
-// a dev server of its own on port 3100, logging to <dir>/vite.log, so the dev database and a dev server on port 3000
-// are left alone.
+// without one, in the working tree. It creates a database of its own beside the one `.env` names, migrates it and saves
+// the sample Home to it with that code's own migrations and `pnpm seed`, serves the pages from a dev server of its own
+// on a free port, logging to <dir>/vite.log, and drops the database once done. The dev database, a dev server on port
+// 3000 and other runs at the same time are left alone.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, openSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -14,18 +15,32 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
-import { recreateDatabase } from './recreate-database.ts'
+import { dropDatabase, recreateDatabase } from './recreate-database.ts'
+
+/** A port no server listens on now, as the system picks one. */
+const freePort = async (): Promise<number> => {
+  const server = createServer().listen(0)
+  await once(server, 'listening')
+  const { port } = z.object({ port: z.int() }).parse(server.address())
+  server.close()
+  return port
+}
 
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
-const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const port = 3100
-const output = resolve(directory)
-const log = join(output, 'vite.log')
 /** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
 const firstFullSeed = 'a34e418'
+if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
+  throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
+const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+const output = resolve(directory)
+const log = join(output, 'vite.log')
+// Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database.
+const run = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
+const port = await freePort()
 const screenshotDatabaseUrl = new URL(databaseUrl)
-screenshotDatabaseUrl.pathname = '/dryfit_screenshot'
+screenshotDatabaseUrl.pathname = `/dryfit_screenshot_${process.pid}`
 // Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
+// oxlint-disable-next-line node/no-process-env -- the children need the whole environment
 const env = { ...process.env, DATABASE_URL: screenshotDatabaseUrl.href }
 
 interface Page {
@@ -59,7 +74,7 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
       chrome,
       [
         '--headless=new',
-        `--user-data-dir=${join(tmpdir(), 'dryfit-screenshot-chrome')}`,
+        `--user-data-dir=${join(run, 'chrome')}`,
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         '--hide-scrollbars',
@@ -76,14 +91,6 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
 
 /** Serves the app from the directory while the pages are screenshot, and stops the server once it is done. */
 const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
-  // A server left over from an earlier run would answer in place of this one.
-  if (
-    await fetch(`http://localhost:${port}`).then(
-      () => true,
-      () => false
-    )
-  )
-    throw new Error(`Port ${port} is taken: stop what serves it first.`)
   const logFile = openSync(log, 'w')
   const server = spawn(
     join(root, 'node_modules/.bin/vite'),
@@ -126,17 +133,20 @@ const screenshotCode = async (root: string): Promise<void> => {
 }
 
 mkdirSync(output, { recursive: true })
-if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
-  throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
 await recreateDatabase(env.DATABASE_URL)
-if (ref) {
-  const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
-  execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
-  try {
-    // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
-    execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
-    await screenshotCode(worktree)
-  } finally {
-    execFileSync('git', ['worktree', 'remove', '--force', worktree])
-  }
-} else await screenshotCode('.')
+try {
+  if (ref) {
+    const worktree = join(run, 'worktree')
+    execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
+    try {
+      // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
+      execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
+      await screenshotCode(worktree)
+    } finally {
+      execFileSync('git', ['worktree', 'remove', '--force', worktree])
+    }
+  } else await screenshotCode('.')
+} finally {
+  await dropDatabase(env.DATABASE_URL)
+  rmSync(run, { recursive: true, force: true })
+}

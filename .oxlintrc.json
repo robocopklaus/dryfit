@@ -63,7 +63,7 @@
   },
   "overrides": [
     {
-      "files": ["src/lib/db.server.ts", "drizzle.config.ts", "scripts/screenshot.ts"],
+      "files": ["src/lib/db.server.ts", "drizzle.config.ts"],
       "rules": {
         "node/no-process-env": "off"
       }
