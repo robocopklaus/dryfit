@@ -14,7 +14,7 @@ const homeRoute = getRouteApi('/homes/$homeSlug')
 const searchSchema = z.object({ upTo: z.string().optional().catch(undefined) })
 
 /** The surfaces of the Storey's Rooms in the Home's frame: raised from the Storey's Floor by its elevation. */
-const surfacesIn = ({ elevation, rooms }: Storey): Surface[] => {
+const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
   const raise = (points: Point3[]): Point3[] => points.map(([x, y, height]): Point3 => [x, y, height + elevation])
   return rooms
     .flatMap(surfacesOf)
@@ -22,7 +22,7 @@ const surfacesIn = ({ elevation, rooms }: Storey): Surface[] => {
 }
 
 interface CutAwayProps {
-  /** At least two Storeys, lowest first. */
+  /** At least two Storeys, highest first. */
   readonly storeys: Storey[]
 }
 
@@ -32,7 +32,7 @@ interface CutAwayProps {
  */
 const CutAway = ({ storeys }: CutAwayProps) => (
   <nav aria-label={m.showStoreysUpTo()} className="flex w-fit flex-col gap-1 rounded-lg border bg-background p-1">
-    {storeys.toReversed().map((storey, i) => (
+    {storeys.map((storey, i) => (
       <Link
         key={storey.id}
         from={Route.fullPath}
@@ -56,18 +56,24 @@ const HomePage = () => {
   const home = homeRoute.useLoaderData()
   const { upTo } = Route.useSearch()
   const hasRooms = home.storeys.some(({ rooms }) => rooms.length > 0)
-  const cut = home.storeys.findIndex(({ slug }) => slug === upTo)
-  const shown = cut === -1 ? home.storeys : home.storeys.slice(0, cut + 1)
+  // Loaded lowest first, so a Storey's index counts the Storeys below it.
+  const upToIndex = home.storeys.findIndex(({ slug }) => slug === upTo)
+  const shown = upToIndex === -1 ? home.storeys : home.storeys.slice(0, upToIndex + 1)
+  // As the Storeys stand in the Home.
+  const highestFirst = home.storeys.toReversed()
   return (
     <PlacePage
       heading={home.name}
-      view={hasRooms && <SurfacesView surfaces={shown.flatMap(surfacesIn)} framed={home.storeys.flatMap(surfacesIn)} />}
+      view={
+        hasRooms && (
+          <SurfacesView surfaces={shown.flatMap(surfacesInHome)} framed={home.storeys.flatMap(surfacesInHome)} />
+        )
+      }
     >
       <div className="flex items-start gap-4">
         <LinkList
           emptyMessage={m.noStoreys()}
-          // Highest first, as the Storeys stand in the Home.
-          links={home.storeys.toReversed().map(storey => (
+          links={highestFirst.map(storey => (
             <Link
               key={storey.id}
               to="/homes/$homeSlug/storeys/$storeySlug"
@@ -77,7 +83,7 @@ const HomePage = () => {
             </Link>
           ))}
         />
-        {hasRooms && home.storeys.length > 1 && <CutAway storeys={home.storeys} />}
+        {hasRooms && home.storeys.length > 1 && <CutAway storeys={highestFirst} />}
       </div>
     </PlacePage>
   )

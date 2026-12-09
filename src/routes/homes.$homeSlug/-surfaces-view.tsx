@@ -104,7 +104,10 @@ export const SurfacesView = ({ surfaces, framed = surfaces }: SurfacesViewProps)
               )
             })}
           </group>
-          <OrbitControls target={centre} makeDefault />
+          {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
+              each render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as
+              its numbers do. */}
+          <OrbitControls target={centre.toArray()} makeDefault />
         </Canvas>
       </ClientOnly>
     </div>
