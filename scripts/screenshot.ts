@@ -1,13 +1,16 @@
 // Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
 // without one, in the working tree. It migrates the database as the working tree's migrations say, saves the sample Home
-// in place of any saved before, and serves its pages from a dev server of its own on port 3100, logging to
-// <dir>/vite.log, so a dev server on port 3000 can keep running.
+// in place of any saved under its name, and serves its pages from a dev server of its own on port 3100, logging to
+// <dir>/vite.log, so a dev server on port 3000 can keep running. `--file <path>` takes the Home in that JSON file in
+// place of the sample Home, `--only <part>,<part>` only the pages whose image name contains one of the parts, and
+// `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, openSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, openSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { parseArgs } from 'node:util'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
@@ -15,11 +18,30 @@ import { db } from '../src/lib/db.server.ts'
 import { sampleHome } from './sample-home.ts'
 import { seedHome } from './seed-home.ts'
 
-const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { file: { type: 'string' }, only: { type: 'string' }, narrow: { type: 'boolean', default: false } }
+})
+const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
+const home: unknown = values.file === undefined ? sampleHome : JSON.parse(readFileSync(values.file, 'utf8'))
+const parts = values.only?.split(',')
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const port = 3100
 const output = resolve(directory)
 const log = join(output, 'vite.log')
+
+interface Screen {
+  /** Follows the page's name in its image's name. */
+  suffix: string
+  size: string
+}
+
+// Headless Chrome lays a page out at least 500 px wide and only crops the image to a narrower window, so the narrow
+// screen is as narrow as a page gets laid out: a phone's 390 px would show a layout 500 px wide.
+const screens: Screen[] = [
+  { suffix: '', size: '1280,800' },
+  ...(values.narrow ? [{ suffix: '-narrow', size: '500,844' }] : [])
+]
 
 /** The status the page at the URL answers with once the dev server is up, after at most a minute. */
 const statusOnceUp = async (url: string): Promise<number> => {
@@ -34,35 +56,41 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the sample Home and screenshots each of its pages from the dev server. */
+/** Saves the Home and screenshots each of its pages asked for from the dev server, on each screen. */
 const screenshotPages = async (): Promise<void> => {
-  for (const page of await seedHome(sampleHome)) {
+  const pages = (await seedHome(home))
+    .map(({ name, path }) => ({ name: slugOf(name), path }))
+    .filter(({ name }) => parts === undefined || parts.some(part => name.includes(part)))
+  if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
+  for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
     const status = await statusOnceUp(url)
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
-    const file = join(output, `${slugOf(page.name)}.png`)
-    // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
-    execFileSync(
-      chrome,
-      [
-        '--headless=new',
-        `--user-data-dir=${join(tmpdir(), 'dryfit-screenshot-chrome')}`,
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--hide-scrollbars',
-        '--window-size=1280,800',
-        '--virtual-time-budget=20000',
-        `--screenshot=${file}`,
-        url
-      ],
-      { stdio: 'ignore' }
-    )
-    console.log(file)
+    for (const { suffix, size } of screens) {
+      const file = join(output, `${page.name}${suffix}.png`)
+      // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
+      execFileSync(
+        chrome,
+        [
+          '--headless=new',
+          `--user-data-dir=${join(tmpdir(), 'dryfit-screenshot-chrome')}`,
+          '--use-angle=swiftshader',
+          '--enable-unsafe-swiftshader',
+          '--hide-scrollbars',
+          `--window-size=${size}`,
+          '--virtual-time-budget=20000',
+          `--screenshot=${file}`,
+          url
+        ],
+        { stdio: 'ignore' }
+      )
+      console.log(file)
+    }
   }
 }
 
-/** Serves the app from the directory while the sample Home's pages are screenshot, and stops the server once it is done. */
+/** Serves the app from the directory while the Home's pages are screenshot, and stops the server once it is done. */
 const serveAndScreenshot = async (root: string): Promise<void> => {
   // A server left over from an earlier run would answer in place of this one.
   if (
@@ -93,7 +121,7 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
 
 mkdirSync(output, { recursive: true })
 try {
-  // With the working tree's migrations, as the sample Home is saved with its code.
+  // With the working tree's migrations, as the Home is saved with its code.
   await migrate(db, { migrationsFolder: 'drizzle' })
   if (ref) {
     const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
