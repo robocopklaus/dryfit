@@ -4,7 +4,9 @@
 // raised by the Tolerance, reaches it. It compares that with `roomSchema` on Rooms from `generateRooms`: as generated,
 // with every Window in a Wall resloped near the Ceiling, and narrowed and resloped for steep tops. It counts where they
 // agree, where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening
-// they disagree on, with how long the stretch the reference finds too high is.
+// they disagree on, with how long the stretch the reference finds too high is and the Room's other issues, so a reader
+// can tell whether the Room is valid apart from the disagreement. It ends with those disagreements counted by which side
+// rejects and by kind, each with its longest stretch too high.
 import { type Room, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 
@@ -126,7 +128,15 @@ const rooms = [
   ...generated.map(resloped).filter(hasValidShape),
   ...generated.map(narrowed).map(resloped).filter(hasValidShape)
 ]
-const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0, other: 0 }
+const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0 }
+
+/** The disagreements of one side and kind, and the longest stretch of a top the reference finds too high among them. */
+interface Disagreements {
+  count: number
+  longestTooHighMm: number
+}
+
+const disagreementsByGroup: Record<string, Disagreements> = {}
 for (const room of rooms) {
   const issues = roomSchema.safeParse(room).error?.issues ?? []
   // The criterion reads the Ceiling only when every face is usable, and the Wall only when the Footprint is.
@@ -136,7 +146,8 @@ for (const room of rooms) {
   if (!isCeilingUsable || issues.some(({ path }) => path[0] === 'footprint') || room.ceiling.length === 0) continue
   for (const [i, opening] of room.openings.entries()) {
     if ('face' in opening) continue
-    const messages = issues.filter(({ path }) => path[0] === 'openings' && path[1] === i).map(({ message }) => message)
+    const isOwn = ({ path }: (typeof issues)[number]): boolean => path[0] === 'openings' && path[1] === i
+    const messages = issues.filter(isOwn).map(({ message }) => message)
     // An earlier check of the Opening keeps the criterion from running.
     if (messages.some(message => message !== 'openingsMustStayBelowCeiling')) continue
     const top = topOf(room, opening)
@@ -148,11 +159,18 @@ for (const room of rooms) {
     if (isDomainBelow === isReferenceBelow) counts.agree++
     else if (isBelow(top, room.ceiling, 4) !== isBelow(top, room.ceiling, 6)) counts.withinBoundary++
     else {
-      counts.other++
       const excesses = excessesAlong(top, room.ceiling, 5)
       const tooHighMm = excesses.filter(excess => excess > 0).length / 2
-      console.log(JSON.stringify({ isDomainBelow, kind: opening.kind, top, tooHighMm, excess: Math.max(...excesses) }))
+      const otherIssues = issues
+        .filter(issue => !isOwn(issue))
+        .map(({ path, message }) => `${path.join('.')}: ${message}`)
+      const excess = Math.max(...excesses)
+      console.log(JSON.stringify({ isDomainBelow, kind: opening.kind, top, tooHighMm, excess, otherIssues }))
+      const group = `roomSchema ${isDomainBelow ? 'accepts' : 'rejects'} ${opening.kind}`
+      const { count, longestTooHighMm } = disagreementsByGroup[group] ?? { count: 0, longestTooHighMm: 0 }
+      disagreementsByGroup[group] = { count: count + 1, longestTooHighMm: Math.max(longestTooHighMm, tooHighMm) }
     }
   }
 }
 console.log(counts)
+console.log(disagreementsByGroup)
