@@ -18,13 +18,13 @@ import { bottomOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
 
-/** A surface of a Room as a viewer sees it. */
+/** A surface of a Room, or the ground at a Home's Ground level, as a viewer sees it. */
 export interface Surface {
   /** The Glossary term the surface shows. */
-  term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing'
+  term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing' | 'ground'
   /**
    * Corners in millimetres, x and y as in the Footprint, z up from the Floor or, in the Home's frame, from the Home's
-   * reference level, counterclockwise seen from inside the Room.
+   * reference level, counterclockwise seen from inside the Room, or the ground from above.
    */
   corners: Point3[]
   /** The Openings in the surface as measured, each running the other way round from the corners. */

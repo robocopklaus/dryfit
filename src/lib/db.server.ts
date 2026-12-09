@@ -23,7 +23,8 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = homeSchema.parse(input)
-  const values = { slug: slugOf(fields.name), ...fields }
+  // Null, not left out, so a Home saved again without a Ground level loses the one it had.
+  const values = { slug: slugOf(fields.name), ...fields, groundLevel: fields.groundLevel ?? null }
   const returning = { id: home.id }
   return foundId(
     'Home',
@@ -76,6 +77,7 @@ export const loadHomes = (): Promise<Omit<Home, 'storeys'>[]> =>
 export const loadHome = async (slug: string): Promise<Home | undefined> => {
   const [homeRow] = await db.select().from(home).where(eq(home.slug, slug))
   if (!homeRow) return undefined
+  const { groundLevel, ...homeFields } = homeRow
   const storeyRows = await db
     .select({ id: storey.id, slug: storey.slug, name: storey.name, elevation: storey.elevation })
     .from(storey)
@@ -84,7 +86,8 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
   const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
   const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
   return {
-    ...homeRow,
+    ...homeFields,
+    ...(groundLevel === null ? {} : { groundLevel }),
     storeys: storeyRows.map(storeyRow => ({
       ...storeyRow,
       rooms: roomRows.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)

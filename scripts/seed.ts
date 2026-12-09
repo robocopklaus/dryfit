@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { db } from '../src/lib/db.server.ts'
-import { sampleHome } from './sample-data.ts'
+import { sampleHome } from './sample-home.ts'
 import { seedHome } from './seed-home.ts'
 
 try {

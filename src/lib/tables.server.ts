@@ -12,7 +12,8 @@ const id = () =>
 export const home = pgTable('home', {
   id: id(),
   slug: text().notNull().unique(),
-  name: text().notNull()
+  name: text().notNull(),
+  groundLevel: integer('ground_level')
 })
 
 export const storey = pgTable(

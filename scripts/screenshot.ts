@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { db } from '../src/lib/db.server.ts'
-import { sampleHome } from './sample-data.ts'
+import { sampleHome } from './sample-home.ts'
 import { seedHome } from './seed-home.ts'
 
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))

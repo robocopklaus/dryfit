@@ -26,7 +26,9 @@ const colours: Record<Surface['term'], string> = {
   wall: '#e5e5e5',
   ceiling: '#d1d1d1',
   fixture: '#a3a3a3',
-  railing: '#8a8a8a'
+  railing: '#8a8a8a',
+  // Cork, as an architect's model stands on: the one colour in the view, so the ground reads apart from the Home.
+  ground: '#c9b79c'
 }
 const fieldOfView = 50
 

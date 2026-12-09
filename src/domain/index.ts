@@ -1,4 +1,4 @@
-export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
+export { groundOf, homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export { storeySchema, surfacesInHome, type Storey } from './storey.ts'

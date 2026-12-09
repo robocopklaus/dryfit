@@ -31,7 +31,7 @@ export const seedHome = async (input: unknown): Promise<Page[]> => {
   const saved = await loadHome(homeSlug)
   await db.transaction(async executor => {
     if (saved) await deleteHome(saved.id, executor)
-    const homeId = await saveHome({ name: home.name }, executor)
+    const homeId = await saveHome({ name: home.name, groundLevel: home.groundLevel }, executor)
     for (const { rooms, ...storey } of home.storeys) {
       const storeyId = await saveStorey(homeId, storey, executor)
       const storeyPath = `${homePath}/storeys/${slugOf(storey.name)}`

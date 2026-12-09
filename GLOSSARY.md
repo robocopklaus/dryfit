@@ -12,6 +12,10 @@ _Avoid_: House, apartment, property, building, project
 One level of a **Home**, placed at its elevation: the height of its **Floors** above the **Home**'s reference level. All **Storeys** of a **Home** are drawn in the same frame, so their **Plans** lie exactly above one another, and all **Rooms** of a **Storey** share its position in space. An apartment is a **Home** with one **Storey**.
 _Avoid_: Floor (as a level), level
 
+**Ground level**:
+The height of the ground around a **Home** above its reference level, the same all around it. **Storeys** below it lie underground, such as a cellar. A **Home** need not have one, such as an apartment high up in a block.
+_Avoid_: Grade, terrain
+
 **Plan**:
 A **Storey** seen from above: the **Footprints** of its **Rooms** in place.
 _Avoid_: Floor plan, layout
