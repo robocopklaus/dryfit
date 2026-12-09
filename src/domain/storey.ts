@@ -17,7 +17,7 @@ export interface Storey extends z.infer<typeof storeySchema> {
   rooms: SavedRoom[]
 }
 
-/** The surfaces of the Storey's Rooms in the Home's frame: raised from the Storey's Floor by its elevation. */
+/** The surfaces of the Storey's Rooms in the Home's frame, z up from the Home's reference level: raised by its elevation. */
 export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
   const raise = (points: Point3[]): Point3[] => points.map(([x, y, height]): Point3 => [x, y, height + elevation])
   return rooms

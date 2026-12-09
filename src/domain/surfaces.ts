@@ -22,7 +22,10 @@ import { tolerance } from './tolerance.ts'
 export interface Surface {
   /** The Glossary term the surface shows. */
   term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing'
-  /** Corners in millimetres, x and y as in the Footprint, z up from the Floor, counterclockwise seen from inside the Room. */
+  /**
+   * Corners in millimetres, x and y as in the Footprint, z up from the Floor or, in the Home's frame, from the Home's
+   * reference level, counterclockwise seen from inside the Room.
+   */
   corners: Point3[]
   /** The Openings in the surface as measured, each running the other way round from the corners. */
   holes: Point3[][]
