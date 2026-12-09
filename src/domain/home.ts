@@ -24,7 +24,8 @@ interface Named {
 
 /**
  * A list in which no two items share a Name, reporting each item whose Name an earlier one holds. The check runs even
- * when an item has issues of its own, so every issue is reported at once; it skips an item without a usable name.
+ * when an item has issues of its own, so every issue is reported at once; it skips an item without a usable name, and
+ * input that is no list at all.
  */
 const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem) =>
   z.array(item).superRefine(
@@ -38,7 +39,7 @@ const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem) =>
         slugs.add(slug)
       }
     },
-    { when: () => true }
+    { when: ({ value }) => Array.isArray(value) }
   )
 
 /**

@@ -72,6 +72,21 @@ test('a whole Home reports every issue of its Rooms with its path, along with ev
   )
 })
 
+test('a Home without a Name or Storeys is rejected with both issues', () => {
+  rejectsWith(
+    {},
+    { path: ['name'], message: 'Invalid input: expected string, received undefined' },
+    { path: ['storeys'], message: 'Invalid input: expected array, received undefined' }
+  )
+})
+
+test('a Storey without Rooms is rejected with that issue', () => {
+  rejectsWith(
+    { name: 'Test home', storeys: [{ name: 'Ground floor', elevation: 0 }] },
+    { path: ['storeys', 0, 'rooms'], message: 'Invalid input: expected array, received undefined' }
+  )
+})
+
 test('a Home may stand on a Ground level, in whole millimetres', () => {
   const home = { name: 'Villa', groundLevel: -300, storeys: [] }
 
