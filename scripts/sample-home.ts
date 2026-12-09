@@ -9,10 +9,13 @@ import {
   storageRoom
 } from './sample-data.ts'
 
-/** The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level. */
+/**
+ * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
+ * ground floor at it, so its Floors lie in the plane of the ground.
+ */
 export const sampleHome: WholeHome = {
   name: 'Sample home',
-  groundLevel: -300,
+  groundLevel: 0,
   storeys: [
     { name: 'Cellar', elevation: -2400, rooms: [storageRoom] },
     { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, livingRoom, kitchenDiner] },

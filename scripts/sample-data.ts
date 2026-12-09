@@ -272,7 +272,7 @@ export const atticBedroom: Room = {
   fixtures: []
 }
 
-/** A cellar Room below the living room, its Ceiling rising 100 mm above the Ground level of the sample Home in `sample-home.ts`. */
+/** A cellar Room below the living room, wholly underground in the sample Home. */
 export const storageRoom: Room = {
   name: 'Storage room',
   footprint: [
