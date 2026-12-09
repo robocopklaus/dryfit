@@ -1,25 +1,35 @@
 // Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
-// without one, in the working tree. It migrates the database as the working tree's migrations say, saves the sample Home
-// in place of any saved before, and serves its pages from a dev server of its own on port 3100, logging to
-// <dir>/vite.log, so a dev server on port 3000 can keep running.
-import { execFileSync, spawn } from 'node:child_process'
+// without one, in the working tree. It recreates a database of its own, dryfit_screenshot beside the one `.env` names,
+// migrates it and saves the sample Home to it with that code's own migrations and `pnpm seed`, and serves the pages from
+// a dev server of its own on port 3100, logging to <dir>/vite.log, so the dev database and a dev server on port 3000
+// are left alone.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
-import { db } from '../src/lib/db.server.ts'
-import { sampleHome } from './sample-home.ts'
-import { seedHome } from './seed-home.ts'
+import { databaseUrl } from '../src/lib/db.server.ts'
+import { recreateDatabase } from './recreate-database.ts'
 
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const port = 3100
 const output = resolve(directory)
 const log = join(output, 'vite.log')
+const screenshotDatabase = new URL(databaseUrl)
+screenshotDatabase.pathname = '/dryfit_screenshot'
+// Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
+const env = { ...process.env, DATABASE_URL: screenshotDatabase.href }
+
+interface Page {
+  name: string
+  path: string
+}
 
 /** The status the page at the URL answers with once the dev server is up, after at most a minute. */
 const statusOnceUp = async (url: string): Promise<number> => {
@@ -34,9 +44,9 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Saves the sample Home and screenshots each of its pages from the dev server. */
-const screenshotPages = async (): Promise<void> => {
-  for (const page of await seedHome(sampleHome)) {
+/** Screenshots each page from the dev server. */
+const screenshotPages = async (pages: Page[]): Promise<void> => {
+  for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
     const status = await statusOnceUp(url)
@@ -62,8 +72,8 @@ const screenshotPages = async (): Promise<void> => {
   }
 }
 
-/** Serves the app from the directory while the sample Home's pages are screenshot, and stops the server once it is done. */
-const serveAndScreenshot = async (root: string): Promise<void> => {
+/** Serves the app from the directory while the pages are screenshot, and stops the server once it is done. */
+const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
   // A server left over from an earlier run would answer in place of this one.
   if (
     await fetch(`http://localhost:${port}`).then(
@@ -78,34 +88,54 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
     ['dev', '--port', String(port), '--strictPort', '--bypass-lock'],
     {
       cwd: root,
+      env,
       stdio: ['ignore', logFile, logFile]
     }
   )
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotPages()
+    await screenshotPages(pages)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
   }
 }
 
-mkdirSync(output, { recursive: true })
-try {
-  // With the working tree's migrations, as the sample Home is saved with its code.
-  await migrate(db, { migrationsFolder: 'drizzle' })
-  if (ref) {
-    const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
-    execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
-    try {
-      // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
-      execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
-      await serveAndScreenshot(worktree)
-    } finally {
-      execFileSync('git', ['worktree', 'remove', '--force', worktree])
-    }
-  } else await serveAndScreenshot('.')
-} finally {
-  await db.$client.end()
+/** Migrates the database and saves the sample Home to it with the code in the directory, then screenshots its pages. */
+const screenshotCode = async (root: string): Promise<void> => {
+  const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
+  try {
+    await migrate(db, { migrationsFolder: join(root, 'drizzle') })
+  } finally {
+    await db.$client.end()
+  }
+  // `pnpm seed` prints the path and name of each page, one `<path> <name>` per line.
+  const seeded = execFileSync('pnpm', ['--silent', 'seed'], { cwd: root, env, encoding: 'utf8' })
+  const pages = seeded
+    .trim()
+    .split('\n')
+    .map(line => {
+      const [, path, name] = /^(\/\S*) (.+)$/.exec(line) ?? []
+      if (path === undefined || name === undefined) throw new Error(`\`pnpm seed\` printed no page: ${line}`)
+      return { name, path }
+    })
+  await serveAndScreenshot(root, pages)
 }
+
+mkdirSync(output, { recursive: true })
+// Since #121, the commit named here, `pnpm seed` prints every page of the sample Home.
+if (ref && spawnSync('git', ['merge-base', '--is-ancestor', 'a34e418', ref]).status === 1)
+  throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
+await recreateDatabase(env.DATABASE_URL)
+if (ref) {
+  const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
+  execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
+  try {
+    // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
+    execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
+    await screenshotCode(worktree)
+  } finally {
+    execFileSync('git', ['worktree', 'remove', '--force', worktree])
+  }
+} else await screenshotCode('.')
