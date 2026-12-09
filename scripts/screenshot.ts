@@ -1,12 +1,14 @@
 // Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
-// without one, in the working tree. It saves the sample Home in place of any saved before, and serves its pages from a
-// dev server of its own on port 3100, logging to <dir>/vite.log, so a dev server on port 3000 can keep running.
+// without one, in the working tree. It migrates the database as the working tree's migrations say, saves the sample Home
+// in place of any saved before, and serves its pages from a dev server of its own on port 3100, logging to
+// <dir>/vite.log, so a dev server on port 3000 can keep running.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { db } from '../src/lib/db.server.ts'
@@ -91,6 +93,8 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
 
 mkdirSync(output, { recursive: true })
 try {
+  // The working tree's, as its sample Home is the one saved: one that a new column holds saves without a manual migrate.
+  await migrate(db, { migrationsFolder: 'drizzle' })
   if (ref) {
     const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
     execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
