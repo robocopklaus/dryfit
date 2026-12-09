@@ -187,7 +187,7 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', ()
   )
 })
 
-test('an Opening entering the 5 mm beside a Ceiling face far below it is not rejected at any height', () => {
+test('an Opening entering the 5 mm beside a Ceiling face far below it is not rejected', () => {
   // The south slope no longer covers the strip west of the line from (800, 0) to (0, 1600). The Door's top enters the
   // 5 mm beside the slope near y 1589, where the slope lies about 170 mm above it (#156).
   const [southSlope = [], ...otherFaces] = atticStudy.ceiling
