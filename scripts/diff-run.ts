@@ -1,8 +1,8 @@
 // Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on every Room whose
 // shape the working tree accepts, whatever the criteria say, grouping the Rooms they differ on. Each group of
 // `roomSchema` also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each
-// group of `surfacesOf` holds Rooms both versions judge alike, and tells how far its corners move at most; a group of
-// Rooms both accept shows each of them. Both load them from src/domain/index.ts, so the ref must be from after
+// group of `surfacesOf` holds Rooms that share a verdict in each version, and tells how far its corners move at most; a
+// group of Rooms both accept shows each of them. Both load them from src/domain/index.ts, so the ref must be from after
 // `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
@@ -62,24 +62,26 @@ const cornersOf = (lines: string[], term: string): Point3[] =>
       return [...corners, ...holes.flat()]
     })
 
-/** The largest distance from one of the points to the nearest of the others. */
-const farthest = (from: Point3[], to: Point3[]): number =>
+/** The largest gap between one of the points and the nearest of the others. */
+const largestGap = (from: Point3[], to: Point3[]): number =>
   Math.max(...from.map(p => Math.min(...to.map(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])))))
 
 /**
  * How far a Room's surfaces move from one version to the other: the largest distance from a corner of either version
- * to the nearest corner the other shows of the same term, so a surface may gain or lose corners, or appear or vanish.
- * Infinite when one version shows a term the other does not, as when computing the surfaces threw.
+ * to the nearest corner the other shows of the same term, unchanged surfaces included, so a surface may gain or lose
+ * corners, or appear or vanish beside others of its term. Infinite when one version shows a term the other does not,
+ * or when computing the surfaces threw.
  */
-const largestMove = (oldLines: string[], newLines: string[]): number =>
-  Math.max(
-    ...subjectsOf([...oldLines, ...newLines])
-      .filter(subject => subject !== 'throws')
-      .map(term => {
-        const [before, after] = [cornersOf(oldLines, term), cornersOf(newLines, term)]
-        return Math.max(farthest(before, after), farthest(after, before))
-      })
+const largestMove = (oldLines: string[], newLines: string[]): number => {
+  const lines = [...oldLines, ...newLines]
+  if (lines.some(line => line.startsWith('throws: '))) return Infinity
+  return Math.max(
+    ...subjectsOf(lines).map(term => {
+      const [before, after] = [cornersOf(oldLines, term), cornersOf(newLines, term)]
+      return Math.max(largestGap(before, after), largestGap(after, before))
+    })
   )
+}
 
 /** A Room and the lines one version has and the other lacks. */
 interface Difference {
