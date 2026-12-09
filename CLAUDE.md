@@ -4,8 +4,6 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split. In a fresh worktree, run `pnpm build` before the first `tsc`: it generates the `src/paraglide` that `tsc` reads.
 
-Before the first `tsc` in a checkout without `src/paraglide`, such as a fresh worktree, run `pnpm build`: it generates the messages `tsc` resolves.
-
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead.
 
 ## Agent skills
