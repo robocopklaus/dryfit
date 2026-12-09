@@ -93,7 +93,7 @@ const serveAndScreenshot = async (root: string): Promise<void> => {
 
 mkdirSync(output, { recursive: true })
 try {
-  // The working tree's, as its sample Home is the one saved: one that a new column holds saves without a manual migrate.
+  // With the working tree's migrations, as the sample Home is saved with its code.
   await migrate(db, { migrationsFolder: 'drizzle' })
   if (ref) {
     const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
