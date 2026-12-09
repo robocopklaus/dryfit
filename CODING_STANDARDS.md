@@ -8,7 +8,7 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
-- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database.
+- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame.
 - `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface. Its tests may also import Node built-ins.
 - Routes and components use both and live outside the layers, where Colocation below places them. Framework folders and generated code live outside the layers too.
 
@@ -34,6 +34,10 @@ Render user-facing text via `m.<key>()` (Paraglide), with the key added to every
 Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
 
 A link styled as a button is a `Link` with `buttonVariants`, so it stays a link to assistive technology; `dryfit/link-styled-as-button` reports a `Button` that renders one.
+
+A search param's default has one URL, the one without the param: a link to the default drops it, and the route redirects any value that means the default or names nothing to that URL, so exactly one link of a switch is current.
+
+Pass a value prop of an R3F element or a drei control, such as a position or a `target`, as a tuple or a number, not as a three object built while rendering: R3F compares an object prop by reference and copies each new one in, undoing what the user changed since, such as a pan.
 
 Check a claim about what a page renders, such as its markup, its roles or where a URL redirects, against the page `pnpm dev` serves, as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says.
 
