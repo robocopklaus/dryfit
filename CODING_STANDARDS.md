@@ -24,7 +24,7 @@ Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`).
 
 - Build with functions, plain objects and factory functions. A class is the exception for cases that need one, such as a custom `Error` subclass.
 - Give every object shape a name: declare an `interface` and reference it, also in generic arguments, instead of writing an object type literal inline.
-- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`), also for functions that return a boolean (`isSimple`). Destructured booleans keep their source name, and so does a command-line flag's value (`values.narrow` for `--narrow`).
+- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`), also for functions that return a boolean (`isSimple`). Destructured booleans keep their source name, and so does a command-line flag's value (`values.replace` for `--replace`).
 - Name type parameters `T` or `T` plus a PascalCase word (`TItem`, `TResult`).
 
 ## UI and text
