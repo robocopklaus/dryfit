@@ -187,6 +187,21 @@ test('an Opening in a Wall without a Ceiling above gets only the Wall error', ()
   )
 })
 
+test('an Opening entering the 5 mm beside a Ceiling face far below it is not rejected at any height', () => {
+  // The south slope no longer covers the strip west of the line from (800, 0) to (0, 1600). The Door's top enters the
+  // 5 mm beside the slope near y 1589, where the slope lies about 170 mm above it (#156).
+  const [southSlope = [], ...otherFaces] = atticStudy.ceiling
+  const ceiling = [[[800, 0, 0], ...southSlope.slice(1)], ...otherFaces]
+  for (const height of [1900, 2000])
+    rejectsWith(
+      { ...atticStudy, ceiling, openings: [{ ...studyDoor, height }, studyWindow] },
+      { path: ['ceiling', 0], message: 'ceilingFacesMustBePlanar' },
+      { path: ['ceiling', 0], message: 'ceilingFacesTooLow' },
+      wallIssue(0),
+      wallIssue(3)
+    )
+})
+
 const onlyWindowsIssue = { path: ['openings', 0, 'kind'], message: 'Invalid input: expected "window"' }
 
 test('a Passage in the Ceiling is rejected by its kind alone', () => {
