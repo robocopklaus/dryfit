@@ -1,23 +1,23 @@
-// Compares `roomSchema` at a git ref with the working tree on generated Rooms, and `surfacesOf` on every Room whose
-// shape the working tree accepts, whatever the criteria say, grouping the Rooms they differ on. Each group of
-// `roomSchema` also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each
+// Compares `roomSchema` at a git ref with the working tree, or with a second ref, on the Rooms the newer one generates,
+// and `surfacesOf` on every Room whose shape the newer one accepts, whatever the criteria say, grouping the Rooms they
+// differ on. Each group of `roomSchema` also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each
 // group of `surfacesOf` holds Rooms that share a verdict in each version, and tells how far its corners move at most; a
-// group of Rooms both accept shows each of them. Both load them from src/domain/index.ts, so the ref must be from after
+// group of Rooms both accept shows each of them. Both load them from src/domain/index.ts, so a ref must be from after
 // `surfacesOf` was added.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import { type Room, roomSchema, type Surface, surfacesOf } from '../src/domain/index.ts'
+import type { Room, Surface } from '../src/domain/index.ts'
 import type { Point3 } from '../src/lib/geometry/index.ts'
-import { generateRooms, hasValidShape } from './generate-rooms.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
+type GeneratorModule = typeof import('./generate-rooms.ts')
 
 const ref = z.string().min(1).parse(process.argv[2])
-const rooms = generateRooms(5000, 1)
+const newRef = z.string().min(1).optional().parse(process.argv[3])
 
 /** The Room's issues as `path: message` lines. */
 const issuesOf = (schema: DomainModule['roomSchema'], room: unknown): string[] =>
@@ -103,9 +103,21 @@ interface Group {
 
 const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
 try {
-  execFileSync('tar', ['-x', '-C', directory], { input: execFileSync('git', ['archive', ref, 'package.json', 'src']) })
-  symlinkSync(resolve('node_modules'), join(directory, 'node_modules'))
-  const old: DomainModule = await import(pathToFileURL(join(directory, 'src/domain/index.ts')).href)
+  /** A copy of the sources at the git ref, which reads the working tree's packages. */
+  const copyAt = (at: string): string => {
+    const copy = mkdtempSync(join(directory, 'ref-'))
+    const archive = execFileSync('git', ['archive', at, 'package.json', 'src', 'scripts'])
+    execFileSync('tar', ['-x', '-C', copy], { input: archive })
+    symlinkSync(resolve('node_modules'), join(copy, 'node_modules'))
+    return copy
+  }
+  const root = newRef ? copyAt(newRef) : fileURLToPath(new URL('..', import.meta.url))
+  const old: DomainModule = await import(pathToFileURL(join(copyAt(ref), 'src/domain/index.ts')).href)
+  const { roomSchema, surfacesOf }: DomainModule = await import(pathToFileURL(join(root, 'src/domain/index.ts')).href)
+  const { generateRooms, hasValidShape }: GeneratorModule = await import(
+    pathToFileURL(join(root, 'scripts/generate-rooms.ts')).href
+  )
+  const rooms = generateRooms(5000, 1)
 
   const [schemaGroups, surfaceGroups] = [new Map<string, Group>(), new Map<string, Group>()]
   /**
@@ -151,7 +163,7 @@ try {
   }
 
   console.log(`${ref}: ${oldAccepted} of ${rooms.length} Rooms accepted`)
-  console.log(`working tree: ${newAccepted} of ${rooms.length} Rooms accepted`)
+  console.log(`${newRef ?? 'working tree'}: ${newAccepted} of ${rooms.length} Rooms accepted`)
   for (const [name, groups] of Object.entries({ roomSchema: schemaGroups, surfacesOf: surfaceGroups })) {
     const count = [...groups.values()].reduce((sum, group) => sum + group.differences.length, 0)
     const isSurfaces = name === 'surfacesOf'
