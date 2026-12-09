@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
+import { sampleHome } from '../../scripts/sample-home.ts'
 import {
   atticBedroom,
   atticStudy,
@@ -85,6 +87,82 @@ test('a Storey without Rooms is rejected with that issue', () => {
     { name: 'Test home', storeys: [{ name: 'Ground floor', elevation: 0 }] },
     { path: ['storeys', 0, 'rooms'], message: 'Invalid input: expected array, received undefined' }
   )
+})
+
+interface ValueAtPath {
+  path: PropertyKey[]
+  value: unknown
+}
+
+/** `value` and every value inside it, each with its path. */
+const valuesIn = (value: unknown, path: PropertyKey[] = []): ValueAtPath[] => [
+  { path, value },
+  ...(typeof value === 'object' && value !== null
+    ? Object.entries(value).flatMap(([key, child]: [string, unknown]) =>
+        valuesIn(child, [...path, Array.isArray(value) ? Number(key) : key])
+      )
+    : [])
+]
+
+/** `value` with the value at `path` replaced by `by`, or taken out of its list or item where `by` is undefined. */
+const replaced = (value: unknown, [key, ...rest]: PropertyKey[], by: unknown): unknown => {
+  if (key === undefined) return by
+  if (Array.isArray(value))
+    return value
+      .map((item: unknown, i) => (i === key ? replaced(item, rest, by) : item))
+      .filter(item => item !== undefined)
+  if (typeof value !== 'object' || value === null) return value
+  return Object.fromEntries(
+    Object.entries(value)
+      .map(([name, child]: [string, unknown]) => [name, name === key ? replaced(child, rest, by) : child])
+      .filter(([, child]) => child !== undefined)
+  )
+}
+
+const kindOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value)
+
+test('a value of another kind anywhere in a Home is reported at its path with its own code', () => {
+  const unreported = valuesIn(sampleHome).flatMap(({ path, value }) =>
+    [null, 5, 'x', [], {}]
+      .filter(by => kindOf(by) !== kindOf(value))
+      .filter(
+        by =>
+          !wholeHomeSchema
+            .safeParse(replaced(sampleHome, path, by))
+            .error?.issues.some(issue => issue.code !== 'custom' && isDeepStrictEqual(issue.path, path))
+      )
+      .map(by => `${path.join('.')} := ${JSON.stringify(by)}`)
+  )
+
+  assert.deepEqual(unreported, [])
+})
+
+/**
+ * A missing value is reported inside the item that held it, not only inside its list: a criterion reports a Footprint
+ * one corner short on the Room's Edges and Ceiling.
+ */
+test('a Home missing any value reports an issue inside the item that held it, unless the value is optional', () => {
+  const missing = valuesIn(sampleHome).map(({ path }) => ({
+    path,
+    error: wholeHomeSchema.safeParse(replaced(sampleHome, path, undefined)).error
+  }))
+  const unreported = missing.filter(({ path, error }) => {
+    const item = path.slice(
+      0,
+      path.findLastIndex(key => typeof key === 'string')
+    )
+    return error !== undefined && !error.issues.some(issue => isDeepStrictEqual(issue.path.slice(0, item.length), item))
+  })
+  const optional = missing.flatMap(({ path, error }) => {
+    const key = path.at(-1)
+    return error === undefined && typeof key === 'string' ? [key] : []
+  })
+
+  assert.deepEqual(
+    unreported.map(({ path }) => path.join('.')),
+    []
+  )
+  assert.deepEqual([...new Set(optional)].toSorted(), ['farHeight', 'groundLevel', 'railing'])
 })
 
 test('a Home may stand on a Ground level, in whole millimetres', () => {
