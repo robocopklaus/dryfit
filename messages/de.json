@@ -8,5 +8,6 @@
   "breadcrumb": "Pfadnavigation",
   "view": "Ansicht",
   "threeD": "3D",
-  "plan": "Grundriss"
+  "plan": "Grundriss",
+  "showStoreysUpTo": "Geschosse zeigen bis"
 }

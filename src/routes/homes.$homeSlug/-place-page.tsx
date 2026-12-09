@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 interface PlacePageProps {
   readonly heading: string
-  /** Shows where the page sits, above its heading. */
-  readonly breadcrumb: ReactNode
+  /** Shows where the page sits, above its heading; a Home's page, with nothing above it, has none. */
+  readonly breadcrumb?: ReactNode
   /** Shown under the heading. */
   readonly children?: ReactNode
   /**
@@ -13,7 +13,7 @@ interface PlacePageProps {
   readonly view?: ReactNode
 }
 
-/** A page showing a place, such as a Room or a Storey, with its breadcrumb and heading in the top left corner. */
+/** A page showing a place, such as a Home, a Storey or a Room, with its breadcrumb and heading in the top left corner. */
 export const PlacePage = ({ heading, breadcrumb, children, view }: PlacePageProps) => (
   <main className="relative flex h-svh flex-col items-start md:flex-row">
     <div className="relative z-10 flex flex-col gap-3 p-4">
