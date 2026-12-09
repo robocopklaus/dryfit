@@ -66,7 +66,7 @@ export const groundOf = ({ groundLevel, storeys }: Home): Surface[] => {
   const [front, back] = [Math.min(...ys) - groundMargin, Math.max(...ys) + groundMargin]
   return [
     {
-      term: 'ground',
+      term: 'groundLevel',
       corners: [
         [left, front, groundLevel],
         [right, front, groundLevel],

@@ -115,7 +115,7 @@ test('a Home without a Ground level shows no ground', () => {
 test('the ground lies level at the Ground level and reaches 3 m beyond every Room of the Home', () => {
   assert.deepEqual(groundOf(villa(-300)), [
     {
-      term: 'ground',
+      term: 'groundLevel',
       corners: [
         [-3000, -4500, -300],
         [12200, -4500, -300],

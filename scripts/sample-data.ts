@@ -272,5 +272,27 @@ export const atticBedroom: Room = {
   fixtures: []
 }
 
+/** A cellar Room below the living room, its Ceiling rising 100 mm above the Ground level of the sample Home in `sample-home.ts`. */
+export const storageRoom: Room = {
+  name: 'Storage room',
+  footprint: [
+    [0, 0],
+    [6000, 0],
+    [6000, 3000],
+    [0, 3000]
+  ],
+  edges: [wall, wall, wall, wall],
+  ceiling: [
+    [
+      [0, 0, 2200],
+      [6000, 0, 2200],
+      [6000, 3000, 2200],
+      [0, 3000, 2200]
+    ]
+  ],
+  openings: [],
+  fixtures: []
+}
+
 /** Every sample Room, in the order `generateRooms` draws them: reordering changes every generated Room. */
 export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
