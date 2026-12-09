@@ -1,9 +1,10 @@
 // Compares `roomSchema` at a git ref with the working tree, or with a second ref, on the Rooms the newer one generates,
 // and `surfacesOf` on every Room whose shape the newer one accepts, whatever the criteria say, grouping the Rooms they
-// differ on. Each group of `roomSchema` also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each
-// group of `surfacesOf` holds Rooms that share a verdict in each version, and tells how far its corners move at most; a
-// group of Rooms both accept shows each of them. Both load them from src/domain/index.ts, so a ref must be from after
-// `surfacesOf` was added.
+// differ on. Each group of `roomSchema` also counts the messages both versions report, which tell why a Room rejected
+// by both is rejected. Each group of `surfacesOf` holds Rooms that share a verdict in each version, and tells how far
+// its corners move at most; a group of Rooms both accept shows each of them. Both load them from src/domain/index.ts,
+// so a ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with
+// scripts/generate-rooms.ts, so a second ref must be from after `hasValidShape` was added there.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -111,11 +112,11 @@ try {
     symlinkSync(resolve('node_modules'), join(copy, 'node_modules'))
     return copy
   }
-  const root = newRef ? copyAt(newRef) : fileURLToPath(new URL('..', import.meta.url))
+  const newRoot = newRef ? copyAt(newRef) : fileURLToPath(new URL('..', import.meta.url))
   const old: DomainModule = await import(pathToFileURL(join(copyAt(ref), 'src/domain/index.ts')).href)
-  const { roomSchema, surfacesOf }: DomainModule = await import(pathToFileURL(join(root, 'src/domain/index.ts')).href)
+  const current: DomainModule = await import(pathToFileURL(join(newRoot, 'src/domain/index.ts')).href)
   const { generateRooms, hasValidShape }: GeneratorModule = await import(
-    pathToFileURL(join(root, 'scripts/generate-rooms.ts')).href
+    pathToFileURL(join(newRoot, 'scripts/generate-rooms.ts')).href
   )
   const rooms = generateRooms(5000, 1)
 
@@ -140,12 +141,12 @@ try {
   }
   let [oldAccepted, newAccepted] = [0, 0]
   for (const room of rooms) {
-    const [oldIssues, newIssues] = [issuesOf(old.roomSchema, room), issuesOf(roomSchema, room)]
+    const [oldIssues, newIssues] = [issuesOf(old.roomSchema, room), issuesOf(current.roomSchema, room)]
     const verdicts = `${verdict(oldIssues)} → ${verdict(newIssues)}`
     if (oldIssues.length === 0) oldAccepted++
     if (newIssues.length === 0) newAccepted++
     if (hasValidShape(room)) {
-      const [oldLines, newLines] = [surfaceLinesOf(old.surfacesOf, room), surfaceLinesOf(surfacesOf, room)]
+      const [oldLines, newLines] = [surfaceLinesOf(old.surfacesOf, room), surfaceLinesOf(current.surfacesOf, room)]
       const [removed, added] = [without(oldLines, newLines), without(newLines, oldLines)]
       const subjects = subjectsOf([...removed, ...added]).join(', ')
       const change = `${verdicts}: ${subjects}`
