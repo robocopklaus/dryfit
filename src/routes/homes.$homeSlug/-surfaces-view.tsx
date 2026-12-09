@@ -7,6 +7,11 @@ import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } fr
 
 interface SurfacesViewProps {
   readonly surfaces: Surface[]
+  /**
+   * The surfaces the camera fits and orbits the centre of, by default those drawn: framing more of them, such as a whole
+   * Home's, keeps the camera in place while some are hidden.
+   */
+  readonly framed?: Surface[]
 }
 
 interface FlatSurface {
@@ -59,13 +64,14 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
 }
 
 /**
- * Surfaces in 3D, such as a Room's or all of a Storey's, each drawn from the inside of its Room only, so the Walls and
- * the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the camera orbits
- * the centre of all surfaces from a distance that fits them all. It fills the whole page behind the page's heading.
+ * Surfaces in 3D, such as a Room's or all of a Storey's or a Home's, each drawn from the inside of its Room only, so the
+ * Walls and the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the
+ * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole page behind the
+ * page's heading.
  */
-export const SurfacesView = ({ surfaces }: SurfacesViewProps) => {
+export const SurfacesView = ({ surfaces, framed = surfaces }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(
-    surfaces.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
+    framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
   const [x, y, z] = bounds.getCenter(new Vector3()).divideScalar(1000).toArray()
   const centre = new Vector3(x, z, -y)
@@ -98,7 +104,10 @@ export const SurfacesView = ({ surfaces }: SurfacesViewProps) => {
               )
             })}
           </group>
-          <OrbitControls target={centre} makeDefault />
+          {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
+              each render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as
+              its numbers do. */}
+          <OrbitControls target={centre.toArray()} makeDefault />
         </Canvas>
       </ClientOnly>
     </div>

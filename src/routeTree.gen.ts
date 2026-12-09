@@ -10,18 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as HomesHomeSlugRouteImport } from './routes/homes.$homeSlug'
-import { Route as HomesHomeSlugIndexRouteImport } from './routes/homes.$homeSlug.index'
-import { Route as HomesHomeSlugStoreysStoreySlugRouteRouteImport } from './routes/homes.$homeSlug.storeys.$storeySlug/route'
-import { Route as HomesHomeSlugStoreysStoreySlugIndexRouteImport } from './routes/homes.$homeSlug.storeys.$storeySlug/index'
-import { Route as HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRouteImport } from './routes/homes.$homeSlug.storeys.$storeySlug/rooms.$roomSlug'
+import { Route as HomesHomeSlugRouteRouteImport } from './routes/homes.$homeSlug/route'
+import { Route as HomesHomeSlugIndexRouteImport } from './routes/homes.$homeSlug/index'
+import { Route as HomesHomeSlugStoreysStoreySlugRouteRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/route'
+import { Route as HomesHomeSlugStoreysStoreySlugIndexRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/index'
+import { Route as HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/rooms.$roomSlug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const HomesHomeSlugRoute = HomesHomeSlugRouteImport.update({
+const HomesHomeSlugRouteRoute = HomesHomeSlugRouteRouteImport.update({
   id: '/homes/$homeSlug',
   path: '/homes/$homeSlug',
   getParentRoute: () => rootRouteImport,
@@ -29,13 +29,13 @@ const HomesHomeSlugRoute = HomesHomeSlugRouteImport.update({
 const HomesHomeSlugIndexRoute = HomesHomeSlugIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => HomesHomeSlugRoute,
+  getParentRoute: () => HomesHomeSlugRouteRoute,
 } as any)
 const HomesHomeSlugStoreysStoreySlugRouteRoute =
   HomesHomeSlugStoreysStoreySlugRouteRouteImport.update({
     id: '/storeys/$storeySlug',
     path: '/storeys/$storeySlug',
-    getParentRoute: () => HomesHomeSlugRoute,
+    getParentRoute: () => HomesHomeSlugRouteRoute,
   } as any)
 const HomesHomeSlugStoreysStoreySlugIndexRoute =
   HomesHomeSlugStoreysStoreySlugIndexRouteImport.update({
@@ -52,7 +52,7 @@ const HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/homes/$homeSlug': typeof HomesHomeSlugRouteWithChildren
+  '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
   '/homes/$homeSlug/storeys/$storeySlug/': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
@@ -67,7 +67,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/homes/$homeSlug': typeof HomesHomeSlugRouteWithChildren
+  '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
   '/homes/$homeSlug/storeys/$storeySlug/': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
@@ -100,7 +100,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  HomesHomeSlugRoute: typeof HomesHomeSlugRouteWithChildren
+  HomesHomeSlugRouteRoute: typeof HomesHomeSlugRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -116,7 +116,7 @@ declare module '@tanstack/react-router' {
       id: '/homes/$homeSlug'
       path: '/homes/$homeSlug'
       fullPath: '/homes/$homeSlug'
-      preLoaderRoute: typeof HomesHomeSlugRouteImport
+      preLoaderRoute: typeof HomesHomeSlugRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/homes/$homeSlug/': {
@@ -124,14 +124,14 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/homes/$homeSlug/'
       preLoaderRoute: typeof HomesHomeSlugIndexRouteImport
-      parentRoute: typeof HomesHomeSlugRoute
+      parentRoute: typeof HomesHomeSlugRouteRoute
     }
     '/homes/$homeSlug/storeys/$storeySlug': {
       id: '/homes/$homeSlug/storeys/$storeySlug'
       path: '/storeys/$storeySlug'
       fullPath: '/homes/$homeSlug/storeys/$storeySlug'
       preLoaderRoute: typeof HomesHomeSlugStoreysStoreySlugRouteRouteImport
-      parentRoute: typeof HomesHomeSlugRoute
+      parentRoute: typeof HomesHomeSlugRouteRoute
     }
     '/homes/$homeSlug/storeys/$storeySlug/': {
       id: '/homes/$homeSlug/storeys/$storeySlug/'
@@ -168,24 +168,23 @@ const HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren =
     HomesHomeSlugStoreysStoreySlugRouteRouteChildren,
   )
 
-interface HomesHomeSlugRouteChildren {
+interface HomesHomeSlugRouteRouteChildren {
   HomesHomeSlugIndexRoute: typeof HomesHomeSlugIndexRoute
   HomesHomeSlugStoreysStoreySlugRouteRoute: typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
 }
 
-const HomesHomeSlugRouteChildren: HomesHomeSlugRouteChildren = {
+const HomesHomeSlugRouteRouteChildren: HomesHomeSlugRouteRouteChildren = {
   HomesHomeSlugIndexRoute: HomesHomeSlugIndexRoute,
   HomesHomeSlugStoreysStoreySlugRouteRoute:
     HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren,
 }
 
-const HomesHomeSlugRouteWithChildren = HomesHomeSlugRoute._addFileChildren(
-  HomesHomeSlugRouteChildren,
-)
+const HomesHomeSlugRouteRouteWithChildren =
+  HomesHomeSlugRouteRoute._addFileChildren(HomesHomeSlugRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  HomesHomeSlugRoute: HomesHomeSlugRouteWithChildren,
+  HomesHomeSlugRouteRoute: HomesHomeSlugRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -7,8 +7,8 @@ import { surfacesOf, type Storey } from '@/domain/index.ts'
 import { segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
-import { PlacePage } from './-place-page.tsx'
-import { SurfacesView } from './-surfaces-view.tsx'
+import { PlacePage } from '../-place-page.tsx'
+import { SurfacesView } from '../-surfaces-view.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
