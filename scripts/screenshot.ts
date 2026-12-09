@@ -21,10 +21,12 @@ const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const port = 3100
 const output = resolve(directory)
 const log = join(output, 'vite.log')
-const screenshotDatabase = new URL(databaseUrl)
-screenshotDatabase.pathname = '/dryfit_screenshot'
+/** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
+const firstFullSeed = 'a34e418'
+const screenshotDatabaseUrl = new URL(databaseUrl)
+screenshotDatabaseUrl.pathname = '/dryfit_screenshot'
 // Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
-const env = { ...process.env, DATABASE_URL: screenshotDatabase.href }
+const env = { ...process.env, DATABASE_URL: screenshotDatabaseUrl.href }
 
 interface Page {
   name: string
@@ -111,8 +113,8 @@ const screenshotCode = async (root: string): Promise<void> => {
     await db.$client.end()
   }
   // `pnpm seed` prints the path and name of each page, one `<path> <name>` per line.
-  const seeded = execFileSync('pnpm', ['--silent', 'seed'], { cwd: root, env, encoding: 'utf8' })
-  const pages = seeded
+  const seedOutput = execFileSync('pnpm', ['--silent', 'seed'], { cwd: root, env, encoding: 'utf8' })
+  const pages = seedOutput
     .trim()
     .split('\n')
     .map(line => {
@@ -124,8 +126,7 @@ const screenshotCode = async (root: string): Promise<void> => {
 }
 
 mkdirSync(output, { recursive: true })
-// Since #121, the commit named here, `pnpm seed` prints every page of the sample Home.
-if (ref && spawnSync('git', ['merge-base', '--is-ancestor', 'a34e418', ref]).status === 1)
+if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
   throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
 await recreateDatabase(env.DATABASE_URL)
 if (ref) {
