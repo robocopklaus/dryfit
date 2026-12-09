@@ -2,7 +2,7 @@
 
 @CODING_STANDARDS.md
 
-Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split. In a fresh worktree, run `pnpm build` before the first `tsc`: it generates the `src/paraglide` that `tsc` reads.
+Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead.
 
