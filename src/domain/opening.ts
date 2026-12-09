@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isRectangle } from '../lib/geometry/index.ts'
+import { isRectangle, type Point3, pointAlong, type Segment } from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
@@ -52,11 +52,15 @@ export const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((v
 /** Where an Opening in a Wall starts above the Floor: a Window at its sill, any other at the Floor. */
 export const bottomOf = (opening: WallOpening): number => (opening.kind === 'window' ? opening.sill : 0)
 
-/** How high above the Floor an Opening in a Wall reaches at its near and at its far side. */
-export const topsOf = (opening: WallOpening): [number, number] => {
+/** The top of an Opening in the Wall above the edge, from its near to its far side, sloping where a Window's does. */
+export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => {
+  const { offset, width, height } = opening
+  const farHeight = (opening.kind === 'window' ? opening.farHeight : undefined) ?? height
   const bottom = bottomOf(opening)
-  const farHeight = opening.kind === 'window' ? opening.farHeight : undefined
-  return [bottom + opening.height, bottom + (farHeight ?? opening.height)]
+  return [
+    [...pointAlong(edge, offset), bottom + height],
+    [...pointAlong(edge, offset + width), bottom + farHeight]
+  ]
 }
 
 /** Rectangle: whether the Window in the Ceiling is a rectangle seen from above. */

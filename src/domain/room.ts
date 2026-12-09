@@ -4,7 +4,6 @@ import {
   isBelowFaces,
   isInside,
   type Point3,
-  pointAlong,
   type Segment,
   seenFromAbove,
   segmentLength,
@@ -20,7 +19,7 @@ import {
   footprintSchema,
   hasEdgePerCorner
 } from './footprint.ts'
-import { isRoofWindowRectangle, openingSchema, type RoofWindow, topsOf, type WallOpening } from './opening.ts'
+import { isRoofWindowRectangle, openingSchema, type RoofWindow, topOf, type WallOpening } from './opening.ts'
 import { tolerance } from './tolerance.ts'
 
 /**
@@ -44,12 +43,7 @@ const wallOpeningIssue = (
   if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
   if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
-  const [nearTop, farTop] = topsOf(opening)
-  const top: Point3[] = [
-    [...pointAlong(segment, offset), nearTop],
-    [...pointAlong(segment, offset + width), farTop]
-  ]
-  if (ceiling && !isBelowFaces(top, ceiling, tolerance)) return 'openingsMustStayBelowCeiling'
+  if (ceiling && !isBelowFaces(topOf(opening, segment), ceiling, tolerance)) return 'openingsMustStayBelowCeiling'
   return undefined
 }
 
