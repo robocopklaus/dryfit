@@ -52,6 +52,10 @@ export const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((v
 /** Where an Opening in a Wall starts above the Floor: a Window at its sill, any other at the Floor. */
 export const bottomOf = (opening: WallOpening): number => (opening.kind === 'window' ? opening.sill : 0)
 
+/** Whether an Opening in a Wall is a Window whose heights are both 0: only a Window's may be, and only one of them. */
+export const isEmptyWindow = (opening: WallOpening): boolean =>
+  opening.kind === 'window' && opening.height === 0 && !opening.farHeight
+
 /** The top of an Opening in the Wall above the edge, from its near to its far side, sloping where a Window's does. */
 export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => {
   const { offset, width, height } = opening

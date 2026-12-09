@@ -19,7 +19,14 @@ import {
   footprintSchema,
   hasEdgePerCorner
 } from './footprint.ts'
-import { isRoofWindowRectangle, openingSchema, type RoofWindow, topOf, type WallOpening } from './opening.ts'
+import {
+  isEmptyWindow,
+  isRoofWindowRectangle,
+  openingSchema,
+  type RoofWindow,
+  topOf,
+  type WallOpening
+} from './opening.ts'
 import { tolerance } from './tolerance.ts'
 
 /**
@@ -37,8 +44,6 @@ const wallOpeningIssue = (
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
   const { edge, offset, width } = opening
-  // Only a Window's heights may be 0, and only one of them.
-  if (opening.kind === 'window' && opening.height === 0 && !opening.farHeight) return 'windowsMustNotBeEmpty'
   const segment = segmentsOf(footprint)[edge]
   if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
@@ -171,7 +176,9 @@ const checkCriteria = (
               ceiling,
               usableFaces.some(([face]) => face === opening.face)
             )
-          : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
+          : isEmptyWindow(opening)
+            ? 'windowsMustNotBeEmpty'
+            : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
       if (message) report(['openings', i], message)
     }
 

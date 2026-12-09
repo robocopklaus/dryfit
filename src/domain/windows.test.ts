@@ -66,3 +66,18 @@ test('a Window with a negative far height is rejected', () => {
     { path: ['openings', 0, 'farHeight'], message: 'Too small: expected number to be >=0' }
   )
 })
+
+test('an empty Window is rejected even when its Wall cannot be read', () => {
+  const footprint = [
+    [4200, 0],
+    [5000, 0],
+    [6000, 0],
+    [7400, 0]
+  ]
+
+  rejectsWith(
+    { ...atticBedroom, footprint, openings: [{ ...gableWindow, height: 0, farHeight: 0 }] },
+    { path: ['footprint'], message: 'footprintMustEncloseArea' },
+    { path: ['openings', 0], message: 'windowsMustNotBeEmpty' }
+  )
+})
