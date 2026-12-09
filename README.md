@@ -9,9 +9,9 @@ pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm seed` saves the sample Home from `scripts/sample-data.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys', each also with its Plan, and their Rooms'. The start page lists every saved Home.
+`pnpm seed` saves the sample Home from `scripts/sample-home.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys', each also with its Plan, and their Rooms'. The start page lists every saved Home.
 
-`pnpm seed <file>` does the same for the Home in a JSON file shaped like the sample Home: `{ name, storeys: [{ name, elevation, rooms }] }`. An invalid Home is rejected with every error and its path, and nothing is saved. Keep a Home of your own under `local/`, which git ignores; a git worktree does not carry it, so pass its absolute path there.
+`pnpm seed <file>` does the same for the Home in a JSON file shaped like the sample Home: `{ name, groundLevel, storeys: [{ name, elevation, rooms }] }`, where `groundLevel` may be left out. An invalid Home is rejected with every error and its path, and nothing is saved. Keep a Home of your own under `local/`, which git ignores; a git worktree does not carry it, so pass its absolute path there.
 
 `pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
 

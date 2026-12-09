@@ -26,8 +26,15 @@ const colours: Record<Surface['term'], string> = {
   wall: '#e5e5e5',
   ceiling: '#d1d1d1',
   fixture: '#a3a3a3',
-  railing: '#8a8a8a'
+  railing: '#8a8a8a',
+  // Cork, as an architect's model stands on: the one colour in the view, so the ground reads apart from the Home.
+  groundLevel: '#c9b79c'
 }
+/**
+ * How far each surface is pushed back, so the edges on top of it do not flicker: the Floor further, so a Fixture's
+ * outline on it does not either, and the ground further still, so a Floor at the Ground level shows over it.
+ */
+const offsets: Partial<Record<Surface['term'], number>> = { floor: 2, groundLevel: 3 }
 const fieldOfView = 50
 
 const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
@@ -87,12 +94,10 @@ export const SurfacesView = ({ surfaces, framed = surfaces }: SurfacesViewProps)
           <group rotation-x={-Math.PI / 2} scale={0.001}>
             {surfaces.map((surface, i) => {
               const { shapes, matrix } = toFlat(surface)
-              const offset = surface.term === 'floor' ? 2 : 1
+              const offset = offsets[surface.term] ?? 1
               return (
                 <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
                   <shapeGeometry args={[shapes]} />
-                  {/* Pushed back a little, so the edges on top of it do not flicker, and the Floor further, so a Fixture's
-                      outline on it does not either. */}
                   <meshStandardMaterial
                     color={colours[surface.term]}
                     polygonOffset

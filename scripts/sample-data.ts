@@ -1,4 +1,4 @@
-import type { Room, WholeHome } from '../src/domain/index.ts'
+import type { Room } from '../src/domain/index.ts'
 
 type Edge = Room['edges'][number]
 
@@ -272,14 +272,27 @@ export const atticBedroom: Room = {
   fixtures: []
 }
 
+/** A cellar Room below the living room, wholly underground in the sample Home. */
+export const storageRoom: Room = {
+  name: 'Storage room',
+  footprint: [
+    [0, 0],
+    [6000, 0],
+    [6000, 3000],
+    [0, 3000]
+  ],
+  edges: [wall, wall, wall, wall],
+  ceiling: [
+    [
+      [0, 0, 2200],
+      [6000, 0, 2200],
+      [6000, 3000, 2200],
+      [0, 3000, 2200]
+    ]
+  ],
+  openings: [],
+  fixtures: []
+}
+
 /** Every sample Room, in the order `generateRooms` draws them: reordering changes every generated Room. */
 export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
-
-/** The sample Rooms on the Storeys they stand on, as the scripts save them. */
-export const sampleHome: WholeHome = {
-  name: 'Sample home',
-  storeys: [
-    { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, livingRoom, kitchenDiner] },
-    { name: 'Attic', elevation: 2800, rooms: [atticStudy, atticBedroom] }
-  ]
-}

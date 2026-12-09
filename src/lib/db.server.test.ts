@@ -148,6 +148,16 @@ test('a Home loads by its slug, with its Storeys ordered by elevation and each R
   })
 })
 
+test('a Home loads with its Ground level, and without one once saved again without it', async () => {
+  const { id, name, slug } = await saveTestHome()
+  await saveHome({ id, name, groundLevel: -300 })
+  assert.deepEqual(await loadHome(slug), { id, slug, name, groundLevel: -300, storeys: [] })
+
+  await saveHome({ id, name })
+
+  assert.deepEqual(await loadHome(slug), { id, slug, name, storeys: [] })
+})
+
 test('every Home loads with its id, slug and name, ordered by name', async () => {
   const villaId = await saveHome({ name: 'Villa' })
   const atticFlatId = await saveHome({ name: 'Attic flat' })

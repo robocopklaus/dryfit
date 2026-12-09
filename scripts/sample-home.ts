@@ -1,0 +1,24 @@
+import type { WholeHome } from '../src/domain/index.ts'
+import {
+  atticBedroom,
+  atticStudy,
+  coveredBalcony,
+  kitchen,
+  kitchenDiner,
+  livingRoom,
+  storageRoom
+} from './sample-data.ts'
+
+/**
+ * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
+ * ground floor at it, so its Floors lie in the plane of the ground.
+ */
+export const sampleHome: WholeHome = {
+  name: 'Sample home',
+  groundLevel: 0,
+  storeys: [
+    { name: 'Cellar', elevation: -2400, rooms: [storageRoom] },
+    { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, livingRoom, kitchenDiner] },
+    { name: 'Attic', elevation: 2800, rooms: [atticStudy, atticBedroom] }
+  ]
+}

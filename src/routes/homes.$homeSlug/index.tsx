@@ -2,7 +2,7 @@ import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-ro
 import { z } from 'zod'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
-import { surfacesInHome, type Storey } from '@/domain/index.ts'
+import { groundOf, surfacesInHome, type Storey } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlacePage } from './-place-page.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
@@ -40,8 +40,9 @@ const CutAway = ({ storeys }: CutAwayProps) => (
 )
 
 /**
- * The Home's Rooms together in 3D, each Storey raised to its elevation, cut away above the Storey `upTo` names. The
- * camera frames the whole Home, so cutting it away leaves the camera where it was. A link leads to each Storey.
+ * The Home's Rooms together in 3D, each Storey raised to its elevation, cut away above the Storey `upTo` names, standing
+ * in the ground at its Ground level, which every cut shows. The camera frames the whole Home without the ground, so
+ * cutting it away leaves the camera where it was. A link leads to each Storey.
  */
 const HomePage = () => {
   const home = homeRoute.useLoaderData()
@@ -57,7 +58,10 @@ const HomePage = () => {
       heading={home.name}
       view={
         hasRooms && (
-          <SurfacesView surfaces={shown.flatMap(surfacesInHome)} framed={home.storeys.flatMap(surfacesInHome)} />
+          <SurfacesView
+            surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
+            framed={home.storeys.flatMap(surfacesInHome)}
+          />
         )
       }
     >

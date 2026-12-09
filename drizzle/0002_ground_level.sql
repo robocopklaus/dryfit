@@ -1,0 +1,1 @@
+ALTER TABLE "home" ADD COLUMN "ground_level" integer;
