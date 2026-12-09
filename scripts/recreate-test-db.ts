@@ -1,6 +1,6 @@
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { databaseUrl, db } from '../src/lib/db.server.ts'
-import { recreateDatabase } from './recreate-database.ts'
+import { recreateDatabase } from './database-server.ts'
 
 /** Recreates the test database on every run, so tests start empty and every migration is applied from scratch. */
 export const globalSetup = async (): Promise<void> => {

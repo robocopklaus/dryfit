@@ -1,8 +1,8 @@
 // Screenshots every page of the sample Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or,
 // without one, in the working tree. It creates a database of its own beside the one `.env` names, migrates it and saves
 // the sample Home to it with that code's own migrations and `pnpm seed`, serves the pages from a dev server of its own
-// on a free port, logging to <dir>/vite.log, and drops the database once done. The dev database, a dev server on port
-// 3000 and other runs at the same time are left alone.
+// on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was killed. The
+// dev database, a dev server on port 3000 and other runs at the same time are left alone.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
@@ -15,7 +15,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
-import { dropDatabase, recreateDatabase } from './recreate-database.ts'
+import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
 const freePort = async (): Promise<number> => {
@@ -26,6 +26,23 @@ const freePort = async (): Promise<number> => {
   return port
 }
 
+/** Whether a process with the id runs. */
+const isRunning = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+  } catch (error) {
+    return !(error instanceof Error && 'code' in error && error.code === 'ESRCH')
+  }
+  return true
+}
+
+/** The URL of the database with the name, on the server `.env` names. */
+const databaseUrlNamed = (name: string): string => {
+  const url = new URL(databaseUrl)
+  url.pathname = `/${name}`
+  return url.href
+}
+
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(process.argv.slice(2))
 /** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
 const firstFullSeed = 'a34e418'
@@ -34,14 +51,13 @@ if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref])
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const output = resolve(directory)
 const log = join(output, 'vite.log')
-// Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database.
-const run = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
-const port = await freePort()
-const screenshotDatabaseUrl = new URL(databaseUrl)
-screenshotDatabaseUrl.pathname = `/dryfit_screenshot_${process.pid}`
+// Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
+// after its process.
+const runDirectory = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
+const databasePrefix = 'dryfit_screenshot_'
 // Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
 // oxlint-disable-next-line node/no-process-env -- the children need the whole environment
-const env = { ...process.env, DATABASE_URL: screenshotDatabaseUrl.href }
+const env = { ...process.env, DATABASE_URL: databaseUrlNamed(`${databasePrefix}${process.pid}`) }
 
 interface Page {
   name: string
@@ -61,8 +77,8 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-/** Screenshots each page from the dev server. */
-const screenshotPages = async (pages: Page[]): Promise<void> => {
+/** Screenshots each page from the dev server on the port. */
+const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
@@ -74,7 +90,7 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
       chrome,
       [
         '--headless=new',
-        `--user-data-dir=${join(run, 'chrome')}`,
+        `--user-data-dir=${join(runDirectory, 'chrome')}`,
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         '--hide-scrollbars',
@@ -91,6 +107,8 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
 
 /** Serves the app from the directory while the pages are screenshot, and stops the server once it is done. */
 const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
+  // Picked just before the server takes it, so no other run can take it in between.
+  const port = await freePort()
   const logFile = openSync(log, 'w')
   const server = spawn(
     join(root, 'node_modules/.bin/vite'),
@@ -104,7 +122,7 @@ const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> =>
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotPages(pages)
+    await screenshotPages(pages, port)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
@@ -133,10 +151,13 @@ const screenshotCode = async (root: string): Promise<void> => {
 }
 
 mkdirSync(output, { recursive: true })
+// A run that was killed could not drop its database: drop those of runs that are gone.
+for (const name of await databaseNames(databaseUrl, databasePrefix))
+  if (!isRunning(Number(name.slice(databasePrefix.length)))) await dropDatabase(databaseUrlNamed(name))
 await recreateDatabase(env.DATABASE_URL)
 try {
   if (ref) {
-    const worktree = join(run, 'worktree')
+    const worktree = join(runDirectory, 'worktree')
     execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
     try {
       // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
@@ -148,5 +169,5 @@ try {
   } else await screenshotCode('.')
 } finally {
   await dropDatabase(env.DATABASE_URL)
-  rmSync(run, { recursive: true, force: true })
+  rmSync(runDirectory, { recursive: true, force: true })
 }
