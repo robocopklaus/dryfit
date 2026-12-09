@@ -3,7 +3,7 @@ import { nameSchema } from './name.ts'
 import {
   isBelowFaces,
   isInside,
-  pointAlong,
+  type Point3,
   type Segment,
   seenFromAbove,
   segmentLength,
@@ -19,7 +19,14 @@ import {
   footprintSchema,
   hasEdgePerCorner
 } from './footprint.ts'
-import { bottomOf, isRoofWindowRectangle, openingSchema, type RoofWindow, type WallOpening } from './opening.ts'
+import {
+  isEmptyWindow,
+  isRoofWindowRectangle,
+  openingSchema,
+  type RoofWindow,
+  topOf,
+  type WallOpening
+} from './opening.ts'
 import { tolerance } from './tolerance.ts'
 
 /**
@@ -36,17 +43,12 @@ const wallOpeningIssue = (
   edges: FootprintEdge[],
   ceiling: CeilingCorner[][] | undefined
 ): string | undefined => {
-  const { edge, offset, width, height } = opening
+  const { edge, offset, width } = opening
   const segment = segmentsOf(footprint)[edge]
   if (!segment || !edges[edge]) return 'openingsMustReferenceExistingEdge'
   if (edges[edge].kind !== 'wall') return 'openingsMustSitInWall'
   if (!isWithinEdge(segment, offset, width)) return 'openingsMustFitWithinWall'
-  const top = bottomOf(opening) + height
-  if (
-    ceiling &&
-    !isBelowFaces([pointAlong(segment, offset), pointAlong(segment, offset + width)], top, ceiling, tolerance)
-  )
-    return 'openingsMustStayBelowCeiling'
+  if (ceiling && !isBelowFaces(topOf(opening, segment), ceiling, tolerance)) return 'openingsMustStayBelowCeiling'
   return undefined
 }
 
@@ -76,7 +78,14 @@ const fixtureIssue = (
   if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
   if (!ceiling) return undefined
   if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'fixturesMustLieUnderCeiling'
-  if (fixture.kind === 'beam' && !isBelowFaces(fixture.outline, fixture.lowerEdge, ceiling, tolerance))
+  if (
+    fixture.kind === 'beam' &&
+    !isBelowFaces(
+      fixture.outline.map(([x, y]): Point3 => [x, y, fixture.lowerEdge]),
+      ceiling,
+      tolerance
+    )
+  )
     return 'beamsMustHangBelowCeiling'
   return undefined
 }
@@ -167,7 +176,9 @@ const checkCriteria = (
               ceiling,
               usableFaces.some(([face]) => face === opening.face)
             )
-          : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
+          : isEmptyWindow(opening)
+            ? 'windowsMustNotBeEmpty'
+            : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
       if (message) report(['openings', i], message)
     }
 

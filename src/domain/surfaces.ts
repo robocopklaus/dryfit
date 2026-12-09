@@ -14,7 +14,7 @@ import {
   stretchWithin
 } from '../lib/geometry/index.ts'
 import type { Fixture } from './fixture.ts'
-import { bottomOf, type WallOpening } from './opening.ts'
+import { bottomOf, topOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
 
@@ -68,17 +68,14 @@ const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
   })
 }
 
-/** The rectangle an Opening leaves in the Wall above the edge, running the other way round from the Wall's corners. */
+/**
+ * The hole an Opening leaves in the Wall above the edge, its top sloping where a Window's does, running the other way
+ * round from the Wall's corners.
+ */
 const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
-  const { offset, width, height } = opening
-  const [near, far] = [pointAlong(edge, offset), pointAlong(edge, offset + width)]
+  const [near, far] = topOf(opening, edge)
   const bottom = bottomOf(opening)
-  return [
-    [...near, bottom],
-    [...far, bottom],
-    [...far, bottom + height],
-    [...near, bottom + height]
-  ]
+  return [[near[0], near[1], bottom], [far[0], far[1], bottom], far, near]
 }
 
 /**
