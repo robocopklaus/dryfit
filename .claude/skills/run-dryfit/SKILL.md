@@ -19,7 +19,3 @@ To drive the app by hand, such as with Claude in Chrome:
 Read each image: a Home page passes when it lists its Storeys and shows every Storey's surfaces in place, one above the other, and cut away above a Storey only that Storey and those below it, framed as the whole Home, a Storey page when it lists its Rooms and shows all their surfaces in place, its Plan when it shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored, and a Room page when it shows the Room's surfaces, not a blank canvas or an error page. The start page shows whatever else is saved besides the sample Home, so it is no part of the run: screenshot it by hand when a change shows there. Orbiting, zooming and other input need Claude in Chrome. Put each screenshot into the PR as `![<what it shows>](<full path>)` and pass that path to `gh pr create` or `gh pr edit` with `--attach`, which uploads it and swaps the path for its URL.
 
 The camera looks from +x, −y and above, and every surface is drawn from the inside only, so a screenshot shows a surface only where its inside faces the camera. A sample Room meant to show a surface in a screenshot turns that surface's inside toward +x, −y or up.
-
-## `pnpm check` beside the dev server
-
-`pnpm check` runs `vite build`, which regenerates `src/paraglide`; a dev server running meanwhile then answers every page with a 500, `Cannot find module 'virtual:paraglide/…'`. Stop the dev server before `pnpm check` with `lsof -ti tcp:3000 -sTCP:LISTEN | xargs kill`, and start it again afterwards.
