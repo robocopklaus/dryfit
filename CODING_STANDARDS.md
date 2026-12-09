@@ -10,7 +10,7 @@ Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data in `scripts/`, but nothing that needs a database. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame.
 - `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface. Its tests may also import Node built-ins.
-- Routes and components use both and live outside the layers, where Colocation below places them. Framework folders and generated code live outside the layers too.
+- Routes and components use both and live outside the layers, where Colocation below places them. Framework folders, generated code and `scripts/` live outside the layers too: code only scripts use stays in `scripts/`, such as `scripts/reference-below-ceiling.ts`, even when it is phrased in `GLOSSARY.md` terms.
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle. `.oxlintrc.json` enforces the boundaries of the domain layer and the geometry library, as the framework does not check packages, and `scripts/lint-boundary.test.ts` pins where those boundaries lie.
 
@@ -56,6 +56,8 @@ Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-g
 A property test over generated Rooms asserts a bound its output owes to the Room it came from, such as heights within the Tolerance of the Ceiling's, not only that the output is finite or does not throw.
 
 A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema and its surfaces, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte.
+
+A change to `diff-run` shows in its PR the run that #113 explained, `pnpm diff-run 1668f1e^ 1668f1e`: 618 Rooms whose surfaces differ, 611 of them rejected and 7 accepted by both versions, with any change to that output explained.
 
 A new or changed geometric criterion, as `docs/adr/0001-geometric-tolerance.md` defines one, shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. The reference lives in `scripts/`, such as `scripts/reference-below-ceiling.ts`, so the next change to its criterion runs it again. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`. A change that only alters which items a criterion is checked on, such as which Ceiling faces, is not a changed criterion: it shows a differential run with every difference explained and updates the items `docs/adr/0001-geometric-tolerance.md` lists for that criterion.
 

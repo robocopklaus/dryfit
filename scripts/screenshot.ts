@@ -1,34 +1,78 @@
 // Screenshots the pages of a Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
-// the working tree. It migrates the database as the working tree's migrations say, saves the Home, by default the sample
-// Home, in place of any saved under its name, and serves its pages from a dev server of its own on port 3100, logging to
-// <dir>/vite.log, so a dev server on port 3000 can keep running. `--file <path>` takes the Home in that JSON file in
-// place of the sample Home, `--only <part>,<part>` only the pages whose image name contains one of the parts, and
-// `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`.
-import { execFileSync, spawn } from 'node:child_process'
+// the working tree. It creates a database of its own beside the one `.env` names, migrates it and saves the Home, by
+// default the sample Home, to it with that code's own migrations and `pnpm seed`, serves the pages from a dev server of
+// its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was
+// killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
+// takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
+// contains one of the parts, and `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
+import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
-import { db } from '../src/lib/db.server.ts'
-import { sampleHome } from './sample-home.ts'
-import { seedHome } from './seed-home.ts'
+import { databaseUrl } from '../src/lib/db.server.ts'
+import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
+
+/** A port no server listens on now, as the system picks one. */
+const freePort = async (): Promise<number> => {
+  const server = createServer().listen(0)
+  await once(server, 'listening')
+  const { port } = z.object({ port: z.int() }).parse(server.address())
+  server.close()
+  return port
+}
+
+/** Whether a process with the id runs. */
+const isRunning = (pid: number): boolean => {
+  try {
+    process.kill(pid, 0)
+  } catch (error) {
+    return !(error instanceof Error && 'code' in error && error.code === 'ESRCH')
+  }
+  return true
+}
+
+/** The URL of the database with the name, on the server `.env` names. */
+const databaseUrlNamed = (name: string): string => {
+  const url = new URL(databaseUrl)
+  url.pathname = `/${name}`
+  return url.href
+}
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: { file: { type: 'string' }, only: { type: 'string' }, narrow: { type: 'boolean', default: false } }
 })
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
-const home: unknown = values.file === undefined ? sampleHome : JSON.parse(readFileSync(values.file, 'utf8'))
+// Resolved here, as `pnpm seed` runs in the code's own directory.
+const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
 const parts = values.only?.split(',')
+/** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
+const firstFullSeed = 'a34e418'
+if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
+  throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-const port = 3100
 const output = resolve(directory)
 const log = join(output, 'vite.log')
+// Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
+// after its process.
+const runDirectory = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
+const databasePrefix = 'dryfit_screenshot_'
+// Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
+// oxlint-disable-next-line node/no-process-env -- the children need the whole environment
+const env = { ...process.env, DATABASE_URL: databaseUrlNamed(`${databasePrefix}${process.pid}`) }
+
+interface Page {
+  name: string
+  path: string
+}
 
 interface Screen {
   /** Follows the page's name in its image's name. */
@@ -37,7 +81,10 @@ interface Screen {
 }
 
 // Headless Chrome lays a page out at least 500 px wide and only crops the image to a narrower window, so the narrow
-// screen is as narrow as a page gets laid out: a phone's 390 px would show a layout 500 px wide.
+// screen is as narrow as a page gets laid out: a phone's 390 px would show a layout 500 px wide. Neither framing a page
+// in a narrower iframe (its 3D view stays blank below about 400 px) nor emulating a narrower viewport over the DevTools
+// protocol (the scene misses the virtual time budget, so images come out blank and differ between runs) gives a
+// narrower screen that renders reliably.
 const screens: Screen[] = [
   { suffix: '', size: '1280,800' },
   ...(values.narrow ? [{ suffix: '-narrow', size: '500,844' }] : [])
@@ -56,21 +103,15 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
-interface Page {
-  /** The image's name, without the screen's suffix. */
-  name: string
-  path: string
-}
-
-/** Screenshots each page from the dev server on each screen. */
-const screenshotPages = async (pages: Page[]): Promise<void> => {
+/** Screenshots each page from the dev server on the port, on each screen. */
+const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
     const status = await statusOnceUp(url)
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
     for (const { suffix, size } of screens) {
-      const file = join(output, `${page.name}${suffix}.png`)
+      const file = join(output, `${slugOf(page.name)}${suffix}.png`)
       // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
       rmSync(file, { force: true })
       // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
@@ -78,7 +119,7 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
         chrome,
         [
           '--headless=new',
-          `--user-data-dir=${join(tmpdir(), 'dryfit-screenshot-chrome')}`,
+          `--user-data-dir=${join(runDirectory, 'chrome')}`,
           '--use-angle=swiftshader',
           '--enable-unsafe-swiftshader',
           '--hide-scrollbars',
@@ -95,55 +136,71 @@ const screenshotPages = async (pages: Page[]): Promise<void> => {
   }
 }
 
-/** Serves the app from the directory while the Home's pages are screenshot, and stops the server once it is done. */
+/** Serves the app from the directory while the pages are screenshot, and stops the server once it is done. */
 const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
-  // A server left over from an earlier run would answer in place of this one.
-  if (
-    await fetch(`http://localhost:${port}`).then(
-      () => true,
-      () => false
-    )
-  )
-    throw new Error(`Port ${port} is taken: stop what serves it first.`)
+  // Picked just before the server takes it, so no other run can take it in between.
+  const port = await freePort()
   const logFile = openSync(log, 'w')
   const server = spawn(
     join(root, 'node_modules/.bin/vite'),
     ['dev', '--port', String(port), '--strictPort', '--bypass-lock'],
     {
       cwd: root,
+      env,
       stdio: ['ignore', logFile, logFile]
     }
   )
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotPages(pages)
+    await screenshotPages(pages, port)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
   }
 }
 
-mkdirSync(output, { recursive: true })
-try {
-  // With the working tree's migrations, as the Home is saved with its code.
-  await migrate(db, { migrationsFolder: 'drizzle' })
-  // Saved first, so an invalid Home or parts that name no page fail before a server starts.
-  const pages = (await seedHome(home))
-    .map(({ name, path }) => ({ name: slugOf(name), path }))
-    .filter(({ name }) => parts === undefined || parts.some(part => name.includes(part)))
+/** Migrates the database and saves the Home to it with the code in the directory, then screenshots its pages asked for. */
+const screenshotCode = async (root: string): Promise<void> => {
+  const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
+  try {
+    await migrate(db, { migrationsFolder: join(root, 'drizzle') })
+  } finally {
+    await db.$client.end()
+  }
+  // `pnpm seed` prints the path and name of each page, one `<path> <name>` per line.
+  const seedOutput = execFileSync('pnpm', ['--silent', 'seed', ...seedArguments], { cwd: root, env, encoding: 'utf8' })
+  const pages = seedOutput
+    .trim()
+    .split('\n')
+    .map(line => {
+      const [, path, name] = /^(\/\S*) (.+)$/.exec(line) ?? []
+      if (path === undefined || name === undefined) throw new Error(`\`pnpm seed\` printed no page: ${line}`)
+      return { name, path }
+    })
+    .filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
+  await serveAndScreenshot(root, pages)
+}
+
+mkdirSync(output, { recursive: true })
+// A run that was killed could not drop its database: drop those of runs that are gone.
+for (const name of await databaseNames(databaseUrl, databasePrefix))
+  if (!isRunning(Number(name.slice(databasePrefix.length)))) await dropDatabase(databaseUrlNamed(name))
+await recreateDatabase(env.DATABASE_URL)
+try {
   if (ref) {
-    const worktree = mkdtempSync(join(tmpdir(), 'screenshot-'))
+    const worktree = join(runDirectory, 'worktree')
     execFileSync('git', ['worktree', 'add', '--detach', worktree, ref])
     try {
       // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
       execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
-      await serveAndScreenshot(worktree, pages)
+      await screenshotCode(worktree)
     } finally {
       execFileSync('git', ['worktree', 'remove', '--force', worktree])
     }
-  } else await serveAndScreenshot('.', pages)
+  } else await screenshotCode('.')
 } finally {
-  await db.$client.end()
+  await dropDatabase(env.DATABASE_URL)
+  rmSync(runDirectory, { recursive: true, force: true })
 }
