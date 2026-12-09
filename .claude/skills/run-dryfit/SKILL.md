@@ -8,7 +8,7 @@ description: Run DryFit locally and screenshot the sample Home's pages. Use to s
 To drive the app by hand, such as with Claude in Chrome:
 
 1. Set up as `README.md`'s Getting started says, with `pnpm dev > <scratchpad>/dev.log 2>&1` in the background; it serves http://localhost:3000. A second `pnpm dev` exits at once with `Found another Vite dev process`, which only its log shows.
-2. Save the sample Home with `pnpm seed`, as `README.md` says. It prints the path of each of its pages: the Home's, where all its Storeys show together in 3D, the same with `?upTo=<storeySlug>` for each Storey but the highest, where the Storeys above that one are cut away, each Storey's, where all its Rooms show together in 3D, the same with `?view=plan`, where they show as the Storey's Plan, and each Room's, where the Room shows in 3D.
+2. Save the sample Home with `pnpm seed`, as `README.md` says. It prints the path and name of each of its pages, as `seedHome` in `scripts/seed-home.ts` lists them.
 3. The server is ready when `curl -s -o /dev/null -w '%{http_code}' http://localhost:3000<path>` prints `200` for a path `pnpm seed` printed; that first request also warms it up. On a 500, read `<scratchpad>/dev.log`.
 4. The server renders each page in full, `aria-current` included, and redirects a URL whose search param a route rejects to the URL without it, so `curl` shows both before any script runs.
 
