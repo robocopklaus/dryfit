@@ -21,7 +21,7 @@ export default defineConfig({
       outdir: './src/paraglide',
       // The layout `vite dev` writes, so that a `vite build` while it runs leaves `src/paraglide` as the dev server reads it.
       outputStructure: 'locale-modules',
-      // That layout leaves `tsc` without types unless it is asked for them.
+      // Naming a layout turns off the types the plugin emits by default, which `tsc` needs.
       emitTsDeclarations: true,
       strategy: ['cookie', 'preferredLanguage', 'baseLocale']
     })
