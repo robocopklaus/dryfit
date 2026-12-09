@@ -191,16 +191,23 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
   })
 }
 
+/** A face's doubled region split into the part the face reaches and the part it does not. */
+interface Reach {
+  reached: Paths64
+  unreached: Paths64
+}
+
 /**
- * The part of the face's doubled region where its plane lies no more than the tolerance below the other plane: the
- * region clipped by its bounding box cut along the line where the two planes meet. The cut needs both planes unbounded.
+ * The face's doubled region split where its plane lies no more than the tolerance below the other plane: the region
+ * clipped by each side of its bounding box cut along the line where the two planes meet. Both sides share the rounded
+ * points of that line, so no sliver lies between the two parts. The cut needs both planes unbounded.
  */
-const whereFaceReaches = (
+const splitByReach = (
   face: Point3[],
   region: Paths64,
   heightAt: (point: Point) => number,
   tolerance: number
-): Paths64 => {
+): Reach => {
   const faceHeightAt = heightOnPlane(face)
   const headroom = ({ x, y }: Point64): number => faceHeightAt([x / 2, y / 2]) + tolerance - heightAt([x / 2, y / 2])
   const { left, top, right, bottom } = getBounds(region.flat())
@@ -210,19 +217,23 @@ const whereFaceReaches = (
     { x: right, y: bottom },
     { x: left, y: bottom }
   ]
-  const reachingSide = box.flatMap((point, i) => {
-    const next = box[(i + 1) % box.length] ?? point
-    const [here, there] = [headroom(point), headroom(next)]
-    const kept = here >= 0 ? [point] : []
-    if (here >= 0 === there >= 0) return kept
-    const along = here / (here - there)
-    const crossing = {
-      x: Math.round(point.x + along * (next.x - point.x)),
-      y: Math.round(point.y + along * (next.y - point.y))
-    }
-    return [...kept, crossing]
-  })
-  return intersect(region, [reachingSide], FillRule.NonZero)
+  const side = (isReached: boolean): Path64 =>
+    box.flatMap((point, i) => {
+      const next = box[(i + 1) % box.length] ?? point
+      const [here, there] = [headroom(point), headroom(next)]
+      const kept = here >= 0 === isReached ? [point] : []
+      if (here >= 0 === there >= 0) return kept
+      const along = here / (here - there)
+      const crossing = {
+        x: Math.round(point.x + along * (next.x - point.x)),
+        y: Math.round(point.y + along * (next.y - point.y))
+      }
+      return [...kept, crossing]
+    })
+  return {
+    reached: intersect(region, [side(true)], FillRule.NonZero),
+    unreached: intersect(region, [side(false)], FillRule.NonZero)
+  }
 }
 
 /**
@@ -245,10 +256,12 @@ const heightOnLine = ([[ax, ay, aHeight], [bx, by, bHeight]]: [Point3, Point3]):
 export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: number): boolean => {
   const [first, second] = points
   const heightAt = first && second && points.length === 2 ? heightOnLine([first, second]) : heightOnPlane(points)
-  const regions = faces.map(face => ({ face, region: growBy([toDoubledPath(seenFromAbove(face))], tolerance) }))
+  const reaches = faces.map(face =>
+    splitByReach(face, growBy([toDoubledPath(seenFromAbove(face))], tolerance), heightAt, tolerance)
+  )
   const tooLow = difference(
-    regions.flatMap(({ region }) => region),
-    regions.flatMap(({ face, region }) => whereFaceReaches(face, region, heightAt, tolerance)),
+    reaches.flatMap(({ unreached }) => unreached),
+    reaches.flatMap(({ reached }) => reached),
     FillRule.NonZero
   )
   const outline = seenFromAbove(points)
