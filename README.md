@@ -19,6 +19,8 @@ The file is the Home's source of truth: put a correction into the file and seed 
 
 ## Saving a home
 
+Homes are written with `pnpm seed` and `pnpm save`; the app shows them.
+
 `pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one; an unknown `id` is an error. A Storey names its Home in `homeId`, and a Room its Storey in `storeyId`. A name its Home or Storey already holds, or for a Home any saved Home, is an error, as `GLOSSARY.md` says under **Name**. Invalid documents are rejected with every error and its path. Saving into a Home seeded from a file makes the next `pnpm seed <file>` refuse until the file holds the change, as above.
 
 ```sh
