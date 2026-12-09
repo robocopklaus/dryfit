@@ -4,7 +4,9 @@
 // raised by the Tolerance, reaches it. It compares that with `roomSchema` on Rooms from `generateRooms`: as generated,
 // with every Window in a Wall resloped near the Ceiling, and narrowed and resloped for steep tops. It counts where they
 // agree, where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening
-// they disagree on, with how long the stretch the reference finds too high is.
+// they disagree on, with how long the stretch the reference finds too high is and the Room's other issues, so a reader
+// can tell whether the Room is valid apart from the disagreement. It ends with those disagreements counted by which side
+// rejects and by kind, each with its longest stretch too high.
 import { type Room, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 
@@ -127,6 +129,14 @@ const rooms = [
   ...generated.map(narrowed).map(resloped).filter(hasValidShape)
 ]
 const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0, other: 0 }
+
+/** The disagreements of one side and kind, and the longest stretch of a top the reference finds too high among them. */
+interface Disagreements {
+  count: number
+  longestTooHighMm: number
+}
+
+const others: Record<string, Disagreements> = {}
 for (const room of rooms) {
   const issues = roomSchema.safeParse(room).error?.issues ?? []
   // The criterion reads the Ceiling only when every face is usable, and the Wall only when the Footprint is.
@@ -151,8 +161,16 @@ for (const room of rooms) {
       counts.other++
       const excesses = excessesAlong(top, room.ceiling, 5)
       const tooHighMm = excesses.filter(excess => excess > 0).length / 2
-      console.log(JSON.stringify({ isDomainBelow, kind: opening.kind, top, tooHighMm, excess: Math.max(...excesses) }))
+      const otherIssues = issues
+        .filter(({ path }) => path[0] !== 'openings' || path[1] !== i)
+        .map(({ path, message }) => `${path.join('.')}: ${message}`)
+      const excess = Math.max(...excesses)
+      console.log(JSON.stringify({ isDomainBelow, kind: opening.kind, top, tooHighMm, excess, otherIssues }))
+      const group = `${isDomainBelow ? 'accepted' : 'rejected'} ${opening.kind}`
+      const { count, longestTooHighMm } = others[group] ?? { count: 0, longestTooHighMm: 0 }
+      others[group] = { count: count + 1, longestTooHighMm: Math.max(longestTooHighMm, tooHighMm) }
     }
   }
 }
 console.log(counts)
+console.log(others)
