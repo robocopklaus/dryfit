@@ -103,6 +103,21 @@ const statusOnceUp = async (url: string): Promise<number> => {
   return status
 }
 
+/**
+ * Runs Chrome with the arguments, a second time if it ends on a signal, and throws with what Chrome wrote to stderr if it
+ * still fails. Chrome can abort at launch, before it loads the page, when macOS refuses its own copy of itself (#168).
+ */
+const runChrome = (args: string[]): void => {
+  const run = () => spawnSync(chrome, args, { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' })
+  let result = run()
+  if (result.signal !== null) {
+    console.warn(`Chrome ended on ${result.signal}, trying again:\n${result.stderr}`)
+    result = run()
+  }
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error(`Chrome ended on ${result.signal ?? result.status}:\n${result.stderr}`)
+}
+
 /** Screenshots each page from the dev server on the port, on each screen. */
 const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   for (const page of pages) {
@@ -115,21 +130,17 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
       rmSync(file, { force: true })
       // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
-      execFileSync(
-        chrome,
-        [
-          '--headless=new',
-          `--user-data-dir=${join(runDirectory, 'chrome')}`,
-          '--use-angle=swiftshader',
-          '--enable-unsafe-swiftshader',
-          '--hide-scrollbars',
-          `--window-size=${size}`,
-          '--virtual-time-budget=20000',
-          `--screenshot=${file}`,
-          url
-        ],
-        { stdio: 'ignore' }
-      )
+      runChrome([
+        '--headless=new',
+        `--user-data-dir=${join(runDirectory, 'chrome')}`,
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--hide-scrollbars',
+        `--window-size=${size}`,
+        '--virtual-time-budget=20000',
+        `--screenshot=${file}`,
+        url
+      ])
       if (!existsSync(file)) throw new Error(`Chrome saved no image of ${url} at ${size}.`)
       console.log(file)
     }
