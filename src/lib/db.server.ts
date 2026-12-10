@@ -4,7 +4,9 @@ import { z } from 'zod'
 import { homeSchema, roomSchema, slugOf, storeySchema, type Home, type SavedRoom } from '../domain/index.ts'
 import { home, room, storey } from './tables.server.ts'
 
-export const databaseUrl = z.url({ protocol: /^postgres(ql)?$/ }).parse(process.env.DATABASE_URL)
+export const databaseUrl = z
+  .url({ protocol: /^postgres(ql)?$/, error: 'Set DATABASE_URL to a Postgres URL, such as in .env (see .env.example)' })
+  .parse(process.env.DATABASE_URL)
 
 export const db = drizzle({ connection: { url: databaseUrl, onnotice: () => {} } })
 
