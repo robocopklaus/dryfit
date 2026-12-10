@@ -85,7 +85,7 @@ test('a whole Home reports every issue of its Rooms with its path, along with ev
   )
 })
 
-/** The sample Home with its Kitchen-diner, the last Room of the ground floor, moved north by `dy` millimetres. */
+/** The sample Home with its Kitchen-diner, the last Room of the ground floor, moved `dy` millimetres north, south where negative. */
 const withKitchenDinerMoved = (dy: number): WholeHome => ({
   ...sampleHome,
   storeys: sampleHome.storeys.map(storey => ({
