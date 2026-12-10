@@ -4,7 +4,7 @@
 
 ```sh
 cp .env.example .env
-docker compose up -d
+docker compose up -d --wait
 pnpm db:migrate
 pnpm dev
 ```
