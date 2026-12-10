@@ -101,9 +101,31 @@ const facedEdge = (rooms: Room[], { offset, width }: WallOpening, wall: Segment)
 }
 
 /**
- * Reports each Opening in a Wall that faces another Room of the Storey, as ADR 0001 defines it, but does not lie within
- * the Wall it faces, seen across the gap, or has no counterpart there. A Room with issues of its own is left out, as if
- * it were not yet measured.
+ * The problem of an Opening in the Wall that faces a Wall of another Room, or undefined when it has none. Lies inside or
+ * fits: it lies within the Wall it faces, seen across the gap, as the wall built between them would otherwise run
+ * through it. Then it has a counterpart in that Wall.
+ */
+const facedWallIssue = (
+  opening: WallOpening,
+  wall: Segment,
+  { room, edge, segment }: FacedEdge
+): string | undefined => {
+  const toFrame = inFrameOf(wall)
+  const alongFaced = segment.map(point => toFrame(point)[0])
+  if (
+    opening.offset < Math.min(...alongFaced) - tolerance ||
+    opening.offset + opening.width > Math.max(...alongFaced) + tolerance
+  )
+    return 'openingsMustLieWithinFacedWall'
+  const hasCounterpart = room.openings.some(
+    other => 'edge' in other && other.edge === edge && isCounterpart(opening, wall, other, segment)
+  )
+  return hasCounterpart ? undefined : 'openingsMustAppearInBothRooms'
+}
+
+/**
+ * Reports each Opening in a Wall that faces a Wall of another Room of the Storey, as ADR 0001 defines it, but does not
+ * lie within it or has no counterpart there. A Room with issues of its own is left out, as if it were not yet measured.
  */
 const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<Room[]>): void => {
   const checked = [...rooms.entries()].filter(([i]) => !context.issues.some(({ path: [at] = [] }) => at === i))
@@ -111,22 +133,11 @@ const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<
   for (const [i, room] of checked) {
     const walls = segmentsOf(room.footprint)
     for (const [j, opening] of room.openings.entries()) {
-      const wall = 'edge' in opening ? walls[opening.edge] : undefined
-      if (!wall || 'face' in opening) continue
-      const faced = facedEdge(checkedRooms, opening, wall)
-      if (!faced || faced.room === room || faced.room.edges[faced.edge]?.kind !== 'wall') continue
-      const toFrame = inFrameOf(wall)
-      const alongFaced = faced.segment.map(point => toFrame(point)[0])
-      const message =
-        opening.offset < Math.min(...alongFaced) - tolerance ||
-        opening.offset + opening.width > Math.max(...alongFaced) + tolerance
-          ? 'openingsMustLieWithinFacedWall'
-          : faced.room.openings.some(
-                other =>
-                  'edge' in other && other.edge === faced.edge && isCounterpart(opening, wall, other, faced.segment)
-              )
-            ? undefined
-            : 'openingsMustAppearInBothRooms'
+      if ('face' in opening) continue
+      const wall = walls[opening.edge]
+      const faced = wall && facedEdge(checkedRooms, opening, wall)
+      if (!wall || !faced || faced.room === room || faced.room.edges[faced.edge]?.kind !== 'wall') continue
+      const message = facedWallIssue(opening, wall, faced)
       if (message) context.addIssue({ code: 'custom', path: [i, 'openings', j], message })
     }
   }

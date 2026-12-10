@@ -125,6 +125,45 @@ test('an Opening facing the Wall of another Room over only part of its width is 
   })
 })
 
+/**
+ * The sample Home with the Balcony, without its Door, ending at `x` in the east, so that its Wall reaches `x` along the
+ * Living room's Door to it, which runs from 3600 to 4500.
+ */
+const withBalconyEndingAt = (x: number): unknown =>
+  withRooms([
+    coveredBalcony,
+    {
+      footprint: [
+        [2500, -1500],
+        [x, -1500],
+        [x, 0],
+        [2500, 0]
+      ],
+      ceiling: [
+        [
+          [2500, -600, 2500],
+          [x, -600, 2500],
+          [x, 0, 2500],
+          [2500, 0, 2500]
+        ]
+      ],
+      openings: [],
+      fixtures: coveredBalcony.fixtures.slice(0, 1)
+    }
+  ])
+
+const livingRoomDoorIssue = (message: string): Issue => ({ path: ['storeys', 1, 'rooms', 2, 'openings', 0], message })
+
+test('an Opening must lie within the Wall it faces to within the Tolerance', () => {
+  rejectsWith(withBalconyEndingAt(4496), livingRoomDoorIssue('openingsMustAppearInBothRooms'))
+  rejectsWith(withBalconyEndingAt(4494), livingRoomDoorIssue('openingsMustLieWithinFacedWall'))
+})
+
+test('an Opening faces a Wall beginning more than the Tolerance in from its side, not one within it', () => {
+  assert.ok(isAccepted(withBalconyEndingAt(3604)))
+  rejectsWith(withBalconyEndingAt(3606), livingRoomDoorIssue('openingsMustLieWithinFacedWall'))
+})
+
 test("an Opening facing a terrace's Open edge needs no counterpart", () => {
   const terrace = { name: 'Terrace', edges: atticBedroom.edges.map(() => openEdge), ceiling: [], openings: [] }
 

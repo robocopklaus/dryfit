@@ -76,7 +76,7 @@ export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => 
 }
 
 /** A word for each choice an Opening in a Wall makes: its kind, and a Door's Leaf with its hinge side and swing or a Window's swing. */
-const leafOf = (opening: WallOpening): string[] => {
+const choicesOf = (opening: WallOpening): string[] => {
   if (opening.kind === 'passage') return ['passage']
   if (opening.kind === 'window') return ['window', opening.swing]
   const { leaf } = opening
@@ -106,8 +106,8 @@ export const isCounterpart = (opening: WallOpening, edge: Segment, other: WallOp
   const toFrame = inFrameOf(edge)
   const otherCorners = cornersIn(other, otherEdge, toFrame)
   return (
-    leafOf(other).join() ===
-      leafOf(opening)
+    choicesOf(other).join() ===
+      choicesOf(opening)
         .map(word => fromOtherSide[word] ?? word)
         .join() &&
     cornersIn(opening, edge, toFrame).every(
