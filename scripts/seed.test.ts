@@ -272,10 +272,8 @@ test('a file that only adds a Room and a Storey to the saved Home is seeded, as 
 test('the seed command without DATABASE_URL names the variable and where to set it', () => {
   // oxlint-disable-next-line node/no-process-env -- the child needs the whole environment but the variable
   const env = { ...process.env, DATABASE_URL: undefined }
-  const file = join(directory, `${randomUUID()}.json`)
-  writeFileSync(file, '{}')
 
-  const { status, stderr } = spawnSync(process.execPath, ['scripts/seed.ts', file], { encoding: 'utf8', env })
+  const { status, stderr } = spawnSync(process.execPath, ['scripts/seed.ts'], { encoding: 'utf8', env })
 
   assert.notEqual(status, 0)
   assert.match(stderr, /Set DATABASE_URL to a Postgres URL, such as in \.env \(see \.env\.example\)/)
