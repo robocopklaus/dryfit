@@ -21,7 +21,7 @@ A **Storey** seen from above: the **Footprints** of its **Rooms** in place.
 _Avoid_: Floor plan, layout
 
 **Room**:
-A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart.
+A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart. The **Rooms** of a **Storey** never overlap: two neighbours touch, or leave a gap as thick as the wall built between them.
 _Avoid_: Outdoor area, space
 
 **Name**:
