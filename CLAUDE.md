@@ -4,7 +4,7 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
-Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, never in a worktree: a background job asks the user before editing it there.
+Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
 
 ## Agent skills
 
