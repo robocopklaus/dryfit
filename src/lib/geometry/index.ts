@@ -7,6 +7,7 @@ export {
   hasEnclosedArea,
   hasNoThickOverlapEitherWay,
   hasThickOverlapWith,
+  inFrameOf,
   isCounterclockwise,
   isInside,
   isRectangle,

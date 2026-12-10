@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { isRectangle, type Point3, pointAlong, type Segment } from '../lib/geometry/index.ts'
+import {
+  inFrameOf,
+  isRectangle,
+  type Point,
+  type Point3,
+  pointAlong,
+  type Segment,
+  segmentLength
+} from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
@@ -65,6 +73,47 @@ export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => 
     [...pointAlong(edge, offset), bottom + height],
     [...pointAlong(edge, offset + width), bottom + farHeight]
   ]
+}
+
+/** A word for each choice an Opening in a Wall makes: its kind, and a Door's Leaf with its hinge side and swing or a Window's swing. */
+const choicesOf = (opening: WallOpening): string[] => {
+  if (opening.kind === 'passage') return ['passage']
+  if (opening.kind === 'window') return ['window', opening.swing]
+  const { leaf } = opening
+  return leaf.kind === 'hinged' ? ['door', 'hinged', leaf.hinge, leaf.swing] : ['door', 'sliding']
+}
+
+/** How the other Room sees a hinge side or a swing: mirrored and reversed. */
+const fromOtherSide: Partial<Record<string, string>> = { left: 'right', right: 'left', in: 'out', out: 'in' }
+
+/**
+ * The corners of an Opening in the Wall above the edge, projected onto the Wall the frame lies in: how far along it and
+ * how high above the Floor, its two bottom corners first, each pair in the order the frame runs.
+ */
+const cornersIn = (opening: WallOpening, edge: Segment, toFrame: (point: Point) => Point): Point[] => {
+  const sides = topOf(opening, edge)
+    .map(([x, y, height]): Point => [toFrame([x, y])[0], height])
+    .toSorted(([a], [b]) => a - b)
+  return [...sides.map(([along]): Point => [along, bottomOf(opening)]), ...sides]
+}
+
+/**
+ * Whether the other Opening, in the Wall above the other edge, is the counterpart of the Opening in the Wall above the
+ * edge: the same kind with the same kind of Leaf, its hinge side mirrored and its swing reversed, and Coincide: every
+ * corner within the Tolerance of the matching one, both projected onto the Opening's own Wall.
+ */
+export const isCounterpart = (opening: WallOpening, edge: Segment, other: WallOpening, otherEdge: Segment): boolean => {
+  const toFrame = inFrameOf(edge)
+  const otherCorners = cornersIn(other, otherEdge, toFrame)
+  return (
+    choicesOf(other).join() ===
+      choicesOf(opening)
+        .map(word => fromOtherSide[word] ?? word)
+        .join() &&
+    cornersIn(opening, edge, toFrame).every(
+      (corner, i) => segmentLength([corner, otherCorners[i] ?? corner]) <= tolerance
+    )
+  )
 }
 
 /** Rectangle: whether the Window in the Ceiling is a rectangle seen from above. */

@@ -1,13 +1,6 @@
 import type { WholeHome } from '../src/domain/index.ts'
-import {
-  atticBedroom,
-  atticStudy,
-  coveredBalcony,
-  kitchen,
-  kitchenDiner,
-  livingRoom,
-  storageRoom
-} from './sample-data.ts'
+import { atticBedroom, atticStudy, coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
+import { storageRoom } from './sample-cellar.ts'
 
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
