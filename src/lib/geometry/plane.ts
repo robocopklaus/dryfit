@@ -37,6 +37,17 @@ export const pointAlong = (segment: Segment, distance: number): Point => {
   return [ax + (bx - ax) * fraction, ay + (by - ay) * fraction]
 }
 
+/** A point in the frame of a segment: how far along its line from its start, and how far to the right of it. */
+export const inFrameOf =
+  ([[ax, ay], [bx, by]]: Segment): ((point: Point) => Point) =>
+  ([x, y]) => {
+    const length = Math.hypot(bx - ax, by - ay)
+    return [
+      ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length,
+      ((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / length
+    ]
+  }
+
 const toPathD = (polygon: Point[]): PathD => polygon.map(([x, y]) => ({ x, y }))
 
 /** A polygon and the holes inside it. */

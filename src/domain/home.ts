@@ -1,7 +1,8 @@
 import { z } from 'zod'
-import { hasThickOverlapWith } from '../lib/geometry/index.ts'
+import { hasThickOverlapWith, inFrameOf, type Segment, segmentsOf, stretchWithin } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { nameSchema, slugOf } from './name.ts'
+import { isCounterpart, type WallOpening } from './opening.ts'
 import { type Room, roomSchema } from './room.ts'
 import { storeySchema, type Storey } from './storey.ts'
 import type { Surface } from './surfaces.ts'
@@ -64,6 +65,73 @@ const checkFootprintsApart = (rooms: Room[], context: z.core.$RefinementCtx<Room
   }
 }
 
+/** How far in front of an Opening the edge it faces may lie: room for the thickest common wall (ADR 0001). */
+const facingReach = 1000
+
+interface FacedEdge {
+  room: Room
+  edge: number
+  segment: Segment
+  distance: number
+}
+
+/**
+ * The edge an Opening in the Wall faces (ADR 0001), if any: of all edges of the Rooms, its own Room's included, the
+ * nearest in front of it, at most `facingReach` away. An edge lies in front of it only where it runs against the Wall,
+ * turning its outside towards the Opening, and only across the Opening's width less the Tolerance at each side, or less
+ * a quarter of a narrower Opening's width, so that a neighbour beginning within the Tolerance of its side is not faced.
+ */
+const facedEdge = (rooms: Room[], { offset, width }: WallOpening, wall: Segment): FacedEdge | undefined => {
+  const toFrame = inFrameOf(wall)
+  const margin = Math.min(tolerance, width / 4)
+  let nearest: FacedEdge | undefined
+  for (const room of rooms)
+    for (const [edge, segment] of segmentsOf(room.footprint).entries()) {
+      const [[fromAlong, fromAcross], [toAlong, toAcross]] = [toFrame(segment[0]), toFrame(segment[1])]
+      if (toAlong >= fromAlong) continue
+      const along = stretchWithin(fromAlong, toAlong, offset + margin, offset + width - margin)
+      const across = stretchWithin(fromAcross, toAcross, -tolerance, facingReach)
+      if (!along || !across) continue
+      const [start, end] = [Math.max(along[0], across[0]), Math.min(along[1], across[1])]
+      if (start >= end) continue
+      const distance = Math.min(...[start, end].map(fraction => fromAcross + (toAcross - fromAcross) * fraction))
+      if (!nearest || distance < nearest.distance) nearest = { room, edge, segment, distance }
+    }
+  return nearest
+}
+
+/**
+ * Reports each Opening in a Wall that faces another Room of the Storey, as ADR 0001 defines it, but does not lie within
+ * the Wall it faces, seen across the gap, or has no counterpart there. A Room with issues of its own is left out, as if
+ * it were not yet measured.
+ */
+const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<Room[]>): void => {
+  const checked = [...rooms.entries()].filter(([i]) => !context.issues.some(({ path: [at] = [] }) => at === i))
+  const checkedRooms = checked.map(([, room]) => room)
+  for (const [i, room] of checked) {
+    const walls = segmentsOf(room.footprint)
+    for (const [j, opening] of room.openings.entries()) {
+      const wall = 'edge' in opening ? walls[opening.edge] : undefined
+      if (!wall || 'face' in opening) continue
+      const faced = facedEdge(checkedRooms, opening, wall)
+      if (!faced || faced.room === room || faced.room.edges[faced.edge]?.kind !== 'wall') continue
+      const toFrame = inFrameOf(wall)
+      const alongFaced = faced.segment.map(point => toFrame(point)[0])
+      const message =
+        opening.offset < Math.min(...alongFaced) - tolerance ||
+        opening.offset + opening.width > Math.max(...alongFaced) + tolerance
+          ? 'openingsMustLieWithinFacedWall'
+          : faced.room.openings.some(
+                other =>
+                  'edge' in other && other.edge === faced.edge && isCounterpart(opening, wall, other, faced.segment)
+              )
+            ? undefined
+            : 'openingsMustAppearInBothRooms'
+      if (message) context.addIssue({ code: 'custom', path: [i, 'openings', j], message })
+    }
+  }
+}
+
 /**
  * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
  * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
@@ -71,7 +139,9 @@ const checkFootprintsApart = (rooms: Room[], context: z.core.$RefinementCtx<Room
 export const wholeHomeSchema = homeSchema.omit({ id: true }).extend({
   storeys: withUniqueNames(
     storeySchema.omit({ id: true }).extend({
-      rooms: withUniqueNames(roomSchema).superRefine(checkFootprintsApart, { when: isList })
+      rooms: withUniqueNames(roomSchema)
+        .superRefine(checkFootprintsApart, { when: isList })
+        .superRefine(checkOpeningsInBothRooms, { when: isList })
     })
   )
 })

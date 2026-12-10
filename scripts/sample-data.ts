@@ -244,7 +244,7 @@ export const kitchenDiner: Room = {
   fixtures: []
 }
 
-/** An attic Room under a pitched roof whose slopes were measured 3 mm short of its Walls and 3 mm apart at the ridge, as the Tolerance allows, with a Window in a gable Wall whose top runs 250 mm below the slope. */
+/** An attic Room under a pitched roof whose slopes were measured 3 mm short of its Walls and 3 mm apart at the ridge, as the Tolerance allows, with a Window in a gable Wall whose top runs 250 mm below the slope, and the Study's Window seen from this side. */
 export const atticBedroom: Room = {
   name: 'Bedroom',
   footprint: [
@@ -269,30 +269,9 @@ export const atticBedroom: Room = {
     ]
   ],
   openings: [
-    { kind: 'window', edge: 1, offset: 400, width: 1000, sill: 800, height: 350, farHeight: 1350, swing: 'in' }
+    { kind: 'window', edge: 1, offset: 400, width: 1000, sill: 800, height: 350, farHeight: 1350, swing: 'in' },
+    { kind: 'window', edge: 3, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'out' }
   ],
-  fixtures: []
-}
-
-/** A cellar Room below the living room, wholly underground in the sample Home. */
-export const storageRoom: Room = {
-  name: 'Storage room',
-  footprint: [
-    [0, 0],
-    [6000, 0],
-    [6000, 3000],
-    [0, 3000]
-  ],
-  edges: [wall, wall, wall, wall],
-  ceiling: [
-    [
-      [0, 0, 2200],
-      [6000, 0, 2200],
-      [6000, 3000, 2200],
-      [0, 3000, 2200]
-    ]
-  ],
-  openings: [],
   fixtures: []
 }
 

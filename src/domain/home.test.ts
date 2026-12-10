@@ -182,7 +182,8 @@ test('a value of another kind anywhere in a Home is reported at its path with it
 
 /**
  * A missing value is reported inside the item that held it, not only inside its list: a criterion reports a Footprint
- * one corner short on the Room's Edges and Ceiling.
+ * one corner short on the Room's Edges and Ceiling. A missing Opening between two Rooms is reported on its counterpart in
+ * the other Room instead.
  */
 test('a Home missing any value reports an issue inside the item that held it, unless the value is optional', () => {
   const missing = valuesIn(sampleHome).map(({ path }) => ({
@@ -194,7 +195,13 @@ test('a Home missing any value reports an issue inside the item that held it, un
       0,
       path.findLastIndex(key => typeof key === 'string')
     )
-    return error !== undefined && !error.issues.some(issue => isDeepStrictEqual(issue.path.slice(0, item.length), item))
+    return (
+      error !== undefined &&
+      !error.issues.some(
+        issue =>
+          isDeepStrictEqual(issue.path.slice(0, item.length), item) || issue.message === 'openingsMustAppearInBothRooms'
+      )
+    )
   })
   const optional = missing.flatMap(({ path, error }) => {
     const key = path.at(-1)
