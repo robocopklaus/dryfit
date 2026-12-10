@@ -11,7 +11,15 @@ import {
   kitchenDiner,
   livingRoom
 } from '../../scripts/sample-data.ts'
-import { groundOf, type Home, type Room, type SavedRoom, type Storey, wholeHomeSchema } from './index.ts'
+import {
+  groundOf,
+  type Home,
+  type Room,
+  type SavedRoom,
+  type Storey,
+  type WholeHome,
+  wholeHomeSchema
+} from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -32,7 +40,9 @@ test('a Room whose Name another Room of its Storey holds is rejected', () => {
   rejectsWith(
     {
       name: 'Villa',
-      storeys: [{ name: 'Ground floor', elevation: 0, rooms: [kitchen, livingRoom, { ...kitchen, name: 'KITCHEN!' }] }]
+      storeys: [
+        { name: 'Ground floor', elevation: 0, rooms: [kitchen, livingRoom, { ...kitchenDiner, name: 'KITCHEN!' }] }
+      ]
     },
     { path: ['storeys', 0, 'rooms', 2, 'name'], message: 'nameMustBeUnique' }
   )
@@ -63,6 +73,7 @@ test('a Storey whose Name another Storey of its Home holds is rejected', () => {
   )
 })
 
+/** The clockwise Footprint has an issue of its own, so it is not checked against the other Room's lying on it. */
 test('a whole Home reports every issue of its Rooms with its path, along with every Name its Rooms share', () => {
   rejectsWith(
     {
@@ -72,6 +83,38 @@ test('a whole Home reports every issue of its Rooms with its path, along with ev
     { path: ['storeys', 0, 'rooms', 0, 'footprint'], message: 'footprintMustBeCounterclockwise' },
     { path: ['storeys', 0, 'rooms', 1, 'name'], message: 'nameMustBeUnique' }
   )
+})
+
+/** The sample Home with its Kitchen-diner, the last Room of the ground floor, moved north by `dy` millimetres. */
+const withKitchenDinerMoved = (dy: number): WholeHome => ({
+  ...sampleHome,
+  storeys: sampleHome.storeys.map(storey => ({
+    ...storey,
+    rooms: storey.rooms.map(room =>
+      room === kitchenDiner
+        ? {
+            ...room,
+            footprint: room.footprint.map(([x, y]) => [x, y + dy]),
+            ceiling: room.ceiling.map(face => face.map(([x, y, height]) => [x, y + dy, height]))
+          }
+        : room
+    )
+  }))
+})
+
+test('a Room overlapping another Room of its Storey by more than the Tolerance is rejected on its Footprint', () => {
+  rejectsWith(withKitchenDinerMoved(-6), {
+    path: ['storeys', 1, 'rooms', 3, 'footprint'],
+    message: 'footprintsMustNotOverlap'
+  })
+})
+
+test('Rooms of a Storey may overlap within the Tolerance, and lie apart', () => {
+  for (const dy of [-4, 300]) assert.ok(wholeHomeSchema.safeParse(withKitchenDinerMoved(dy)).success, `moved ${dy} mm`)
+})
+
+test('the sample Home is accepted', () => {
+  assert.ok(wholeHomeSchema.safeParse(sampleHome).success)
 })
 
 test('a Home without a Name or Storeys is rejected with both issues', () => {
