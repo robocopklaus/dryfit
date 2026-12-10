@@ -104,18 +104,40 @@ const statusOnceUp = async (url: string): Promise<number> => {
 }
 
 /**
- * Runs Chrome with the arguments, a second time if it ends on a signal, and throws with what Chrome wrote to stderr if it
- * still fails. Chrome can abort at launch, before it loads the page, when macOS refuses its own copy of itself (#168).
+ * Screenshots the page at the URL on a screen of the size into the file, a second time if Chrome ends on a signal, and
+ * throws with what Chrome wrote to stderr if it still saves no image. Chrome can abort at launch, before it loads the
+ * page, when macOS refuses its own copy of itself (#168).
  */
-const runChrome = (args: string[]): void => {
-  const run = () => spawnSync(chrome, args, { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' })
+const screenshotPage = (url: string, size: string, file: string): void => {
+  // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
+  rmSync(file, { force: true })
+  // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
+  const run = () =>
+    spawnSync(
+      chrome,
+      [
+        '--headless=new',
+        `--user-data-dir=${join(runDirectory, 'chrome')}`,
+        '--use-angle=swiftshader',
+        '--enable-unsafe-swiftshader',
+        '--hide-scrollbars',
+        `--window-size=${size}`,
+        '--virtual-time-budget=20000',
+        `--screenshot=${file}`,
+        url
+      ],
+      { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' }
+    )
   let result = run()
   if (result.signal !== null) {
-    console.warn(`Chrome ended on ${result.signal}, trying again:\n${result.stderr}`)
+    console.warn(`Chrome ended on ${result.signal} on ${url} at ${size}, trying again:\n${result.stderr}`)
     result = run()
   }
   if (result.error) throw result.error
-  if (result.status !== 0) throw new Error(`Chrome ended on ${result.signal ?? result.status}:\n${result.stderr}`)
+  if (result.status !== 0 || !existsSync(file))
+    throw new Error(
+      `Chrome saved no image of ${url} at ${size}, ending on ${result.signal ?? `status ${result.status}`}:\n${result.stderr}`
+    )
 }
 
 /** Screenshots each page from the dev server on the port, on each screen. */
@@ -127,21 +149,7 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
     for (const { suffix, size } of screens) {
       const file = join(output, `${slugOf(page.name)}${suffix}.png`)
-      // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
-      rmSync(file, { force: true })
-      // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
-      runChrome([
-        '--headless=new',
-        `--user-data-dir=${join(runDirectory, 'chrome')}`,
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--hide-scrollbars',
-        `--window-size=${size}`,
-        '--virtual-time-budget=20000',
-        `--screenshot=${file}`,
-        url
-      ])
-      if (!existsSync(file)) throw new Error(`Chrome saved no image of ${url} at ${size}.`)
+      screenshotPage(url, size, file)
       console.log(file)
     }
   }
