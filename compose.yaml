@@ -10,6 +10,10 @@ services:
       POSTGRES_DB: dryfit
     ports:
       - 5432:5432
+    # So that `docker compose up --wait` in `pnpm dev` returns only once the database accepts connections.
+    healthcheck:
+      test: pg_isready
+      interval: 1s
     volumes:
       - db-data:/var/lib/postgresql
 

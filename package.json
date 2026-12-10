@@ -11,7 +11,7 @@
   "packageManager": "pnpm@12.26.0",
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "docker compose up -d --wait && vite dev",
     "build": "vite build",
     "format": "prettier --write .",
     "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm check:migrations && pnpm test",
