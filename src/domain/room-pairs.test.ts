@@ -69,6 +69,12 @@ test('an Opening and its counterpart on slanted Walls coincide square to either 
 
   reportsExactly(homeOf(west, slantedEast([door(3, 1104, 903)])))
   reportsExactly(homeOf(west, slantedEast([door(3, 1071, 897)])))
+  // Square to West, moved along East's Wall so that each corner lies 3.99 mm from its match on West's, and 5.98 mm.
+  reportsExactly(homeOf(west, slantedEast([door(3, 1108, 903)])))
+  reportsExactly(
+    homeOf(west, slantedEast([door(3, 1110, 903)])),
+    ...[0, 1].map(i => ({ path: ['storeys', 0, 'rooms', i, 'openings', 0], message: 'openingsMustAppearInBothRooms' }))
+  )
 })
 
 /** West's edge 1 runs from (3000, 100) to (3000, 3600); projected onto East's edge 3, its start lies 3463 mm along it. */
@@ -100,12 +106,18 @@ const wallLength = 3000
 const alongLine = ([x, y]: Point, [fromX, fromY]: Point, [toX, toY]: Point): number =>
   ((x - fromX) * (toX - fromX) + (y - fromY) * (toY - fromY)) / Math.hypot(toX - fromX, toY - fromY)
 
+interface RoomPair {
+  home: unknown
+  /** How many millimetres the counterpart's offset and width are off in all, before rounding. */
+  noise: number
+}
+
 /**
  * Generates Homes of two Rooms, West and East, whose shared Walls stand at 0–10° to each other and at most 700 mm apart
  * at the Opening: an Opening in West's edge 1 and its counterpart in East's edge 3, its Leaf mirrored, placed square to
  * either Wall with noise of up to 20 mm on its offset and width.
  */
-const generateRoomPairs = (count: number, seed: number): unknown[] => {
+const generateRoomPairs = (count: number, seed: number): RoomPair[] => {
   const random = randomFrom(seed)
   const between = (low: number, high: number): number => low + random() * (high - low)
   const integer = (low: number, high: number): number => Math.round(between(low, high))
@@ -120,15 +132,16 @@ const generateRoomPairs = (count: number, seed: number): unknown[] => {
       [Math.round(3000 + distance - slope * middle), 0],
       [Math.round(3000 + distance + slope * (wallLength - middle)), wallLength]
     ]
-    const [near = 0, far = 0] = [offset, offset + width].map((y): number => {
-      const point: Point = [3000, y]
-      return random() < 0.5
-        ? alongLine(point, end, start)
+    const isSquareToEast = random() < 0.5
+    const [near = 0, far = 0] = [offset, offset + width].map((y): number =>
+      isSquareToEast
+        ? alongLine([3000, y], end, start)
         : (Math.hypot(end[0] - start[0], wallLength) * (wallLength - y)) / wallLength
-    })
+    )
+    const [offsetNoise, widthNoise] = [integer(-20, 20), integer(-20, 20)]
     const placement = {
-      offset: Math.round(Math.min(near, far)) + integer(-20, 20),
-      width: Math.round(Math.abs(far - near)) + integer(-20, 20)
+      offset: Math.round(Math.min(near, far)) + offsetNoise,
+      width: Math.round(Math.abs(far - near)) + widthNoise
     }
     const swing = pick(['in', 'out'])
     const otherSwing = swing === 'in' ? 'out' : 'in'
@@ -166,14 +179,13 @@ const generateRoomPairs = (count: number, seed: number): unknown[] => {
       [{ ...opening, edge: 1, offset, width }]
     )
     const east = room('East', [start, [7000, 0], [7000, wallLength], end], [{ ...counterpart, edge: 3, ...placement }])
-    return homeOf(west, east)
+    return { home: homeOf(west, east), noise: Math.abs(offsetNoise) + Math.abs(widthNoise) }
   })
 }
 
-test('an Opening and its counterpart on Walls at an angle are reported alike', () => {
+test('an Opening and its counterpart on Walls at an angle are reported alike, and accepted with little noise', () => {
   const openingPaths = [0, 1].map(i => ['storeys', 0, 'rooms', i, 'openings', 0].join())
-  let accepted = 0
-  for (const home of generateRoomPairs(2000, 1)) {
+  for (const { home, noise } of generateRoomPairs(2000, 1)) {
     const issues = issuesOf(home)
     assert.ok(
       issues.every(({ path }) => openingPaths.includes(path.join())),
@@ -183,7 +195,7 @@ test('an Opening and its counterpart on Walls at an angle are reported alike', (
       issues.filter(({ path }) => path.join() === at).map(({ message }) => message)
     )
     assert.deepEqual(west, east, JSON.stringify({ home, issues }))
-    if (issues.length === 0) accepted++
+    // Rounding adds at most 1 mm to a corner, so noise of 3 mm leaves every corner within the Tolerance.
+    if (noise <= 3) assert.deepEqual(issues, [], JSON.stringify(home))
   }
-  assert.ok(accepted > 100 && accepted < 1900, `${accepted} of 2000 accepted`)
 })
