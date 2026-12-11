@@ -36,6 +36,22 @@ const PlanLine = ({ from: [ax, ay], to: [bx, by], isHeavy = false }: PlanLinePro
   />
 )
 
+interface PlanOutlineProps {
+  readonly corners: Point[]
+  /** The outline of a part above the Plan, such as a roof Window or a Beam, is dashed. */
+  readonly isDashed?: boolean
+}
+
+/** A thin outline on the Plan, as wide on screen at any scale. */
+const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => (
+  <polygon
+    points={corners.map(svgPoint).join(' ')}
+    vectorEffect="non-scaling-stroke"
+    strokeDasharray={isDashed ? '4 3' : undefined}
+    className="fill-none stroke-foreground stroke-1"
+  />
+)
+
 /** The stretches of an edge, by their distance from its start, that none of the Openings in its Wall breaks. */
 const unbrokenStretches = (length: number, openings: WallOpening[]): [number, number][] => {
   const stretches: [number, number][] = []
@@ -88,15 +104,7 @@ interface OpeningSymbolProps {
  * line and a sliding Door's Leaf inside its Room.
  */
 const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
-  if ('face' in opening)
-    return (
-      <polygon
-        points={opening.corners.map(svgPoint).join(' ')}
-        vectorEffect="non-scaling-stroke"
-        strokeDasharray="4 3"
-        className="fill-none stroke-foreground stroke-1"
-      />
-    )
+  if ('face' in opening) return <PlanOutline corners={opening.corners} isDashed />
   const wall = segmentsOf(room.footprint)[opening.edge]
   if (!wall || opening.kind === 'passage') return null
   const counterpart = counterpartOf(rooms, room, opening)
@@ -132,18 +140,12 @@ const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'co
  * outline, as it can be walked on, and a Beam a thin dashed one, as it leaves the space beneath it free. The Plan does
  * not know which way a Stair leads.
  */
-const FixtureSymbol = (fixture: Fixture) => {
-  const points = fixture.outline.map(svgPoint).join(' ')
-  if (isCut(fixture)) return <polygon points={points} className="fill-foreground" />
-  return (
-    <polygon
-      points={points}
-      vectorEffect="non-scaling-stroke"
-      strokeDasharray={fixture.kind === 'beam' ? '4 3' : undefined}
-      className="fill-none stroke-foreground stroke-1"
-    />
+const FixtureSymbol = (fixture: Fixture) =>
+  isCut(fixture) ? (
+    <polygon points={fixture.outline.map(svgPoint).join(' ')} className="fill-foreground" />
+  ) : (
+    <PlanOutline corners={fixture.outline} isDashed={fixture.kind === 'beam'} />
   )
-}
 
 interface PlanViewProps {
   readonly homeSlug: string
