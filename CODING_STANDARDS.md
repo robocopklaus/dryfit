@@ -8,7 +8,7 @@ Write everything in English: code, identifiers, comments, docs, commits, PRs and
 
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
-- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the sample data and generators in `scripts/`, but nothing that needs a database. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame.
+- `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the test material in `scripts/`, such as the sample data and `generateRooms`, but nothing that needs a database. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame.
 - `src/lib/` holds shared code, such as the database layer in `db.server.ts` and its tables in `tables.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer. Its `index.ts` is its only public interface. Its tests may also import Node built-ins.
 - Routes and components use both and live outside the layers, where Colocation below places them. Framework folders, generated code and `scripts/` live outside the layers too: code only scripts use stays in `scripts/`, such as `scripts/reference-below-ceiling.ts`, even when it is phrased in `GLOSSARY.md` terms.
 
@@ -53,7 +53,7 @@ Assert a rejected input by every issue it produces, path and message, through on
 
 Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-geometric-tolerance.md` sets out.
 
-A property test over generated input asserts a bound its output owes to the input it came from, such as heights within the Tolerance of the Ceiling's, or a counterpart placed within the Tolerance being accepted, not only that the output is finite or does not throw. A generator that only one test file uses lives in that file, and moves to `scripts/`, beside `generate-rooms.ts`, once a second file uses it.
+A property test over generated input asserts what its output owes to the input it came from, such as heights within the Tolerance of the Ceiling's, or that a counterpart whose corners lie within the Tolerance is accepted, not only that the output is finite or does not throw. A generator that only one domain test file uses lives in that file, and moves to `scripts/` once a second file uses it.
 
 A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema and its surfaces, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte.
 

@@ -126,7 +126,7 @@ test('domain code imports only itself, the geometry library and packages that ru
   ])
 })
 
-test('domain tests may also import Node built-ins and the sample data in scripts/', () => {
+test('domain tests may also import Node built-ins and the test material in scripts/', () => {
   assertIssues('src/domain/probe.test.ts', specifiers, [
     ...issues(databaseMessage, ...serverOnly),
     ...issues(
