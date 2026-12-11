@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import type { CSSProperties } from 'react'
-import { type Fixture, leafFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
+import { type Fixture, leavesFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
 import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -114,7 +114,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
   const points = storey.rooms.flatMap(room => [
     ...room.footprint,
-    ...room.openings.map(opening => leafFromAbove(room, opening)?.open).filter(point => point !== undefined)
+    ...room.openings.flatMap(opening => leavesFromAbove(room, opening).map(({ open }) => open))
   ])
   const xs = points.map(([x]) => x)
   const ys = points.map(([, y]) => y)

@@ -9,7 +9,7 @@ export {
   type WholeHome
 } from './home.ts'
 export { slugOf } from './name.ts'
-export { leafFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
+export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export { storeySchema, surfacesInHome, type Storey } from './storey.ts'
 export { surfacesOf, type Surface } from './surfaces.ts'

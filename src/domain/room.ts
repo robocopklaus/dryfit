@@ -20,6 +20,7 @@ import {
   hasEdgePerCorner
 } from './footprint.ts'
 import {
+  hasEmptyLeaf,
   isEmptyWindow,
   isRoofWindowRectangle,
   openingSchema,
@@ -178,7 +179,9 @@ const checkCriteria = (
             )
           : isEmptyWindow(opening)
             ? 'windowsMustNotBeEmpty'
-            : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
+            : hasEmptyLeaf(opening)
+              ? 'doorLeavesMustMeetInsideDoor'
+              : canUseEdges && wallOpeningIssue(opening, footprint, edges, usableCeiling)
       if (message) report(['openings', i], message)
     }
 

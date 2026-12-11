@@ -25,7 +25,9 @@ const wallOpening = z.discriminatedUnion('kind', [
     leaf: z.discriminatedUnion('kind', [
       // The hinge side is seen from inside the Room.
       z.strictObject({ kind: z.literal('hinged'), hinge: z.enum(['left', 'right']), swing }),
-      z.strictObject({ kind: z.literal('sliding') })
+      z.strictObject({ kind: z.literal('sliding') }),
+      // Two hinged Leaves, one at each side, meeting where they split: the near Leaf's width.
+      z.strictObject({ kind: z.literal('double'), swing, split: length })
     ])
   }),
   // A Window's heights are measured from its sill, which may sit at the Floor: its height at its near side and, where
@@ -68,6 +70,10 @@ export const bottomOf = (opening: WallOpening): number => (opening.kind === 'win
 export const isEmptyWindow = (opening: WallOpening): boolean =>
   opening.kind === 'window' && opening.height === 0 && !opening.farHeight
 
+/** Whether an Opening in a Wall is a Door whose two Leaves do not meet inside it, leaving its far Leaf empty. */
+export const hasEmptyLeaf = (opening: WallOpening): boolean =>
+  opening.kind === 'door' && opening.leaf.kind === 'double' && opening.leaf.split >= opening.width
+
 /** The top of an Opening in the Wall above the edge, from its near to its far side, sloping where a Window's does. */
 export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => {
   const { offset, width, height } = opening
@@ -84,7 +90,8 @@ const choicesOf = (opening: WallOpening): string[] => {
   if (opening.kind === 'passage') return ['passage']
   if (opening.kind === 'window') return ['window', opening.swing]
   const { leaf } = opening
-  return leaf.kind === 'hinged' ? ['door', 'hinged', leaf.hinge, leaf.swing] : ['door', 'sliding']
+  if (leaf.kind === 'hinged') return ['door', 'hinged', leaf.hinge, leaf.swing]
+  return leaf.kind === 'double' ? ['door', 'double', leaf.swing] : ['door', 'sliding']
 }
 
 /** How the other Room sees a hinge side or a swing: mirrored and reversed. */
@@ -92,26 +99,30 @@ const fromOtherSide: Partial<Record<string, string>> = { left: 'right', right: '
 
 /**
  * The corners of an Opening in the Wall above the edge, projected onto the Wall the frame lies in: how far along it and
- * how high above the Floor, its two bottom corners first, each pair in the order the frame runs.
+ * how high above the Floor, its two bottom corners first, each pair in the order the frame runs. A Door with two Leaves
+ * adds the point at its bottom where they meet.
  */
-const cornersIn = (opening: WallOpening, edge: Segment, toFrame: (point: Point) => Point): Point[] => {
+const pointsIn = (opening: WallOpening, edge: Segment, toFrame: (point: Point) => Point): Point[] => {
   const sides = topOf(opening, edge)
     .map(([x, y, height]): Point => [toFrame([x, y])[0], height])
     .toSorted(([a], [b]) => a - b)
-  return [...sides.map(([along]): Point => [along, bottomOf(opening)]), ...sides]
+  const corners = [...sides.map(([along]): Point => [along, bottomOf(opening)]), ...sides]
+  if (opening.kind !== 'door' || opening.leaf.kind !== 'double') return corners
+  return [...corners, [toFrame(pointAlong(edge, opening.offset + opening.leaf.split))[0], 0]]
 }
 
 /**
  * Whether the other Opening, in the Wall above the other edge, is the counterpart of the Opening in the Wall above the
  * edge: the same kind with the same kind of Leaf, its hinge side mirrored and its swing reversed, and Coincide: every
- * corner within the Tolerance of the matching one, all projected onto the same one of the two Walls, either one.
+ * corner, and where a Door's two Leaves meet, within the Tolerance of the matching one, all projected onto the same one
+ * of the two Walls, either one.
  */
 export const isCounterpart = (opening: WallOpening, edge: Segment, other: WallOpening, otherEdge: Segment): boolean => {
   const isCoincidentOn = (wall: Segment): boolean => {
     const toFrame = inFrameOf(wall)
-    const otherCorners = cornersIn(other, otherEdge, toFrame)
-    return cornersIn(opening, edge, toFrame).every(
-      (corner, i) => segmentLength([corner, otherCorners[i] ?? corner]) <= tolerance
+    const otherPoints = pointsIn(other, otherEdge, toFrame)
+    return pointsIn(opening, edge, toFrame).every(
+      (point, i) => segmentLength([point, otherPoints[i] ?? point]) <= tolerance
     )
   }
   return (
@@ -134,20 +145,31 @@ export interface LeafFromAbove {
 }
 
 /**
- * Where the Leaf of a hinged Door of the Room lies seen from above, or undefined for any other Opening. The Room lies to
- * the left of its Walls, as its Footprint runs counterclockwise, so seen from inside, facing the Door, the left hand
- * points along the Wall: a Leaf hinged on the left turns on the Door's far side.
+ * Where the Leaves of a hinged Door of the Room lie seen from above, its near one first, or none for any other Opening.
+ * The Room lies to the left of its Walls, as its Footprint runs counterclockwise, so seen from inside, facing the Door,
+ * the left hand points along the Wall: a Leaf hinged on the left turns on the Door's far side.
  */
-export const leafFromAbove = ({ footprint }: Room, opening: Opening): LeafFromAbove | undefined => {
-  if (opening.kind !== 'door' || opening.leaf.kind !== 'hinged') return undefined
+export const leavesFromAbove = ({ footprint }: Room, opening: Opening): LeafFromAbove[] => {
+  if (opening.kind !== 'door' || opening.leaf.kind === 'sliding') return []
   const wall = segmentsOf(footprint)[opening.edge]
-  if (!wall) return undefined
+  if (!wall) return []
   const { offset, width, leaf } = opening
-  const [hinge, closed] = leaf.hinge === 'left' ? [offset + width, offset] : [offset, offset + width]
+  const far = offset + width
+  // Each Leaf by where it turns and where it closes along the Wall.
+  const ends: [number, number][] =
+    leaf.kind === 'double'
+      ? [
+          [offset, offset + leaf.split],
+          [far, offset + leaf.split]
+        ]
+      : [leaf.hinge === 'left' ? [far, offset] : [offset, far]]
   const toPlan = fromFrameOf(wall)
-  return {
-    hinge: toPlan([hinge, 0]),
-    open: toPlan([hinge, leaf.swing === 'in' ? -width : width]),
-    closed: toPlan([closed, 0])
-  }
+  return ends.map(([hinge, closed]) => {
+    const leafWidth = Math.abs(closed - hinge)
+    return {
+      hinge: toPlan([hinge, 0]),
+      open: toPlan([hinge, leaf.swing === 'in' ? -leafWidth : leafWidth]),
+      closed: toPlan([closed, 0])
+    }
+  })
 }

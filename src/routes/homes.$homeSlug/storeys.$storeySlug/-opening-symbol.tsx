@@ -1,4 +1,4 @@
-import { counterpartOf, leafFromAbove, type LeafFromAbove, type Opening, type Room } from '@/domain/index.ts'
+import { counterpartOf, leavesFromAbove, type LeafFromAbove, type Opening, type Room } from '@/domain/index.ts'
 import { fromFrameOf, inFrameOf, pointAlong, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
@@ -36,8 +36,8 @@ interface OpeningSymbolProps {
 
 /**
  * The symbol of an Opening of the Room, drawn once for a pair. A roof Window shows its outline in thin dashes, and a
- * Passage nothing but its break. A hinged Door's Leaf stands open on its own Wall line, drawn by the copy whose Leaf
- * swings into its own Room. A Window shows two thin lines and a sliding Door's Leaf one, overhanging its break: of a
+ * Passage nothing but its break. A hinged Door's Leaves stand open on its own Wall line, drawn by the copy whose
+ * Leaves swing into its own Room. A Window shows two thin lines and a sliding Door's Leaf one, overhanging its break: of a
  * pair midway between the two Wall lines, drawn by the copy in the Room listed first; otherwise a Window's on its Wall
  * line and a sliding Door's Leaf inside its Room.
  */
@@ -46,10 +46,10 @@ export const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
   const wall = segmentsOf(room.footprint)[opening.edge]
   if (!wall || opening.kind === 'passage') return null
   const counterpart = counterpartOf(rooms, room, opening)
-  if (opening.kind === 'door' && opening.leaf.kind === 'hinged') {
-    const leaf = leafFromAbove(room, opening)
-    return leaf && !(counterpart && opening.leaf.swing === 'out') ? <LeafSymbol {...leaf} /> : null
-  }
+  if (opening.kind === 'door' && opening.leaf.kind !== 'sliding')
+    return counterpart && opening.leaf.swing === 'out'
+      ? null
+      : leavesFromAbove(room, opening).map(leaf => <LeafSymbol key={leaf.hinge.join()} {...leaf} />)
   if (counterpart && rooms.indexOf(counterpart.room) < rooms.indexOf(room)) return null
   const { offset, width } = opening
   // Halfway to the counterpart, measured at its middle, out of the Room.
