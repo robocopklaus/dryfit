@@ -1,8 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
+import type { CSSProperties } from 'react'
 import { type Fixture, leafFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
-import { fromFrameOf, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
+import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
@@ -33,6 +35,58 @@ const FixtureSymbol = (fixture: Fixture) =>
     <PlanOutline corners={fixture.outline} isDashed={fixture.kind === 'beam'} />
   )
 
+/** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
+interface PlanBounds {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** Where an element laid over the Plan lies so its middle lands on a point of the Plan, as CSS. */
+const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point): CSSProperties => ({
+  left: `${((x - left) / width) * 100}%`,
+  top: `${((top - y) / height) * 100}%`
+})
+
+/** How far the middle of an edge's length lies inside its Room on screen, clear of a Wall's heavy line. */
+const lengthInset = '0.75rem'
+
+interface EdgeLengthProps {
+  readonly bounds: PlanBounds
+  readonly edge: Segment
+  /** Formats metres to the centimetre in the page's locale. */
+  readonly metres: Intl.NumberFormat
+}
+
+/**
+ * An edge's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the edge
+ * as its Footprint runs counterclockwise. It reads left to right or bottom to top, never upside down, and keeps its size
+ * on screen. Its box is as long as the edge on screen, and a length too long for it wraps past an empty first item onto
+ * a second line its box cuts off, so it shows only while it fits along its edge.
+ */
+const EdgeLength = ({ bounds, edge, metres }: EdgeLengthProps) => {
+  const length = segmentLength(edge)
+  const [[ax, ay], [bx, by]] = edge
+  // Clockwise on screen, as SVG counts y downward.
+  const angle = (Math.atan2(ay - by, bx - ax) * 180) / Math.PI
+  const isReversed = angle >= 90 || angle < -90
+  const reading = isReversed ? angle - Math.sign(angle) * 180 : angle
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs text-muted-foreground tabular-nums before:h-full before:content-['']"
+      style={{
+        ...placedAt(bounds, pointAlong(edge, length / 2)),
+        width: `${(length / bounds.width) * 100}%`,
+        transform: `translate(-50%, -50%) rotate(${reading}deg) translateY(${isReversed ? '' : '-'}${lengthInset})`
+      }}
+    >
+      {metres.format(length / 1000)}
+    </span>
+  )
+}
+
 interface PlanViewProps {
   readonly homeSlug: string
   /** A Storey with at least one Room. */
@@ -52,7 +106,9 @@ const labelPrecision = 10
  * every Beam above all else. Each Room's name links to its page, keeps its size on screen like the lettering on a plan,
  * and sits at the point of its Footprint farthest from its edges and its chimneys and columns, so inside even an
  * L-shaped Room and beside a column in its middle; a Stair or a Beam does not push it aside, so a stairwell a Stair
- * fills still shows its name. The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * fills still shows its name. Every edge of every Footprint, Open edges included, shows its whole length, even where
+ * Openings break its Wall line, smaller than the names and muted, and hidden from assistive technology, which
+ * cannot see the edge it measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -64,13 +120,14 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const ys = points.map(([, y]) => y)
   const left = Math.min(...xs)
   const top = Math.max(...ys)
-  const width = Math.max(...xs) - left
-  const height = top - Math.min(...ys)
+  const bounds = { left, top, width: Math.max(...xs) - left, height: top - Math.min(...ys) }
+  const { width, height } = bounds
+  const metres = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <div className="min-h-0 min-w-0 flex-1 self-stretch p-4">
       <div className="[container-type:size] flex size-full items-center justify-center">
-        {/* As wide as the space allows at the Plan's proportions, so the names laid over it by percentage land where
-            the SVG draws their Rooms. */}
+        {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
+            land where the SVG draws their Rooms and edges. */}
         <div
           className="relative"
           style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
@@ -113,6 +170,11 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
           </svg>
+          {storey.rooms.flatMap(room =>
+            segmentsOf(room.footprint).map((edge, i) => (
+              <EdgeLength key={`${room.id}-${i}`} bounds={bounds} edge={edge} metres={metres} />
+            ))
+          )}
           {storey.rooms.map(room => {
             const [x, y] = polylabel(
               [room.footprint, ...room.fixtures.filter(isCut).map(({ outline }) => outline)],
@@ -124,7 +186,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
                 params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 text-sm font-medium whitespace-nowrap underline underline-offset-4"
-                style={{ left: `${((x - left) / width) * 100}%`, top: `${((top - y) / height) * 100}%` }}
+                style={placedAt(bounds, [x, y])}
               >
                 {room.name}
               </Link>
