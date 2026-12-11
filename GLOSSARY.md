@@ -38,6 +38,10 @@ _Avoid_: Floor plan, outline, shape
 The flat, walkable bottom surface of a **Room**, level with its **Storey**.
 _Avoid_: Ground
 
+**Floor area**:
+The area of a **Room**'s **Footprint**, less the chimneys and columns among its **Fixtures**, but not its **Stairs** or **Beams**. Space under a **Ceiling** of any height and space open to the sky count in full, such as a balcony or a terrace.
+_Avoid_: Living area, usable area, net area
+
 **Ceiling**:
 The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky. Where two faces meet at different heights, the **Ceiling** steps vertically between them.
 _Avoid_: Roof
