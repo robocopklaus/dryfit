@@ -6,7 +6,7 @@ export const wall: Edge = { kind: 'wall' }
 export const openEdge: Edge = { kind: 'open' }
 const openEdgeWithRailing: Edge = { kind: 'open', railing: 1000 }
 
-/** A Room with a flat Ceiling and a Beam spanning it, touching the Footprint at both ends. */
+/** A Room with a flat Ceiling, a Beam spanning it, touching the Footprint at both ends, and a sliding Door to the Kitchen-diner. */
 export const kitchen: Room = {
   name: 'Kitchen',
   footprint: [
@@ -24,7 +24,7 @@ export const kitchen: Room = {
       [6000, 2800, 2450]
     ]
   ],
-  openings: [],
+  openings: [{ kind: 'door', edge: 2, offset: 300, width: 900, height: 2100, leaf: { kind: 'sliding' } }],
   fixtures: [
     {
       kind: 'beam',
@@ -216,7 +216,7 @@ export const livingRoom: Room = {
   ]
 }
 
-/** A Room with a flat Ceiling lowered over the fitted kitchen along its west Wall, so the Ceiling steps between its faces. */
+/** A Room with a flat Ceiling lowered over the fitted kitchen along its west Wall, so the Ceiling steps between its faces, and the Kitchen's Door seen from this side. */
 export const kitchenDiner: Room = {
   name: 'Kitchen-diner',
   footprint: [
@@ -240,7 +240,7 @@ export const kitchenDiner: Room = {
       [6000, 6000, 2200]
     ]
   ],
-  openings: [],
+  openings: [{ kind: 'door', edge: 0, offset: 2000, width: 900, height: 2100, leaf: { kind: 'sliding' } }],
   fixtures: []
 }
 

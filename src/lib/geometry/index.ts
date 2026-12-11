@@ -4,6 +4,7 @@
  */
 export {
   cutHoles,
+  fromFrameOf,
   hasEnclosedArea,
   hasNoThickOverlapEitherWay,
   hasThickOverlapWith,

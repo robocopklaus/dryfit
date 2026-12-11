@@ -122,8 +122,8 @@ test('a Footprint corner listed twice leaves an edge of no length with no Wall, 
     openings: [{ kind: 'passage', edge: 1, offset: 0, width: 800, height: 2000 }]
   }
 
-  // The kitchen has no Openings, so its Walls have no holes.
-  assert.deepEqual(wallsOf(room), wallsOf(kitchen))
+  // Without its Door, the kitchen's Walls have no holes.
+  assert.deepEqual(wallsOf(room), wallsOf({ ...kitchen, openings: [] }))
 })
 
 test("a Wall under a Ceiling face that encloses no area seen from above, which today's criteria reject, reaches the mean height of the face's corners", () => {
