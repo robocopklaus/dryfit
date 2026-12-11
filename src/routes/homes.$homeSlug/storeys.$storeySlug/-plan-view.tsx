@@ -1,56 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
-import {
-  counterpartOf,
-  type Fixture,
-  leafFromAbove,
-  type LeafFromAbove,
-  type Opening,
-  type Room,
-  type Storey,
-  type WallOpening
-} from '@/domain/index.ts'
-import { fromFrameOf, inFrameOf, type Point, pointAlong, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
+import type { CSSProperties } from 'react'
+import { type Fixture, leafFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
+import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
-
-/** Where the SVG draws a point of the Plan: SVG counts y downward, the Plan upward, so y is negated. */
-const svgPoint = ([x, y]: Point): string => `${x},${-y}`
-
-interface PlanLineProps {
-  readonly from: Point
-  readonly to: Point
-  /** A Wall's line is heavy, any other thin. */
-  readonly isHeavy?: boolean
-}
-
-/** A line of the Plan, as wide on screen at any scale. */
-const PlanLine = ({ from: [ax, ay], to: [bx, by], isHeavy = false }: PlanLineProps) => (
-  <line
-    x1={ax}
-    y1={-ay}
-    x2={bx}
-    y2={-by}
-    vectorEffect="non-scaling-stroke"
-    strokeLinecap="square"
-    className={`stroke-foreground ${isHeavy ? 'stroke-3' : 'stroke-1'}`}
-  />
-)
-
-interface PlanOutlineProps {
-  readonly corners: Point[]
-  /** The outline of a part above the Plan, such as a roof Window or a Beam, is dashed. */
-  readonly isDashed?: boolean
-}
-
-/** A thin outline on the Plan, as wide on screen at any scale. */
-const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => (
-  <polygon
-    points={corners.map(svgPoint).join(' ')}
-    vectorEffect="non-scaling-stroke"
-    strokeDasharray={isDashed ? '4 3' : undefined}
-    className="fill-none stroke-foreground stroke-1"
-  />
-)
+import { getLocale } from '@/paraglide/runtime.js'
+import { OpeningSymbol } from './-opening-symbol.tsx'
+import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** The stretches of an edge, by their distance from its start, that none of the Openings in its Wall breaks. */
 const unbrokenStretches = (length: number, openings: WallOpening[]): [number, number][] => {
@@ -62,74 +18,6 @@ const unbrokenStretches = (length: number, openings: WallOpening[]): [number, nu
   }
   if (from < length) stretches.push([from, length])
   return stretches
-}
-
-/**
- * A hinged Door's Leaf standing open, with a quarter arc from its open end to its closed end. The arc turns
- * counterclockwise in the Plan where it turns clockwise on screen, as y is negated: SVG's sweep flag 1.
- */
-const LeafSymbol = ({ hinge, open, closed }: LeafFromAbove) => {
-  const [[hx, hy], [ox, oy], [cx, cy]] = [hinge, open, closed]
-  const radius = segmentLength([hinge, open])
-  const sweep = (ox - hx) * (cy - hy) - (oy - hy) * (cx - hx) > 0 ? 1 : 0
-  return (
-    <>
-      <PlanLine from={hinge} to={open} />
-      <path
-        d={`M ${svgPoint(open)} A ${radius} ${radius} 0 0 ${sweep} ${svgPoint(closed)}`}
-        vectorEffect="non-scaling-stroke"
-        className="fill-none stroke-foreground stroke-1"
-      />
-    </>
-  )
-}
-
-/** How far apart a Window's two lines lie, and how far inside its Room a sliding Door's Leaf, in millimetres. */
-const symbolDepth = 100
-/** How far a sliding Door's Leaf overhangs its break at each side, in millimetres. */
-const leafOverhang = 50
-
-interface OpeningSymbolProps {
-  /** The Rooms of the Storey. */
-  readonly rooms: Room[]
-  readonly room: Room
-  readonly opening: Opening
-}
-
-/**
- * The symbol of an Opening of the Room, drawn once for a pair. A roof Window shows its outline in thin dashes, and a
- * Passage nothing but its break. A hinged Door's Leaf stands open on its own Wall line, drawn by the copy whose Leaf
- * swings into its own Room. A Window shows two thin lines and a sliding Door's Leaf one, overhanging its break: of a
- * pair midway between the two Wall lines, drawn by the copy in the Room listed first; otherwise a Window's on its Wall
- * line and a sliding Door's Leaf inside its Room.
- */
-const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
-  if ('face' in opening) return <PlanOutline corners={opening.corners} isDashed />
-  const wall = segmentsOf(room.footprint)[opening.edge]
-  if (!wall || opening.kind === 'passage') return null
-  const counterpart = counterpartOf(rooms, room, opening)
-  if (opening.kind === 'door' && opening.leaf.kind === 'hinged') {
-    const leaf = leafFromAbove(room, opening)
-    return leaf && !(counterpart && opening.leaf.swing === 'out') ? <LeafSymbol {...leaf} /> : null
-  }
-  if (counterpart && rooms.indexOf(counterpart.room) < rooms.indexOf(room)) return null
-  const { offset, width } = opening
-  // Halfway to the counterpart, measured at its middle, out of the Room.
-  const midway =
-    counterpart &&
-    inFrameOf(wall)(pointAlong(counterpart.wall, counterpart.opening.offset + counterpart.opening.width / 2))[1] / 2
-  const toPlan = fromFrameOf(wall)
-  const lineAt = (across: number, overhang = 0) => (
-    <PlanLine from={toPlan([offset - overhang, across])} to={toPlan([offset + width + overhang, across])} />
-  )
-  if (opening.kind === 'window')
-    return (
-      <>
-        {lineAt((midway ?? 0) - symbolDepth / 2)}
-        {lineAt((midway ?? 0) + symbolDepth / 2)}
-      </>
-    )
-  return lineAt(midway ?? -symbolDepth, leafOverhang)
 }
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -146,6 +34,58 @@ const FixtureSymbol = (fixture: Fixture) =>
   ) : (
     <PlanOutline corners={fixture.outline} isDashed={fixture.kind === 'beam'} />
   )
+
+/** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
+interface PlanBounds {
+  readonly left: number
+  readonly top: number
+  readonly width: number
+  readonly height: number
+}
+
+/** Where an element laid over the Plan lies so its middle lands on a point of the Plan, as CSS. */
+const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point): CSSProperties => ({
+  left: `${((x - left) / width) * 100}%`,
+  top: `${((top - y) / height) * 100}%`
+})
+
+/** How far the middle of an edge's length lies inside its Room on screen, clear of a Wall's heavy line. */
+const lengthInset = '0.75rem'
+
+interface EdgeLengthProps {
+  readonly bounds: PlanBounds
+  readonly edge: Segment
+  /** Formats metres to the centimetre in the page's locale. */
+  readonly metreFormat: Intl.NumberFormat
+}
+
+/**
+ * An edge's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the edge
+ * as its Footprint runs counterclockwise. It reads left to right or bottom to top, never upside down, and keeps its size
+ * on screen. Its box is as long as the edge on screen, and a length too long for it wraps past an empty first item onto
+ * a second line its box cuts off, so it shows only while it fits along its edge.
+ */
+const EdgeLength = ({ bounds, edge, metreFormat }: EdgeLengthProps) => {
+  const length = segmentLength(edge)
+  const [[ax, ay], [bx, by]] = edge
+  // Clockwise on screen, as SVG counts y downward.
+  const angle = (Math.atan2(ay - by, bx - ax) * 180) / Math.PI
+  const isReversed = angle >= 90 || angle < -90
+  const readingAngle = isReversed ? angle - Math.sign(angle) * 180 : angle
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs text-muted-foreground tabular-nums before:h-full before:content-['']"
+      style={{
+        ...placedAt(bounds, pointAlong(edge, length / 2)),
+        width: `${(length / bounds.width) * 100}%`,
+        transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(${isReversed ? '' : '-'}${lengthInset})`
+      }}
+    >
+      {metreFormat.format(length / 1000)}
+    </span>
+  )
+}
 
 interface PlanViewProps {
   readonly homeSlug: string
@@ -166,7 +106,9 @@ const labelPrecision = 10
  * every Beam above all else. Each Room's name links to its page, keeps its size on screen like the lettering on a plan,
  * and sits at the point of its Footprint farthest from its edges and its chimneys and columns, so inside even an
  * L-shaped Room and beside a column in its middle; a Stair or a Beam does not push it aside, so a stairwell a Stair
- * fills still shows its name. The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * fills still shows its name. Every edge of every Footprint, Open edges included, shows its whole length, even where
+ * Openings break its Wall line, smaller than the names and muted, and hidden from assistive technology, which
+ * cannot see the edge it measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -180,11 +122,13 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const top = Math.max(...ys)
   const width = Math.max(...xs) - left
   const height = top - Math.min(...ys)
+  const bounds = { left, top, width, height }
+  const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <div className="min-h-0 min-w-0 flex-1 self-stretch p-4">
       <div className="[container-type:size] flex size-full items-center justify-center">
-        {/* As wide as the space allows at the Plan's proportions, so the names laid over it by percentage land where
-            the SVG draws their Rooms. */}
+        {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
+            land where the SVG draws their Rooms and edges. */}
         <div
           className="relative"
           style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
@@ -227,6 +171,11 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
           </svg>
+          {storey.rooms.flatMap(room =>
+            segmentsOf(room.footprint).map((edge, i) => (
+              <EdgeLength key={`${room.id}-${i}`} bounds={bounds} edge={edge} metreFormat={metreFormat} />
+            ))
+          )}
           {storey.rooms.map(room => {
             const [x, y] = polylabel(
               [room.footprint, ...room.fixtures.filter(isCut).map(({ outline }) => outline)],
@@ -238,7 +187,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
                 params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
                 className="absolute -translate-x-1/2 -translate-y-1/2 text-sm font-medium whitespace-nowrap underline underline-offset-4"
-                style={{ left: `${((x - left) / width) * 100}%`, top: `${((top - y) / height) * 100}%` }}
+                style={placedAt(bounds, [x, y])}
               >
                 {room.name}
               </Link>
