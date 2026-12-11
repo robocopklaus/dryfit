@@ -1,14 +1,17 @@
 import { z } from 'zod'
 import {
+  fromFrameOf,
   inFrameOf,
   isRectangle,
   type Point,
   type Point3,
   pointAlong,
   type Segment,
-  segmentLength
+  segmentLength,
+  segmentsOf
 } from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
+import type { Room } from './room.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
 /** Into the Room or out of it. */
@@ -45,13 +48,14 @@ const roofWindow = z.strictObject({
 })
 export type WallOpening = z.infer<typeof wallOpening>
 export type RoofWindow = z.infer<typeof roofWindow>
+export type Opening = WallOpening | RoofWindow
 
 /**
  * An Opening with a face sits in the Ceiling, where only a Window may; every Opening is checked against the shape its
  * place calls for. The shape is picked by hand, since a union would hide the issues of the shape that fits behind a
  * single invalid_union.
  */
-export const openingSchema = z.custom<WallOpening | RoofWindow>().superRefine((value: unknown, context) => {
+export const openingSchema = z.custom<Opening>().superRefine((value: unknown, context) => {
   const isInCeiling = typeof value === 'object' && value !== null && 'face' in value
   for (const issue of (isInCeiling ? roofWindow : wallOpening).safeParse(value).error?.issues ?? [])
     context.addIssue({ ...issue })
@@ -121,3 +125,29 @@ export const isCounterpart = (opening: WallOpening, edge: Segment, other: WallOp
 
 /** Rectangle: whether the Window in the Ceiling is a rectangle seen from above. */
 export const isRoofWindowRectangle = ({ corners }: RoofWindow): boolean => isRectangle(corners, tolerance)
+
+/** A hinged Door's Leaf seen from above, standing open at 90°: the end it turns on, its open end and its closed end. */
+export interface LeafFromAbove {
+  hinge: Point
+  open: Point
+  closed: Point
+}
+
+/**
+ * Where the Leaf of a hinged Door of the Room lies seen from above, or undefined for any other Opening. The Room lies to
+ * the left of its Walls, as its Footprint runs counterclockwise, so seen from inside, facing the Door, the left hand
+ * points along the Wall: a Leaf hinged on the left turns on the Door's far side.
+ */
+export const leafFromAbove = ({ footprint }: Room, opening: Opening): LeafFromAbove | undefined => {
+  if (opening.kind !== 'door' || opening.leaf.kind !== 'hinged') return undefined
+  const wall = segmentsOf(footprint)[opening.edge]
+  if (!wall) return undefined
+  const { offset, width, leaf } = opening
+  const [hinge, closed] = leaf.hinge === 'left' ? [offset + width, offset] : [offset, offset + width]
+  const toPlan = fromFrameOf(wall)
+  return {
+    hinge: toPlan([hinge, 0]),
+    open: toPlan([hinge, leaf.swing === 'in' ? -width : width]),
+    closed: toPlan([closed, 0])
+  }
+}

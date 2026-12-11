@@ -48,6 +48,15 @@ export const inFrameOf =
     ]
   }
 
+/** The point given in the frame of a segment, as `inFrameOf` gives it: how far along its line and how far to the right. */
+export const fromFrameOf =
+  ([[ax, ay], [bx, by]]: Segment): ((point: Point) => Point) =>
+  ([along, right]) => {
+    const length = Math.hypot(bx - ax, by - ay)
+    const [ux, uy] = [(bx - ax) / length, (by - ay) / length]
+    return [ax + ux * along + uy * right, ay + uy * along - ux * right]
+  }
+
 const toPathD = (polygon: Point[]): PathD => polygon.map(([x, y]) => ({ x, y }))
 
 /** A polygon and the holes inside it. */

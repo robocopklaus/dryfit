@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticBedroom, atticStudy, coveredBalcony, livingRoom, openEdge } from '../../scripts/sample-data.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
-import { type Room, wholeHomeSchema } from './index.ts'
+import { counterpartOf, type Room, wholeHomeSchema } from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -62,6 +62,20 @@ test('an Opening in a Wall between two Rooms of a Storey that appears in only on
     path: studyWindowPath,
     message: 'openingsMustAppearInBothRooms'
   })
+})
+
+test("an Opening's counterpart is found in the Room whose Wall it faces, and none in an outer Wall", () => {
+  const groundFloor = [coveredBalcony, livingRoom]
+
+  assert.deepEqual(counterpartOf(groundFloor, coveredBalcony, balconyDoor), {
+    room: livingRoom,
+    opening: livingRoomDoor,
+    wall: [
+      [0, 0],
+      [6000, 0]
+    ]
+  })
+  assert.equal(counterpartOf(groundFloor, livingRoom, livingRoomPassage), undefined)
 })
 
 test('a counterpart may lie within the Tolerance of the Opening, not beyond it', () => {

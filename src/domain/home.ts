@@ -9,7 +9,7 @@ import {
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { nameSchema, slugOf } from './name.ts'
-import { isCounterpart, type WallOpening } from './opening.ts'
+import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema } from './room.ts'
 import { storeySchema, type Storey } from './storey.ts'
 import type { Surface } from './surfaces.ts'
@@ -107,16 +107,30 @@ const facedEdge = (rooms: Room[], { offset, width }: WallOpening, wall: Segment)
   return nearest
 }
 
+/** The Wall of another of the Rooms that an Opening in the Wall of the Room faces (ADR 0001), if any. */
+const facedWallOf = (rooms: Room[], room: Room, opening: WallOpening, wall: Segment): FacedEdge | undefined => {
+  const faced = facedEdge(rooms, opening, wall)
+  return faced && faced.room !== room && faced.room.edges[faced.edge]?.kind === 'wall' ? faced : undefined
+}
+
+/** The Opening in the faced Wall that is the counterpart of the Opening in the Wall, if any. */
+const counterpartIn = (
+  { room, edge, segment }: FacedEdge,
+  opening: WallOpening,
+  wall: Segment
+): WallOpening | undefined =>
+  room.openings.find(
+    (other): other is WallOpening =>
+      'edge' in other && other.edge === edge && isCounterpart(opening, wall, other, segment)
+  )
+
 /**
  * The problem of an Opening in the Wall that faces a Wall of another Room, or undefined when it has none. Lies inside or
  * fits: it lies within the Wall it faces, projected onto either of the two Walls, as the wall built between them would
  * otherwise run through it. Then it has a counterpart in that Wall.
  */
-const facedWallIssue = (
-  opening: WallOpening,
-  wall: Segment,
-  { room, edge, segment }: FacedEdge
-): string | undefined => {
+const facedWallIssue = (opening: WallOpening, wall: Segment, faced: FacedEdge): string | undefined => {
+  const { segment } = faced
   const sides = [pointAlong(wall, opening.offset), pointAlong(wall, opening.offset + opening.width)]
   const isWithinFacedWallOn = (onto: Segment): boolean => {
     const toFrame = inFrameOf(onto)
@@ -127,10 +141,26 @@ const facedWallIssue = (
     )
   }
   if (!isWithinFacedWallOn(wall) && !isWithinFacedWallOn(segment)) return 'openingsMustLieWithinFacedWall'
-  const hasCounterpart = room.openings.some(
-    other => 'edge' in other && other.edge === edge && isCounterpart(opening, wall, other, segment)
-  )
-  return hasCounterpart ? undefined : 'openingsMustAppearInBothRooms'
+  return counterpartIn(faced, opening, wall) ? undefined : 'openingsMustAppearInBothRooms'
+}
+
+/** An Opening in a Wall of a Room, with the Wall's edge. */
+export interface OpeningInWall {
+  room: Room
+  opening: WallOpening
+  wall: Segment
+}
+
+/**
+ * The counterpart of an Opening of the Room, with the Room and the Wall's edge it lies in: the Opening that is its
+ * counterpart in the Wall of another of the Rooms that it faces (ADR 0001), if any. An Opening in the Ceiling has none.
+ */
+export const counterpartOf = (rooms: Room[], room: Room, opening: Opening): OpeningInWall | undefined => {
+  if ('face' in opening) return undefined
+  const wall = segmentsOf(room.footprint)[opening.edge]
+  const faced = wall && facedWallOf(rooms, room, opening, wall)
+  const other = wall && faced && counterpartIn(faced, opening, wall)
+  return other && faced && { room: faced.room, opening: other, wall: faced.segment }
 }
 
 /**
@@ -145,8 +175,8 @@ const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<
     for (const [j, opening] of room.openings.entries()) {
       if ('face' in opening) continue
       const wall = walls[opening.edge]
-      const faced = wall && facedEdge(checkedRooms, opening, wall)
-      if (!wall || !faced || faced.room === room || faced.room.edges[faced.edge]?.kind !== 'wall') continue
+      const faced = wall && facedWallOf(checkedRooms, room, opening, wall)
+      if (!wall || !faced) continue
       const message = facedWallIssue(opening, wall, faced)
       if (message) context.addIssue({ code: 'custom', path: [i, 'openings', j], message })
     }

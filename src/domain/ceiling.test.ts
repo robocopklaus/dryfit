@@ -54,7 +54,10 @@ test('a Ceiling face at the Floor is rejected', () => {
     ]
   ]
 
-  rejectsWith({ ...kitchen, ceiling, fixtures: [] }, { path: ['ceiling', 0], message: 'ceilingFacesTooLow' })
+  rejectsWith(
+    { ...kitchen, ceiling, openings: [], fixtures: [] },
+    { path: ['ceiling', 0], message: 'ceilingFacesTooLow' }
+  )
 })
 
 test('a Ceiling face reaching outside the Footprint is rejected', () => {
