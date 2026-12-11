@@ -1,56 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
-import {
-  counterpartOf,
-  type Fixture,
-  leafFromAbove,
-  type LeafFromAbove,
-  type Opening,
-  type Room,
-  type Storey,
-  type WallOpening
-} from '@/domain/index.ts'
-import { fromFrameOf, inFrameOf, type Point, pointAlong, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
+import { type Fixture, leafFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
+import { fromFrameOf, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
-
-/** Where the SVG draws a point of the Plan: SVG counts y downward, the Plan upward, so y is negated. */
-const svgPoint = ([x, y]: Point): string => `${x},${-y}`
-
-interface PlanLineProps {
-  readonly from: Point
-  readonly to: Point
-  /** A Wall's line is heavy, any other thin. */
-  readonly isHeavy?: boolean
-}
-
-/** A line of the Plan, as wide on screen at any scale. */
-const PlanLine = ({ from: [ax, ay], to: [bx, by], isHeavy = false }: PlanLineProps) => (
-  <line
-    x1={ax}
-    y1={-ay}
-    x2={bx}
-    y2={-by}
-    vectorEffect="non-scaling-stroke"
-    strokeLinecap="square"
-    className={`stroke-foreground ${isHeavy ? 'stroke-3' : 'stroke-1'}`}
-  />
-)
-
-interface PlanOutlineProps {
-  readonly corners: Point[]
-  /** The outline of a part above the Plan, such as a roof Window or a Beam, is dashed. */
-  readonly isDashed?: boolean
-}
-
-/** A thin outline on the Plan, as wide on screen at any scale. */
-const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => (
-  <polygon
-    points={corners.map(svgPoint).join(' ')}
-    vectorEffect="non-scaling-stroke"
-    strokeDasharray={isDashed ? '4 3' : undefined}
-    className="fill-none stroke-foreground stroke-1"
-  />
-)
+import { OpeningSymbol } from './-opening-symbol.tsx'
+import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** The stretches of an edge, by their distance from its start, that none of the Openings in its Wall breaks. */
 const unbrokenStretches = (length: number, openings: WallOpening[]): [number, number][] => {
@@ -62,74 +16,6 @@ const unbrokenStretches = (length: number, openings: WallOpening[]): [number, nu
   }
   if (from < length) stretches.push([from, length])
   return stretches
-}
-
-/**
- * A hinged Door's Leaf standing open, with a quarter arc from its open end to its closed end. The arc turns
- * counterclockwise in the Plan where it turns clockwise on screen, as y is negated: SVG's sweep flag 1.
- */
-const LeafSymbol = ({ hinge, open, closed }: LeafFromAbove) => {
-  const [[hx, hy], [ox, oy], [cx, cy]] = [hinge, open, closed]
-  const radius = segmentLength([hinge, open])
-  const sweep = (ox - hx) * (cy - hy) - (oy - hy) * (cx - hx) > 0 ? 1 : 0
-  return (
-    <>
-      <PlanLine from={hinge} to={open} />
-      <path
-        d={`M ${svgPoint(open)} A ${radius} ${radius} 0 0 ${sweep} ${svgPoint(closed)}`}
-        vectorEffect="non-scaling-stroke"
-        className="fill-none stroke-foreground stroke-1"
-      />
-    </>
-  )
-}
-
-/** How far apart a Window's two lines lie, and how far inside its Room a sliding Door's Leaf, in millimetres. */
-const symbolDepth = 100
-/** How far a sliding Door's Leaf overhangs its break at each side, in millimetres. */
-const leafOverhang = 50
-
-interface OpeningSymbolProps {
-  /** The Rooms of the Storey. */
-  readonly rooms: Room[]
-  readonly room: Room
-  readonly opening: Opening
-}
-
-/**
- * The symbol of an Opening of the Room, drawn once for a pair. A roof Window shows its outline in thin dashes, and a
- * Passage nothing but its break. A hinged Door's Leaf stands open on its own Wall line, drawn by the copy whose Leaf
- * swings into its own Room. A Window shows two thin lines and a sliding Door's Leaf one, overhanging its break: of a
- * pair midway between the two Wall lines, drawn by the copy in the Room listed first; otherwise a Window's on its Wall
- * line and a sliding Door's Leaf inside its Room.
- */
-const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
-  if ('face' in opening) return <PlanOutline corners={opening.corners} isDashed />
-  const wall = segmentsOf(room.footprint)[opening.edge]
-  if (!wall || opening.kind === 'passage') return null
-  const counterpart = counterpartOf(rooms, room, opening)
-  if (opening.kind === 'door' && opening.leaf.kind === 'hinged') {
-    const leaf = leafFromAbove(room, opening)
-    return leaf && !(counterpart && opening.leaf.swing === 'out') ? <LeafSymbol {...leaf} /> : null
-  }
-  if (counterpart && rooms.indexOf(counterpart.room) < rooms.indexOf(room)) return null
-  const { offset, width } = opening
-  // Halfway to the counterpart, measured at its middle, out of the Room.
-  const midway =
-    counterpart &&
-    inFrameOf(wall)(pointAlong(counterpart.wall, counterpart.opening.offset + counterpart.opening.width / 2))[1] / 2
-  const toPlan = fromFrameOf(wall)
-  const lineAt = (across: number, overhang = 0) => (
-    <PlanLine from={toPlan([offset - overhang, across])} to={toPlan([offset + width + overhang, across])} />
-  )
-  if (opening.kind === 'window')
-    return (
-      <>
-        {lineAt((midway ?? 0) - symbolDepth / 2)}
-        {lineAt((midway ?? 0) + symbolDepth / 2)}
-      </>
-    )
-  return lineAt(midway ?? -symbolDepth, leafOverhang)
 }
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
