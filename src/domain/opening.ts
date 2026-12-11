@@ -108,7 +108,7 @@ const pointsIn = (opening: WallOpening, edge: Segment, toFrame: (point: Point) =
     .toSorted(([a], [b]) => a - b)
   const corners = [...sides.map(([along]): Point => [along, bottomOf(opening)]), ...sides]
   if (opening.kind !== 'door' || opening.leaf.kind !== 'double') return corners
-  return [...corners, [toFrame(pointAlong(edge, opening.offset + opening.leaf.split))[0], 0]]
+  return [...corners, [toFrame(pointAlong(edge, opening.offset + opening.leaf.split))[0], bottomOf(opening)]]
 }
 
 /**

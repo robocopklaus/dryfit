@@ -65,16 +65,16 @@ const withLeaves = (split: number, swing: 'in' | 'out' = 'in') => ({
   leaf: { kind: 'double' as const, swing, split }
 })
 
+/** The Living room with only this Opening. */
+const withDoor = (door: object) => ({ ...livingRoom, openings: [door] })
+
 test('a Door with two Leaves passes, its Leaves of equal or different widths', () => {
   for (const door of [withLeaves(450), withLeaves(300, 'out')]) {
-    const room = { ...livingRoom, openings: [door] }
+    const room = withDoor(door)
 
     assert.deepEqual(roomSchema.parse(room), room)
   }
 })
-
-/** The Living room with only this Opening. */
-const withDoor = (door: object) => ({ ...livingRoom, openings: [door] })
 
 test("a Door's two Leaves are never empty: they meet inside the Door", () => {
   assert.ok(roomSchema.safeParse(withDoor(withLeaves(1))).success)
