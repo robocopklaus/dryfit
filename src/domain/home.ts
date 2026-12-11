@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { hasThickOverlapWith, inFrameOf, type Segment, segmentsOf, stretchWithin } from '../lib/geometry/index.ts'
+import {
+  hasThickOverlapWith,
+  inFrameOf,
+  pointAlong,
+  type Segment,
+  segmentsOf,
+  stretchWithin
+} from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { nameSchema, slugOf } from './name.ts'
 import { isCounterpart, type WallOpening } from './opening.ts'
@@ -102,21 +109,24 @@ const facedEdge = (rooms: Room[], { offset, width }: WallOpening, wall: Segment)
 
 /**
  * The problem of an Opening in the Wall that faces a Wall of another Room, or undefined when it has none. Lies inside or
- * fits: it lies within the Wall it faces, seen across the gap, as the wall built between them would otherwise run
- * through it. Then it has a counterpart in that Wall.
+ * fits: it lies within the Wall it faces, projected onto either of the two Walls, as the wall built between them would
+ * otherwise run through it. Then it has a counterpart in that Wall.
  */
 const facedWallIssue = (
   opening: WallOpening,
   wall: Segment,
   { room, edge, segment }: FacedEdge
 ): string | undefined => {
-  const toFrame = inFrameOf(wall)
-  const alongFaced = segment.map(point => toFrame(point)[0])
-  if (
-    opening.offset < Math.min(...alongFaced) - tolerance ||
-    opening.offset + opening.width > Math.max(...alongFaced) + tolerance
-  )
-    return 'openingsMustLieWithinFacedWall'
+  const sides = [pointAlong(wall, opening.offset), pointAlong(wall, opening.offset + opening.width)]
+  const isWithinFacedWallOn = (onto: Segment): boolean => {
+    const toFrame = inFrameOf(onto)
+    const [alongSides, alongFaced] = [sides, segment].map(points => points.map(point => toFrame(point)[0]))
+    return (
+      Math.min(...alongSides) >= Math.min(...alongFaced) - tolerance &&
+      Math.max(...alongSides) <= Math.max(...alongFaced) + tolerance
+    )
+  }
+  if (!isWithinFacedWallOn(wall) && !isWithinFacedWallOn(segment)) return 'openingsMustLieWithinFacedWall'
   const hasCounterpart = room.openings.some(
     other => 'edge' in other && other.edge === edge && isCounterpart(opening, wall, other, segment)
   )

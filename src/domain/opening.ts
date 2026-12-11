@@ -100,19 +100,22 @@ const cornersIn = (opening: WallOpening, edge: Segment, toFrame: (point: Point) 
 /**
  * Whether the other Opening, in the Wall above the other edge, is the counterpart of the Opening in the Wall above the
  * edge: the same kind with the same kind of Leaf, its hinge side mirrored and its swing reversed, and Coincide: every
- * corner within the Tolerance of the matching one, both projected onto the Opening's own Wall.
+ * corner within the Tolerance of the matching one, all projected onto the same one of the two Walls, either one.
  */
 export const isCounterpart = (opening: WallOpening, edge: Segment, other: WallOpening, otherEdge: Segment): boolean => {
-  const toFrame = inFrameOf(edge)
-  const otherCorners = cornersIn(other, otherEdge, toFrame)
+  const isCoincidentOn = (wall: Segment): boolean => {
+    const toFrame = inFrameOf(wall)
+    const otherCorners = cornersIn(other, otherEdge, toFrame)
+    return cornersIn(opening, edge, toFrame).every(
+      (corner, i) => segmentLength([corner, otherCorners[i] ?? corner]) <= tolerance
+    )
+  }
   return (
     choicesOf(other).join() ===
       choicesOf(opening)
         .map(word => fromOtherSide[word] ?? word)
         .join() &&
-    cornersIn(opening, edge, toFrame).every(
-      (corner, i) => segmentLength([corner, otherCorners[i] ?? corner]) <= tolerance
-    )
+    (isCoincidentOn(edge) || isCoincidentOn(otherEdge))
   )
 }
 
