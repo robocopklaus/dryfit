@@ -1,3 +1,4 @@
+export { type Fixture } from './fixture.ts'
 export {
   counterpartOf,
   groundOf,
