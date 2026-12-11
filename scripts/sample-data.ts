@@ -161,7 +161,7 @@ export const coveredBalcony: Room = {
   ]
 }
 
-/** An L-shaped Room with a Passage, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
+/** An L-shaped Room with a Door of two Leaves, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
 export const livingRoom: Room = {
   name: 'Living room',
   footprint: [
@@ -192,7 +192,7 @@ export const livingRoom: Room = {
       height: 2100,
       leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
     },
-    { kind: 'passage', edge: 4, offset: 500, width: 1200, height: 2100 }
+    { kind: 'door', edge: 4, offset: 500, width: 1200, height: 2100, leaf: { kind: 'double', swing: 'in', split: 800 } }
   ],
   fixtures: [
     {

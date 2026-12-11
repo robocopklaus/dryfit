@@ -42,6 +42,19 @@ const door = (edge: number, offset: number, width: number): object => ({
   leaf: { kind: 'sliding' }
 })
 
+/** A square Room whose edge 1 runs from (3000, 0) to (3000, 3600). */
+const squareWest = (openings: object[]): object =>
+  room(
+    'West',
+    [
+      [0, 0],
+      [3000, 0],
+      [3000, 3600],
+      [0, 3600]
+    ],
+    openings
+  )
+
 /** East's edge 3 runs from (3300, 3600) to (3600, 0), 300–600 mm from West's edge 1 at x = 3000. */
 const slantedEast = (openings: object[]): object =>
   room(
@@ -55,26 +68,62 @@ const slantedEast = (openings: object[]): object =>
     openings
   )
 
+/** The issues of West's and East's first Openings when neither has a counterpart. */
+const inBothRoomsIssues: Issue[] = [0, 1].map(i => ({
+  path: ['storeys', 0, 'rooms', i, 'openings', 0],
+  message: 'openingsMustAppearInBothRooms'
+}))
+
 test('an Opening and its counterpart on slanted Walls coincide square to either Wall', () => {
-  const west = room(
-    'West',
-    [
-      [0, 0],
-      [3000, 0],
-      [3000, 3600],
-      [0, 3600]
-    ],
-    [door(1, 1600, 900)]
-  )
+  const west = squareWest([door(1, 1600, 900)])
 
   reportsExactly(homeOf(west, slantedEast([door(3, 1104, 903)])))
   reportsExactly(homeOf(west, slantedEast([door(3, 1071, 897)])))
   // Square to West, moved along East's Wall so that each corner lies 3.99 mm from its match on West's, and 5.98 mm.
   reportsExactly(homeOf(west, slantedEast([door(3, 1108, 903)])))
-  reportsExactly(
-    homeOf(west, slantedEast([door(3, 1110, 903)])),
-    ...[0, 1].map(i => ({ path: ['storeys', 0, 'rooms', i, 'openings', 0], message: 'openingsMustAppearInBothRooms' }))
+  reportsExactly(homeOf(west, slantedEast([door(3, 1110, 903)])), ...inBothRoomsIssues)
+})
+
+/** A Door of 1200 mm with two Leaves, the near one `split` wide, at the offset along the edge. */
+const doubleDoor = (edge: number, offset: number, split: number, swing: string): object => ({
+  kind: 'door',
+  edge,
+  offset,
+  width: 1200,
+  height: 2000,
+  leaf: { kind: 'double', swing, split }
+})
+
+/** A square Room whose edge 3 runs from (3200, 3600) to (3200, 0), 200 mm east of West's edge 1 at x = 3000. */
+const squareEast = (openings: object[]): object =>
+  room(
+    'East',
+    [
+      [3200, 0],
+      [6000, 0],
+      [6000, 3600],
+      [3200, 3600]
+    ],
+    openings
   )
+
+test('a Door with two Leaves has one as its counterpart, swinging the other way, its Leaves meeting at the same point', () => {
+  // West's Door runs from y = 1600 to 2800, its Leaves meeting at y = 2400; East's runs from 2800 to 1600.
+  const west = squareWest([doubleDoor(1, 1600, 800, 'in')])
+
+  reportsExactly(homeOf(west, squareEast([doubleDoor(3, 800, 400, 'out')])))
+  reportsExactly(homeOf(squareWest([doubleDoor(1, 1600, 600, 'in')]), squareEast([doubleDoor(3, 800, 600, 'out')])))
+  // East's Leaves meet 4 mm from West's, and 6 mm.
+  reportsExactly(homeOf(west, squareEast([doubleDoor(3, 800, 404, 'out')])))
+  reportsExactly(homeOf(west, squareEast([doubleDoor(3, 800, 406, 'out')])), ...inBothRoomsIssues)
+  // 800 + 400 mm on both sides, seen from each Room, swinging the same way, and with one or no hinged Leaf.
+  for (const counterpart of [
+    doubleDoor(3, 800, 800, 'out'),
+    doubleDoor(3, 800, 400, 'in'),
+    { ...door(3, 800, 1200), leaf: { kind: 'hinged', hinge: 'left', swing: 'out' } },
+    door(3, 800, 1200)
+  ])
+    reportsExactly(homeOf(west, squareEast([counterpart])), ...inBothRoomsIssues)
 })
 
 /** West's edge 1 runs from (3000, 100) to (3000, 3600); projected onto East's edge 3, its start lies 3463 mm along it. */
@@ -133,11 +182,12 @@ const generateRoomPairs = (count: number, seed: number): RoomPair[] => {
       [Math.round(3000 + distance + slope * (wallLength - middle)), wallLength]
     ]
     const isSquareToEast = random() < 0.5
-    const [near = 0, far = 0] = [offset, offset + width].map((y): number =>
+    /** How far along East's Wall the point at `y` on West's lies, placed square to either Wall. */
+    const alongEast = (y: number): number =>
       isSquareToEast
         ? alongLine([3000, y], end, start)
         : (Math.hypot(end[0] - start[0], wallLength) * (wallLength - y)) / wallLength
-    )
+    const [near, far] = [alongEast(offset), alongEast(offset + width)]
     const [offsetNoise, widthNoise] = [integer(-20, 20), integer(-20, 20)]
     const placement = {
       offset: Math.round(Math.min(near, far)) + offsetNoise,
@@ -146,6 +196,9 @@ const generateRoomPairs = (count: number, seed: number): RoomPair[] => {
     const swing = pick(['in', 'out'])
     const otherSwing = swing === 'in' ? 'out' : 'in'
     const hinge = pick(['left', 'right'])
+    // West's near Leaf at least 100 mm wide and its far one too, so East's stay so despite the noise on its width.
+    const split = integer(100, width - 100)
+    const eastSplit = Math.round(Math.abs(alongEast(offset + split) - Math.min(near, far)))
     const [opening, counterpart] = pick<[object, object]>([
       [
         { kind: 'door', height: 2000, leaf: { kind: 'hinged', hinge, swing } },
@@ -154,6 +207,10 @@ const generateRoomPairs = (count: number, seed: number): RoomPair[] => {
           height: 2000,
           leaf: { kind: 'hinged', hinge: hinge === 'left' ? 'right' : 'left', swing: otherSwing }
         }
+      ],
+      [
+        { kind: 'door', height: 2000, leaf: { kind: 'double', swing, split } },
+        { kind: 'door', height: 2000, leaf: { kind: 'double', swing: otherSwing, split: eastSplit } }
       ],
       [
         { kind: 'door', height: 2000, leaf: { kind: 'sliding' } },

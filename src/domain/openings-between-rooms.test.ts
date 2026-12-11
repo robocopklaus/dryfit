@@ -33,7 +33,7 @@ const withRooms = (...changes: [Room, object][]): unknown => ({
 const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 const [gableWindow, bedroomWindow] = atticBedroom.openings
 const [balconyDoor] = coveredBalcony.openings
-const [livingRoomDoor, livingRoomPassage] = livingRoom.openings
+const [livingRoomDoor, livingRoomDoubleDoor] = livingRoom.openings
 
 const studyWindowPath = ['storeys', 2, 'rooms', 0, 'openings', 1]
 const inBothRoomsIssues: Issue[] = [
@@ -75,7 +75,7 @@ test("an Opening's counterpart is found in the Room whose Wall it faces, and non
       [6000, 0]
     ]
   })
-  assert.equal(counterpartOf(groundFloor, livingRoom, livingRoomPassage), undefined)
+  assert.equal(counterpartOf(groundFloor, livingRoom, livingRoomDoubleDoor), undefined)
 })
 
 test('a counterpart may lie within the Tolerance of the Opening, not beyond it', () => {
@@ -103,7 +103,7 @@ test("a counterpart of another kind or Leaf, or whose hinge side or swing is the
     { ...livingRoomDoor, leaf: { kind: 'hinged', hinge: 'right', swing: 'in' } },
     { ...livingRoomDoor, leaf: { kind: 'hinged', hinge: 'left', swing: 'out' } }
   ])
-    rejectsWith(withRooms([livingRoom, { openings: [door, livingRoomPassage] }]), ...doorIssues)
+    rejectsWith(withRooms([livingRoom, { openings: [door, livingRoomDoubleDoor] }]), ...doorIssues)
   rejectsWith(withBedroomWindow({ swing: 'in' }), ...inBothRoomsIssues)
 })
 
@@ -114,7 +114,7 @@ test('two sliding Doors are counterparts', () => {
     isAccepted(
       withRooms(
         [coveredBalcony, { openings: [{ ...balconyDoor, leaf }] }],
-        [livingRoom, { openings: [{ ...livingRoomDoor, leaf }, livingRoomPassage] }]
+        [livingRoom, { openings: [{ ...livingRoomDoor, leaf }, livingRoomDoubleDoor] }]
       )
     )
   )
