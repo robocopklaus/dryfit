@@ -56,7 +56,7 @@ interface EdgeLengthProps {
   readonly bounds: PlanBounds
   readonly edge: Segment
   /** Formats metres to the centimetre in the page's locale. */
-  readonly metres: Intl.NumberFormat
+  readonly metreFormat: Intl.NumberFormat
 }
 
 /**
@@ -65,13 +65,13 @@ interface EdgeLengthProps {
  * on screen. Its box is as long as the edge on screen, and a length too long for it wraps past an empty first item onto
  * a second line its box cuts off, so it shows only while it fits along its edge.
  */
-const EdgeLength = ({ bounds, edge, metres }: EdgeLengthProps) => {
+const EdgeLength = ({ bounds, edge, metreFormat }: EdgeLengthProps) => {
   const length = segmentLength(edge)
   const [[ax, ay], [bx, by]] = edge
   // Clockwise on screen, as SVG counts y downward.
   const angle = (Math.atan2(ay - by, bx - ax) * 180) / Math.PI
   const isReversed = angle >= 90 || angle < -90
-  const reading = isReversed ? angle - Math.sign(angle) * 180 : angle
+  const readingAngle = isReversed ? angle - Math.sign(angle) * 180 : angle
   return (
     <span
       aria-hidden
@@ -79,10 +79,10 @@ const EdgeLength = ({ bounds, edge, metres }: EdgeLengthProps) => {
       style={{
         ...placedAt(bounds, pointAlong(edge, length / 2)),
         width: `${(length / bounds.width) * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${reading}deg) translateY(${isReversed ? '' : '-'}${lengthInset})`
+        transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(${isReversed ? '' : '-'}${lengthInset})`
       }}
     >
-      {metres.format(length / 1000)}
+      {metreFormat.format(length / 1000)}
     </span>
   )
 }
@@ -120,9 +120,10 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const ys = points.map(([, y]) => y)
   const left = Math.min(...xs)
   const top = Math.max(...ys)
-  const bounds = { left, top, width: Math.max(...xs) - left, height: top - Math.min(...ys) }
-  const { width, height } = bounds
-  const metres = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const width = Math.max(...xs) - left
+  const height = top - Math.min(...ys)
+  const bounds = { left, top, width, height }
+  const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <div className="min-h-0 min-w-0 flex-1 self-stretch p-4">
       <div className="[container-type:size] flex size-full items-center justify-center">
@@ -172,7 +173,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
           </svg>
           {storey.rooms.flatMap(room =>
             segmentsOf(room.footprint).map((edge, i) => (
-              <EdgeLength key={`${room.id}-${i}`} bounds={bounds} edge={edge} metres={metres} />
+              <EdgeLength key={`${room.id}-${i}`} bounds={bounds} edge={edge} metreFormat={metreFormat} />
             ))
           )}
           {storey.rooms.map(room => {
