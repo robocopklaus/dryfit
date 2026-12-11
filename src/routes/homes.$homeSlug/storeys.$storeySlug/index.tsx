@@ -143,7 +143,7 @@ const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
   }
   if (counterpart && rooms.indexOf(counterpart.room) < rooms.indexOf(room)) return null
   const { offset, width } = opening
-  // How far out of the Room the other copy lies, measured at its middle.
+  // Halfway to the counterpart, measured at its middle, out of the Room.
   const midway =
     counterpart &&
     inFrameOf(wall)(pointAlong(counterpart.wall, counterpart.opening.offset + counterpart.opening.width / 2))[1] / 2
@@ -173,18 +173,19 @@ const labelPrecision = 10
 /**
  * The Storey's Plan: the Footprints of its Rooms in place, seen from above, each Wall a heavy line broken by its
  * Openings and each Open edge a thin one, all as wide on screen at any scale, with each Opening's symbol. Every Room's
- * lines lie above every Footprint, so a neighbour's Footprint hides none of them. Each Room's name links to its page, keeps its size on screen like the
- * lettering on a plan, and sits at the point of its Footprint farthest from its edges, so inside even an L-shaped Room.
- * The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * lines lie above every Footprint, so a neighbour's Footprint hides none of them. Each Room's name links to its page,
+ * keeps its size on screen like the lettering on a plan, and sits at the point of its Footprint farthest from its
+ * edges, so inside even an L-shaped Room. The Plan, every Leaf included, fits the space beside or below the page's
+ * heading.
  */
 const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
-  const corners = storey.rooms.flatMap(room => [
+  const points = storey.rooms.flatMap(room => [
     ...room.footprint,
     ...room.openings.map(opening => leafFromAbove(room, opening)?.open).filter(point => point !== undefined)
   ])
-  const xs = corners.map(([x]) => x)
-  const ys = corners.map(([, y]) => y)
+  const xs = points.map(([x]) => x)
+  const ys = points.map(([, y]) => y)
   const left = Math.min(...xs)
   const top = Math.max(...ys)
   const width = Math.max(...xs) - left

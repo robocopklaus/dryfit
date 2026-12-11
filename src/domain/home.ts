@@ -144,7 +144,7 @@ const facedWallIssue = (opening: WallOpening, wall: Segment, faced: FacedEdge): 
   return counterpartIn(faced, opening, wall) ? undefined : 'openingsMustAppearInBothRooms'
 }
 
-/** An Opening in a Wall of a Room, with the Wall's edge. */
+/** An Opening in a Wall of a Room, with the edge the Wall stands on. */
 export interface OpeningInWall {
   room: Room
   opening: WallOpening
@@ -152,15 +152,16 @@ export interface OpeningInWall {
 }
 
 /**
- * The counterpart of an Opening of the Room, with the Room and the Wall's edge it lies in: the Opening that is its
+ * The counterpart of an Opening of the Room, with its Room and the edge its Wall stands on: the Opening that is its
  * counterpart in the Wall of another of the Rooms that it faces (ADR 0001), if any. An Opening in the Ceiling has none.
  */
 export const counterpartOf = (rooms: Room[], room: Room, opening: Opening): OpeningInWall | undefined => {
   if ('face' in opening) return undefined
   const wall = segmentsOf(room.footprint)[opening.edge]
   const faced = wall && facedWallOf(rooms, room, opening, wall)
-  const other = wall && faced && counterpartIn(faced, opening, wall)
-  return other && faced && { room: faced.room, opening: other, wall: faced.segment }
+  if (!wall || !faced) return undefined
+  const other = counterpartIn(faced, opening, wall)
+  return other && { room: faced.room, opening: other, wall: faced.segment }
 }
 
 /**
