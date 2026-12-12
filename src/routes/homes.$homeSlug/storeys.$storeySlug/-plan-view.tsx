@@ -57,25 +57,31 @@ const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point): CSSP
   top: `${((top - y) / height) * 100}%`
 })
 
-/** How far the middle of an edge's length lies inside its Room on screen, clear of a Wall's heavy line. */
+/**
+ * How far the middle of an edge's length lies inside its Room on screen, clear of a Wall's heavy line; an Opening's
+ * width lies a line further in.
+ */
 const lengthInset = '0.75rem'
 
-interface EdgeLengthProps {
+interface LengthProps {
   readonly bounds: PlanBounds
-  readonly edge: Segment
+  /** An edge, or the stretch of one an Opening breaks, running counterclockwise around its Room's Footprint. */
+  readonly segment: Segment
+  /** How many lines further inside its Room than an edge's length it sits. */
+  readonly linesInward: number
   /** Formats metres to the centimetre in the page's locale. */
   readonly metreFormat: Intl.NumberFormat
 }
 
 /**
- * An edge's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the edge
- * as its Footprint runs counterclockwise. It reads left to right or bottom to top, never upside down, and keeps its size
- * on screen. Its box is as long as the edge on screen, and a length too long for it wraps past an empty first item onto
- * a second line its box cuts off, so it shows only while it fits along its edge.
+ * A segment's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the
+ * segment as its Footprint runs counterclockwise. It reads left to right or bottom to top, never upside down, and keeps
+ * its size on screen. Its box is as long as the segment on screen, and a length too long for it wraps past an empty
+ * first item onto a second line its box cuts off, so it shows only while it fits along its segment.
  */
-const EdgeLength = ({ bounds, edge, metreFormat }: EdgeLengthProps) => {
-  const length = segmentLength(edge)
-  const [[ax, ay], [bx, by]] = edge
+const Length = ({ bounds, segment, linesInward, metreFormat }: LengthProps) => {
+  const length = segmentLength(segment)
+  const [[ax, ay], [bx, by]] = segment
   // Clockwise on screen, as SVG counts y downward.
   const angle = (Math.atan2(ay - by, bx - ax) * 180) / Math.PI
   const isReversed = angle >= 90 || angle < -90
@@ -85,9 +91,9 @@ const EdgeLength = ({ bounds, edge, metreFormat }: EdgeLengthProps) => {
       aria-hidden
       className="pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs text-muted-foreground tabular-nums before:h-full before:content-['']"
       style={{
-        ...placedAt(bounds, pointAlong(edge, length / 2)),
+        ...placedAt(bounds, pointAlong(segment, length / 2)),
         width: `${(length / bounds.width) * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(${isReversed ? '' : '-'}${lengthInset})`
+        transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(calc(${isReversed ? 1 : -1} * (${lengthInset} + ${linesInward}lh)))`
       }}
     >
       {metreFormat.format(length / 1000)}
@@ -117,8 +123,9 @@ const labelPrecision = 10
  * Stair fills still shows its name. A muted line under the name, centred like it but not part of its link, so a
  * screen reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at
  * that point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
- * Wall line, smaller than the names and muted, and hidden from assistive technology, which cannot see the edge it
- * measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * Wall line, and every Opening in a Wall its whole width, one line further inside its Room, in each Room of a pair;
+ * both smaller than the names and muted, and hidden from assistive technology, which cannot see what they measure.
+ * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -184,9 +191,26 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
             )}
           </svg>
           {storey.rooms.flatMap(room =>
-            segmentsOf(room.footprint).map((edge, i) => (
-              <EdgeLength key={`${room.id}-${i}`} bounds={bounds} edge={edge} metreFormat={metreFormat} />
-            ))
+            segmentsOf(room.footprint).flatMap((edge, i) => [
+              <Length
+                key={`${room.id}-${i}`}
+                bounds={bounds}
+                segment={edge}
+                linesInward={0}
+                metreFormat={metreFormat}
+              />,
+              ...room.openings
+                .filter((opening): opening is WallOpening => 'edge' in opening && opening.edge === i)
+                .map((opening, j) => (
+                  <Length
+                    key={`${room.id}-${i}-${j}`}
+                    bounds={bounds}
+                    segment={[pointAlong(edge, opening.offset), pointAlong(edge, opening.offset + opening.width)]}
+                    linesInward={1}
+                    metreFormat={metreFormat}
+                  />
+                ))
+            ])
           )}
           {storey.rooms.map(room => {
             const [x, y] = polylabel(
