@@ -16,10 +16,21 @@ const files =
         .filter(name => name.endsWith('.json'))
         .map(name => join('local', name))
 
-for (const file of files) {
-  const { error } = wholeHomeSchema.safeParse(JSON.parse(readFileSync(file, 'utf8')))
-  for (const { path, message } of error?.issues ?? []) {
-    console.error(`${file}: ${path.join('.')}: ${message}`)
+/** The problems of the Home in the file, each with its path where it has one, or none when it is valid. */
+const problemsOf = (file: string): string[] => {
+  let home: unknown
+  try {
+    home = JSON.parse(readFileSync(file, 'utf8'))
+  } catch (error) {
+    return [String(error)]
+  }
+  return (wholeHomeSchema.safeParse(home).error?.issues ?? []).map(({ path, message }) =>
+    [...(path.length > 0 ? [path.join('.')] : []), message].join(': ')
+  )
+}
+
+for (const file of files)
+  for (const problem of problemsOf(file)) {
+    console.error(`${file}: ${problem}`)
     process.exitCode = 1
   }
-}
