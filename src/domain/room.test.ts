@@ -81,7 +81,7 @@ test('a terrace with only Open edges and no Ceiling faces passes', () => {
   assert.deepEqual(roomSchema.parse(room), room)
 })
 
-test('an L-shaped living room with a Door, a Passage, a chimney and a Stair passes', () => {
+test('an L-shaped living room with a Door, a Passage, a chimney, a Stair and a Plinth touching the chimney passes', () => {
   assert.deepEqual(roomSchema.parse(livingRoom), livingRoom)
 })
 

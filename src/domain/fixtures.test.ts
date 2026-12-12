@@ -94,7 +94,8 @@ const fixtureKinds: [FixtureKind, string][] = [
   ['chimney', 'chimney'],
   ['column', 'column'],
   ['stair', 'Stair'],
-  ['beam', 'Beam']
+  ['beam', 'Beam'],
+  ['plinth', 'Plinth']
 ]
 
 /** A Fixture of the kind along the balcony's Wall, reaching south to the given y; the balcony's roof ends at y -600. */
@@ -106,7 +107,8 @@ const balconyFixture = (kind: FixtureKind, south: number) => ({
     [3200, 0],
     [3000, 0]
   ],
-  ...(kind === 'beam' && { lowerEdge: 2200 })
+  ...(kind === 'beam' && { lowerEdge: 2200 }),
+  ...(kind === 'plinth' && { upperEdge: 1000 })
 })
 
 const uncoveredFixtureIssue = { path: ['fixtures', 0], message: 'fixturesMustLieUnderCeiling' }

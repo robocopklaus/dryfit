@@ -250,11 +250,14 @@ test("every Room with a valid shape shows surfaces with finite coordinates, each
     const heights = room.ceiling.flat().map(([, , height]) => height)
     // The Tolerance of 5 mm.
     const [lowest, highest] = [Math.min(...heights) - 5, Math.max(...heights) + 5]
-    // The Floor, the Railings, the Beams' lower edges, and the bottoms and both tops of the Openings in Walls.
+    // The Floor, the Railings, the Beams' lower edges, the Plinths' upper edges, and the bottoms and both tops of the
+    // Openings in Walls.
     const givenHeights = [
       0,
       ...room.edges.flatMap(edge => (edge.kind === 'open' && edge.railing !== undefined ? [edge.railing] : [])),
-      ...room.fixtures.flatMap(fixture => (fixture.kind === 'beam' ? [fixture.lowerEdge] : [])),
+      ...room.fixtures.flatMap(fixture =>
+        fixture.kind === 'beam' ? [fixture.lowerEdge] : fixture.kind === 'plinth' ? [fixture.upperEdge] : []
+      ),
       ...room.openings.flatMap(opening => {
         if ('face' in opening) return []
         if (opening.kind !== 'window') return [0, opening.height]

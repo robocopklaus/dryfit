@@ -80,30 +80,38 @@ const holeIn = (edge: Segment, opening: WallOpening): Point3[] => {
 
 /**
  * A Fixture as a prism over its outline, each surface facing out of it: from the Floor or, for a Beam, from its lower
- * edge up to the Ceiling, whose heights its sides' top edges and its top take as a Wall's top edge does. In a Room
- * without Ceiling faces it is its outline on the Floor.
+ * edge up to the Ceiling, whose heights its sides' top edges and its top take as a Wall's top edge does, or for a Plinth
+ * from the Floor up to its upper edge, with a flat top. In a Room without Ceiling faces a Fixture other than a Plinth is
+ * its outline on the Floor.
  */
 const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
   const { outline } = fixture
   const outlineAt = (height: number): Point3[] => outline.map(([x, y]): Point3 => [x, y, height])
   // The outline may run either way, as no criterion orders it, so its signed area tells which side is out.
   const outward = (corners: Point3[]): Point3[] => (signedArea(outline) > 0 ? corners : corners.toReversed())
-  if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
+  const isPlinth = fixture.kind === 'plinth'
+  if (!isPlinth && ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
   const bottom = fixture.kind === 'beam' ? fixture.lowerEdge : 0
+  /** The top edge of the side above the edge, from its end back to its start. */
+  const topAlong = ([a, b]: Segment): Point3[] =>
+    isPlinth
+      ? [
+          [...b, fixture.upperEdge],
+          [...a, fixture.upperEdge]
+        ]
+      : heightsAlong([a, b], ceiling, tolerance).toReversed()
   const sides = segmentsOf(outline).flatMap((edge): Surface[] => {
     if (segmentLength(edge) === 0) return []
     const [a, b] = edge
-    const top = heightsAlong(edge, ceiling, tolerance).toReversed()
-    return [{ term: 'fixture', corners: outward([[...a, bottom], [...b, bottom], ...top]), holes: [] }]
+    return [{ term: 'fixture', corners: outward([[...a, bottom], [...b, bottom], ...topAlong(edge)]), holes: [] }]
   })
+  const tops = isPlinth
+    ? [{ outline: outward(outlineAt(fixture.upperEdge)), holes: [] }]
+    : liftedOntoFaces(outline, ceiling, tolerance)
   return [
     { term: 'fixture', corners: outward(outlineAt(bottom).toReversed()), holes: [] },
     ...sides,
-    ...liftedOntoFaces(outline, ceiling, tolerance).map(({ outline: corners, holes }): Surface => ({
-      term: 'fixture',
-      corners,
-      holes
-    }))
+    ...tops.map(({ outline: corners, holes }): Surface => ({ term: 'fixture', corners, holes }))
   ]
 }
 

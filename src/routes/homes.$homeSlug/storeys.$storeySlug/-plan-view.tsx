@@ -23,10 +23,14 @@ const unbrokenStretches = (length: number, openings: WallOpening[]): [number, nu
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'
 
+/** A chimney, a column or a Plinth: it leaves no Floor to label beneath it. */
+const isCoveringFloor = (fixture: Fixture): boolean => isCut(fixture) || fixture.kind === 'plinth'
+
 /**
  * A Fixture seen from above: a chimney or a column filled like a Wall, as a cut part is in a plan, a Stair a thin
- * outline, as it can be walked on, and a Beam a thin dashed one, as it leaves the space beneath it free. The Plan does
- * not know which way a Stair leads.
+ * outline, as it can be walked on, a Plinth one too, as a plan cuts at about 1 m and draws a low part as a visible
+ * edge, and a Beam a thin dashed one, as it leaves the space beneath it free. The Plan does not know which way a Stair
+ * leads.
  */
 const FixtureSymbol = (fixture: Fixture) =>
   isCut(fixture) ? (
@@ -94,8 +98,8 @@ interface PlanViewProps {
 }
 
 /**
- * How close, in millimetres, a Room's name comes to the point of its Footprint farthest from its edges and its chimneys
- * and columns.
+ * How close, in millimetres, a Room's name comes to the point of its Footprint farthest from its edges and its
+ * chimneys, columns and Plinths.
  */
 const labelPrecision = 10
 
@@ -104,11 +108,11 @@ const labelPrecision = 10
  * broken by its Openings and each Open edge a thin one, all as wide on screen at any scale, with each Opening's and each
  * Fixture's symbol. Every Room's lines lie above every Footprint, so a neighbour's Footprint hides none of them, and
  * every Beam above all else. Each Room's name links to its page, keeps its size on screen like the lettering on a plan,
- * and sits at the point of its Footprint farthest from its edges and its chimneys and columns, so inside even an
- * L-shaped Room and beside a column in its middle; a Stair or a Beam does not push it aside, so a stairwell a Stair
- * fills still shows its name. A muted line under the name, centred like it but not part of its link, so a screen
- * reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at that
- * point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
+ * and sits at the point of its Footprint farthest from its edges and its chimneys, columns and Plinths, so inside
+ * even an L-shaped Room and beside a column in its middle; a Stair or a Beam does not push it aside, so a stairwell a
+ * Stair fills still shows its name. A muted line under the name, centred like it but not part of its link, so a
+ * screen reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at
+ * that point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
  * Wall line, smaller than the names and muted, and hidden from assistive technology, which cannot see the edge it
  * measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
@@ -182,7 +186,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
           )}
           {storey.rooms.map(room => {
             const [x, y] = polylabel(
-              [room.footprint, ...room.fixtures.filter(isCut).map(({ outline }) => outline)],
+              [room.footprint, ...room.fixtures.filter(isCoveringFloor).map(({ outline }) => outline)],
               labelPrecision
             )
             return (

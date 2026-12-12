@@ -79,15 +79,11 @@ const fixtureIssue = (
   if (!isInside(fixture.outline, [footprint], tolerance)) return 'fixturesMustLieInsideFootprint'
   if (!ceiling) return undefined
   if (!isInside(fixture.outline, ceiling.map(seenFromAbove), tolerance)) return 'fixturesMustLieUnderCeiling'
-  if (
-    fixture.kind === 'beam' &&
-    !isBelowFaces(
-      fixture.outline.map(([x, y]): Point3 => [x, y, fixture.lowerEdge]),
-      ceiling,
-      tolerance
-    )
-  )
+  const outlineAt = (height: number): Point3[] => fixture.outline.map(([x, y]): Point3 => [x, y, height])
+  if (fixture.kind === 'beam' && !isBelowFaces(outlineAt(fixture.lowerEdge), ceiling, tolerance))
     return 'beamsMustHangBelowCeiling'
+  if (fixture.kind === 'plinth' && !isBelowFaces(outlineAt(fixture.upperEdge), ceiling, tolerance))
+    return 'plinthsMustEndBelowCeiling'
   return undefined
 }
 
