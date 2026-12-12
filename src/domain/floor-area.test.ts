@@ -11,7 +11,7 @@ const areaOf = (polygon: Room['footprint']): number =>
     return sum + (x * nextY - nextX * y) / 2
   }, 0)
 
-test("a Room without a chimney or a column has its Footprint's area as its Floor area", () => {
+test("a Room without a chimney, a column or a Plinth has its Footprint's area as its Floor area", () => {
   // 3200 × 3200 mm
   assert.equal(floorAreaOf(kitchenDiner), 10_240_000)
 })
@@ -22,6 +22,7 @@ test('a column is deducted from the Floor area', () => {
 })
 
 test('a chimney and a column that overlap are deducted once', () => {
+  const [chimney] = livingRoom.fixtures
   // Listed clockwise, which a Fixture may be, over the chimney's north-east corner.
   const column: Fixture = {
     kind: 'column',
@@ -33,23 +34,42 @@ test('a chimney and a column that overlap are deducted once', () => {
     ]
   }
   // The L-shaped 25 m² less the 500 × 400 mm chimney and the 200 × 200 mm column, but their 100 × 100 mm overlap once
-  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [...livingRoom.fixtures, column] }), 24_770_000)
+  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [chimney, column] }), 24_770_000)
+})
+
+test('a Plinth is deducted from the Floor area', () => {
+  // The L-shaped 25 m² less the 500 × 400 mm chimney and the 700 × 500 mm tiled stove touching it, not the Stair
+  assert.equal(floorAreaOf(livingRoom), 24_450_000)
+})
+
+test('a Plinth that overlaps a chimney is deducted once', () => {
+  const [chimney, stair, plinth] = livingRoom.fixtures
+  // The Plinth reaching 100 mm further south, over the chimney's northern strip.
+  const outline: Fixture['outline'] = [
+    [1900, 2300],
+    [2600, 2300],
+    [2600, 2900],
+    [1900, 2900]
+  ]
+  // The L-shaped 25 m² less the 500 × 400 mm chimney and the 700 × 600 mm Plinth, but their 500 × 100 mm overlap once
+  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [chimney, stair, { ...plinth, outline }] }), 24_430_000)
 })
 
 test('a Stair and a Beam are not deducted from the Floor area', () => {
+  const [chimney, stair] = livingRoom.fixtures
   // The L-shaped 25 m² less only the 500 × 400 mm chimney, not the Stair
-  assert.equal(floorAreaOf(livingRoom), 24_800_000)
+  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [chimney, stair] }), 24_800_000)
   // 3200 × 2800 mm, the Beam spanning it included
   assert.equal(floorAreaOf(kitchen), 8_960_000)
 })
 
-test("a Room's Floor area lies between its Footprint's area and that less its chimneys' and columns', and equals the Footprint's without either", () => {
+test("a Room's Floor area lies between its Footprint's area and that less its chimneys', columns' and Plinths', and equals the Footprint's without any", () => {
   const rooms = generateRooms(2000, 1).flatMap(room => roomSchema.safeParse(room).data ?? [])
-  // About 880 are accepted, some 370 of them with a chimney or a column.
+  // About 880 are accepted, some 390 of them with a chimney, a column or a Plinth.
   assert.ok(rooms.length > 500)
   for (const room of rooms) {
     const footprintArea = areaOf(room.footprint)
-    const blocking = room.fixtures.filter(({ kind }) => kind === 'chimney' || kind === 'column')
+    const blocking = room.fixtures.filter(({ kind }) => kind === 'chimney' || kind === 'column' || kind === 'plinth')
     const floorArea = floorAreaOf(room)
     if (blocking.length === 0) assert.equal(floorArea, footprintArea)
     assert.ok(floorArea <= footprintArea)

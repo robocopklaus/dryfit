@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy, kitchen, livingRoom } from '../../scripts/sample-data.ts'
-import { type Room, type Surface, surfacesOf } from './index.ts'
+import { generateRooms } from '../../scripts/generate-rooms.ts'
+import { type Room, roomSchema, type Surface, surfacesOf } from './index.ts'
 
 type Point3 = Surface['corners'][number]
 
@@ -88,6 +89,93 @@ test('a Beam is a prism from its lower edge up to the Ceiling, its sides facing 
       holes: []
     }
   ])
+})
+
+test('a Plinth is a prism from the Floor up to its upper edge with a flat top, its sides facing out', () => {
+  const [, , plinth] = livingRoom.fixtures
+
+  assert.deepEqual(fixturesOf({ ...livingRoom, fixtures: [plinth] }), [
+    {
+      term: 'fixture',
+      corners: [
+        [1900, 2400, 0],
+        [1900, 2900, 0],
+        [2600, 2900, 0],
+        [2600, 2400, 0]
+      ],
+      holes: []
+    },
+    {
+      term: 'fixture',
+      corners: [
+        [1900, 2400, 0],
+        [2600, 2400, 0],
+        [2600, 2400, 1200],
+        [1900, 2400, 1200]
+      ],
+      holes: []
+    },
+    {
+      term: 'fixture',
+      corners: [
+        [2600, 2400, 0],
+        [2600, 2900, 0],
+        [2600, 2900, 1200],
+        [2600, 2400, 1200]
+      ],
+      holes: []
+    },
+    {
+      term: 'fixture',
+      corners: [
+        [1900, 2900, 0],
+        [1900, 2900, 1200],
+        [2600, 2900, 1200],
+        [2600, 2900, 0]
+      ],
+      holes: []
+    },
+    {
+      term: 'fixture',
+      corners: [
+        [1900, 2400, 0],
+        [1900, 2400, 1200],
+        [1900, 2900, 1200],
+        [1900, 2900, 0]
+      ],
+      holes: []
+    },
+    {
+      term: 'fixture',
+      corners: [
+        [1900, 2400, 1200],
+        [2600, 2400, 1200],
+        [2600, 2900, 1200],
+        [1900, 2900, 1200]
+      ],
+      holes: []
+    }
+  ])
+})
+
+const byXThenY = ([ax, ay]: [number, number], [bx, by]: [number, number]): number => ax - bx || ay - by
+
+test("every accepted Plinth's top lies at its upper edge, over its outline", () => {
+  const plinths = generateRooms(2000, 1)
+    .flatMap(room => roomSchema.safeParse(room).data ?? [])
+    .flatMap(room => room.fixtures.flatMap(fixture => (fixture.kind === 'plinth' ? [{ room, fixture }] : [])))
+  // About 130 of the accepted Rooms hold a Plinth.
+  assert.ok(plinths.length > 50, String(plinths.length))
+  for (const { room, fixture } of plinths) {
+    const top = fixturesOf({ ...room, fixtures: [fixture] })
+      .map(({ corners }) => corners)
+      .filter(corners => corners.every(([, , z]) => z === fixture.upperEdge))
+    assert.deepEqual(
+      top.map(corners => corners.map(([x, y]): [number, number] => [x, y]).toSorted(byXThenY)),
+      [fixture.outline.toSorted(byXThenY)],
+      JSON.stringify(fixture)
+    )
+  }
 })
 
 /** The heights each of the Room's Fixture surfaces reaches, from its lowest to its highest. */

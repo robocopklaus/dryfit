@@ -161,7 +161,10 @@ export const coveredBalcony: Room = {
   ]
 }
 
-/** An L-shaped Room with a Door of two Leaves, the balcony's Door seen from this side, a chimney and a Stair to the cellar. */
+/**
+ * An L-shaped Room with a Door of two Leaves, the balcony's Door seen from this side, a chimney, a Stair to the cellar
+ * and a tiled stove in front of the chimney, touching it.
+ */
 export const livingRoom: Room = {
   name: 'Living room',
   footprint: [
@@ -212,6 +215,16 @@ export const livingRoom: Room = {
         [1400, 4800],
         [400, 4800]
       ]
+    },
+    {
+      kind: 'plinth',
+      outline: [
+        [1900, 2400],
+        [2600, 2400],
+        [2600, 2900],
+        [1900, 2900]
+      ],
+      upperEdge: 1200
     }
   ]
 }
