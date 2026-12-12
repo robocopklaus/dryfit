@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { atticStudy, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
+import { generateRooms } from '../../scripts/generate-rooms.ts'
+import { type Fixture, floorAreaOf, type Room, roomSchema } from './index.ts'
+
+/** The area a polygon encloses, by the shoelace formula, positive when it runs counterclockwise. */
+const areaOf = (polygon: Room['footprint']): number =>
+  polygon.reduce((sum, [x, y], i) => {
+    const [nextX, nextY] = polygon[(i + 1) % polygon.length] ?? [x, y]
+    return sum + (x * nextY - nextX * y) / 2
+  }, 0)
+
+test("a Room without a chimney or a column has its Footprint's area as its Floor area", () => {
+  // 3200 × 3200 mm
+  assert.equal(floorAreaOf(kitchenDiner), 10_240_000)
+})
+
+test('a column is deducted from the Floor area', () => {
+  // 4200 × 3600 mm less the 120 × 160 mm column
+  assert.equal(floorAreaOf(atticStudy), 15_100_800)
+})
+
+test('a chimney and a column that overlap are deducted once', () => {
+  // Listed clockwise, which a Fixture may be, over the chimney's north-east corner.
+  const column: Fixture = {
+    kind: 'column',
+    outline: [
+      [2400, 2300],
+      [2400, 2500],
+      [2600, 2500],
+      [2600, 2300]
+    ]
+  }
+  // The L-shaped 25 m² less the 500 × 400 mm chimney and the 200 × 200 mm column, but their 100 × 100 mm overlap once
+  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [...livingRoom.fixtures, column] }), 24_770_000)
+})
+
+test('a Stair and a Beam are not deducted from the Floor area', () => {
+  // The L-shaped 25 m² less only the 500 × 400 mm chimney, not the Stair
+  assert.equal(floorAreaOf(livingRoom), 24_800_000)
+  // 3200 × 2800 mm, the Beam spanning it included
+  assert.equal(floorAreaOf(kitchen), 8_960_000)
+})
+
+test("a Room's Floor area lies between its Footprint's area and that less its chimneys' and columns', and equals the Footprint's without either", () => {
+  const rooms = generateRooms(2000, 1).flatMap(room => roomSchema.safeParse(room).data ?? [])
+  // About 880 are accepted, some 370 of them with a chimney or a column.
+  assert.ok(rooms.length > 500)
+  for (const room of rooms) {
+    const footprintArea = areaOf(room.footprint)
+    const blocking = room.fixtures.filter(({ kind }) => kind === 'chimney' || kind === 'column')
+    const floorArea = floorAreaOf(room)
+    if (blocking.length === 0) assert.equal(floorArea, footprintArea)
+    assert.ok(floorArea <= footprintArea)
+    assert.ok(floorArea >= footprintArea - blocking.reduce((sum, { outline }) => sum + Math.abs(areaOf(outline)), 0))
+  }
+})

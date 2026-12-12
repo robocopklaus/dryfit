@@ -9,5 +9,6 @@
   "view": "Ansicht",
   "threeD": "3D",
   "plan": "Grundriss",
+  "floorArea": "{area} m²",
   "showStoreysUpTo": "Geschosse zeigen bis"
 }

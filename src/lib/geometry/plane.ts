@@ -98,6 +98,21 @@ export const cutHoles = (polygon: Point[], holes: Point[][]): PolygonWithHoles[]
 /** The polygon's area, positive when it runs counterclockwise and negative when it runs clockwise. */
 export const signedArea = (polygon: Point[]): number => areaD(toPathD(polygon))
 
+/**
+ * The area the polygons cover within the region, counted once where they overlap. A polygon may run either way, as
+ * one running against another would cancel their winding where they overlap; a hole runs clockwise, so its area
+ * counts against its outline's.
+ */
+export const coveredArea = (region: Point[], polygons: Point[][]): number =>
+  clipPolygons(
+    ClipType.Intersection,
+    polygons.map(polygon => (signedArea(polygon) < 0 ? polygon.toReversed() : polygon)),
+    [region]
+  ).reduce(
+    (sum, { outline, holes }) => sum + signedArea(outline) + holes.reduce((s, hole) => s + signedArea(hole), 0),
+    0
+  )
+
 const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number => {
   const [dx, dy] = [bx - ax, by - ay]
   // A segment of no length leaves the fraction at its start.

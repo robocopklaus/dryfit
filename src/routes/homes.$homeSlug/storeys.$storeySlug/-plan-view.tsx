@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import type { CSSProperties } from 'react'
-import { type Fixture, leavesFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
+import { type Fixture, floorAreaOf, leavesFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
 import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -106,9 +106,11 @@ const labelPrecision = 10
  * every Beam above all else. Each Room's name links to its page, keeps its size on screen like the lettering on a plan,
  * and sits at the point of its Footprint farthest from its edges and its chimneys and columns, so inside even an
  * L-shaped Room and beside a column in its middle; a Stair or a Beam does not push it aside, so a stairwell a Stair
- * fills still shows its name. Every edge of every Footprint, Open edges included, shows its whole length, even where
- * Openings break its Wall line, smaller than the names and muted, and hidden from assistive technology, which
- * cannot see the edge it measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * fills still shows its name. A muted line under the name, centred like it but not part of its link, so a screen
+ * reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at that
+ * point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
+ * Wall line, smaller than the names and muted, and hidden from assistive technology, which cannot see the edge it
+ * measures. The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -124,6 +126,8 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
+  const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return (
     <div className="min-h-0 min-w-0 flex-1 self-stretch p-4">
       <div className="[container-type:size] flex size-full items-center justify-center">
@@ -182,15 +186,22 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
               labelPrecision
             )
             return (
-              <Link
+              <div
                 key={room.id}
-                to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
-                params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
-                className="absolute -translate-x-1/2 -translate-y-1/2 text-sm font-medium whitespace-nowrap underline underline-offset-4"
+                className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap"
                 style={placedAt(bounds, [x, y])}
               >
-                {room.name}
-              </Link>
+                <Link
+                  to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
+                  params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
+                  className="text-sm font-medium underline underline-offset-4"
+                >
+                  {room.name}
+                </Link>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })}
+                </span>
+              </div>
             )
           })}
         </div>

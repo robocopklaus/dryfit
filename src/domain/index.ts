@@ -1,4 +1,5 @@
 export { type Fixture } from './fixture.ts'
+export { floorAreaOf } from './floor-area.ts'
 export {
   counterpartOf,
   groundOf,
