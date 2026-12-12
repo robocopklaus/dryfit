@@ -20,29 +20,29 @@ const rejectsWith = (room: unknown, ...issues: Issue[]): void => {
 }
 
 /** The living room's tiled stove, with the given top in place of its own. */
-const livingRoomWithStoveUpTo = (upperEdge: number) => {
-  const [chimney, stair, stove] = livingRoom.fixtures
-  return { ...livingRoom, fixtures: [chimney, stair, { ...stove, upperEdge }] }
+const livingRoomWithPlinthUpTo = (upperEdge: number) => {
+  const [chimney, stair, plinth] = livingRoom.fixtures
+  return { ...livingRoom, fixtures: [chimney, stair, { ...plinth, upperEdge }] }
 }
 
 test('a Plinth without an upper edge is rejected', () => {
-  const [chimney, stair, stove] = livingRoom.fixtures
+  const [chimney, stair, plinth] = livingRoom.fixtures
 
   rejectsWith(
-    { ...livingRoom, fixtures: [chimney, stair, { ...stove, upperEdge: undefined }] },
+    { ...livingRoom, fixtures: [chimney, stair, { ...plinth, upperEdge: undefined }] },
     { path: ['fixtures', 2, 'upperEdge'], message: 'Invalid input: expected number, received undefined' }
   )
 })
 
 test('a Plinth with its upper edge at the Floor is rejected', () => {
-  rejectsWith(livingRoomWithStoveUpTo(0), {
+  rejectsWith(livingRoomWithPlinthUpTo(0), {
     path: ['fixtures', 2, 'upperEdge'],
     message: 'Too small: expected number to be >0'
   })
 })
 
 test('a Plinth 1 mm high passes', () => {
-  const room = livingRoomWithStoveUpTo(1)
+  const room = livingRoomWithPlinthUpTo(1)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -53,11 +53,11 @@ const aboveCeilingPlinthIssue = (fixture: number) => ({
 })
 
 test('a Plinth reaching more than 5 mm above a flat Ceiling is rejected', () => {
-  rejectsWith(livingRoomWithStoveUpTo(2506), aboveCeilingPlinthIssue(2))
+  rejectsWith(livingRoomWithPlinthUpTo(2506), aboveCeilingPlinthIssue(2))
 })
 
 test('a Plinth reaching less than 5 mm above a flat Ceiling passes', () => {
-  const room = livingRoomWithStoveUpTo(2504)
+  const room = livingRoomWithPlinthUpTo(2504)
 
   assert.deepEqual(roomSchema.parse(room), room)
 })
@@ -94,7 +94,7 @@ test('a Plinth reaching less than 5 mm above a sloped Ceiling passes', () => {
 })
 
 test('a Ceiling that cannot be used leaves the Plinths unchecked against it', () => {
-  const room = livingRoomWithStoveUpTo(9000)
+  const room = livingRoomWithPlinthUpTo(9000)
   const face = [
     [0, 0, 2500],
     [6000, 0, 2500]

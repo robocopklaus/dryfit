@@ -92,9 +92,9 @@ test('a Beam is a prism from its lower edge up to the Ceiling, its sides facing 
 })
 
 test('a Plinth is a prism from the Floor up to its upper edge with a flat top, its sides facing out', () => {
-  const [, , stove] = livingRoom.fixtures
+  const [, , plinth] = livingRoom.fixtures
 
-  assert.deepEqual(fixturesOf({ ...livingRoom, fixtures: [stove] }), [
+  assert.deepEqual(fixturesOf({ ...livingRoom, fixtures: [plinth] }), [
     {
       term: 'fixture',
       corners: [

@@ -1,4 +1,4 @@
-export { type Fixture } from './fixture.ts'
+export { type Fixture, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
 export {
   counterpartOf,

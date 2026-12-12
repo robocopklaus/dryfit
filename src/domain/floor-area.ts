@@ -1,4 +1,5 @@
 import { coveredArea, signedArea } from '../lib/geometry/index.ts'
+import { isCoveringFloor } from './fixture.ts'
 import type { RoomGeometry } from './room.ts'
 
 /**
@@ -9,7 +10,5 @@ export const floorAreaOf = ({ footprint, fixtures }: RoomGeometry): number =>
   signedArea(footprint) -
   coveredArea(
     footprint,
-    fixtures
-      .filter(({ kind }) => kind === 'chimney' || kind === 'column' || kind === 'plinth')
-      .map(({ outline }) => outline)
+    fixtures.filter(isCoveringFloor).map(({ outline }) => outline)
   )

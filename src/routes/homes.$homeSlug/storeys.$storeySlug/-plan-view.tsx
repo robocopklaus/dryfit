@@ -1,7 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import type { CSSProperties } from 'react'
-import { type Fixture, floorAreaOf, leavesFromAbove, type Storey, type WallOpening } from '@/domain/index.ts'
+import {
+  type Fixture,
+  floorAreaOf,
+  isCoveringFloor,
+  leavesFromAbove,
+  type Storey,
+  type WallOpening
+} from '@/domain/index.ts'
 import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -22,9 +29,6 @@ const unbrokenStretches = (length: number, openings: WallOpening[]): [number, nu
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'
-
-/** A chimney, a column or a Plinth: it leaves no Floor to label beneath it. */
-const isCoveringFloor = (fixture: Fixture): boolean => isCut(fixture) || fixture.kind === 'plinth'
 
 /**
  * A Fixture seen from above: a chimney or a column filled like a Wall, as a cut part is in a plan, a Stair a thin

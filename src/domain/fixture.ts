@@ -14,6 +14,10 @@ export const fixtureSchema = z.discriminatedUnion('kind', [
 ])
 export type Fixture = z.infer<typeof fixtureSchema>
 
+/** Whether the Fixture covers the Floor beneath it, leaving none to stand on: a chimney, a column or a Plinth. */
+export const isCoveringFloor = ({ kind }: Fixture): boolean =>
+  kind === 'chimney' || kind === 'column' || kind === 'plinth'
+
 /** Reports the problems of a Fixture's outline. */
 export const checkFixtureOutline = (outline: Corner[], report: (message: string) => void): void => {
   if (!hasEnclosedArea(outline, tolerance)) report('fixturesMustEncloseArea')

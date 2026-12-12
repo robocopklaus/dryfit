@@ -43,16 +43,16 @@ test('a Plinth is deducted from the Floor area', () => {
 })
 
 test('a Plinth that overlaps a chimney is deducted once', () => {
-  const [chimney, stair, stove] = livingRoom.fixtures
-  // The tiled stove reaching 100 mm further south, over the chimney's northern strip.
+  const [chimney, stair, plinth] = livingRoom.fixtures
+  // The Plinth reaching 100 mm further south, over the chimney's northern strip.
   const outline: Fixture['outline'] = [
     [1900, 2300],
     [2600, 2300],
     [2600, 2900],
     [1900, 2900]
   ]
-  // The L-shaped 25 m² less the 500 × 400 mm chimney and the 700 × 600 mm stove, but their 500 × 100 mm overlap once
-  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [chimney, stair, { ...stove, outline }] }), 24_430_000)
+  // The L-shaped 25 m² less the 500 × 400 mm chimney and the 700 × 600 mm Plinth, but their 500 × 100 mm overlap once
+  assert.equal(floorAreaOf({ ...livingRoom, fixtures: [chimney, stair, { ...plinth, outline }] }), 24_430_000)
 })
 
 test('a Stair and a Beam are not deducted from the Floor area', () => {
