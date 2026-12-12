@@ -56,3 +56,20 @@ test("a Room's Floor area lies between its Footprint's area and that less its ch
     assert.ok(floorArea >= footprintArea - blocking.reduce((sum, { outline }) => sum + Math.abs(areaOf(outline)), 0))
   }
 })
+
+test('only the part of a column inside the Footprint is deducted', () => {
+  // The Study's column moved east to reach 4 mm beyond its gable Wall, as the Tolerance allows.
+  const column: Fixture = {
+    kind: 'column',
+    outline: [
+      [4084, 1700],
+      [4204, 1700],
+      [4204, 1860],
+      [4084, 1860]
+    ]
+  }
+  const room = { ...atticStudy, fixtures: [column] }
+  assert.ok(roomSchema.safeParse(room).success)
+  // 4200 × 3600 mm less the 116 × 160 mm of the column inside it
+  assert.equal(floorAreaOf(room), 15_101_440)
+})

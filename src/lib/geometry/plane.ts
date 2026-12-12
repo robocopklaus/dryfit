@@ -108,10 +108,9 @@ export const coveredArea = (region: Point[], polygons: Point[][]): number =>
     ClipType.Intersection,
     polygons.map(polygon => (signedArea(polygon) < 0 ? polygon.toReversed() : polygon)),
     [region]
-  ).reduce(
-    (sum, { outline, holes }) => sum + signedArea(outline) + holes.reduce((s, hole) => s + signedArea(hole), 0),
-    0
   )
+    .flatMap(({ outline, holes }) => [outline, ...holes])
+    .reduce((sum, polygon) => sum + signedArea(polygon), 0)
 
 const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number => {
   const [dx, dy] = [bx - ax, by - ay]
