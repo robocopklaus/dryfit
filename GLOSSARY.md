@@ -39,7 +39,7 @@ The flat, walkable bottom surface of a **Room**, level with its **Storey**.
 _Avoid_: Ground
 
 **Floor area**:
-The area of a **Room**'s **Footprint**, less the chimneys and columns among its **Fixtures**, but not its **Stairs** or **Beams**. Space under a **Ceiling** of any height and space open to the sky count in full, such as a balcony or a terrace.
+The area of a **Room**'s **Footprint**, less the chimneys, columns and **Plinths** among its **Fixtures**, but not its **Stairs** or **Beams**. Space under a **Ceiling** of any height and space open to the sky count in full, such as a balcony or a terrace.
 _Avoid_: Living area, usable area, net area
 
 **Ceiling**:
@@ -78,12 +78,16 @@ _Avoid_: Sash, panel, wing
 ## Fixtures
 
 **Fixture**:
-A fixed part of the building inside a **Room**, under its **Ceiling**, that takes up space up to the **Ceiling**: a chimney, a column, a **Beam** or a **Stair**. Furniture and appliances, including a fitted kitchen or a heat pump, are never **Fixtures**.
+A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**.
 _Avoid_: Obstacle, built-in
 
 **Beam**:
 A **Fixture** hanging below the **Ceiling**, leaving the space beneath it free.
 _Avoid_: Joist, girder
+
+**Plinth**:
+A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leaving the space above it free, such as a tiled stove, a fireplace surround or a boxed-in pipe run.
+_Avoid_: Pedestal, block, stove, low fixture
 
 **Stair**:
 A **Fixture** connecting two **Storeys**; it appears once in each **Room** it touches.
