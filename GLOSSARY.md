@@ -17,7 +17,7 @@ The height of the ground around a **Home** above its reference level, the same a
 _Avoid_: Grade, terrain
 
 **Plan**:
-A **Storey** seen from above: the **Footprints** of its **Rooms** and their **Fixtures** in place.
+A **Storey** seen from above: the **Footprints** of its **Rooms** with their **Openings** and **Fixtures** in place.
 _Avoid_: Floor plan, layout
 
 **Room**:
