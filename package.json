@@ -22,6 +22,7 @@
     "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/recreate-test-db.ts",
     "save": "node --env-file-if-exists=.env scripts/save.ts",
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
+    "check-home": "node scripts/check-home.ts",
     "diff-run": "node scripts/diff-run.ts",
     "screenshot": "node --env-file-if-exists=.env scripts/screenshot.ts"
   },
@@ -68,6 +69,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged --concurrent false",
+    "post-merge": "node scripts/check-home.ts || true",
     "pre-push": "[ \"$(gh pr view --json state -q .state 2>/dev/null)\" != MERGED ] || { echo 'The PR for this branch is merged: branch off main for a new PR.'; exit 1; }"
   },
   "lint-staged": {
