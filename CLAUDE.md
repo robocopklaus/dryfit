@@ -4,6 +4,8 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
+Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does.
+
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
 
 In a git worktree without `.env`, copy the main checkout's: `cp "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env`.

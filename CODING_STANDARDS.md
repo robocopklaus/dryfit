@@ -6,6 +6,8 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
+Name code, tests and comments as `docs/agents/domain.md` says under **Use the glossary's vocabulary**.
+
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. It imports nothing from outside itself but packages that run in the browser and the geometry library, and its `index.ts` is its only public interface. Its tests may also import Node built-ins and the test material in `scripts/`, such as the sample data and `generateRooms`, but nothing that needs a database. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame.
