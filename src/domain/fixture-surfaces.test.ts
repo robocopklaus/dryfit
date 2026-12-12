@@ -164,7 +164,6 @@ test("every accepted Plinth's top lies at its upper edge, over its outline", () 
   const plinths = generateRooms(2000, 1)
     .flatMap(room => roomSchema.safeParse(room).data ?? [])
     .flatMap(room => room.fixtures.flatMap(fixture => (fixture.kind === 'plinth' ? [{ room, fixture }] : [])))
-  // About 130 of the accepted Rooms hold a Plinth.
   assert.ok(plinths.length > 50, String(plinths.length))
   for (const { room, fixture } of plinths) {
     const top = fixturesOf({ ...room, fixtures: [fixture] })

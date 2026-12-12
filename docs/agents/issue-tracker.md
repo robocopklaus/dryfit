@@ -5,7 +5,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Ticket body**: shape a ticket from a grilling like #127: what to build, its decisions with their reasons, acceptance criteria, and out of scope split into what is ruled out and what is deferred, as **Follow-up work** says. Write each acceptance criterion so that `CODING_STANDARDS.md`, which the review of its PR applies, agrees with it.
+- **Ticket body**: shape a ticket from a grilling like #127: what to build, its decisions with their reasons, acceptance criteria, and out of scope split into what is ruled out and what is deferred, as **Follow-up work** says. Write each acceptance criterion so that `CODING_STANDARDS.md`, which the review of its PR applies, agrees with it. A `ready-for-agent` ticket's acceptance criteria are the pre-agreed seams `/tdd` asks for.
 - **Follow-up work**: when you file an issue that defers work without ruling it out, such as "the next ticket", file that work as its own issue too and reference it by number where the deferring issue mentions it.
 - **A bug in a criterion**: list every issue `roomSchema` reports for its example Room, so a reader can tell whether the Room is valid apart from the bug.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.

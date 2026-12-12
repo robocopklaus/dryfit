@@ -65,7 +65,6 @@ test('a Stair and a Beam are not deducted from the Floor area', () => {
 
 test("a Room's Floor area lies between its Footprint's area and that less its chimneys', columns' and Plinths', and equals the Footprint's without any", () => {
   const rooms = generateRooms(2000, 1).flatMap(room => roomSchema.safeParse(room).data ?? [])
-  // About 880 are accepted, some 390 of them with a chimney, a column or a Plinth.
   assert.ok(rooms.length > 500)
   for (const room of rooms) {
     const footprintArea = areaOf(room.footprint)
