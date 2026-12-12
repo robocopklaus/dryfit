@@ -6,7 +6,7 @@ Less code is better than more code. Prefer deleting over adding, the simplest so
 
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
-Name code, tests and comments in `GLOSSARY.md` terms; a word the glossary marks _Avoid_ names nothing, except where the glossary itself uses it as an example, such as a tiled stove.
+Name code, tests and comments as `docs/agents/domain.md` says under **Use the glossary's vocabulary**.
 
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 

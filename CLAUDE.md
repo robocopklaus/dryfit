@@ -4,7 +4,7 @@
 
 Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
 
-Run a test file of `src/domain/` or `src/lib/geometry/` alone with `node --test <file>`; the rest need `pnpm test`'s test database.
+Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does.
 
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
 
