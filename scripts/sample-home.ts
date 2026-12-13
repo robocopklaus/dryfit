@@ -1,5 +1,6 @@
 import type { WholeHome } from '../src/domain/index.ts'
-import { atticBedroom, atticStudy, coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
+import { atticBedroom, atticStudy } from './sample-attic.ts'
+import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
 import { storageRoom } from './sample-cellar.ts'
 
 /**

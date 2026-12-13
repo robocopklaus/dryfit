@@ -47,70 +47,6 @@ export const clockwiseFootprint: Room['footprint'] = [
   [9200, 0]
 ]
 
-/** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope and a column. */
-export const atticStudy: Room = {
-  name: 'Study',
-  footprint: [
-    [0, 0],
-    [4200, 0],
-    [4200, 3600],
-    [0, 3600]
-  ],
-  edges: [wall, wall, wall, wall],
-  ceiling: [
-    [
-      [0, 0, 800],
-      [4200, 0, 800],
-      [4200, 1600, 2400],
-      [0, 1600, 2400]
-    ],
-    [
-      [0, 1600, 2400],
-      [4200, 1600, 2400],
-      [4200, 2000, 2400],
-      [0, 2000, 2400]
-    ],
-    [
-      [0, 2000, 2400],
-      [4200, 2000, 2400],
-      [4200, 3600, 800],
-      [0, 3600, 800]
-    ]
-  ],
-  openings: [
-    {
-      kind: 'door',
-      edge: 3,
-      offset: 1500,
-      width: 800,
-      height: 2000,
-      leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
-    },
-    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100 },
-    {
-      kind: 'window',
-      face: 0,
-      corners: [
-        [1500, 300],
-        [2280, 300],
-        [2280, 1300],
-        [1500, 1300]
-      ]
-    }
-  ],
-  fixtures: [
-    {
-      kind: 'column',
-      outline: [
-        [2800, 1700],
-        [2920, 1700],
-        [2920, 1860],
-        [2800, 1860]
-      ]
-    }
-  ]
-}
-
 /** A balcony with Railings on its Open edges, a Ceiling over its northern strip only and two columns under its front corners. */
 export const coveredBalcony: Room = {
   name: 'Balcony',
@@ -162,8 +98,8 @@ export const coveredBalcony: Room = {
 }
 
 /**
- * An L-shaped Room with a Door of two Leaves, the balcony's Door seen from this side, a chimney, a Stair to the cellar
- * and a tiled stove in front of the chimney, touching it.
+ * An L-shaped Room with an Unmeasured Door of two Leaves, the balcony's Door seen from this side, a chimney, a Stair to
+ * the cellar and an Unmeasured tiled stove in front of the chimney, touching it.
  */
 export const livingRoom: Room = {
   name: 'Living room',
@@ -195,7 +131,15 @@ export const livingRoom: Room = {
       height: 2100,
       leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
     },
-    { kind: 'door', edge: 4, offset: 500, width: 1200, height: 2100, leaf: { kind: 'double', swing: 'in', split: 800 } }
+    {
+      kind: 'door',
+      edge: 4,
+      offset: 500,
+      width: 1200,
+      height: 2100,
+      leaf: { kind: 'double', swing: 'in', split: 800 },
+      isMeasured: false
+    }
   ],
   fixtures: [
     {
@@ -224,12 +168,13 @@ export const livingRoom: Room = {
         [2600, 2900],
         [1900, 2900]
       ],
-      upperEdge: 1200
+      upperEdge: 1200,
+      isMeasured: false
     }
   ]
 }
 
-/** A Room with a flat Ceiling lowered over the fitted kitchen along its west Wall, so the Ceiling steps between its faces, and the Kitchen's Door seen from this side. */
+/** A Room with an Unmeasured Footprint and a flat Ceiling lowered over the fitted kitchen along its west Wall, so the Ceiling steps between its faces, and the Kitchen's Door seen from this side. */
 export const kitchenDiner: Room = {
   name: 'Kitchen-diner',
   footprint: [
@@ -238,6 +183,7 @@ export const kitchenDiner: Room = {
     [9200, 6000],
     [6000, 6000]
   ],
+  isFootprintMeasured: false,
   edges: [wall, wall, wall, wall],
   ceiling: [
     [
@@ -256,37 +202,3 @@ export const kitchenDiner: Room = {
   openings: [{ kind: 'door', edge: 0, offset: 2000, width: 900, height: 2100, leaf: { kind: 'sliding' } }],
   fixtures: []
 }
-
-/** An attic Room under a pitched roof whose slopes were measured 3 mm short of its Walls and 3 mm apart at the ridge, as the Tolerance allows, with a Window in a gable Wall whose top runs 250 mm below the slope, and the Study's Window seen from this side. */
-export const atticBedroom: Room = {
-  name: 'Bedroom',
-  footprint: [
-    [4200, 0],
-    [7400, 0],
-    [7400, 3600],
-    [4200, 3600]
-  ],
-  edges: [wall, wall, wall, wall],
-  ceiling: [
-    [
-      [4203, 3, 1003],
-      [7397, 3, 1003],
-      [7397, 1799, 2799],
-      [4203, 1799, 2799]
-    ],
-    [
-      [4203, 1802, 2798],
-      [7397, 1802, 2798],
-      [7397, 3597, 1003],
-      [4203, 3597, 1003]
-    ]
-  ],
-  openings: [
-    { kind: 'window', edge: 1, offset: 400, width: 1000, sill: 800, height: 350, farHeight: 1350, swing: 'in' },
-    { kind: 'window', edge: 3, offset: 1400, width: 800, sill: 900, height: 1100 }
-  ],
-  fixtures: []
-}
-
-/** Every sample Room, in the order `generateRooms` draws them: reordering changes every generated Room. */
-export const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]

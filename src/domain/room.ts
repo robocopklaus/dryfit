@@ -28,7 +28,7 @@ import {
   topOf,
   type WallOpening
 } from './opening.ts'
-import { tolerance } from './tolerance.ts'
+import { tolerance, unmeasured } from './tolerance.ts'
 
 /**
  * Lies inside or fits: whether no part of the span from offset to offset + width lies more than the Tolerance beyond
@@ -91,6 +91,7 @@ const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix
 
 const geometryShape = z.strictObject({
   footprint: footprintSchema,
+  isFootprintMeasured: unmeasured,
   edges: edgesSchema,
   ceiling: ceilingSchema,
   openings: z.array(openingSchema),

@@ -10,5 +10,6 @@
   "threeD": "3D",
   "plan": "Plan",
   "floorArea": "{area} m²",
+  "unmeasuredSize": "≈ {size}",
   "showStoreysUpTo": "Show Storeys up to"
 }

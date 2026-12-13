@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom, atticStudy, coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
+import { coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 const surfacesOfTerm = (room: Room, term: Surface['term']): Surface[] =>

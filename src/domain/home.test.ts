@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import { sampleHome } from '../../scripts/sample-home.ts'
-import { atticStudy, clockwiseFootprint, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
+import { atticStudy } from '../../scripts/sample-attic.ts'
+import { clockwiseFootprint, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
 import { type WholeHome, wholeHomeSchema } from './index.ts'
 
 interface Issue {
@@ -201,7 +202,14 @@ test('a Home missing any value reports an issue inside the item that held it, un
     unreported.map(({ path }) => path.join('.')),
     []
   )
-  assert.deepEqual([...new Set(optional)].toSorted(), ['farHeight', 'groundLevel', 'railing', 'swing'])
+  assert.deepEqual([...new Set(optional)].toSorted(), [
+    'farHeight',
+    'groundLevel',
+    'isFootprintMeasured',
+    'isMeasured',
+    'railing',
+    'swing'
+  ])
 })
 
 test('a Home may stand on a Ground level, in whole millimetres', () => {

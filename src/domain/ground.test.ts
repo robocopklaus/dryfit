@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  atticBedroom,
-  atticStudy,
-  coveredBalcony,
-  kitchen,
-  kitchenDiner,
-  livingRoom
-} from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
+import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
 import { groundOf, type Home, type Room, type SavedRoom, type Storey } from './index.ts'
 
 const saved = (room: Room): SavedRoom => ({ ...room, id: room.name, slug: room.name })

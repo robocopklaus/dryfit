@@ -12,12 +12,15 @@ import {
 } from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
 import type { Room } from './room.ts'
-import { length, millimetres, tolerance } from './tolerance.ts'
+import { length, millimetres, tolerance, unmeasured } from './tolerance.ts'
 
 /** Into the Room or out of it. */
 const swing = z.enum(['in', 'out'])
-/** The Wall by its edge index, and the Opening's near side measured from the edge's start corner. */
-const wallOpeningFields = { edge: z.int(), offset: millimetres, width: length, height: length }
+/**
+ * The Wall by its edge index, the Opening's near side measured from the edge's start corner, and whether it is
+ * Unmeasured.
+ */
+const wallOpeningFields = { edge: z.int(), offset: millimetres, width: length, height: length, isMeasured: unmeasured }
 const wallOpening = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('door'),

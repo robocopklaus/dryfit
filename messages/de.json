@@ -10,5 +10,6 @@
   "threeD": "3D",
   "plan": "Grundriss",
   "floorArea": "{area} m²",
+  "unmeasuredSize": "≈ {size}",
   "showStoreysUpTo": "Geschosse zeigen bis"
 }
