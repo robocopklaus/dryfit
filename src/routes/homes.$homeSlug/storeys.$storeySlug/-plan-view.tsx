@@ -3,6 +3,7 @@ import polylabel from 'polylabel'
 import type { CSSProperties } from 'react'
 import {
   type Fixture,
+  fixtureEdgesShowingLength,
   floorAreaOf,
   isCoveringFloor,
   leavesFromAbove,
@@ -65,7 +66,10 @@ const lengthInset = '0.75rem'
 
 interface LengthProps {
   readonly bounds: PlanBounds
-  /** An edge, or the stretch of one an Opening breaks, running counterclockwise around its Room's Footprint. */
+  /**
+   * A segment with its Room to its left: an edge, or the stretch of one an Opening breaks, running counterclockwise
+   * around its Room's Footprint, or an edge of a Fixture running clockwise around it.
+   */
   readonly segment: Segment
   /** How many lines further inside its Room than an edge's length it sits. */
   readonly linesInward: number
@@ -75,7 +79,7 @@ interface LengthProps {
 
 /**
  * A segment's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the
- * segment as its Footprint runs counterclockwise. It reads left to right or bottom to top, never upside down, and keeps
+ * segment, so outside a Fixture whose edge it is. It reads left to right or bottom to top, never upside down, and keeps
  * its size on screen. Its box is as long as the segment on screen, and a length too long for it wraps past an empty
  * first item onto a second line its box cuts off, so it shows only while it fits along its segment.
  */
@@ -124,7 +128,8 @@ const labelPrecision = 10
  * screen reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at
  * that point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
  * Wall line, and every Opening in a Wall its whole width, one line further inside its Room, in each Room of a pair;
- * both smaller than the names and muted, and hidden from assistive technology, which cannot see what they measure.
+ * and every edge of a chimney, a column, a Stair or a Plinth that stands free its length, outside it; all smaller
+ * than the names and muted, and hidden from assistive technology, which cannot see what they measure.
  * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
@@ -211,6 +216,19 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                   />
                 ))
             ])
+          )}
+          {storey.rooms.flatMap(room =>
+            fixtureEdgesShowingLength(room).flatMap((edges, i) =>
+              edges.map((edge, j) => (
+                <Length
+                  key={`${room.id}-${i}-${j}`}
+                  bounds={bounds}
+                  segment={edge}
+                  linesInward={0}
+                  metreFormat={metreFormat}
+                />
+              ))
+            )
           )}
           {storey.rooms.map(room => {
             const [x, y] = polylabel(

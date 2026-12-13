@@ -5,6 +5,8 @@
 export {
   coveredArea,
   cutHoles,
+  distanceToBoundary,
+  distanceToRegion,
   fromFrameOf,
   hasEnclosedArea,
   hasNoThickOverlapEitherWay,
