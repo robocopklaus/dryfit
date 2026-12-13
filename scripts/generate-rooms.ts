@@ -1,5 +1,9 @@
 import { type Room, roomSchema } from '../src/domain/index.ts'
-import { sampleRooms } from './sample-data.ts'
+import { atticBedroom, atticStudy } from './sample-attic.ts'
+import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
+
+/** Every sample Room, in the order `generateRooms` draws them: reordering changes every generated Room. */
+const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
 
 /** How likely each number or list of a sample Room is to change. */
 const changeRate = 0.02

@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import {
-  atticStudy,
-  clockwiseFootprint,
-  coveredBalcony,
-  kitchen,
-  kitchenDiner,
-  livingRoom
-} from '../../scripts/sample-data.ts'
+import { atticStudy } from '../../scripts/sample-attic.ts'
+import { clockwiseFootprint, coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
 import { generateRooms, hasValidShape } from '../../scripts/generate-rooms.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 

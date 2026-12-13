@@ -12,16 +12,19 @@ import {
 } from '../lib/geometry/index.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
 import type { RoomGeometry } from './room.ts'
-import { length, tolerance } from './tolerance.ts'
+import { length, tolerance, unmeasured } from './tolerance.ts'
+
+/** A Fixture's outline seen from above, and whether it is Unmeasured. */
+const fixtureFields = { outline: z.array(footprintCorner).min(3), isMeasured: unmeasured }
 
 /**
  * A Fixture blocks its outline seen from above: from the Floor up to the Ceiling, for a Beam from its lower edge up to
  * the Ceiling, and for a Plinth from the Floor up to its upper edge.
  */
 export const fixtureSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), outline: z.array(footprintCorner).min(3) }),
-  z.strictObject({ kind: z.literal('beam'), outline: z.array(footprintCorner).min(3), lowerEdge: length }),
-  z.strictObject({ kind: z.literal('plinth'), outline: z.array(footprintCorner).min(3), upperEdge: length })
+  z.strictObject({ kind: z.enum(['chimney', 'column', 'stair']), ...fixtureFields }),
+  z.strictObject({ kind: z.literal('beam'), ...fixtureFields, lowerEdge: length }),
+  z.strictObject({ kind: z.literal('plinth'), ...fixtureFields, upperEdge: length })
 ])
 export type Fixture = z.infer<typeof fixtureSchema>
 

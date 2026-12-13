@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom, atticStudy, kitchen, kitchenDiner, openEdge, wall } from '../../scripts/sample-data.ts'
+import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
+import { kitchen, kitchenDiner, openEdge, wall } from '../../scripts/sample-data.ts'
 import { type Room, type Surface, surfacesOf } from './index.ts'
 
 type Face = Room['ceiling'][number]

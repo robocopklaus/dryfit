@@ -9,7 +9,7 @@ import {
   leavesFromAbove,
   type Storey,
   stretchesOf,
-  type WallOpening
+  unmeasuredSizesOf
 } from '@/domain/index.ts'
 import { type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -64,16 +64,19 @@ interface LengthProps {
   readonly linesInward: number
   /** Formats metres to the centimetre in the page's locale. */
   readonly metreFormat: Intl.NumberFormat
+  /** Whether an Unmeasured part enters the length, which then reads as approximate. */
+  readonly isUnmeasured?: boolean | undefined
 }
 
 /**
  * A segment's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the
- * segment, so outside a Fixture whose edge it is. It reads left to right or bottom to top, never upside down, and keeps
+ * segment, so outside a Fixture whose edge it is, after ≈ where it is Unmeasured. It reads left to right or bottom to top, never upside down, and keeps
  * its size on screen. Its box is as long as the segment on screen, and a length too long for it wraps past an empty
  * first item onto a second line its box cuts off, so it shows only while it fits along its segment.
  */
-const Length = ({ bounds, segment, linesInward, metreFormat }: LengthProps) => {
+const Length = ({ bounds, segment, linesInward, metreFormat, isUnmeasured }: LengthProps) => {
   const length = segmentLength(segment)
+  const size = metreFormat.format(length / 1000)
   const [[ax, ay], [bx, by]] = segment
   // Clockwise on screen, as SVG counts y downward.
   const angle = (Math.atan2(ay - by, bx - ax) * 180) / Math.PI
@@ -89,7 +92,7 @@ const Length = ({ bounds, segment, linesInward, metreFormat }: LengthProps) => {
         transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(calc(${isReversed ? 1 : -1} * (${lengthInset} + ${linesInward}lh)))`
       }}
     >
-      {metreFormat.format(length / 1000)}
+      {isUnmeasured ? m.unmeasuredSize({ size }) : size}
     </span>
   )
 }
@@ -119,6 +122,7 @@ const labelPrecision = 10
  * Wall line, and every Opening in a Wall its whole width and every Stretch its length, one line further inside its
  * Room, in each Room of a pair; and every edge of a chimney, a column, a Stair or a Plinth that stands free its length,
  * outside it; all smaller than the names and muted, and hidden from assistive technology, which cannot see what they measure.
+ * A length or a Floor area that an Unmeasured part enters reads ≈ before its number; lines and outlines stay alike.
  * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
@@ -135,6 +139,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
   const stretchesByRoom = storey.rooms.map(stretchesOf)
+  const unmeasuredByRoom = storey.rooms.map(unmeasuredSizesOf)
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
   const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -184,7 +189,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
           </svg>
-          {storey.rooms.flatMap(room =>
+          {storey.rooms.flatMap((room, roomIndex) =>
             segmentsOf(room.footprint).flatMap((edge, i) => [
               <Length
                 key={`${room.id}-${i}`}
@@ -192,18 +197,22 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 segment={edge}
                 linesInward={0}
                 metreFormat={metreFormat}
+                isUnmeasured={unmeasuredByRoom[roomIndex]?.isEdgeLengthUnmeasured}
               />,
-              ...room.openings
-                .filter((opening): opening is WallOpening => 'edge' in opening && opening.edge === i)
-                .map((opening, j) => (
-                  <Length
-                    key={`${room.id}-${i}-${j}`}
-                    bounds={bounds}
-                    segment={[pointAlong(edge, opening.offset), pointAlong(edge, opening.offset + opening.width)]}
-                    linesInward={1}
-                    metreFormat={metreFormat}
-                  />
-                ))
+              ...room.openings.flatMap((opening, j) =>
+                'edge' in opening && opening.edge === i
+                  ? [
+                      <Length
+                        key={`${room.id}-${i}-${j}`}
+                        bounds={bounds}
+                        segment={[pointAlong(edge, opening.offset), pointAlong(edge, opening.offset + opening.width)]}
+                        linesInward={1}
+                        metreFormat={metreFormat}
+                        isUnmeasured={unmeasuredByRoom[roomIndex]?.isOpeningWidthUnmeasured[j]}
+                      />
+                    ]
+                  : []
+              )
             ])
           )}
           {storey.rooms.flatMap((room, roomIndex) =>
@@ -215,11 +224,12 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                   segment={stretch}
                   linesInward={1}
                   metreFormat={metreFormat}
+                  isUnmeasured={unmeasuredByRoom[roomIndex]?.isStretchLengthUnmeasured[i]?.[j]}
                 />
               ))
             )
           )}
-          {storey.rooms.flatMap(room =>
+          {storey.rooms.flatMap((room, roomIndex) =>
             fixtureEdgesShowingLength(room).flatMap((edges, i) =>
               edges.map((edge, j) => (
                 <Length
@@ -228,11 +238,13 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                   segment={edge}
                   linesInward={0}
                   metreFormat={metreFormat}
+                  isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
                 />
               ))
             )
           )}
-          {storey.rooms.map(room => {
+          {storey.rooms.map((room, roomIndex) => {
+            const floorArea = m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })
             const [x, y] = polylabel(
               [room.footprint, ...room.fixtures.filter(isCoveringFloor).map(({ outline }) => outline)],
               labelPrecision
@@ -251,7 +263,9 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                   {room.name}
                 </Link>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })}
+                  {unmeasuredByRoom[roomIndex]?.isFloorAreaUnmeasured
+                    ? m.unmeasuredSize({ size: floorArea })
+                    : floorArea}
                 </span>
               </div>
             )

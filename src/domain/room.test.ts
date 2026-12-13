@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
 import {
-  atticBedroom,
-  atticStudy,
   clockwiseFootprint,
   coveredBalcony,
   kitchen,

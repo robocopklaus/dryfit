@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom } from '../../scripts/sample-data.ts'
+import { atticBedroom } from '../../scripts/sample-attic.ts'
 import { roomSchema } from './index.ts'
 
 interface Issue {

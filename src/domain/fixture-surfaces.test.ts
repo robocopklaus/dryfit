@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, kitchen, livingRoom } from '../../scripts/sample-data.ts'
+import { atticStudy } from '../../scripts/sample-attic.ts'
+import { kitchen, livingRoom } from '../../scripts/sample-data.ts'
 import { generateRooms } from '../../scripts/generate-rooms.ts'
 import { type Room, roomSchema, type Surface, surfacesOf } from './index.ts'
 
