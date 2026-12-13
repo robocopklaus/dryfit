@@ -2,7 +2,7 @@
 
 @CODING_STANDARDS.md
 
-Run `pnpm exec oxlint` beside every `tsc`: `max-lines` decides early whether a file must split.
+Typecheck with `pnpm typecheck`: it compiles the messages a new key needs before `tsc`, and runs `oxlint` beside it, whose `max-lines` decides early whether a file must split.
 
 Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does.
 
