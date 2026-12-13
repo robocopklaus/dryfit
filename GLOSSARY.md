@@ -94,7 +94,7 @@ A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leavin
 _Avoid_: Pedestal, block, stove, low fixture
 
 **Stair**:
-A **Fixture** connecting two **Storeys**; it appears once in each **Room** it touches.
+A **Fixture** connecting a **Storey** to the next one above or below: it appears once on each of the two, in the **Room** it lies in there, with the same outline seen from above.
 _Avoid_: Staircase, stairwell
 
 ## Measuring
