@@ -8,7 +8,7 @@ Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, w
 
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
 
-In a git worktree without `.env`, copy the main checkout's: `cp "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env`.
+In a git worktree without `.env`, copy the main checkout's: `cp "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env`. Run `pnpm install --frozen-lockfile --offline` there too: without its own `node_modules`, `node --test` finds the main checkout's.
 
 ## Agent skills
 
