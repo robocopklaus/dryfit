@@ -82,11 +82,7 @@ test('a Stair needs its counterpart on a Storey at the nearest elevation above o
   assert.ok(
     isAccepted({
       ...sampleHome,
-      storeys: [
-        { ...cellar, rooms: [{ ...storageRoom, fixtures: [] }] },
-        ...rest,
-        { name: 'Boiler level', elevation: -2400, rooms: [storageRoom] }
-      ]
+      storeys: [{ ...cellar, rooms: [] }, ...rest, { name: 'Boiler level', elevation: -2400, rooms: [storageRoom] }]
     })
   )
 })

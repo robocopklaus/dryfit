@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   hasThickOverlapWith,
   inFrameOf,
+  isReachingInto,
   pointAlong,
   type Segment,
   segmentsOf,
@@ -13,7 +14,6 @@ import { isCoinciding } from './fixture.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema } from './room.ts'
 import { storeySchema, type Storey } from './storey.ts'
-import type { Surface } from './surfaces.ts'
 import { tolerance } from './tolerance.ts'
 
 export const homeSchema = z.strictObject({
@@ -194,21 +194,19 @@ const wholeStoreySchema = storeySchema.omit({ id: true }).extend({
 
 type WholeStorey = z.infer<typeof wholeStoreySchema>
 
+/** For each Storey, the index of each Room with issues of its own, undefined for its Rooms as a whole. */
+type RoomsWithIssues = unknown[][]
+
 /**
  * Reports each Stair without a counterpart on a neighbouring Storey: one at the nearest elevation above or below its
  * own, as ADR 0001 defines it. A Room with issues of its own is left out, and a Stair is left unchecked while a Room
- * of a neighbouring Storey has issues of its own, as its counterpart may lie there; while a Storey lacks a usable
- * elevation, its neighbours cannot be told, so nothing is checked.
+ * of a neighbouring Storey has issues of its own, as its counterpart may lie there.
  */
-const checkStairsOnBothStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
-  const isElevationUsable = (k: number): boolean =>
-    !context.issues.some(({ path: [at, field] = [] }) => at === k && (field === undefined || field === 'elevation'))
-  if (!storeys.every((_, k) => isElevationUsable(k))) return
-  // For each Storey, the index of each Room with issues, undefined for its Rooms as a whole. Taken before any Stair is
-  // reported, so a reported Stair does not leave its counterpart unchecked.
-  const roomsWithIssues = storeys.map((_, k) =>
-    context.issues.flatMap(({ path = [] }): unknown[] => (path[0] === k && path[1] === 'rooms' ? [path[2]] : []))
-  )
+const checkStairsOnBothStoreys = (
+  storeys: WholeStorey[],
+  roomsWithIssues: RoomsWithIssues,
+  context: z.core.$RefinementCtx<WholeStorey[]>
+): void => {
   const elevations = storeys.map(({ elevation }) => elevation)
   for (const [k, { elevation, rooms }] of storeys.entries()) {
     const nearestElevations = [
@@ -237,41 +235,58 @@ const checkStairsOnBothStoreys = (storeys: WholeStorey[], context: z.core.$Refin
 }
 
 /**
+ * No overlap: reports each Room that reaches into a Room of a Storey above, as ADR 0001 defines it, once at its
+ * Ceiling: every Storey at a higher elevation counts, and at the same elevation every earlier Storey. A pair of Rooms
+ * of which either has issues of its own is left unchecked.
+ */
+const checkRoomsNotOverlappingInSpace = (
+  storeys: WholeStorey[],
+  roomsWithIssues: RoomsWithIssues,
+  context: z.core.$RefinementCtx<WholeStorey[]>
+): void => {
+  // For each Storey, its Rooms without issues of their own with their indices.
+  const checkedRooms = storeys.map(({ rooms }, k): [number, Room][] => {
+    const withIssues = roomsWithIssues[k] ?? []
+    return withIssues.includes(undefined) ? [] : [...rooms.entries()].filter(([i]) => !withIssues.includes(i))
+  })
+  for (const [k, { elevation }] of storeys.entries()) {
+    const above = [...storeys.entries()].filter(
+      ([m, other]) => other.elevation > elevation || (other.elevation === elevation && m < k)
+    )
+    for (const [i, { footprint, ceiling }] of checkedRooms[k] ?? [])
+      if (
+        above.some(([m, other]) =>
+          (checkedRooms[m] ?? []).some(([, upper]) =>
+            isReachingInto(footprint, ceiling, other.elevation - elevation, upper.footprint, tolerance)
+          )
+        )
+      )
+        context.addIssue({ code: 'custom', path: [k, 'rooms', i, 'ceiling'], message: 'ceilingMustLieBelowRoomsAbove' })
+  }
+}
+
+/**
+ * Checks the Rooms of different Storeys against each other. While a Storey lacks a usable elevation, which Storeys
+ * neighbour or lie above which cannot be told, so nothing is checked. The issues of each Room are taken before any of
+ * these checks reports, so one check's issue does not leave a Room unchecked by another.
+ */
+const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
+  const isElevationUsable = (k: number): boolean =>
+    !context.issues.some(({ path: [at, field] = [] }) => at === k && (field === undefined || field === 'elevation'))
+  if (!storeys.every((_, k) => isElevationUsable(k))) return
+  const roomsWithIssues = storeys.map((_, k) =>
+    context.issues.flatMap(({ path = [] }): unknown[] => (path[0] === k && path[1] === 'rooms' ? [path[2]] : []))
+  )
+  checkStairsOnBothStoreys(storeys, roomsWithIssues, context)
+  checkRoomsNotOverlappingInSpace(storeys, roomsWithIssues, context)
+}
+
+/**
  * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
  * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
  */
 export const wholeHomeSchema = homeSchema.omit({ id: true }).extend({
-  storeys: withUniqueNames(wholeStoreySchema).superRefine(checkStairsOnBothStoreys, { when: isList })
+  storeys: withUniqueNames(wholeStoreySchema).superRefine(checkAcrossStoreys, { when: isList })
 })
 
 export type WholeHome = z.infer<typeof wholeHomeSchema>
-
-/** How far the ground reaches beyond the Home's Rooms on every side, in millimetres. */
-const groundMargin = 3000
-
-/**
- * The ground around the Home, none without a Ground level or a Room: a level rectangle at the Ground level reaching
- * beyond every Room, with the Footprint of each Room of a Storey below the Ground level cut out of it.
- */
-export const groundOf = ({ groundLevel, storeys }: Home): Surface[] => {
-  const corners = storeys.flatMap(({ rooms }) => rooms.flatMap(({ footprint }) => footprint))
-  if (groundLevel === undefined || corners.length === 0) return []
-  const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)]
-  const [left, right] = [Math.min(...xs) - groundMargin, Math.max(...xs) + groundMargin]
-  const [front, back] = [Math.min(...ys) - groundMargin, Math.max(...ys) + groundMargin]
-  return [
-    {
-      term: 'groundLevel',
-      corners: [
-        [left, front, groundLevel],
-        [right, front, groundLevel],
-        [right, back, groundLevel],
-        [left, back, groundLevel]
-      ],
-      holes: storeys
-        .filter(({ elevation }) => elevation < groundLevel)
-        .flatMap(({ rooms }) => rooms)
-        .map(({ footprint }) => footprint.toReversed().map(([x, y]) => [x, y, groundLevel]))
-    }
-  ]
-}

@@ -29,6 +29,7 @@ export {
   heightOnFace,
   heightsAlong,
   isBelowFaces,
+  isReachingInto,
   isPlanar,
   liftedOntoFaces,
   normalOf,
