@@ -221,6 +221,10 @@ const generateRoomPairs = (count: number, seed: number): RoomPair[] => {
         { kind: 'window', sill: 800, height: 400, farHeight: 600, swing: otherSwing }
       ],
       [
+        { kind: 'window', sill: 800, height: 600, farHeight: 400 },
+        { kind: 'window', sill: 800, height: 400, farHeight: 600 }
+      ],
+      [
         { kind: 'passage', height: 2100 },
         { kind: 'passage', height: 2100 }
       ]
