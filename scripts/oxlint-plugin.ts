@@ -238,7 +238,7 @@ export default {
             context.report({
               node,
               message:
-                "Report a custom issue only through checkCriteria in src/domain/room.ts or the Name check in src/domain/home.ts; a shape issue keeps Zod's own code (CODING_STANDARDS.md, Validation)."
+                "Report a custom issue only through checkCriteria in src/domain/room.ts or the checks of a Home and its Storeys in src/domain/home.ts and src/domain/storey.ts; a shape issue keeps Zod's own code (CODING_STANDARDS.md, Validation)."
             })
         }
       })

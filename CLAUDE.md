@@ -26,6 +26,8 @@ Category and state labels: see `docs/agents/triage-labels.md`.
 
 Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier.
 
+A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff: a differential run, a reference run, screenshots.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
