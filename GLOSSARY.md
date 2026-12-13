@@ -65,14 +65,14 @@ A gap in a **Wall** or in the **Ceiling**: a **Door**, a **Window** or a **Passa
 An **Opening** in a **Wall**, closed by one or two hinged **Leaves** or a sliding one, including balcony and patio doors.
 
 **Window**:
-An **Opening** for light and air, not meant to walk through, even when its sill is at floor level. In a **Wall**, its top may slope, such as under a roof, even down to its sill at one end. The only **Opening** that can sit in the **Ceiling** (a roof window).
+A glazed **Opening**, not meant to walk through, even when its sill is at floor level. One frame of glazing is one **Window**, however many fields it holds, and it is fixed glazing if none of them opens. In a **Wall**, its top may slope, such as under a roof, even down to its sill at one end. The only **Opening** that can sit in the **Ceiling** (a roof window).
 
 **Passage**:
 An **Opening** in a **Wall** without a **Leaf**, such as a doorway to an open kitchen.
 _Avoid_: Archway, breakthrough
 
 **Leaf**:
-The movable part that closes a **Door** or a **Window**. A **Door**'s is hinged or sliding; a hinged one turns on its hinge side, left or right as seen from inside its **Room** facing the **Door**, and swings into the **Room** or out of it. A **Door** with two hinged **Leaves** has one at each side, meeting between them; both swing the same way, and they may differ in width. A **Window**'s swings in or out.
+The movable part that closes a **Door** or a **Window**. A **Door**'s is hinged or sliding; a hinged one turns on its hinge side, left or right as seen from inside its **Room** facing the **Door**, and swings into the **Room** or out of it. A **Door** with two hinged **Leaves** has one at each side, meeting between them; both swing the same way, and they may differ in width. A **Window**'s **Leaves** all swing the same way, in or out; fixed glazing has none.
 _Avoid_: Sash, panel, wing
 
 **Stretch**:
