@@ -1,7 +1,7 @@
 /**
- * Lints probe files against .oxlintrc.json, so the domain layer's boundary,
- * and where it raises a custom issue, stay where CODING_STANDARDS.md draws them,
- * a link styled as a button stays a link, and a file beside a route serves only its own directory.
+ * Lints probe files against .oxlintrc.json, so the domain layer's boundary, and where it raises a custom issue, stay
+ * where CODING_STANDARDS.md draws them, a link styled as a button stays a link, a boolean's name starts with a boolean
+ * prefix, and a file beside a route serves only its own directory.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -249,6 +249,28 @@ test('a link styled as a button is a Link with buttonVariants, not a Button rend
   assert.deepEqual(reportedLines('src/components/probe.tsx', linkAsButtonRule, buttonLines), buttonLines.slice(0, 3))
   // shadcn's own components may render a link through a Button.
   assert.deepEqual(reportedLines('src/components/ui/probe.tsx', linkAsButtonRule, buttonLines), [])
+})
+
+const booleanPrefixRule = 'dryfit(boolean-prefix)'
+const booleanLines = [
+  'const typed: boolean = f()',
+  'const returned = (): boolean => f()',
+  "const compared = path.at(-2) === 'rooms'",
+  'const contained = key in record',
+  'const negated = !f()',
+  "const mayHoldStair = path.at(-2) === 'fixtures' || path.at(-2) === 'rooms'",
+  'const nested = a < b && (!c || d instanceof E)',
+  'const wrapped = (a === b)',
+  "const isCompared = path.at(-2) === 'rooms'",
+  'const { held } = { held: a === b }',
+  'const sum = a + b',
+  'const opposite = -a',
+  'const fallback = a === b || c',
+  'const defaulted = a ?? b === c'
+]
+
+test('a name for a boolean, annotated or evident from its value, starts with a boolean prefix', () => {
+  assert.deepEqual(reportedLines('src/lib/probe.ts', booleanPrefixRule, booleanLines), booleanLines.slice(0, 8))
 })
 
 const colocatedRule = 'dryfit(colocated-import)'

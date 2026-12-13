@@ -5,9 +5,21 @@ interface TypeAnnotation {
   typeAnnotation: { type: string }
 }
 
+/**
+ * An initializer: a function carries its return type, a unary, binary or logical expression its operator, and a logical
+ * expression its two sides.
+ */
+interface Initializer {
+  type: string
+  returnType?: TypeAnnotation | null
+  operator?: string
+  left?: Initializer
+  right?: Initializer
+}
+
 interface Declarator {
   id: { type: string; name?: string; typeAnnotation?: TypeAnnotation | null }
-  init?: { type: string; returnType?: TypeAnnotation | null } | null
+  init?: Initializer | null
 }
 
 interface Node {
@@ -109,6 +121,18 @@ interface JsxOpeningElementVisitor {
 const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
   annotation?.typeAnnotation.type === 'TSBooleanKeyword'
 
+const comparisons = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof'])
+
+/**
+ * Whether an initializer is a boolean without type information: a comparison, a negation, or a logical expression
+ * between two such booleans.
+ */
+const isEvidentlyBoolean = (node: Initializer | null | undefined): boolean => {
+  if (node?.type === 'LogicalExpression') return isEvidentlyBoolean(node.left) && isEvidentlyBoolean(node.right)
+  if (node?.type === 'UnaryExpression') return node.operator === '!'
+  return node?.type === 'BinaryExpression' && comparisons.has(node.operator ?? '')
+}
+
 /**
  * Whether the call raises a custom issue: `.refine(…)`, `z.custom(predicate)`, `.addIssue('key')`, or `.addIssue({…})`
  * with the code `custom` or, unless it spreads an issue that brings its own, with no code, which Zod reads as custom.
@@ -174,7 +198,8 @@ export default {
       create: (context: RuleContext): DeclaratorVisitor => ({
         VariableDeclarator: ({ id, init }) => {
           const isBooleanFunction = init?.type.endsWith('FunctionExpression') && isBoolean(init.returnType)
-          if (id.name && (isBoolean(id.typeAnnotation) || isBooleanFunction) && !hasBooleanPrefix(id.name))
+          const isBooleanValue = isBoolean(id.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(init)
+          if (id.name && isBooleanValue && !hasBooleanPrefix(id.name))
             context.report({
               node: id,
               message: `Boolean '${id.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
