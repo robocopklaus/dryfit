@@ -119,10 +119,14 @@ const distanceToSegment = ([x, y]: Point, [[ax, ay], [bx, by]]: Segment): number
   return Math.hypot(ax + fraction * dx - x, ay + fraction * dy - y)
 }
 
+/** The distance from the point to the nearest point on the polygon's boundary, inside the polygon or outside it. */
+export const distanceToBoundary = (point: Point, polygon: Point[]): number =>
+  Math.min(...segmentsOf(polygon).map(segment => distanceToSegment(point, segment)))
+
 /** The distance from the point to the region the polygon encloses: 0 inside it or on its boundary. */
 export const distanceToRegion = (point: Point, polygon: Point[]): number =>
   pointInPolygonD({ x: point[0], y: point[1] }, toPathD(polygon)) === PointInPolygonResult.IsOutside
-    ? Math.min(...segmentsOf(polygon).map(segment => distanceToSegment(point, segment)))
+    ? distanceToBoundary(point, polygon)
     : 0
 
 /** The stretch of [0, 1] over which a value running linearly from `from` to `to` lies within the bounds, if any. */

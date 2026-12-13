@@ -1,6 +1,17 @@
 import { z } from 'zod'
-import { hasEnclosedArea, hasNoThickOverlapEitherWay } from '../lib/geometry/index.ts'
+import {
+  distanceToBoundary,
+  distanceToRegion,
+  hasEnclosedArea,
+  hasNoThickOverlapEitherWay,
+  pointAlong,
+  type Segment,
+  segmentLength,
+  segmentsOf,
+  signedArea
+} from '../lib/geometry/index.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
+import type { RoomGeometry } from './room.ts'
 import { length, tolerance } from './tolerance.ts'
 
 /**
@@ -23,3 +34,23 @@ export const checkFixtureOutline = (outline: Corner[], report: (message: string)
   if (!hasEnclosedArea(outline, tolerance)) report('fixturesMustEncloseArea')
   if (!hasNoThickOverlapEitherWay(outline, tolerance)) report('fixturesMustNotIntersectThemselves')
 }
+
+/**
+ * For each of the Room's Fixtures, in order, the edges of its outline that show their length on the Plan: none of a
+ * Beam's, as what matters of one is how low it hangs, and of any other Fixture those whose midpoint, where the length
+ * sits, lies farther than the Tolerance from the Room's Footprint and from every other Fixture's outline, so the length
+ * sits neither outside the Room nor on the other Fixture. Each runs clockwise around its Fixture, so the Room lies to
+ * its left as it does of a Footprint's edge.
+ */
+export const fixtureEdgesShowingLength = ({ footprint, fixtures }: RoomGeometry): Segment[][] =>
+  fixtures.map(({ kind, outline }, i) =>
+    kind === 'beam'
+      ? []
+      : segmentsOf(signedArea(outline) > 0 ? outline.toReversed() : outline).filter(edge => {
+          const midpoint = pointAlong(edge, segmentLength(edge) / 2)
+          return (
+            distanceToBoundary(midpoint, footprint) > tolerance &&
+            fixtures.every((other, j) => j === i || distanceToRegion(midpoint, other.outline) > tolerance)
+          )
+        })
+  )
