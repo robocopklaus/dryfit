@@ -2,8 +2,8 @@ import { z } from 'zod'
 import {
   hasThickOverlapWith,
   inFrameOf,
+  isReachingInto,
   pointAlong,
-  isReachingAboveWithin,
   type Segment,
   segmentsOf,
   stretchWithin
@@ -239,33 +239,29 @@ const checkStairsOnBothStoreys = (
  * Ceiling: every Storey at a higher elevation counts, and at the same elevation every earlier Storey. A pair of Rooms
  * of which either has issues of its own is left unchecked.
  */
-const checkRoomsApartInSpace = (
+const checkRoomsNotOverlappingInSpace = (
   storeys: WholeStorey[],
   roomsWithIssues: RoomsWithIssues,
   context: z.core.$RefinementCtx<WholeStorey[]>
 ): void => {
-  const checkedRooms = (k: number): Room[] => {
+  // For each Storey, its Rooms without issues of their own with their indices.
+  const checkedRooms = storeys.map(({ rooms }, k): [number, Room][] => {
     const withIssues = roomsWithIssues[k] ?? []
-    const rooms = storeys[k]?.rooms ?? []
-    return withIssues.includes(undefined) ? [] : rooms.filter((_, i) => !withIssues.includes(i))
-  }
+    return withIssues.includes(undefined) ? [] : [...rooms.entries()].filter(([i]) => !withIssues.includes(i))
+  })
   for (const [k, { elevation }] of storeys.entries()) {
     const above = [...storeys.entries()].filter(
       ([m, other]) => other.elevation > elevation || (other.elevation === elevation && m < k)
     )
-    for (const room of checkedRooms(k))
+    for (const [i, { footprint, ceiling }] of checkedRooms[k] ?? [])
       if (
         above.some(([m, other]) =>
-          checkedRooms(m).some(({ footprint }) =>
-            isReachingAboveWithin(room.footprint, room.ceiling, other.elevation - elevation, footprint, tolerance)
+          (checkedRooms[m] ?? []).some(([, upper]) =>
+            isReachingInto(footprint, ceiling, other.elevation - elevation, upper.footprint, tolerance)
           )
         )
       )
-        context.addIssue({
-          code: 'custom',
-          path: [k, 'rooms', storeys[k]?.rooms.indexOf(room) ?? -1, 'ceiling'],
-          message: 'ceilingMustLieBelowRoomsAbove'
-        })
+        context.addIssue({ code: 'custom', path: [k, 'rooms', i, 'ceiling'], message: 'ceilingMustLieBelowRoomsAbove' })
   }
 }
 
@@ -282,7 +278,7 @@ const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementC
     context.issues.flatMap(({ path = [] }): unknown[] => (path[0] === k && path[1] === 'rooms' ? [path[2]] : []))
   )
   checkStairsOnBothStoreys(storeys, roomsWithIssues, context)
-  checkRoomsApartInSpace(storeys, roomsWithIssues, context)
+  checkRoomsNotOverlappingInSpace(storeys, roomsWithIssues, context)
 }
 
 /**

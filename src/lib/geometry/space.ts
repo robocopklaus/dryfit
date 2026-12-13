@@ -195,8 +195,8 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
 
 /** A doubled region split into the part a linear function is at least zero over and the part it is below zero. */
 interface Split {
-  reached: Paths64
-  unreached: Paths64
+  atLeastZero: Paths64
+  belowZero: Paths64
 }
 
 /**
@@ -204,8 +204,8 @@ interface Split {
  * clipped by each side of its bounding box cut along that line. Both sides share the rounded points of that line, so
  * no sliver lies between the two parts.
  */
-const splitAlong = (region: Paths64, headroomAt: (point: Point) => number): Split => {
-  const headroom = ({ x, y }: Point64): number => headroomAt([x / 2, y / 2])
+const splitAlong = (region: Paths64, valueAt: (point: Point) => number): Split => {
+  const value = ({ x, y }: Point64): number => valueAt([x / 2, y / 2])
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
     { x: left, y: top },
@@ -213,11 +213,11 @@ const splitAlong = (region: Paths64, headroomAt: (point: Point) => number): Spli
     { x: right, y: bottom },
     { x: left, y: bottom }
   ]
-  const side = (isReached: boolean): Path64 =>
+  const side = (isAtLeastZero: boolean): Path64 =>
     box.flatMap((point, i) => {
       const next = box[(i + 1) % box.length] ?? point
-      const [here, there] = [headroom(point), headroom(next)]
-      const kept = here >= 0 === isReached ? [point] : []
+      const [here, there] = [value(point), value(next)]
+      const kept = here >= 0 === isAtLeastZero ? [point] : []
       if (here >= 0 === there >= 0) return kept
       const along = here / (here - there)
       const crossing = {
@@ -227,8 +227,8 @@ const splitAlong = (region: Paths64, headroomAt: (point: Point) => number): Spli
       return [...kept, crossing]
     })
   return {
-    reached: intersect(region, [side(true)], FillRule.NonZero),
-    unreached: intersect(region, [side(false)], FillRule.NonZero)
+    atLeastZero: intersect(region, [side(true)], FillRule.NonZero),
+    belowZero: intersect(region, [side(false)], FillRule.NonZero)
   }
 }
 
@@ -260,8 +260,8 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
     )
   })
   const tooLow = difference(
-    reaches.flatMap(({ unreached }) => unreached),
-    reaches.flatMap(({ reached }) => reached),
+    reaches.flatMap(({ belowZero }) => belowZero),
+    reaches.flatMap(({ atLeastZero }) => atLeastZero),
     FillRule.NonZero
   )
   const outline = seenFromAbove(points)
@@ -276,7 +276,7 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
  * that no face covers, overlaps the region by more than the tolerance. Each face counts over its own region seen from
  * above, on its plane.
  */
-export const isReachingAboveWithin = (
+export const isReachingInto = (
   outline: Point[],
   faces: Point3[][],
   height: number,
@@ -286,7 +286,7 @@ export const isReachingAboveWithin = (
   const covers = faces.map(face => union([toDoubledPath(seenFromAbove(face))], FillRule.NonZero))
   const above = faces.flatMap((face, i) => {
     const faceHeightAt = heightOnPlane(face)
-    return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).reached
+    return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
   })
   const outlinePath = [toDoubledPath(outline)]
   const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
