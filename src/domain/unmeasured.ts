@@ -29,7 +29,7 @@ export const unmeasuredSizesOf = (room: RoomGeometry): UnmeasuredSizes => {
     isEdgeLengthUnmeasured: isFootprintUnmeasured,
     isOpeningWidthUnmeasured: room.openings.map(isUnmeasured),
     isStretchLengthUnmeasured: boundedStretchesOf(room).map(stretches =>
-      stretches.map(({ bounds }) => isFootprintUnmeasured || bounds.some(isUnmeasured))
+      stretches.map(({ boundingOpenings }) => isFootprintUnmeasured || boundingOpenings.some(isUnmeasured))
     ),
     isFixtureEdgeLengthUnmeasured: room.fixtures.map(isUnmeasured),
     isFloorAreaUnmeasured: isFootprintUnmeasured || room.fixtures.filter(isCoveringFloor).some(isUnmeasured)

@@ -64,15 +64,16 @@ interface LengthProps {
   readonly linesInward: number
   /** Formats metres to the centimetre in the page's locale. */
   readonly metreFormat: Intl.NumberFormat
-  /** Whether an Unmeasured part enters the length, which then reads as approximate. */
+  /** Whether an Unmeasured part enters the length, which then reads ≈ before its number. */
   readonly isUnmeasured?: boolean | undefined
 }
 
 /**
  * A segment's length in metres, midway along it and parallel to it, inside its Room, which lies to the left of the
- * segment, so outside a Fixture whose edge it is, after ≈ where it is Unmeasured. It reads left to right or bottom to top, never upside down, and keeps
- * its size on screen. Its box is as long as the segment on screen, and a length too long for it wraps past an empty
- * first item onto a second line its box cuts off, so it shows only while it fits along its segment.
+ * segment, so outside a Fixture whose edge it is, after ≈ where it is Unmeasured. It reads left to right or bottom to
+ * top, never upside down, and keeps its size on screen. Its box is as long as the segment on screen, and a length too
+ * long for it wraps past an empty first item onto a second line its box cuts off, so it shows only while it fits along
+ * its segment, ≈ included.
  */
 const Length = ({ bounds, segment, linesInward, metreFormat, isUnmeasured }: LengthProps) => {
   const length = segmentLength(segment)

@@ -6,7 +6,7 @@ import { tolerance } from './tolerance.ts'
 /** A Stretch and the Openings bounding it: none at a corner of its Wall. */
 export interface BoundedStretch {
   readonly stretch: Segment
-  readonly bounds: WallOpening[]
+  readonly boundingOpenings: WallOpening[]
 }
 
 /** {@link stretchesOf}, each Stretch with the Openings bounding it. */
@@ -22,7 +22,7 @@ export const boundedStretchesOf = ({ footprint, openings }: RoomGeometry): Bound
       if (to - from > tolerance)
         stretches.push({
           stretch: [pointAlong(edge, from), pointAlong(edge, to)],
-          bounds: [fromOpening, toOpening].filter(opening => opening !== undefined)
+          boundingOpenings: [fromOpening, toOpening].filter(opening => opening !== undefined)
         })
     }
     for (const opening of openingsInWall.toSorted((a, b) => a.offset - b.offset)) {

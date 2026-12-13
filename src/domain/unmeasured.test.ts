@@ -51,6 +51,20 @@ test('an Opening in a Wall marked measured is rejected', () => {
   )
 })
 
+test('a Window in a Wall marked measured is rejected', () => {
+  rejectsWith(
+    { ...atticStudy, openings: [studyDoor, { ...studyWindow, isMeasured: true }, studyRoofWindow] },
+    { path: ['openings', 1, 'isMeasured'], message: 'Invalid input: expected false' }
+  )
+})
+
+test('a roof Window cannot carry the mark of a Footprint', () => {
+  rejectsWith(
+    { ...atticStudy, openings: [studyDoor, studyWindow, { ...studyRoofWindow, isFootprintMeasured: false }] },
+    { path: ['openings', 2], message: 'Unrecognized key: "isFootprintMeasured"' }
+  )
+})
+
 test('an Unmeasured roof Window is rejected, as the mark shows nowhere yet', () => {
   rejectsWith(
     { ...atticStudy, openings: [studyDoor, studyWindow, { ...studyRoofWindow, isMeasured: false }] },
