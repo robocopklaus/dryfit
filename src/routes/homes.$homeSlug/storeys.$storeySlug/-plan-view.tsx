@@ -8,25 +8,14 @@ import {
   isCoveringFloor,
   leavesFromAbove,
   type Storey,
+  stretchesOf,
   type WallOpening
 } from '@/domain/index.ts'
-import { fromFrameOf, type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
+import { type Point, pointAlong, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
-
-/** The stretches of an edge, by their distance from its start, that none of the Openings in its Wall breaks. */
-const unbrokenStretches = (length: number, openings: WallOpening[]): [number, number][] => {
-  const stretches: [number, number][] = []
-  let from = 0
-  for (const { offset, width } of openings.toSorted((a, b) => a.offset - b.offset)) {
-    if (offset > from) stretches.push([from, offset])
-    from = Math.max(from, offset + width)
-  }
-  if (from < length) stretches.push([from, length])
-  return stretches
-}
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'
@@ -60,15 +49,15 @@ const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point): CSSP
 
 /**
  * How far the middle of an edge's length lies inside its Room on screen, clear of a Wall's heavy line; an Opening's
- * width lies a line further in.
+ * width and a Stretch's length lie a line further in.
  */
 const lengthInset = '0.75rem'
 
 interface LengthProps {
   readonly bounds: PlanBounds
   /**
-   * A segment with its Room to its left: an edge, or the stretch of one an Opening breaks, running counterclockwise
-   * around its Room's Footprint, or an edge of a Fixture running clockwise around it.
+   * A segment with its Room to its left: an edge, the part of one an Opening breaks or a Stretch, running
+   * counterclockwise around its Room's Footprint, or an edge of a Fixture running clockwise around it.
    */
   readonly segment: Segment
   /** How many lines further inside its Room than an edge's length it sits. */
@@ -127,8 +116,8 @@ const labelPrecision = 10
  * Stair fills still shows its name. A muted line under the name, centred like it but not part of its link, so a
  * screen reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at
  * that point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
- * Wall line, and every Opening in a Wall its whole width, one line further inside its Room, in each Room of a pair;
- * and every edge of a chimney, a column, a Stair or a Plinth that stands free its length, outside it; all smaller
+ * Wall line, and every Opening in a Wall its whole width and every Stretch its length, one line further inside its Room,
+ * in each Room of a pair; and every edge of a chimney, a column, a Stair or a Plinth that stands free its length, outside it; all smaller
  * than the names and muted, and hidden from assistive technology, which cannot see what they measure.
  * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
@@ -172,23 +161,22 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 .filter(({ kind }) => kind !== 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
-            {storey.rooms.map(room => (
-              <g key={room.id}>
-                {segmentsOf(room.footprint).flatMap((edge, i) => {
-                  const isWall = room.edges[i]?.kind !== 'open'
-                  const toPlan = fromFrameOf(edge)
-                  const openings = room.openings.filter(
-                    (opening): opening is WallOpening => 'edge' in opening && opening.edge === i
-                  )
-                  return unbrokenStretches(segmentLength(edge), isWall ? openings : []).map(([from, to]) => (
-                    <PlanLine key={`${i}-${from}`} from={toPlan([from, 0])} to={toPlan([to, 0])} isHeavy={isWall} />
-                  ))
-                })}
-                {room.openings.map((opening, i) => (
-                  <OpeningSymbol key={i} rooms={storey.rooms} room={room} opening={opening} />
-                ))}
-              </g>
-            ))}
+            {storey.rooms.map(room => {
+              const stretches = stretchesOf(room)
+              return (
+                <g key={room.id}>
+                  {segmentsOf(room.footprint).flatMap((edge, i) => {
+                    const isBroken = room.openings.some(opening => 'edge' in opening && opening.edge === i)
+                    return (isBroken ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
+                      <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={room.edges[i]?.kind !== 'open'} />
+                    ))
+                  })}
+                  {room.openings.map((opening, i) => (
+                    <OpeningSymbol key={i} rooms={storey.rooms} room={room} opening={opening} />
+                  ))}
+                </g>
+              )
+            })}
             {storey.rooms.flatMap(room =>
               room.fixtures
                 .filter(({ kind }) => kind === 'beam')
@@ -216,6 +204,19 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                   />
                 ))
             ])
+          )}
+          {storey.rooms.flatMap(room =>
+            stretchesOf(room).flatMap((stretches, i) =>
+              stretches.map((stretch, j) => (
+                <Length
+                  key={`${room.id}-${i}-${j}`}
+                  bounds={bounds}
+                  segment={stretch}
+                  linesInward={1}
+                  metreFormat={metreFormat}
+                />
+              ))
+            )
           )}
           {storey.rooms.flatMap(room =>
             fixtureEdgesShowingLength(room).flatMap((edges, i) =>
