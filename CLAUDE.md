@@ -10,6 +10,8 @@ Keep the contents of `local/`, a developer's own Homes and notes, out of commits
 
 In a git worktree without `.env`, copy the main checkout's: `cp "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env`.
 
+In a git worktree without `node_modules`, run `pnpm install --frozen-lockfile --offline`: otherwise `node --test` finds the main checkout's.
+
 ## Agent skills
 
 ### Issue tracker
