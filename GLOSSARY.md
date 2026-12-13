@@ -100,5 +100,9 @@ _Avoid_: Staircase, stairwell
 ## Measuring
 
 **Tolerance**:
-The 5 mm by which any measurement of a **Room** may be off. A **Room** whose geometry could be made valid by moving each measured point by at most 5 mm is accepted as it was measured. The **Tolerance** is also the smallest size that counts: every **Footprint** edge is at least 5 mm long, every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face and every **Fixture** seen from above. An **Opening** may be smaller than the **Tolerance**, but never empty.
+The 5 mm by which any measurement of a **Room** may be off. A **Room** whose geometry could be made valid by moving each point by at most 5 mm is accepted as it was entered, whether its parts are measured or **Unmeasured**. The **Tolerance** is also the smallest size that counts: every **Footprint** edge is at least 5 mm long, every **Ceiling** face lies at least 5 mm above the **Floor**, and a **Footprint** must enclose an area, as must every **Ceiling** face and every **Fixture** seen from above. An **Opening** may be smaller than the **Tolerance**, but never empty.
 _Avoid_: Margin, slack, snapping
+
+**Unmeasured**:
+Said of a **Footprint**, an **Opening** in a **Wall** or a **Fixture** that was not measured in the **Home**, such as one read off a drawing, taken from a maker's data or assumed. A **Footprint** measured only in part stays **Unmeasured**. So is every size an **Unmeasured** one enters, such as the **Floor area** of a **Room** whose **Footprint** is **Unmeasured**.
+_Avoid_: Estimated, assumed, approximate, placeholder
