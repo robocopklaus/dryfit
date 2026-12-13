@@ -67,6 +67,22 @@ test("an edge whose midpoint lies 6 mm from its Room's Footprint shows a length"
   assert.equal(column?.length, 4)
 })
 
+test('a column in a corner shows exactly its width and depth', () => {
+  const [column] = fixtureEdgesShowingLength({ ...livingRoom, fixtures: [columnAt([0, 0])] })
+
+  // Its upper and right edges, not the two along the Walls.
+  assert.deepEqual(column, [
+    [
+      [0, 200],
+      [200, 200]
+    ],
+    [
+      [200, 200],
+      [200, 0]
+    ]
+  ])
+})
+
 test("an edge whose midpoint lies 4 mm from another Fixture's outline shows no length", () => {
   const [, stair] = livingRoom.fixtures
 
@@ -110,7 +126,7 @@ test('a Beam shows no lengths, though its long edges stand free', () => {
 test('a chimney and a Plinth touching show no length where they touch', () => {
   const [chimney, , plinth] = fixtureEdgesShowingLength(livingRoom)
 
-  // The chimney's right, lower and left edges, not its upper one the tiled stove stands against.
+  // The chimney's right, lower and left edges, not its upper one the Plinth stands against.
   assert.deepEqual(chimney, [
     [
       [2500, 2400],
@@ -125,7 +141,7 @@ test('a chimney and a Plinth touching show no length where they touch', () => {
       [2000, 2400]
     ]
   ])
-  // The tiled stove's upper, right and left edges, not its lower one against the chimney.
+  // The Plinth's upper, right and left edges, not its lower one against the chimney.
   assert.deepEqual(plinth, [
     [
       [1900, 2900],
