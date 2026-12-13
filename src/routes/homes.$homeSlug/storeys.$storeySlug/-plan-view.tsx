@@ -116,9 +116,9 @@ const labelPrecision = 10
  * Stair fills still shows its name. A muted line under the name, centred like it but not part of its link, so a
  * screen reader does not read it as the link's name, shows the Room's Floor area to 0.1 m²; the two sit together at
  * that point. Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its
- * Wall line, and every Opening in a Wall its whole width and every Stretch its length, one line further inside its Room,
- * in each Room of a pair; and every edge of a chimney, a column, a Stair or a Plinth that stands free its length, outside it; all smaller
- * than the names and muted, and hidden from assistive technology, which cannot see what they measure.
+ * Wall line, and every Opening in a Wall its whole width and every Stretch its length, one line further inside its
+ * Room, in each Room of a pair; and every edge of a chimney, a column, a Stair or a Plinth that stands free its length,
+ * outside it; all smaller than the names and muted, and hidden from assistive technology, which cannot see what they measure.
  * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
@@ -134,6 +134,7 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   const width = Math.max(...xs) - left
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
+  const stretchesByRoom = storey.rooms.map(stretchesOf)
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
   const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -161,8 +162,8 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 .filter(({ kind }) => kind !== 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
-            {storey.rooms.map(room => {
-              const stretches = stretchesOf(room)
+            {storey.rooms.map((room, roomIndex) => {
+              const stretches = stretchesByRoom[roomIndex] ?? []
               return (
                 <g key={room.id}>
                   {segmentsOf(room.footprint).flatMap((edge, i) => {
@@ -205,8 +206,8 @@ export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
                 ))
             ])
           )}
-          {storey.rooms.flatMap(room =>
-            stretchesOf(room).flatMap((stretches, i) =>
+          {storey.rooms.flatMap((room, roomIndex) =>
+            (stretchesByRoom[roomIndex] ?? []).flatMap((stretches, i) =>
               stretches.map((stretch, j) => (
                 <Length
                   key={`${room.id}-${i}-${j}`}

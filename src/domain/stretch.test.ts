@@ -3,23 +3,10 @@ import { test } from 'node:test'
 import { coveredBalcony, livingRoom } from '../../scripts/sample-data.ts'
 import { stretchesOf, type WallOpening } from './index.ts'
 
-test("a Wall with one Opening midway has two Stretches, which with the Opening's width make up its edge", () => {
-  // The edge from [0, 0] to [6000, 0] is 6000 mm long, and its Door 900 mm wide 3600 mm from its start.
-  const [stretches] = stretchesOf(livingRoom)
-
-  assert.deepEqual(stretches, [
-    [
-      [0, 0],
-      [3600, 0]
-    ],
-    [
-      [4500, 0],
-      [6000, 0]
-    ]
-  ])
-})
-
-/** The Stretches of the "Living room"'s edge from [0, 0] to [6000, 0] with Passages there, each by its offset and width. */
+/**
+ * The Stretches of the "Living room"'s edge from [0, 0] to [6000, 0], 6000 mm long, with Passages in its Wall in place
+ * of its Door, each by its offset and width.
+ */
 const stretchesWith = (...passages: [number, number][]) =>
   stretchesOf({
     ...livingRoom,
@@ -31,6 +18,20 @@ const stretchesWith = (...passages: [number, number][]) =>
       height: 2000
     }))
   })[0]
+
+test("a Wall with one Opening midway has two Stretches, which with the Opening's width make up its edge", () => {
+  // 3600 mm, the Passage's 900 mm and 1500 mm make up the edge's 6000 mm.
+  assert.deepEqual(stretchesWith([3600, 900]), [
+    [
+      [0, 0],
+      [3600, 0]
+    ],
+    [
+      [4500, 0],
+      [6000, 0]
+    ]
+  ])
+})
 
 test('an Opening 4 mm from a corner leaves no Stretch there', () => {
   assert.deepEqual(stretchesWith([4, 900]), [

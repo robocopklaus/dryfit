@@ -9,14 +9,14 @@ import { tolerance } from './tolerance.ts'
  */
 export const stretchesOf = ({ footprint, openings }: RoomGeometry): Segment[][] =>
   segmentsOf(footprint).map((edge, i) => {
-    const inWall = openings.filter((opening): opening is WallOpening => 'edge' in opening && opening.edge === i)
-    if (inWall.length === 0) return []
+    const openingsInWall = openings.filter((opening): opening is WallOpening => 'edge' in opening && opening.edge === i)
+    if (openingsInWall.length === 0) return []
     const stretches: Segment[] = []
     const add = (from: number, to: number) => {
       if (to - from > tolerance) stretches.push([pointAlong(edge, from), pointAlong(edge, to)])
     }
     let from = 0
-    for (const { offset, width } of inWall.toSorted((a, b) => a.offset - b.offset)) {
+    for (const { offset, width } of openingsInWall.toSorted((a, b) => a.offset - b.offset)) {
       add(from, offset)
       from = Math.max(from, offset + width)
     }
