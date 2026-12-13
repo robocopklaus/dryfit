@@ -75,6 +75,10 @@ _Avoid_: Archway, breakthrough
 The movable part that closes a **Door** or a **Window**. A **Door**'s is hinged or sliding; a hinged one turns on its hinge side, left or right as seen from inside its **Room** facing the **Door**, and swings into the **Room** or out of it. A **Door** with two hinged **Leaves** has one at each side, meeting between them; both swing the same way, and they may differ in width. A **Window**'s swings in or out.
 _Avoid_: Sash, panel, wing
 
+**Stretch**:
+A part of a **Wall**'s length that no **Opening** breaks: between an end of the **Wall** and an **Opening**, or between two **Openings**. A part no longer than the **Tolerance** is no **Stretch**.
+_Avoid_: Pier, section, segment
+
 ## Fixtures
 
 **Fixture**:
