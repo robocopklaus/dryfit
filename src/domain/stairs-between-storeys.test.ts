@@ -77,6 +77,18 @@ const withStoreys = (...storeys: object[]): unknown => ({ ...sampleHome, storeys
 test('a Stair needs its counterpart on a Storey at the nearest elevation above or below, any of them', () => {
   rejectsWith(withStoreys({ name: 'Mezzanine', elevation: -1200, rooms: [] }), storageStairIssue, livingRoomStairIssue)
   assert.ok(isAccepted(withStoreys({ name: 'Boiler level', elevation: -2400, rooms: [] })))
+  const [cellar, ...rest] = sampleHome.storeys
+  assert.ok(cellar)
+  assert.ok(
+    isAccepted({
+      ...sampleHome,
+      storeys: [
+        { ...cellar, rooms: [{ ...storageRoom, fixtures: [] }] },
+        ...rest,
+        { name: 'Boiler level', elevation: -2400, rooms: [storageRoom] }
+      ]
+    })
+  )
 })
 
 test('one Stair may serve as the counterpart of a Stair below and one above it', () => {

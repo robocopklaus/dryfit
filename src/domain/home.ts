@@ -196,9 +196,9 @@ type WholeStorey = z.infer<typeof wholeStoreySchema>
 
 /**
  * Reports each Stair without a counterpart on a neighbouring Storey: one at the nearest elevation above or below its
- * own, as ADR 0001 defines it. A Room with issues of its own is left out, and a Stair is left unchecked while a
- * neighbouring Storey holds one, as its counterpart may lie there; while a Storey lacks a usable elevation, its
- * neighbours cannot be told, so nothing is checked.
+ * own, as ADR 0001 defines it. A Room with issues of its own is left out, and a Stair is left unchecked while a Room
+ * of a neighbouring Storey has issues of its own, as its counterpart may lie there; while a Storey lacks a usable
+ * elevation, its neighbours cannot be told, so nothing is checked.
  */
 const checkStairsOnBothStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
   const isElevationUsable = (k: number): boolean =>
@@ -211,17 +211,17 @@ const checkStairsOnBothStoreys = (storeys: WholeStorey[], context: z.core.$Refin
   )
   const elevations = storeys.map(({ elevation }) => elevation)
   for (const [k, { elevation, rooms }] of storeys.entries()) {
-    const nearest = [
+    const nearestElevations = [
       Math.max(...elevations.filter(other => other < elevation)),
       Math.min(...elevations.filter(other => other > elevation))
     ]
-    const neighbours = [...storeys.entries()].filter(([, other]) => nearest.includes(other.elevation))
-    if (neighbours.some(([n]) => (roomsWithIssues[n] ?? []).length > 0)) continue
+    const neighbours = [...storeys.entries()].filter(([, other]) => nearestElevations.includes(other.elevation))
+    if (neighbours.some(([neighbour]) => (roomsWithIssues[neighbour] ?? []).length > 0)) continue
     const counterparts = neighbours.flatMap(([, other]) => other.rooms.flatMap(({ fixtures }) => fixtures))
-    const skipped = roomsWithIssues[k] ?? []
-    if (skipped.includes(undefined)) continue
+    const ownRoomsWithIssues = roomsWithIssues[k] ?? []
+    if (ownRoomsWithIssues.includes(undefined)) continue
     for (const [i, { fixtures }] of rooms.entries()) {
-      if (skipped.includes(i)) continue
+      if (ownRoomsWithIssues.includes(i)) continue
       for (const [j, { kind, outline }] of fixtures.entries())
         if (
           kind === 'stair' &&

@@ -181,7 +181,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
       path.findLastIndex(key => typeof key === 'string')
     )
     const isOpening = path.at(-2) === 'openings'
-    const mayHoldStair = path.at(-2) === 'fixtures' || path.at(-2) === 'rooms'
+    const isFixtureOrRoom = path.at(-2) === 'fixtures' || path.at(-2) === 'rooms'
     const storey = path.slice(0, 2)
     return (
       error !== undefined &&
@@ -191,7 +191,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
           (isOpening &&
             issue.message === 'openingsMustAppearInBothRooms' &&
             isDeepStrictEqual(issue.path.slice(0, 2), storey)) ||
-          (mayHoldStair && issue.message === 'stairsMustAppearOnBothStoreys')
+          (isFixtureOrRoom && issue.message === 'stairsMustAppearOnBothStoreys' && issue.path[1] !== path[1])
       )
     )
   })
