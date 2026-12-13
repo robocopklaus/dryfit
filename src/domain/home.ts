@@ -9,6 +9,7 @@ import {
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { nameSchema, slugOf } from './name.ts'
+import { isCoinciding } from './fixture.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema } from './room.ts'
 import { storeySchema, type Storey } from './storey.ts'
@@ -184,18 +185,63 @@ const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<
   }
 }
 
+/** A Storey with its Rooms, before any of them is saved. */
+const wholeStoreySchema = storeySchema.omit({ id: true }).extend({
+  rooms: withUniqueNames(roomSchema)
+    .superRefine(checkFootprintsApart, { when: isList })
+    .superRefine(checkOpeningsInBothRooms, { when: isList })
+})
+
+type WholeStorey = z.infer<typeof wholeStoreySchema>
+
+/**
+ * Reports each Stair without a counterpart on a neighbouring Storey: one at the nearest elevation above or below its
+ * own, as ADR 0001 defines it. A Room with issues of its own is left out, and a Stair is left unchecked while a Room
+ * of a neighbouring Storey has issues of its own, as its counterpart may lie there; while a Storey lacks a usable
+ * elevation, its neighbours cannot be told, so nothing is checked.
+ */
+const checkStairsOnBothStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
+  const isElevationUsable = (k: number): boolean =>
+    !context.issues.some(({ path: [at, field] = [] }) => at === k && (field === undefined || field === 'elevation'))
+  if (!storeys.every((_, k) => isElevationUsable(k))) return
+  // For each Storey, the index of each Room with issues, undefined for its Rooms as a whole. Taken before any Stair is
+  // reported, so a reported Stair does not leave its counterpart unchecked.
+  const roomsWithIssues = storeys.map((_, k) =>
+    context.issues.flatMap(({ path = [] }): unknown[] => (path[0] === k && path[1] === 'rooms' ? [path[2]] : []))
+  )
+  const elevations = storeys.map(({ elevation }) => elevation)
+  for (const [k, { elevation, rooms }] of storeys.entries()) {
+    const nearestElevations = [
+      Math.max(...elevations.filter(other => other < elevation)),
+      Math.min(...elevations.filter(other => other > elevation))
+    ]
+    const neighbours = [...storeys.entries()].filter(([, other]) => nearestElevations.includes(other.elevation))
+    if (neighbours.some(([neighbour]) => (roomsWithIssues[neighbour] ?? []).length > 0)) continue
+    const counterparts = neighbours.flatMap(([, other]) => other.rooms.flatMap(({ fixtures }) => fixtures))
+    const ownRoomsWithIssues = roomsWithIssues[k] ?? []
+    if (ownRoomsWithIssues.includes(undefined)) continue
+    for (const [i, { fixtures }] of rooms.entries()) {
+      if (ownRoomsWithIssues.includes(i)) continue
+      for (const [j, { kind, outline }] of fixtures.entries())
+        if (
+          kind === 'stair' &&
+          !counterparts.some(other => other.kind === 'stair' && isCoinciding(outline, other.outline))
+        )
+          context.addIssue({
+            code: 'custom',
+            path: [k, 'rooms', i, 'fixtures', j],
+            message: 'stairsMustAppearOnBothStoreys'
+          })
+    }
+  }
+}
+
 /**
  * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
  * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
  */
 export const wholeHomeSchema = homeSchema.omit({ id: true }).extend({
-  storeys: withUniqueNames(
-    storeySchema.omit({ id: true }).extend({
-      rooms: withUniqueNames(roomSchema)
-        .superRefine(checkFootprintsApart, { when: isList })
-        .superRefine(checkOpeningsInBothRooms, { when: isList })
-    })
-  )
+  storeys: withUniqueNames(wholeStoreySchema).superRefine(checkStairsOnBothStoreys, { when: isList })
 })
 
 export type WholeHome = z.infer<typeof wholeHomeSchema>

@@ -134,10 +134,10 @@ test('seeding a Home again with --replace replaces the one saved before, whateve
   const { name, slug } = testHome()
   seed(homeWith(name, [kitchen]))
 
-  const { status } = seed(homeWith(name, [livingRoom]), '--replace')
+  const { status } = seed(homeWith(name, [kitchenDiner]), '--replace')
 
   assert.equal(status, 0)
-  assert.deepEqual(await roomNamesOf(slug), [['Living room']])
+  assert.deepEqual(await roomNamesOf(slug), [['Kitchen-diner']])
 })
 
 test('an invalid Home leaves the one saved before as it was and is reported with every issue and its path', async () => {
@@ -164,7 +164,7 @@ test('a Home the database refuses leaves the one saved before as it was', async 
 
   // The database stores no NUL character in text, which no schema rules out. The Name is the saved Kitchen's, so only
   // --replace lets the seed reach the database.
-  const document = homeWith(home.name, [livingRoom, { ...kitchen, name: 'Kitchen\u0000' }])
+  const document = homeWith(home.name, [kitchenDiner, { ...kitchen, name: 'Kitchen\u0000' }])
   const report = await failedReport(home, document, '--replace')
 
   assert.match(report, /Failed query/)
@@ -182,10 +182,10 @@ test('a Room saved since the file was seeded keeps the file from being seeded ov
 
 test('a Room only saved keeps the file from being seeded, with its Name, its Storey and the list it belongs in', async () => {
   const home = testHome()
-  seed(homeWith(home.name, [livingRoom]))
+  seed(homeWith(home.name, [kitchenDiner]))
   await saveOver(home.slug, kitchen)
 
-  assert.deepEqual(await refusalsOf(home, homeWith(home.name, [livingRoom])), [
+  assert.deepEqual(await refusalsOf(home, homeWith(home.name, [kitchenDiner])), [
     { message: 'Only saved', where: 'Kitchen on Ground floor, in storeys[0].rooms', saved: kitchen }
   ])
 })

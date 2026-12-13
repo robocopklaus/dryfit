@@ -32,6 +32,20 @@ export type Fixture = z.infer<typeof fixtureSchema>
 export const isCoveringFloor = ({ kind }: Fixture): boolean =>
   kind === 'chimney' || kind === 'column' || kind === 'plinth'
 
+/**
+ * Coincide (ADR 0001): whether two Fixtures' outlines coincide seen from above, every corner lying within the Tolerance
+ * of its matching corner, whichever corner either outline starts at and whichever way it runs.
+ */
+export const isCoinciding = (outline: Corner[], other: Corner[]): boolean =>
+  outline.length === other.length &&
+  [other, other.toReversed()].some(corners =>
+    corners.some((_, shift) =>
+      outline.every(
+        (corner, i) => segmentLength([corner, corners[(i + shift) % corners.length] ?? corner]) <= tolerance
+      )
+    )
+  )
+
 /** Reports the problems of a Fixture's outline. */
 export const checkFixtureOutline = (outline: Corner[], report: (message: string) => void): void => {
   if (!hasEnclosedArea(outline, tolerance)) report('fixturesMustEncloseArea')

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import { sampleHome } from '../../scripts/sample-home.ts'
 import { atticStudy } from '../../scripts/sample-attic.ts'
-import { clockwiseFootprint, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
+import { clockwiseFootprint, coveredBalcony, kitchen, kitchenDiner } from '../../scripts/sample-data.ts'
 import { type WholeHome, wholeHomeSchema } from './index.ts'
 
 interface Issue {
@@ -26,7 +26,7 @@ test('a Room whose Name another Room of its Storey holds is rejected', () => {
     {
       name: 'Villa',
       storeys: [
-        { name: 'Ground floor', elevation: 0, rooms: [kitchen, livingRoom, { ...kitchenDiner, name: 'KITCHEN!' }] }
+        { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, { ...kitchenDiner, name: 'KITCHEN!' }] }
       ]
     },
     { path: ['storeys', 0, 'rooms', 2, 'name'], message: 'nameMustBeUnique' }
@@ -168,7 +168,7 @@ test('a value of another kind anywhere in a Home is reported at its path with it
 /**
  * A missing value is reported inside the item that held it, not only inside its list: a criterion reports a Footprint
  * one corner short on the Room's Edges and Ceiling. A missing Opening between two Rooms is reported on its counterpart in
- * the other Room instead.
+ * the other Room instead, and a missing Stair, or the Room it lies in, on its counterpart on the other Storey.
  */
 test('a Home missing any value reports an issue inside the item that held it, unless the value is optional', () => {
   const missing = valuesIn(sampleHome).map(({ path }) => ({
@@ -181,6 +181,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
       path.findLastIndex(key => typeof key === 'string')
     )
     const isOpening = path.at(-2) === 'openings'
+    const isFixtureOrRoom = path.at(-2) === 'fixtures' || path.at(-2) === 'rooms'
     const storey = path.slice(0, 2)
     return (
       error !== undefined &&
@@ -189,7 +190,8 @@ test('a Home missing any value reports an issue inside the item that held it, un
           isDeepStrictEqual(issue.path.slice(0, item.length), item) ||
           (isOpening &&
             issue.message === 'openingsMustAppearInBothRooms' &&
-            isDeepStrictEqual(issue.path.slice(0, 2), storey))
+            isDeepStrictEqual(issue.path.slice(0, 2), storey)) ||
+          (isFixtureOrRoom && issue.message === 'stairsMustAppearOnBothStoreys' && issue.path[1] !== path[1])
       )
     )
   })
