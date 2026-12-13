@@ -201,7 +201,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     unreported.map(({ path }) => path.join('.')),
     []
   )
-  assert.deepEqual([...new Set(optional)].toSorted(), ['farHeight', 'groundLevel', 'railing'])
+  assert.deepEqual([...new Set(optional)].toSorted(), ['farHeight', 'groundLevel', 'railing', 'swing'])
 })
 
 test('a Home may stand on a Ground level, in whole millimetres', () => {

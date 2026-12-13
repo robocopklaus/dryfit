@@ -104,7 +104,23 @@ test("a counterpart of another kind or Leaf, or whose hinge side or swing is the
     { ...livingRoomDoor, leaf: { kind: 'hinged', hinge: 'left', swing: 'out' } }
   ])
     rejectsWith(withRooms([livingRoom, { openings: [door, livingRoomDoubleDoor] }]), ...doorIssues)
-  rejectsWith(withBedroomWindow({ swing: 'in' }), ...inBothRoomsIssues)
+  rejectsWith(
+    withRooms(
+      [atticStudy, { openings: [studyDoor, { ...studyWindow, swing: 'in' }, studyRoofWindow] }],
+      [atticBedroom, { openings: [gableWindow, { ...bedroomWindow, swing: 'in' }] }]
+    ),
+    ...inBothRoomsIssues
+  )
+})
+
+test('fixed glazing has only fixed glazing as its counterpart: one facing a Window that swings is rejected on both', () => {
+  for (const swing of ['in', 'out']) {
+    rejectsWith(withBedroomWindow({ swing }), ...inBothRoomsIssues)
+    rejectsWith(
+      withRooms([atticStudy, { openings: [studyDoor, { ...studyWindow, swing }, studyRoofWindow] }]),
+      ...inBothRoomsIssues
+    )
+  }
 })
 
 test('two sliding Doors are counterparts', () => {

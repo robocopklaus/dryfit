@@ -86,7 +86,7 @@ export const atticStudy: Room = {
       height: 2000,
       leaf: { kind: 'hinged', hinge: 'left', swing: 'in' }
     },
-    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'in' },
+    { kind: 'window', edge: 1, offset: 1400, width: 800, sill: 900, height: 1100 },
     {
       kind: 'window',
       face: 0,
@@ -283,7 +283,7 @@ export const atticBedroom: Room = {
   ],
   openings: [
     { kind: 'window', edge: 1, offset: 400, width: 1000, sill: 800, height: 350, farHeight: 1350, swing: 'in' },
-    { kind: 'window', edge: 3, offset: 1400, width: 800, sill: 900, height: 1100, swing: 'out' }
+    { kind: 'window', edge: 3, offset: 1400, width: 800, sill: 900, height: 1100 }
   ],
   fixtures: []
 }
