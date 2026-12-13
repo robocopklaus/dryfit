@@ -15,7 +15,7 @@
     "build": "vite build",
     "format": "prettier --write .",
     "typecheck": "paraglide-js compile --silent && tsc && oxlint",
-    "check": "vite build && tsc && oxlint && prettier --check . && node scripts/check-messages.ts && pnpm check:migrations && pnpm test",
+    "check": "vite build && pnpm typecheck && prettier --check . && node scripts/check-messages.ts && pnpm check:migrations && pnpm test",
     "check:migrations": "DATABASE_URL=postgres://localhost drizzle-kit generate | tee /dev/stderr | grep -q 'No schema changes'",
     "prepare": "simple-git-hooks && paraglide-js compile --silent",
     "db:generate": "drizzle-kit generate",
