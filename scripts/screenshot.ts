@@ -104,9 +104,18 @@ const statusOnceUp = async (url: string): Promise<number> => {
 }
 
 /**
- * Screenshots the page at the URL on a screen of the size into the file, a second time if Chrome ends on a signal, and
- * throws with what Chrome wrote to stderr if it still saves no image. Chrome can abort at launch, before it loads the
- * page, when macOS refuses its own copy of itself (#168).
+ * Whether the page Chrome dumped holds a 3D view that has not drawn: its canvas has no `width` until the renderer is
+ * created, which waits for a frame to report the size the canvas fills. Virtual time runs on without a frame, so a busy
+ * machine, such as one running several screenshot runs at once, can spend the whole budget before the first (#225).
+ * Every blank 3D view seen so far had no `width`; one that has a `width` but drew nothing would pass.
+ */
+const hasUndrawnCanvas = (dom: string): boolean => /<canvas(?![^>]*\swidth=)/.test(dom)
+
+/**
+ * Screenshots the page at the URL on a screen of the size into the file, a second time if Chrome ends on a signal or the
+ * page's 3D view has not drawn, and throws if it still saves no image, with what Chrome wrote to stderr, or one whose 3D
+ * view has not drawn. Chrome can abort at launch, before it loads the page, when macOS refuses its own copy of itself
+ * (#168).
  */
 const screenshotPage = (url: string, size: string, file: string): void => {
   // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
@@ -123,14 +132,19 @@ const screenshotPage = (url: string, size: string, file: string): void => {
         '--hide-scrollbars',
         `--window-size=${size}`,
         '--virtual-time-budget=20000',
+        '--dump-dom',
         `--screenshot=${file}`,
         url
       ],
-      { stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' }
+      // The DOM of a large Home's page may outgrow the default buffer of 1 MiB, which would kill Chrome.
+      { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: Infinity }
     )
   let result = run()
   if (result.signal !== null) {
     console.warn(`Chrome ended on ${result.signal} on ${url} at ${size}, trying again:\n${result.stderr}`)
+    result = run()
+  } else if (hasUndrawnCanvas(result.stdout)) {
+    console.warn(`The 3D view of ${url} at ${size} had not drawn, trying again.`)
     result = run()
   }
   if (result.error) throw result.error
@@ -138,6 +152,8 @@ const screenshotPage = (url: string, size: string, file: string): void => {
     throw new Error(
       `Chrome saved no image of ${url} at ${size}, ending on ${result.signal ?? `status ${result.status}`}:\n${result.stderr}`
     )
+  if (hasUndrawnCanvas(result.stdout))
+    throw new Error(`The 3D view of ${url} at ${size} had not drawn, twice: ${file} shows a blank canvas.`)
 }
 
 /** Screenshots each page from the dev server on the port, on each screen. */
