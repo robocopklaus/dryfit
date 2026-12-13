@@ -107,6 +107,7 @@ const statusOnceUp = async (url: string): Promise<number> => {
  * Whether the page Chrome dumped holds a 3D view that has not drawn: its canvas has no `width` until the renderer is
  * created, which waits for a frame to report the size the canvas fills. Virtual time runs on without a frame, so a busy
  * machine, such as one running several screenshot runs at once, can spend the whole budget before the first (#225).
+ * Every blank 3D view seen so far had no `width`; one that has a `width` but drew nothing would pass.
  */
 const hasUndrawnCanvas = (dom: string): boolean => /<canvas(?![^>]*\swidth=)/.test(dom)
 
@@ -119,8 +120,7 @@ const hasUndrawnCanvas = (dom: string): boolean => /<canvas(?![^>]*\swidth=)/.te
 const screenshotPage = (url: string, size: string, file: string): void => {
   // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
   rmSync(file, { force: true })
-  // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first. The DOM
-  // dumped as the image is taken tells whether the 3D view has drawn.
+  // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
   const run = () =>
     spawnSync(
       chrome,
@@ -136,7 +136,8 @@ const screenshotPage = (url: string, size: string, file: string): void => {
         `--screenshot=${file}`,
         url
       ],
-      { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }
+      // The DOM of a large Home's page may outgrow the default buffer of 1 MiB, which would kill Chrome.
+      { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: Infinity }
     )
   let result = run()
   if (result.signal !== null) {
@@ -151,7 +152,8 @@ const screenshotPage = (url: string, size: string, file: string): void => {
     throw new Error(
       `Chrome saved no image of ${url} at ${size}, ending on ${result.signal ?? `status ${result.status}`}:\n${result.stderr}`
     )
-  if (hasUndrawnCanvas(result.stdout)) throw new Error(`The 3D view of ${url} at ${size} had not drawn, twice.`)
+  if (hasUndrawnCanvas(result.stdout))
+    throw new Error(`The 3D view of ${url} at ${size} had not drawn, twice: ${file} shows a blank canvas.`)
 }
 
 /** Screenshots each page from the dev server on the port, on each screen. */
