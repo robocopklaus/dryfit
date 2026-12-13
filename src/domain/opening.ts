@@ -38,7 +38,8 @@ const wallOpening = z.discriminatedUnion('kind', [
     height: millimetres.nonnegative(),
     farHeight: millimetres.nonnegative().optional(),
     sill: millimetres.nonnegative(),
-    swing
+    // Fixed glazing has no Leaf, so no swing.
+    swing: swing.optional()
   }),
   z.strictObject({ kind: z.literal('passage'), ...wallOpeningFields })
 ])
@@ -85,10 +86,10 @@ export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => 
   ]
 }
 
-/** A word for each choice an Opening in a Wall makes: its kind, and a Door's Leaf with its hinge side and swing or a Window's swing. */
+/** A word for each choice an Opening in a Wall makes: its kind, and a Door's Leaf with its hinge side and swing or a Window's swing, which fixed glazing lacks. */
 const choicesOf = (opening: WallOpening): string[] => {
   if (opening.kind === 'passage') return ['passage']
-  if (opening.kind === 'window') return ['window', opening.swing]
+  if (opening.kind === 'window') return opening.swing ? ['window', opening.swing] : ['window']
   const { leaf } = opening
   if (leaf.kind === 'hinged') return ['door', 'hinged', leaf.hinge, leaf.swing]
   return leaf.kind === 'double' ? ['door', 'double', leaf.swing] : ['door', 'sliding']
