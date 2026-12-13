@@ -7,7 +7,8 @@ import {
   intersect,
   type Path64,
   type Paths64,
-  type Point64
+  type Point64,
+  union
 } from 'clipper2-ts'
 import {
   clipLine,
@@ -18,6 +19,7 @@ import {
   type Point,
   type PolygonWithHoles,
   type Segment,
+  isThick,
   segmentsOf,
   toDoubledBoundary,
   toDoubledPath
@@ -191,25 +193,19 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
   })
 }
 
-/** A face's doubled region split into the part the face reaches and the part it does not. */
-interface Reach {
+/** A doubled region split into the part a linear function is at least zero over and the part it is below zero. */
+interface Split {
   reached: Paths64
   unreached: Paths64
 }
 
 /**
- * The face's doubled region split where its plane lies no more than the tolerance below the other plane: the region
- * clipped by each side of its bounding box cut along the line where the two planes meet. Both sides share the rounded
- * points of that line, so no sliver lies between the two parts. The cut needs both planes unbounded.
+ * The doubled region split along the line where the linear function of a point seen from above is zero: the region
+ * clipped by each side of its bounding box cut along that line. Both sides share the rounded points of that line, so
+ * no sliver lies between the two parts.
  */
-const splitByReach = (
-  face: Point3[],
-  region: Paths64,
-  heightAt: (point: Point) => number,
-  tolerance: number
-): Reach => {
-  const faceHeightAt = heightOnPlane(face)
-  const headroom = ({ x, y }: Point64): number => faceHeightAt([x / 2, y / 2]) + tolerance - heightAt([x / 2, y / 2])
+const splitAlong = (region: Paths64, headroomAt: (point: Point) => number): Split => {
+  const headroom = ({ x, y }: Point64): number => headroomAt([x / 2, y / 2])
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
     { x: left, y: top },
@@ -256,9 +252,13 @@ const heightOnLine = ([[ax, ay, aHeight], [bx, by, bHeight]]: [Point3, Point3]):
 export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: number): boolean => {
   const [first, second] = points
   const heightAt = first && second && points.length === 2 ? heightOnLine([first, second]) : heightOnPlane(points)
-  const reaches = faces.map(face =>
-    splitByReach(face, growBy([toDoubledPath(seenFromAbove(face))], tolerance), heightAt, tolerance)
-  )
+  const reaches = faces.map(face => {
+    const faceHeightAt = heightOnPlane(face)
+    return splitAlong(
+      growBy([toDoubledPath(seenFromAbove(face))], tolerance),
+      point => faceHeightAt(point) + tolerance - heightAt(point)
+    )
+  })
   const tooLow = difference(
     reaches.flatMap(({ unreached }) => unreached),
     reaches.flatMap(({ reached }) => reached),
@@ -269,4 +269,27 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
     intersect([toDoubledPath(outline)], tooLow, FillRule.NonZero).length === 0 &&
     clipLine(ClipType.Intersection, toDoubledBoundary(outline), tooLow).length === 0
   )
+}
+
+/**
+ * No overlap: whether, within the outline, the part where the faces lie more than the tolerance above the height, or
+ * that no face covers, overlaps the region by more than the tolerance. Each face counts over its own region seen from
+ * above, on its plane.
+ */
+export const isReachingAboveWithin = (
+  outline: Point[],
+  faces: Point3[][],
+  height: number,
+  region: Point[],
+  tolerance: number
+): boolean => {
+  const covers = faces.map(face => union([toDoubledPath(seenFromAbove(face))], FillRule.NonZero))
+  const above = faces.flatMap((face, i) => {
+    const faceHeightAt = heightOnPlane(face)
+    return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).reached
+  })
+  const outlinePath = [toDoubledPath(outline)]
+  const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
+  const within = intersect(outlinePath, [toDoubledPath(region)], FillRule.NonZero)
+  return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
 }

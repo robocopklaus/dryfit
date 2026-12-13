@@ -185,7 +185,7 @@ export const grownBy = (polygon: Point[], tolerance: number): Point[][] =>
   growBy([toDoubledPath(polygon)], tolerance).map(path => path.map(({ x, y }): Point => [x / 2, y / 2]))
 
 /** Whether a circle wider than the tolerance fits inside the region. */
-const isThick = (region: Paths64, tolerance: number): boolean =>
+export const isThick = (region: Paths64, tolerance: number): boolean =>
   inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
 
 /** Minimum size: whether the polygon encloses a region thicker than the tolerance, wound either way. */

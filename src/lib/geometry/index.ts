@@ -33,5 +33,6 @@ export {
   liftedOntoFaces,
   normalOf,
   type Point3,
+  isReachingAboveWithin,
   seenFromAbove
 } from './space.ts'
