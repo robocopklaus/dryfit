@@ -65,10 +65,10 @@ A gap in a **Wall** or in the **Ceiling**: a **Door**, a **Window** or a **Passa
 An **Opening** in a **Wall**, closed by one or two hinged **Leaves** or a sliding one, including balcony and patio doors.
 
 **Window**:
-A glazed **Opening**, not meant to walk through, even when its sill is at floor level. One frame of glazing is one **Window**, however many fields it holds, and it is fixed glazing if none of them opens. In a **Wall**, its top may slope, such as under a roof, even down to its sill at one end. The only **Opening** that can sit in the **Ceiling** (a roof window).
+A glazed **Opening**, not meant to walk through, even when its sill is at floor level. One frame of glazing is one **Window**, however many panes it holds, and it is fixed glazing if it has no **Leaf**. In a **Wall**, its top may slope, such as under a roof, even down to its sill at one end. The only **Opening** that can sit in the **Ceiling** (a roof window).
 
 **Passage**:
-An **Opening** in a **Wall** without a **Leaf**, such as a doorway to an open kitchen.
+An **Opening** in a **Wall** without a **Leaf** or glazing, such as a doorway to an open kitchen.
 _Avoid_: Archway, breakthrough
 
 **Leaf**:
