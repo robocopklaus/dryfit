@@ -21,7 +21,7 @@ A **Storey** seen from above: the **Footprints** of its **Rooms** with their **O
 _Avoid_: Floor plan, layout
 
 **Room**:
-A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart. The **Rooms** of a **Storey** never overlap: two neighbours touch, or leave a gap as thick as the wall built between them.
+A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its **Ceiling**. Loggias, balconies and terraces are **Rooms** too: only their **Open edges** and uncovered **Ceiling** set them apart. The **Rooms** of a **Storey** never overlap: two neighbours touch, or leave a gap as thick as the wall built between them. Nor do **Rooms** of different **Storeys** overlap in space: a **Room**'s **Ceiling** may reach above the elevation of a **Storey** above, such as a double-height living room, only where no **Room** of that **Storey** lies over it.
 _Avoid_: Outdoor area, space
 
 **Name**:
@@ -43,7 +43,7 @@ The area of a **Room**'s **Footprint**, less the chimneys, columns and **Plinths
 _Avoid_: Living area, usable area, net area
 
 **Ceiling**:
-The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky. Where two faces meet at different heights, the **Ceiling** steps vertically between them.
+The top surface of a **Room**, made of flat faces, so it can slope (e.g. under a roof). Any part of the **Footprint** it does not cover is open to the sky, so no **Room** of a **Storey** above lies over it. Where two faces meet at different heights, the **Ceiling** steps vertically between them.
 _Avoid_: Roof
 
 **Wall**:
