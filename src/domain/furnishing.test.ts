@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
+import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
 import { readingCorner, sampleProducts, sideboards } from '../../scripts/sample-furnishings.ts'
 import { type Furnishing, furnishingSchema, type Product, type WholeHome, wholeHomeSchema } from './index.ts'
 
@@ -20,16 +22,10 @@ const rejectsWith = (home: unknown, ...issues: Issue[]): void => {
   )
 }
 
-const [cellar, groundFloor, attic] = sampleHome.storeys
-assert.ok(cellar && groundFloor && attic)
-const [study, bedroom] = attic.rooms
-assert.ok(study && bedroom)
-
 /** The sample Home with the Study holding these Furnishings, and the Home these Products. */
 const withStudyFurnishings = (furnishings: Furnishing[], products: Product[] = sampleProducts): WholeHome => ({
-  ...sampleHome,
-  products,
-  storeys: [cellar, groundFloor, { ...attic, rooms: [{ ...study, furnishings }, bedroom] }]
+  ...sampleHomeWith([atticStudy, { furnishings }]),
+  products
 })
 
 /** The Study's Sideboards with their Piece's fields changed as given. */
@@ -142,16 +138,12 @@ const nameIssue = (room: number): Issue => ({
 })
 
 test('a Piece naming no Product is reported along with a shape issue of another Room, but not of its own', () => {
-  const home = withStudyFurnishings(withSideboard({ product: 'Dresser' }))
-  const [, , withDresser] = home.storeys
-  assert.ok(withDresser)
-  const withBedroomUnnamed = { ...withDresser, rooms: [withDresser.rooms[0], { ...bedroom, name: 5 }] }
-  const withStudyUnnamed = { ...withDresser, rooms: [{ ...withDresser.rooms[0], name: 5 }, bedroom] }
+  const furnishings = withSideboard({ product: 'Dresser' })
 
-  rejectsWith({ ...home, storeys: [cellar, groundFloor, withBedroomUnnamed] }, nameIssue(1), {
+  rejectsWith(sampleHomeWith([atticStudy, { furnishings }], [atticBedroom, { name: 5 }]), nameIssue(1), {
     path: [...sideboardPath, 'product'],
     code: 'custom',
     message: 'piecesMustReferenceExistingProduct'
   })
-  rejectsWith({ ...home, storeys: [cellar, groundFloor, withStudyUnnamed] }, nameIssue(0))
+  rejectsWith(sampleHomeWith([atticStudy, { furnishings, name: 5 }]), nameIssue(0))
 })

@@ -8,44 +8,7 @@
 // reaches above the Ceiling at most.
 import { boxesOf, conflictsOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-
-type Point = [number, number]
-type Point3 = [number, number, number]
-
-const distanceToSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
-  const [dx, dy] = [bx - ax, by - ay]
-  const lengthSquared = dx * dx + dy * dy
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared))
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
-}
-
-/** By the even-odd rule, which a face that does not cross itself shares with any other. */
-const isInside = ([px, py]: Point, polygon: Point[]): boolean =>
-  polygon.reduce((inside, [xi, yi], i) => {
-    const [xj, yj] = polygon.at(i - 1) ?? [xi, yi]
-    return yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi ? !inside : inside
-  }, false)
-
-const distanceToRegion = (point: Point, polygon: Point[]): number =>
-  isInside(point, polygon)
-    ? 0
-    : Math.min(...polygon.map((a, i) => distanceToSegment(point, a, polygon[(i + 1) % polygon.length] ?? a)))
-
-/** The face's plane by Newell's method through its corners' mean, as ADR 0001's faces are planar within the Tolerance. */
-const planeOf = (face: Point3[]): ((point: Point) => number) => {
-  const [nx, ny, nz] = face.reduce<Point3>(
-    ([sx, sy, sz], [x, y, z], i) => {
-      const [nextX, nextY, nextZ] = face[(i + 1) % face.length] ?? [x, y, z]
-      return [sx + (y - nextY) * (z + nextZ), sy + (z - nextZ) * (x + nextX), sz + (x - nextX) * (y + nextY)]
-    },
-    [0, 0, 0]
-  )
-  const [cx, cy, cz] = face
-    .reduce<Point3>(([sx, sy, sz], [x, y, z]) => [sx + x, sy + y, sz + z], [0, 0, 0])
-    .map(sum => sum / face.length)
-  if (nz === 0) return () => cz ?? 0
-  return ([x, y]) => (cz ?? 0) - (nx * (x - (cx ?? 0)) + ny * (y - (cy ?? 0))) / nz
-}
+import { type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
 
 /** A face seen from above with its plane and its bounds, which spare most points the distance to it. */
 interface Face {
@@ -55,7 +18,7 @@ interface Face {
 }
 
 const faceOf = (corners: Point3[]): Face => {
-  const region = corners.map(([x, y]): Point => [x, y])
+  const region = corners.map(toPoint)
   const [xs, ys] = [region.map(([x]) => x), region.map(([, y]) => y)]
   return {
     region,

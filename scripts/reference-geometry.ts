@@ -1,0 +1,44 @@
+/**
+ * Plane and face geometry the brute-force references share, written apart from the geometry library so each reference
+ * applies its criterion directly rather than through the code it checks.
+ */
+
+export type Point = [number, number]
+export type Point3 = [number, number, number]
+
+export const toPoint = ([x, y]: Point3 | Point): Point => [x, y]
+
+const distanceToSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
+  const [dx, dy] = [bx - ax, by - ay]
+  const lengthSquared = dx * dx + dy * dy
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lengthSquared))
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+}
+
+/** By the even-odd rule, so a face may run either way; for a face that does not cross itself it agrees with any other rule. */
+export const isInside = ([px, py]: Point, polygon: Point[]): boolean =>
+  polygon.reduce((inside, [xi, yi], i) => {
+    const [xj, yj] = polygon.at(i - 1) ?? [xi, yi]
+    return yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi ? !inside : inside
+  }, false)
+
+export const distanceToRegion = (point: Point, polygon: Point[]): number =>
+  isInside(point, polygon)
+    ? 0
+    : Math.min(...polygon.map((a, i) => distanceToSegment(point, a, polygon[(i + 1) % polygon.length] ?? a)))
+
+/** The face's plane by Newell's method through its corners' mean, as ADR 0001's faces are planar within the Tolerance. */
+export const planeOf = (face: Point3[]): ((point: Point) => number) => {
+  const [nx, ny, nz] = face.reduce<Point3>(
+    ([sx, sy, sz], [x, y, z], i) => {
+      const [nextX, nextY, nextZ] = face[(i + 1) % face.length] ?? [x, y, z]
+      return [sx + (y - nextY) * (z + nextZ), sy + (z - nextZ) * (x + nextX), sz + (x - nextX) * (y + nextY)]
+    },
+    [0, 0, 0]
+  )
+  const [cx, cy, cz] = face
+    .reduce<Point3>(([sx, sy, sz], [x, y, z]) => [sx + x, sy + y, sz + z], [0, 0, 0])
+    .map(sum => sum / face.length)
+  if (nz === 0) return () => cz ?? 0
+  return ([x, y]) => (cz ?? 0) - (nx * (x - (cx ?? 0)) + ny * (y - (cy ?? 0))) / nz
+}
