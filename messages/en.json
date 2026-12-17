@@ -13,5 +13,8 @@
   "unmeasuredSize": "≈ {size}",
   "showStoreysUpTo": "Show Storeys up to",
   "furnishing": "Furnishing",
-  "emptyRoom": "Empty"
+  "emptyRoom": "Empty",
+  "doesNotFit": "Does not fit",
+  "pieceReachesOutOfFootprint": "{product} reaches out of the room",
+  "pieceReachesAboveCeiling": "{product} reaches above the ceiling"
 }

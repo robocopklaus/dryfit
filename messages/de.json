@@ -13,5 +13,8 @@
   "unmeasuredSize": "≈ {size}",
   "showStoreysUpTo": "Geschosse zeigen bis",
   "furnishing": "Einrichtung",
-  "emptyRoom": "Leer"
+  "emptyRoom": "Leer",
+  "doesNotFit": "Passt nicht",
+  "pieceReachesOutOfFootprint": "{product} ragt aus dem Raum",
+  "pieceReachesAboveCeiling": "{product} ragt über die Decke"
 }

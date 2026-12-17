@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { fromFrameOf, type Point, segmentsOf } from '../lib/geometry/index.ts'
+import { fromFrameOf, isBelowFaces, isInside, type Point, type Point3, segmentsOf } from '../lib/geometry/index.ts'
 import { nameSchema, slugOf } from './name.ts'
-import type { Room } from './room.ts'
-import { millimetres } from './tolerance.ts'
+import type { RoomGeometry } from './room.ts'
+import { millimetres, tolerance } from './tolerance.ts'
 
 /** A size of a Product, saved in an integer column of its own. */
 const size = z.int32().positive()
@@ -79,7 +79,7 @@ export interface PieceBox {
  * it, its back towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise.
  * A Piece naming no Product or no edge, which its Home's schema rejects, has none.
  */
-export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
+export const boxesOf = ({ footprint }: RoomGeometry, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
   pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
     const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
     const segment = segmentsOf(footprint)[edge]
@@ -105,3 +105,26 @@ export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: P
     ])
     return [{ product, corners, bottom: elevation, top: elevation + height }]
   })
+
+/** What a Piece runs into, as the message key a UI renders. */
+export interface Conflict {
+  message: 'pieceReachesOutOfFootprint' | 'pieceReachesAboveCeiling'
+}
+
+/**
+ * What each Piece of the Furnishing runs into, in the order `boxesOf` gives their boxes, none for one that fits
+ * (ADR 0004). Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from
+ * above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the
+ * sky, nothing lies above it.
+ */
+export const conflictsOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): Conflict[][] =>
+  boxesOf(room, furnishing, products).map(({ corners, top }) => [
+    ...(isInside(corners, [room.footprint], tolerance) ? [] : [{ message: 'pieceReachesOutOfFootprint' } as const]),
+    ...(isBelowFaces(
+      corners.map(([x, y]): Point3 => [x, y, top]),
+      room.ceiling,
+      tolerance
+    )
+      ? []
+      : [{ message: 'pieceReachesAboveCeiling' } as const])
+  ])
