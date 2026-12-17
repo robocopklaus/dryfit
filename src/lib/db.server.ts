@@ -9,8 +9,6 @@ import {
   slugOf,
   storeySchema,
   type Home,
-  type Room,
-  type RoomGeometry,
   type SavedFurnishing,
   type SavedProduct,
   type SavedRoom
@@ -81,17 +79,13 @@ export const saveProduct = async (homeId: string, input: unknown, executor: Exec
   )
 }
 
-/** The geometry of a Room, as its row keeps it apart from its id, Name and Furnishings. */
-const geometryOf = ({ id: _id, name: _name, furnishings: _furnishings, ...geometry }: Room): RoomGeometry => geometry
-
 /**
  * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries.
  * Returns its id. The Furnishings it lists are left out, as they are saved apart.
  */
 export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
-  const parsed = roomSchema.parse(input)
-  const { id, name } = parsed
-  const values = { storeyId, slug: slugOf(name), name, geometry: geometryOf(parsed) }
+  const { id, name, furnishings, ...geometry } = roomSchema.parse(input)
+  const values = { storeyId, slug: slugOf(name), name, geometry }
   const returning = { id: room.id }
   return foundId(
     'Room',
