@@ -10,7 +10,7 @@ import { SurfacesView } from './-surfaces-view.tsx'
 const homeRoute = getRouteApi('/homes/$homeSlug')
 
 /** The slug of the Storey above which the Home is cut away; without it the page shows every Storey. */
-const searchSchema = z.object({ upTo: z.string().optional().catch(undefined) })
+const searchSchema = z.object({ upTo: z.string().optional() })
 
 interface CutAwayProps {
   /** At least two Storeys, highest first. */

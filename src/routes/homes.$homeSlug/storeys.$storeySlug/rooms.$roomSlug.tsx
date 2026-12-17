@@ -12,11 +12,8 @@ import { SurfacesView } from '../-surfaces-view.tsx'
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
-/**
- * The slug of the Furnishing shown; without it the page shows the Room empty. The router reads a slug of digits, such
- * as `2024`, as a number, so it is read back as a string.
- */
-const searchSchema = z.object({ furnishing: z.coerce.string().optional() })
+/** The slug of the Furnishing shown; without it the page shows the Room empty. */
+const searchSchema = z.object({ furnishing: z.string().optional() })
 
 /** The colour of a box whose Product has none of its own. */
 const neutralColour = '#737373'
