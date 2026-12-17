@@ -4,7 +4,7 @@ import { atticStudy } from '../../scripts/sample-attic.ts'
 import { storageRoom } from '../../scripts/sample-cellar.ts'
 import { livingRoom } from '../../scripts/sample-data.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
-import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
+import { type RoomChange, sampleHomeWith } from '../../scripts/sample-home-with.ts'
 import { type Room, wholeHomeSchema } from './index.ts'
 
 interface Issue {
@@ -108,7 +108,7 @@ test('one Stair may serve as the counterpart of a Stair below and one above it',
 })
 
 test('a Stair is left unchecked while its own Room or one on a neighbouring Storey has issues of its own', () => {
-  const withoutStorageStair: [Room, object] = [storageRoom, { fixtures: [] }]
+  const withoutStorageStair: RoomChange = [storageRoom, { fixtures: [] }]
   rejectsWith(sampleHomeWith(withoutStorageStair, [livingRoom, { name: '' }]), {
     path: ['storeys', 1, 'rooms', 2, 'name'],
     message: 'nameMustContainLetterOrDigit'
