@@ -70,7 +70,7 @@
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm exec lint-staged --concurrent false",
-    "post-merge": "node scripts/check-home.ts || true",
+    "post-merge": "pnpm db:migrate || true; node scripts/check-home.ts || true",
     "pre-push": "[ \"$(gh pr view --json state -q .state 2>/dev/null)\" != MERGED ] || { echo 'The PR for this branch is merged: branch off main for a new PR.'; exit 1; }"
   },
   "lint-staged": {
