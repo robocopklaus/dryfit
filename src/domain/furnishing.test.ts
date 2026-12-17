@@ -21,14 +21,15 @@ const rejectsWith = (home: unknown, ...issues: Issue[]): void => {
 }
 
 const [cellar, groundFloor, attic] = sampleHome.storeys
-const [study, bedroom] = attic?.rooms ?? []
-assert.ok(cellar && groundFloor && study && bedroom)
+assert.ok(cellar && groundFloor && attic)
+const [study, bedroom] = attic.rooms
+assert.ok(study && bedroom)
 
 /** The sample Home with the Study holding these Furnishings, and the Home these Products. */
 const withStudyFurnishings = (furnishings: Furnishing[], products: Product[] = sampleProducts): WholeHome => ({
   ...sampleHome,
   products,
-  storeys: [cellar, groundFloor, { name: 'Attic', elevation: 2800, rooms: [{ ...study, furnishings }, bedroom] }]
+  storeys: [cellar, groundFloor, { ...attic, rooms: [{ ...study, furnishings }, bedroom] }]
 })
 
 /** The Study's Sideboards with their Piece's fields changed as given. */
@@ -117,4 +118,40 @@ test('a Product of width 0 is rejected with Zod’s own code', () => {
       message: 'Too small: expected number to be >0'
     }))
   )
+})
+
+test('a colour other than #rrggbb is rejected with Zod’s own code and a message key', () => {
+  rejectsWith(
+    withStudyFurnishings(
+      [sideboards],
+      sampleProducts.map(product => ({ ...product, colour: 'brown' }))
+    ),
+    ...sampleProducts.map((_, i) => ({
+      path: ['products', i, 'colour'],
+      code: 'invalid_format',
+      message: 'colourMustBeHexTriplet'
+    }))
+  )
+})
+
+/** The issue of an Attic Room whose Name is a number. */
+const nameIssue = (room: number): Issue => ({
+  path: ['storeys', 2, 'rooms', room, 'name'],
+  code: 'invalid_type',
+  message: 'Invalid input: expected string, received number'
+})
+
+test('a Piece naming no Product is reported along with a shape issue of another Room, but not of its own', () => {
+  const home = withStudyFurnishings(withSideboard({ product: 'Dresser' }))
+  const [, , withDresser] = home.storeys
+  assert.ok(withDresser)
+  const withBedroomUnnamed = { ...withDresser, rooms: [withDresser.rooms[0], { ...bedroom, name: 5 }] }
+  const withStudyUnnamed = { ...withDresser, rooms: [{ ...withDresser.rooms[0], name: 5 }, bedroom] }
+
+  rejectsWith({ ...home, storeys: [cellar, groundFloor, withBedroomUnnamed] }, nameIssue(1), {
+    path: [...sideboardPath, 'product'],
+    code: 'custom',
+    message: 'piecesMustReferenceExistingProduct'
+  })
+  rejectsWith({ ...home, storeys: [cellar, groundFloor, withStudyUnnamed] }, nameIssue(0))
 })

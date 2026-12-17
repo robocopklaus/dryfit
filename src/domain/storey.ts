@@ -9,7 +9,7 @@ import {
   stretchWithin
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
-import { type Named, nameSchema, repeatedNames } from './name.ts'
+import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
 import { type Surface, surfacesOf } from './surfaces.ts'
@@ -45,7 +45,7 @@ export const isList = ({ value }: z.core.ParsePayload): boolean => Array.isArray
 export const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem): z.ZodArray<TItem> =>
   z.array(item).superRefine(
     (items, context) => {
-      for (const i of repeatedNames(items))
+      for (const i of indicesOfRepeatedNames(items))
         context.addIssue({ code: 'custom', path: [i, 'name'], message: 'nameMustBeUnique' })
     },
     { when: isList }

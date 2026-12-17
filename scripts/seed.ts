@@ -33,8 +33,9 @@ interface Page {
 /**
  * Validates a whole Home, then saves it with its Products and Furnishings in place of any Home saved under its name and
  * returns the path of every page it has: its own, its Storeys' and their Rooms'. An invalid Home throws with every
- * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
- * highest, lowest first, then each Storey's page in 3D and with its Plan, followed by its Rooms'.
+ * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same
+ * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
+ * its Rooms'.
  */
 const seedHome = async (input: unknown): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)

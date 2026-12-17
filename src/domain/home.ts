@@ -110,29 +110,32 @@ const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementC
 }
 
 /**
- * Reports each Piece naming no Product of its Home. It reads only what no shape issue lies on or contains, as it runs
- * even on a Home with shape issues, so every issue is reported at once. While the Name of a Product is unusable, which
- * Products the Home holds cannot be told, so nothing is checked.
+ * Reports each Piece naming no Product of its Home. It runs even on a Home with shape issues, so every issue is reported
+ * at once, reading only what they leave readable: a Room with a shape issue is left out, as Zod leaves it without a
+ * value, and while the Name of a Product is unusable, which Products the Home holds cannot be told, so nothing is
+ * checked.
  */
-const checkPiecesNameProducts = (home: WholeHome, context: z.core.$RefinementCtx<WholeHome>): void => {
+const checkPiecesNameExistingProducts = (home: WholeHome, context: z.core.$RefinementCtx<WholeHome>): void => {
   const shapeIssues = context.issues.filter(({ code }) => code !== 'custom' && code !== 'unrecognized_keys')
-  // Each value is read only once this holds for its path, so a value of another kind is never read.
-  const isShaped = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at = [] }) => isPrefix(at, path))
-  const products = isShaped('products') ? (home.products ?? []) : undefined
-  if (!products?.every((_, i) => isShaped('products', i, 'name'))) return
+  /** Whether no shape issue lies on the value at the path, or on one containing it. */
+  const isReadable = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at = [] }) => isPrefix(at, path))
+  /** Whether no shape issue lies inside the value at the path either. */
+  const isWhole = (...path: PropertyKey[]): boolean =>
+    isReadable(...path) && !shapeIssues.some(({ path: at = [] }) => isPrefix(path, at))
+  const products = isReadable('products') ? (home.products ?? []) : undefined
+  if (!products?.every((_, i) => isReadable('products', i, 'name'))) return
   const slugs = new Set(products.map(({ name }) => slugOf(name)))
-  for (const [k, storey] of isShaped('storeys') ? home.storeys.entries() : [])
-    for (const [i, room] of isShaped('storeys', k, 'rooms') ? storey.rooms.entries() : [])
-      for (const [f, furnishing] of isShaped('storeys', k, 'rooms', i, 'furnishings')
-        ? (room.furnishings ?? []).entries()
-        : [])
-        for (const [p, piece] of isShaped('storeys', k, 'rooms', i, 'furnishings', f, 'pieces')
-          ? furnishing.pieces.entries()
-          : []) {
-          const path = ['storeys', k, 'rooms', i, 'furnishings', f, 'pieces', p, 'product']
-          if (isShaped(...path) && !slugs.has(slugOf(piece.product)))
-            context.addIssue({ code: 'custom', path, message: 'piecesMustReferenceExistingProduct' })
-        }
+  for (const [k, storey] of isReadable('storeys') ? home.storeys.entries() : [])
+    for (const [i, room] of isReadable('storeys', k, 'rooms') ? storey.rooms.entries() : [])
+      if (isWhole('storeys', k, 'rooms', i))
+        for (const [f, { pieces }] of (room.furnishings ?? []).entries())
+          for (const [p, { product }] of pieces.entries())
+            if (!slugs.has(slugOf(product)))
+              context.addIssue({
+                code: 'custom',
+                path: ['storeys', k, 'rooms', i, 'furnishings', f, 'pieces', p, 'product'],
+                message: 'piecesMustReferenceExistingProduct'
+              })
 }
 
 /**
@@ -146,6 +149,6 @@ export const wholeHomeSchema = homeSchema
     storeys: withUniqueNames(wholeStoreySchema).superRefine(checkAcrossStoreys, { when: isList })
   })
   // It runs on any input, reading only what is shaped.
-  .superRefine(checkPiecesNameProducts, { when: () => true })
+  .superRefine(checkPiecesNameExistingProducts, { when: () => true })
 
 export type WholeHome = z.infer<typeof wholeHomeSchema>

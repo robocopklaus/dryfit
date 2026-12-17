@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { nameSchema, repeatedNames } from './name.ts'
+import { indicesOfRepeatedNames, nameSchema } from './name.ts'
 import {
   isBelowFaces,
   isInside,
@@ -105,7 +105,7 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   name: nameSchema,
-  // None where it lists none.
+  // Optional, so a Home file from before Furnishings stays valid.
   furnishings: z.array(furnishingSchema).optional()
 })
 
@@ -196,7 +196,7 @@ const checkCriteria = (
 
   // Unique Names are checked even among Furnishings with issues of their own, so every issue is reported at once.
   if (isListShaped('furnishings'))
-    for (const i of repeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
+    for (const i of indicesOfRepeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
 
   // A Piece's edge counts along the Footprint's corners, whether or not the Footprint is usable.
   if (isListShaped('furnishings') && isShaped('footprint'))

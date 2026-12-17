@@ -22,7 +22,7 @@ const onlySaved = (where: string, saved: unknown): SavedDifference => ({ where, 
 const asInFile = ({ id: _id, slug: _slug, furnishings: _furnishings, ...room }: SavedRoom): Room => room
 
 /** A Room of the file as it is compared, without the id that names no saved Room, and without its Furnishings. */
-const compared = ({ id: _id, furnishings: _furnishings, ...room }: Room): Room => room
+const asCompared = ({ id: _id, furnishings: _furnishings, ...room }: Room): Room => room
 
 /** The differences between a Storey of the file, at the path, and the saved Storey of the same Name. */
 const storeyDifferences = (
@@ -36,7 +36,7 @@ const storeyDifferences = (
     ...(saved.elevation === elevation ? [] : [differs(`${path}.elevation`, saved.elevation)]),
     ...rooms.flatMap((room, j) => {
       const savedRoom = saved.rooms.find(({ slug }) => slug === slugs[j])
-      return savedRoom && !isDeepStrictEqual(asInFile(savedRoom), compared(room))
+      return savedRoom && !isDeepStrictEqual(asInFile(savedRoom), asCompared(room))
         ? [differs(`${path}.rooms[${j}]`, asInFile(savedRoom))]
         : []
     }),

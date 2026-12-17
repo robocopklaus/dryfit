@@ -23,7 +23,7 @@ export interface Named {
  * The index of each item whose Name an earlier item holds. It skips an item without a usable name, so it reads a list
  * whose items have issues of their own.
  */
-export const repeatedNames = (items: Named[]): number[] => {
+export const indicesOfRepeatedNames = (items: Named[]): number[] => {
   const slugs = new Set<string>()
   return [...items.entries()].flatMap(([i, item]) => {
     const name: unknown = (item as Partial<Named> | null)?.name

@@ -125,6 +125,9 @@ const toProduct = ({ homeId: _homeId, colour, ...fields }: typeof product.$infer
   ...(colour === null ? {} : { colour })
 })
 
+/** Reshapes a row into a Furnishing without validating it again. */
+const toFurnishing = ({ roomId: _roomId, ...fields }: typeof furnishing.$inferSelect): SavedFurnishing => fields
+
 /**
  * Reshapes a row into a Room with its Furnishings without validating it again, so a Room saved under a looser
  * criterion still loads.
@@ -157,13 +160,7 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
   const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
   const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
   const furnishingRows = await db
-    .select({
-      id: furnishing.id,
-      roomId: furnishing.roomId,
-      slug: furnishing.slug,
-      name: furnishing.name,
-      pieces: furnishing.pieces
-    })
+    .select()
     .from(furnishing)
     .where(
       inArray(
@@ -181,12 +178,7 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
       ...storeyRow,
       rooms: roomRows
         .filter(({ storeyId }) => storeyId === storeyRow.id)
-        .map(roomRow =>
-          toRoom(
-            roomRow,
-            furnishingRows.filter(({ roomId }) => roomId === roomRow.id).map(({ roomId: _roomId, ...fields }) => fields)
-          )
-        )
+        .map(roomRow => toRoom(roomRow, furnishingRows.filter(({ roomId }) => roomId === roomRow.id).map(toFurnishing)))
     }))
   }
 }
