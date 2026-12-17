@@ -68,8 +68,9 @@ export interface PieceBox {
    * first corner before it is turned.
    */
   corners: Point[]
-  /** Its underside and its top, up from the Floor. */
+  /** Its underside, up from the Floor. */
   bottom: number
+  /** Its top, up from the Floor. */
   top: number
 }
 
@@ -85,6 +86,7 @@ export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: P
     if (!product || !segment) return []
     const { width, depth, height } = product
     // In the edge's frame, how far along it and how far to its right.
+    const toPlan = fromFrameOf(segment)
     const [near, far, back, front] = [offset, offset + width, -distance, -distance - depth]
     const unturned = (
       [
@@ -93,9 +95,10 @@ export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: P
         [far, front],
         [near, front]
       ] satisfies Point[]
-    ).map(fromFrameOf(segment))
-    const [cx, cy] = fromFrameOf(segment)([offset + width / 2, -distance - depth / 2])
-    const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)]
+    ).map(toPlan)
+    const [cx, cy] = toPlan([offset + width / 2, -distance - depth / 2])
+    const radians = (turn * Math.PI) / 180
+    const [cos, sin] = [Math.cos(radians), Math.sin(radians)]
     const corners = unturned.map(([x, y]): Point => [
       cx + (x - cx) * cos - (y - cy) * sin,
       cy + (x - cx) * sin + (y - cy) * cos

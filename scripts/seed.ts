@@ -23,8 +23,9 @@ import { sampleHome } from './sample-home.ts'
 
 interface Page {
   /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan, and ` up to `
-   * and a Storey's name after the Home's when the page cuts away the Storeys above that one.
+   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan, ` up to ` and a
+   * Storey's name after the Home's when the page cuts away the Storeys above that one, and ` with ` and a Furnishing's
+   * name after the Room's when the page shows that Furnishing.
    */
   name: string
   path: string

@@ -12,10 +12,13 @@ import { SurfacesView } from '../-surfaces-view.tsx'
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
-/** The slug of the Furnishing shown; without it the page shows the Room empty. */
-const searchSchema = z.object({ furnishing: z.string().optional().catch(undefined) })
+/**
+ * The slug of the Furnishing shown; without it the page shows the Room empty. The router reads a slug of digits, such
+ * as `2024`, as a number, so it is read back as a string.
+ */
+const searchSchema = z.object({ furnishing: z.coerce.string().optional() })
 
-/** A box whose Product has no colour of its own. */
+/** The colour of a box whose Product has none of its own. */
 const neutralColour = '#737373'
 
 interface FurnishingSwitchProps {
@@ -88,13 +91,14 @@ const RoomPage = () => {
   )
 }
 
-/**
- * Picks the Room out of its Storey, so a Room of another Storey is not found. A `furnishing` naming no Furnishing of
- * the Room is dropped from the URL, so its link to the Room empty is marked as the current page.
- */
+/** Picks the Room out of its Storey, so a Room of another Storey is not found. */
 export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug')({
   validateSearch: searchSchema,
   loaderDeps: ({ search: { furnishing } }) => ({ furnishing }),
+  /**
+   * A `furnishing` naming no Furnishing of the Room is dropped from the URL, as the page shows the Room empty then, and
+   * its link to the Room empty is marked as the current page.
+   */
   loader: async ({ params, deps: { furnishing }, parentMatchPromise }) => {
     const { loaderData: storey } = await parentMatchPromise
     const room = storey?.rooms.find(({ slug }) => slug === params.roomSlug)
