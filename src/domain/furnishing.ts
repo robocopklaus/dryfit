@@ -1,5 +1,7 @@
 import { z } from 'zod'
-import { nameSchema } from './name.ts'
+import { fromFrameOf, type Point, segmentsOf } from '../lib/geometry/index.ts'
+import { nameSchema, slugOf } from './name.ts'
+import type { Room } from './room.ts'
 import { millimetres } from './tolerance.ts'
 
 /** A size of a Product, saved in an integer column of its own. */
@@ -57,3 +59,46 @@ export interface SavedFurnishing extends Furnishing {
   id: string
   slug: string
 }
+
+/** A Piece's box in place, with the Product it is. */
+export interface PieceBox {
+  product: Product
+  /**
+   * The box seen from above, x and y as in the Footprint, counterclockwise from the end of its back nearer its edge's
+   * first corner before it is turned.
+   */
+  corners: Point[]
+  /** Its underside and its top, up from the Floor. */
+  bottom: number
+  top: number
+}
+
+/**
+ * The box of each Piece of the Furnishing in its Room. Unturned, its width runs along its edge and its depth away from
+ * it, its back towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise.
+ * A Piece naming no Product or no edge, which its Home's schema rejects, has none.
+ */
+export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
+  pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
+    const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
+    const segment = segmentsOf(footprint)[edge]
+    if (!product || !segment) return []
+    const { width, depth, height } = product
+    // In the edge's frame, how far along it and how far to its right.
+    const [near, far, back, front] = [offset, offset + width, -distance, -distance - depth]
+    const unturned = (
+      [
+        [near, back],
+        [far, back],
+        [far, front],
+        [near, front]
+      ] satisfies Point[]
+    ).map(fromFrameOf(segment))
+    const [cx, cy] = fromFrameOf(segment)([offset + width / 2, -distance - depth / 2])
+    const [cos, sin] = [Math.cos((turn * Math.PI) / 180), Math.sin((turn * Math.PI) / 180)]
+    const corners = unturned.map(([x, y]): Point => [
+      cx + (x - cx) * cos - (y - cy) * sin,
+      cy + (x - cx) * sin + (y - cy) * cos
+    ])
+    return [{ product, corners, bottom: elevation, top: elevation + height }]
+  })

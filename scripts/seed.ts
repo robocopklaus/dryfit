@@ -35,7 +35,7 @@ interface Page {
  * returns the path of every page it has: its own, its Storeys' and their Rooms'. An invalid Home throws with every
  * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same
  * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
- * its Rooms'.
+ * its Rooms', each empty and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -64,9 +64,15 @@ const seedHome = async (input: unknown): Promise<Page[]> => {
       )
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
-        for (const furnishing of room.furnishings ?? [])
+        const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
+        pages.push({ name: room.name, path: roomPath })
+        for (const furnishing of room.furnishings ?? []) {
           await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
-        pages.push({ name: room.name, path: `${storeyPath}/rooms/${slugOf(room.name)}` })
+          pages.push({
+            name: `${room.name} with ${furnishing.name}`,
+            path: `${roomPath}?furnishing=${slugOf(furnishing.name)}`
+          })
+        }
       }
     }
   })

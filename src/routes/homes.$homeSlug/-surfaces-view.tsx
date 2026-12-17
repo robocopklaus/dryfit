@@ -1,6 +1,7 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
 import type { Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
@@ -12,6 +13,8 @@ interface SurfacesViewProps {
    * Home's, keeps the camera in place while some are hidden.
    */
   readonly framed?: Surface[]
+  /** Drawn in the surfaces' frame: millimetres, x and y as in the Footprint and z up. */
+  readonly children?: ReactNode
 }
 
 interface FlatSurface {
@@ -76,7 +79,7 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
  * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole page behind the
  * page's heading.
  */
-export const SurfacesView = ({ surfaces, framed = surfaces }: SurfacesViewProps) => {
+export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(
     framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
@@ -108,6 +111,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces }: SurfacesViewProps)
                 </mesh>
               )
             })}
+            {children}
           </group>
           {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
               each render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as
