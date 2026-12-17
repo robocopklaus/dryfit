@@ -1,8 +1,21 @@
 import { asc, eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
-import { homeSchema, roomSchema, slugOf, storeySchema, type Home, type SavedRoom } from '../domain/index.ts'
-import { home, room, storey } from './tables.server.ts'
+import {
+  furnishingSchema,
+  homeSchema,
+  productSchema,
+  roomSchema,
+  slugOf,
+  storeySchema,
+  type Home,
+  type Room,
+  type RoomGeometry,
+  type SavedFurnishing,
+  type SavedProduct,
+  type SavedRoom
+} from '../domain/index.ts'
+import { furnishing, home, product, room, storey } from './tables.server.ts'
 
 export const databaseUrl = z
   .url({ protocol: /^postgres(ql)?$/, error: 'Set DATABASE_URL to a Postgres URL, such as in .env (see .env.example)' })
@@ -52,12 +65,33 @@ export const saveStorey = async (homeId: string, input: unknown, executor: Execu
 }
 
 /**
+ * Creates a Product in the Home with the given id, or replaces the Product with the id it carries. Returns its id.
+ */
+export const saveProduct = async (homeId: string, input: unknown, executor: Executor = db): Promise<string> => {
+  const { id, ...fields } = productSchema.parse(input)
+  // Null, not left out, so a Product saved again without a colour loses the one it had.
+  const values = { homeId, slug: slugOf(fields.name), ...fields, colour: fields.colour ?? null }
+  const returning = { id: product.id }
+  return foundId(
+    'Product',
+    id,
+    id
+      ? await executor.update(product).set(values).where(eq(product.id, id)).returning(returning)
+      : await executor.insert(product).values(values).returning(returning)
+  )
+}
+
+/** The geometry of a Room, as its row keeps it apart from its id, Name and Furnishings. */
+const geometryOf = ({ id: _id, name: _name, furnishings: _furnishings, ...geometry }: Room): RoomGeometry => geometry
+
+/**
  * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries.
- * Returns its id.
+ * Returns its id. The Furnishings it lists are left out, as they are saved apart.
  */
 export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
-  const { id, name, ...geometry } = roomSchema.parse(input)
-  const values = { storeyId, slug: slugOf(name), name, geometry }
+  const parsed = roomSchema.parse(input)
+  const { id, name } = parsed
+  const values = { storeyId, slug: slugOf(name), name, geometry: geometryOf(parsed) }
   const returning = { id: room.id }
   return foundId(
     'Room',
@@ -68,14 +102,49 @@ export const saveRoom = async (storeyId: string, input: unknown, executor: Execu
   )
 }
 
-/** Reshapes a row into a Room without validating it again, so a Room saved under a looser criterion still loads. */
-const toRoom = ({ id, slug, name, geometry }: typeof room.$inferSelect): SavedRoom => ({ id, slug, name, ...geometry })
+/**
+ * Creates a Furnishing in the Room with the given id, or replaces the Furnishing with the id it carries. Returns its
+ * id. Whether its Pieces name Products of the Home and edges of the Room is checked with the whole Home.
+ */
+export const saveFurnishing = async (roomId: string, input: unknown, executor: Executor = db): Promise<string> => {
+  const { id, ...fields } = furnishingSchema.parse(input)
+  const values = { roomId, slug: slugOf(fields.name), ...fields }
+  const returning = { id: furnishing.id }
+  return foundId(
+    'Furnishing',
+    id,
+    id
+      ? await executor.update(furnishing).set(values).where(eq(furnishing.id, id)).returning(returning)
+      : await executor.insert(furnishing).values(values).returning(returning)
+  )
+}
 
-/** Loads every Home without its Storeys, ordered by name. */
-export const loadHomes = (): Promise<Omit<Home, 'storeys'>[]> =>
+/** Reshapes a row into a Product without validating it again, leaving out a colour it has none of. */
+const toProduct = ({ homeId: _homeId, colour, ...fields }: typeof product.$inferSelect): SavedProduct => ({
+  ...fields,
+  ...(colour === null ? {} : { colour })
+})
+
+/**
+ * Reshapes a row into a Room with its Furnishings without validating it again, so a Room saved under a looser
+ * criterion still loads.
+ */
+const toRoom = ({ id, slug, name, geometry }: typeof room.$inferSelect, furnishings: SavedFurnishing[]): SavedRoom => ({
+  id,
+  slug,
+  name,
+  ...geometry,
+  furnishings
+})
+
+/** Loads every Home without its Products and Storeys, ordered by name. */
+export const loadHomes = (): Promise<Omit<Home, 'products' | 'storeys'>[]> =>
   db.select({ id: home.id, slug: home.slug, name: home.name }).from(home).orderBy(asc(home.name))
 
-/** Loads the Home with the given slug, its Storeys ordered by elevation and each Storey's Rooms by name, or undefined when there is none. */
+/**
+ * Loads the Home with the given slug, its Products ordered by name, its Storeys by elevation, each Storey's Rooms by
+ * name and each Room's Furnishings by name, or undefined when there is none.
+ */
 export const loadHome = async (slug: string): Promise<Home | undefined> => {
   const [homeRow] = await db.select().from(home).where(eq(home.slug, slug))
   if (!homeRow) return undefined
@@ -87,17 +156,42 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
     .orderBy(asc(storey.elevation))
   const storeyIds = storeyRows.map(storeyRow => storeyRow.id)
   const roomRows = await db.select().from(room).where(inArray(room.storeyId, storeyIds)).orderBy(asc(room.name))
+  const furnishingRows = await db
+    .select({
+      id: furnishing.id,
+      roomId: furnishing.roomId,
+      slug: furnishing.slug,
+      name: furnishing.name,
+      pieces: furnishing.pieces
+    })
+    .from(furnishing)
+    .where(
+      inArray(
+        furnishing.roomId,
+        roomRows.map(roomRow => roomRow.id)
+      )
+    )
+    .orderBy(asc(furnishing.name))
+  const productRows = await db.select().from(product).where(eq(product.homeId, homeRow.id)).orderBy(asc(product.name))
   return {
     ...homeFields,
     ...(groundLevel === null ? {} : { groundLevel }),
+    products: productRows.map(toProduct),
     storeys: storeyRows.map(storeyRow => ({
       ...storeyRow,
-      rooms: roomRows.filter(({ storeyId }) => storeyId === storeyRow.id).map(toRoom)
+      rooms: roomRows
+        .filter(({ storeyId }) => storeyId === storeyRow.id)
+        .map(roomRow =>
+          toRoom(
+            roomRow,
+            furnishingRows.filter(({ roomId }) => roomId === roomRow.id).map(({ roomId: _roomId, ...fields }) => fields)
+          )
+        )
     }))
   }
 }
 
-/** Deletes the Home with the given id, with its Storeys and their Rooms. */
+/** Deletes the Home with the given id, with its Products, its Storeys, their Rooms and their Furnishings. */
 export const deleteHome = async (id: string, executor: Executor = db): Promise<void> => {
   foundId('Home', id, await executor.delete(home).where(eq(home.id, id)).returning({ id: home.id }))
 }

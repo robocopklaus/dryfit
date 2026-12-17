@@ -29,7 +29,9 @@ test('the save command prints the id of a saved Room', async () => {
 
   assert.equal(status, 0)
   const id = stdout.trim()
-  assert.deepEqual((await loadHome(homeSlug))?.storeys[0]?.rooms, [{ id, slug: 'kitchen', ...kitchen }])
+  assert.deepEqual((await loadHome(homeSlug))?.storeys[0]?.rooms, [
+    { id, slug: 'kitchen', ...kitchen, furnishings: [] }
+  ])
 })
 
 test('the save command exits non-zero with the error path when a document is invalid', () => {

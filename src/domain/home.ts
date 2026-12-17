@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { isReachingInto } from '../lib/geometry/index.ts'
 import { isCoinciding } from './fixture.ts'
-import { nameSchema } from './name.ts'
-import type { Room } from './room.ts'
+import { productSchema, type SavedProduct } from './furnishing.ts'
+import { nameSchema, slugOf } from './name.ts'
+import { isPrefix, type Room } from './room.ts'
 import { isList, type Storey, type WholeStorey, wholeStoreySchema, withUniqueNames } from './storey.ts'
 import { tolerance } from './tolerance.ts'
 
@@ -13,10 +14,11 @@ export const homeSchema = z.strictObject({
   groundLevel: z.int32().optional()
 })
 
-/** A saved Home with its Storeys. */
+/** A saved Home with its Products and Storeys. */
 export interface Home extends z.infer<typeof homeSchema> {
   id: string
   slug: string
+  products: SavedProduct[]
   storeys: Storey[]
 }
 
@@ -108,11 +110,42 @@ const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementC
 }
 
 /**
+ * Reports each Piece naming no Product of its Home. It reads only what no shape issue lies on or contains, as it runs
+ * even on a Home with shape issues, so every issue is reported at once. While the Name of a Product is unusable, which
+ * Products the Home holds cannot be told, so nothing is checked.
+ */
+const checkPiecesNameProducts = (home: WholeHome, context: z.core.$RefinementCtx<WholeHome>): void => {
+  const shapeIssues = context.issues.filter(({ code }) => code !== 'custom' && code !== 'unrecognized_keys')
+  // Each value is read only once this holds for its path, so a value of another kind is never read.
+  const isShaped = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at = [] }) => isPrefix(at, path))
+  const products = isShaped('products') ? (home.products ?? []) : undefined
+  if (!products?.every((_, i) => isShaped('products', i, 'name'))) return
+  const slugs = new Set(products.map(({ name }) => slugOf(name)))
+  for (const [k, storey] of isShaped('storeys') ? home.storeys.entries() : [])
+    for (const [i, room] of isShaped('storeys', k, 'rooms') ? storey.rooms.entries() : [])
+      for (const [f, furnishing] of isShaped('storeys', k, 'rooms', i, 'furnishings')
+        ? (room.furnishings ?? []).entries()
+        : [])
+        for (const [p, piece] of isShaped('storeys', k, 'rooms', i, 'furnishings', f, 'pieces')
+          ? furnishing.pieces.entries()
+          : []) {
+          const path = ['storeys', k, 'rooms', i, 'furnishings', f, 'pieces', p, 'product']
+          if (isShaped(...path) && !slugs.has(slugOf(piece.product)))
+            context.addIssue({ code: 'custom', path, message: 'piecesMustReferenceExistingProduct' })
+        }
+}
+
+/**
  * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
  * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
  */
-export const wholeHomeSchema = homeSchema.omit({ id: true }).extend({
-  storeys: withUniqueNames(wholeStoreySchema).superRefine(checkAcrossStoreys, { when: isList })
-})
+export const wholeHomeSchema = homeSchema
+  .omit({ id: true })
+  .extend({
+    products: withUniqueNames(productSchema).optional(),
+    storeys: withUniqueNames(wholeStoreySchema).superRefine(checkAcrossStoreys, { when: isList })
+  })
+  // It runs on any input, reading only what is shaped.
+  .superRefine(checkPiecesNameProducts, { when: () => true })
 
 export type WholeHome = z.infer<typeof wholeHomeSchema>

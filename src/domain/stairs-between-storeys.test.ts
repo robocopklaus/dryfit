@@ -28,7 +28,7 @@ const withRooms = (...changes: [Room, object][]): unknown => ({
   ...sampleHome,
   storeys: sampleHome.storeys.map(storey => ({
     ...storey,
-    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed === room)?.[1] }))
+    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed.name === room.name)?.[1] }))
   }))
 })
 

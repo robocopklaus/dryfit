@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { nameSchema } from './name.ts'
+import { nameSchema, repeatedNames } from './name.ts'
 import {
   isBelowFaces,
   isInside,
@@ -11,6 +11,7 @@ import {
 } from '../lib/geometry/index.ts'
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
+import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
 import {
   canUseFootprint,
   type Corner,
@@ -87,7 +88,8 @@ const fixtureIssue = (
   return undefined
 }
 
-const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix.every((key, i) => key === path[i])
+export const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean =>
+  prefix.every((key, i) => key === path[i])
 
 const geometryShape = z.strictObject({
   footprint: footprintSchema,
@@ -102,15 +104,19 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
-  name: nameSchema
+  name: nameSchema,
+  // None where it lists none.
+  furnishings: z.array(furnishingSchema).optional()
 })
+
+type RoomShape = z.infer<typeof roomShape>
 
 /**
  * Reports what the criteria find, reading only what they may: a value with a shape issue on it, inside it or on one
  * containing it is left out, and so is a value an earlier criterion found unusable.
  */
 const checkCriteria = (
-  { footprint, edges, ceiling, openings, fixtures }: RoomGeometry,
+  { footprint, edges, ceiling, openings, fixtures, furnishings = [] }: RoomShape,
   issues: z.core.$ZodIssue[],
   report: (path: PropertyKey[], message: string) => void
 ): void => {
@@ -118,8 +124,8 @@ const checkCriteria = (
   const shapeIssues = issues.filter(({ code }) => code !== 'unrecognized_keys')
   const isShaped = (...path: PropertyKey[]): boolean =>
     !shapeIssues.some(({ path: at }) => isPrefix(at, path) || isPrefix(path, at))
-  /** Whether the list in the field is shaped as a whole, though some of its items may not be. */
-  const isListShaped = (field: PropertyKey): boolean => !shapeIssues.some(({ path: at }) => isPrefix(at, [field]))
+  /** Whether the list at the path is shaped as a whole, though some of its items may not be. */
+  const isListShaped = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at }) => isPrefix(at, path))
 
   const isFootprintUsable =
     isShaped('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))
@@ -187,6 +193,18 @@ const checkCriteria = (
       const message = isShaped('fixtures', i) && fixtureIssue(fixture, footprint, usableCeiling)
       if (message) report(['fixtures', i], message)
     }
+
+  // Unique Names are checked even among Furnishings with issues of their own, so every issue is reported at once.
+  if (isListShaped('furnishings'))
+    for (const i of repeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
+
+  // A Piece's edge counts along the Footprint's corners, whether or not the Footprint is usable.
+  if (isListShaped('furnishings') && isShaped('footprint'))
+    for (const [i, furnishing] of furnishings.entries())
+      if (isListShaped('furnishings', i, 'pieces'))
+        for (const [j, piece] of furnishing.pieces.entries())
+          if (isShaped('furnishings', i, 'pieces', j, 'edge') && footprint[piece.edge] === undefined)
+            report(['furnishings', i, 'pieces', j, 'edge'], 'piecesMustReferenceExistingEdge')
 }
 
 /**
@@ -194,7 +212,7 @@ const checkCriteria = (
  * outside the shape's own checks, as Zod skips those after a non-integer anywhere in the Room: this way a non-integer,
  * like any other shape issue, leaves out only its own value. `z.custom` takes any value, as the shape is checked inside.
  */
-export const roomSchema = z.custom<RoomGeometry>().transform((value, context) => {
+export const roomSchema = z.custom<RoomShape>().transform((value, context) => {
   const { data, error } = roomShape.safeParse(value)
   const issues = error?.issues ?? []
   for (const issue of issues) context.addIssue({ ...issue })
@@ -205,8 +223,9 @@ export const roomSchema = z.custom<RoomGeometry>().transform((value, context) =>
 
 export type Room = z.infer<typeof roomSchema>
 
-/** A saved Room, which always carries its id and slug. */
+/** A saved Room, which always carries its id and slug, and its saved Furnishings. */
 export interface SavedRoom extends Room {
   id: string
   slug: string
+  furnishings: SavedFurnishing[]
 }

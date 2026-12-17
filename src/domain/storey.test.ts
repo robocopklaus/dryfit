@@ -35,7 +35,7 @@ test('a Storey whose elevation a 32-bit integer cannot hold is rejected', () => 
 test("a Storey's Rooms show in their Home's frame with every corner and hole exactly its elevation above where the Room alone shows it", () => {
   const rooms = generateRooms(2000, 1)
     .filter(hasValidShape)
-    .map((room, i): SavedRoom => ({ ...room, id: String(i), slug: String(i) }))
+    .map((room, i): SavedRoom => ({ ...room, id: String(i), slug: String(i), furnishings: [] }))
   for (const elevation of [-2750, 0, 2800]) {
     const storey: Storey = { id: 'storey', slug: 'storey', name: 'Attic', elevation, rooms }
     const raise = (points: Surface['corners']): Surface['corners'] =>

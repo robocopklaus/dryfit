@@ -62,7 +62,7 @@ const isTakenNameError = (error: unknown): boolean => error instanceof Error && 
 
 const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
 
-const savedKitchen = (id: string): SavedRoom => ({ id, slug: 'kitchen', ...kitchen })
+const savedKitchen = (id: string): SavedRoom => ({ id, slug: 'kitchen', ...kitchen, furnishings: [] })
 
 test('a saved Room loads back identical, with its slug', async () => {
   const testStorey = await saveTestStorey()
@@ -78,7 +78,7 @@ test('saving a Room with an existing id replaces it', async () => {
   const pantry = { id, ...kitchen, name: 'Pantry' }
 
   assert.equal(await saveRoom(storeyId, pantry), id)
-  assert.deepEqual(await loadRoomOf(testStorey, id), { ...pantry, slug: 'pantry' })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { ...pantry, slug: 'pantry', furnishings: [] })
 })
 
 test('saving a Room with an unknown id is rejected and writes nothing', async () => {
@@ -97,6 +97,7 @@ test('saving a Storey under an unknown Home is rejected and leaves it unchanged'
   await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }), isUnknownParentError)
   assert.deepEqual(await loadHome(home.slug), {
     ...home,
+    products: [],
     storeys: [{ id, slug: 'ground-floor', ...storey, rooms: [] }]
   })
 })
@@ -132,6 +133,7 @@ test('a Home loads by its slug, with its Storeys ordered by elevation and each R
 
   assert.deepEqual(await loadHome(home.slug), {
     ...home,
+    products: [],
     storeys: [
       { id: cellarId, slug: 'cellar', ...cellar, rooms: [] },
       {
@@ -139,12 +141,17 @@ test('a Home loads by its slug, with its Storeys ordered by elevation and each R
         slug: 'ground-floor',
         ...groundFloor,
         rooms: [
-          { id: balconyId, slug: 'balcony', ...coveredBalcony },
+          { id: balconyId, slug: 'balcony', ...coveredBalcony, furnishings: [] },
           savedKitchen(kitchenId),
-          { id: livingId, slug: 'living-room', ...livingRoom }
+          { id: livingId, slug: 'living-room', ...livingRoom, furnishings: [] }
         ]
       },
-      { id: atticId, slug: 'attic', ...attic, rooms: [{ id: studyId, slug: 'study', ...atticStudy }] }
+      {
+        id: atticId,
+        slug: 'attic',
+        ...attic,
+        rooms: [{ id: studyId, slug: 'study', ...atticStudy, furnishings: [] }]
+      }
     ]
   })
 })
@@ -152,11 +159,11 @@ test('a Home loads by its slug, with its Storeys ordered by elevation and each R
 test('a Home loads with its Ground level, and without one once saved again without it', async () => {
   const { id, name, slug } = await saveTestHome()
   await saveHome({ id, name, groundLevel: -300 })
-  assert.deepEqual(await loadHome(slug), { id, slug, name, groundLevel: -300, storeys: [] })
+  assert.deepEqual(await loadHome(slug), { id, slug, name, groundLevel: -300, products: [], storeys: [] })
 
   await saveHome({ id, name })
 
-  assert.deepEqual(await loadHome(slug), { id, slug, name, storeys: [] })
+  assert.deepEqual(await loadHome(slug), { id, slug, name, products: [], storeys: [] })
 })
 
 test('every Home loads with its id, slug and name, ordered by name', async () => {
@@ -189,6 +196,7 @@ test('a rejected save of a new Room writes nothing', async () => {
   await rejectsWith(saveRoom(storeyId, { ...kitchen, footprint: clockwiseFootprint }), clockwiseIssue)
   assert.deepEqual(await loadHome(home.slug), {
     ...home,
+    products: [],
     storeys: [{ id: storeyId, slug: 'ground-floor', name: 'Ground floor', elevation: 0, rooms: [] }]
   })
 })

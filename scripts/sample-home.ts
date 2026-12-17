@@ -2,17 +2,32 @@ import type { WholeHome } from '../src/domain/index.ts'
 import { atticBedroom, atticStudy } from './sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
 import { storageRoom } from './sample-cellar.ts'
+import { bench, pantry, readingCorner, sampleProducts, sideboards, stoveShelf } from './sample-furnishings.ts'
 
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
- * ground floor at it, so its Floors lie in the plane of the ground.
+ * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings.
  */
 export const sampleHome: WholeHome = {
   name: 'Sample home',
   groundLevel: 0,
+  products: sampleProducts,
   storeys: [
     { name: 'Cellar', elevation: -2400, rooms: [storageRoom] },
-    { name: 'Ground floor', elevation: 0, rooms: [kitchen, coveredBalcony, livingRoom, kitchenDiner] },
-    { name: 'Attic', elevation: 2800, rooms: [atticStudy, atticBedroom] }
+    {
+      name: 'Ground floor',
+      elevation: 0,
+      rooms: [
+        { ...kitchen, furnishings: [pantry] },
+        { ...coveredBalcony, furnishings: [bench] },
+        { ...livingRoom, furnishings: [stoveShelf] },
+        kitchenDiner
+      ]
+    },
+    {
+      name: 'Attic',
+      elevation: 2800,
+      rooms: [{ ...atticStudy, furnishings: [sideboards, readingCorner] }, atticBedroom]
+    }
   ]
 }

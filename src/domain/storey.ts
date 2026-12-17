@@ -9,7 +9,7 @@ import {
   stretchWithin
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
-import { nameSchema, slugOf } from './name.ts'
+import { type Named, nameSchema, repeatedNames } from './name.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
 import { type Surface, surfacesOf } from './surfaces.ts'
@@ -38,26 +38,15 @@ export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
 
 export const isList = ({ value }: z.core.ParsePayload): boolean => Array.isArray(value)
 
-interface Named {
-  name: string
-}
-
 /**
  * A list in which no two items share a Name, reporting each item whose Name an earlier one holds. The check runs even
- * when an item has issues of its own, so every issue is reported at once; it skips an item without a usable name, and
- * input that is no list at all.
+ * when an item has issues of its own, so every issue is reported at once, and skips input that is no list at all.
  */
 export const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem): z.ZodArray<TItem> =>
   z.array(item).superRefine(
     (items, context) => {
-      const slugs = new Set<string>()
-      for (const [i, value] of items.entries()) {
-        const name: unknown = (value as Partial<Named> | null)?.name
-        if (typeof name !== 'string') continue
-        const slug = slugOf(name)
-        if (slugs.has(slug)) context.addIssue({ code: 'custom', path: [i, 'name'], message: 'nameMustBeUnique' })
-        slugs.add(slug)
-      }
+      for (const i of repeatedNames(items))
+        context.addIssue({ code: 'custom', path: [i, 'name'], message: 'nameMustBeUnique' })
     },
     { when: isList }
   )
