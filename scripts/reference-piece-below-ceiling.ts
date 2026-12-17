@@ -8,7 +8,7 @@
 // reaches above the Ceiling at most.
 import { boxesOf, conflictsOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { type Point, type Point3, distanceToRegion, planeOf } from './reference-geometry.ts'
+import { type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
 
 /** A face seen from above with its plane and its bounds, which spare most points the distance to it. */
 interface Face {
@@ -18,7 +18,7 @@ interface Face {
 }
 
 const faceOf = (corners: Point3[]): Face => {
-  const region = corners.map(([x, y]): Point => [x, y])
+  const region = corners.map(toPoint)
   const [xs, ys] = [region.map(([x]) => x), region.map(([, y]) => y)]
   return {
     region,

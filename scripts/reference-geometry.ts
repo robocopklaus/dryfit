@@ -15,7 +15,7 @@ const distanceToSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): n
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 }
 
-/** By the even-odd rule, so a face may run either way, and one that does not cross itself shares it with any other. */
+/** By the even-odd rule, so a face may run either way; for a face that does not cross itself it agrees with any other rule. */
 export const isInside = ([px, py]: Point, polygon: Point[]): boolean =>
   polygon.reduce((inside, [xi, yi], i) => {
     const [xj, yj] = polygon.at(i - 1) ?? [xi, yi]

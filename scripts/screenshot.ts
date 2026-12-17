@@ -5,7 +5,8 @@
 // killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
 // contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`, and
-// `--locale <locale>` each page in that locale in place of the one the browser prefers, as `<name>-<locale>.png`.
+// `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
+// `<name>-<locale>-narrow.png`.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
@@ -19,7 +20,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
-import { locales } from '../src/paraglide/runtime.js'
+import { baseLocale, locales } from '../src/paraglide/runtime.js'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
@@ -58,6 +59,8 @@ const { values, positionals } = parseArgs({
   }
 })
 const locale = z.enum(locales).optional().parse(values.locale)
+/** Follows the page's name in its image's name, before the screen's suffix. */
+const localeSuffix = locale === undefined ? '' : `-${locale}`
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
 // Resolved here, as `pnpm seed` runs in the code's own directory.
 const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
@@ -138,8 +141,9 @@ const screenshotPage = (url: string, size: string, file: string): void => {
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         '--hide-scrollbars',
-        // The app picks the locale the browser prefers, as it sets no cookie of its own.
-        ...(locale === undefined ? [] : [`--accept-lang=${locale}`]),
+        // The app picks the locale the browser prefers, as it sets no cookie of its own, so the base locale is asked for
+        // too, whatever language the machine prefers.
+        `--accept-lang=${locale ?? baseLocale}`,
         `--window-size=${size}`,
         '--virtual-time-budget=20000',
         '--dump-dom',
@@ -174,7 +178,7 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
     const status = await statusOnceUp(url)
     if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
     for (const { suffix, size } of screens) {
-      const file = join(output, `${slugOf(page.name)}${locale === undefined ? '' : `-${locale}`}${suffix}.png`)
+      const file = join(output, `${slugOf(page.name)}${localeSuffix}${suffix}.png`)
       screenshotPage(url, size, file)
       console.log(file)
     }
