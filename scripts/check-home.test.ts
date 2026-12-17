@@ -4,6 +4,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 
 /** Writes the Home into a JSON file of its own and returns its path. */
@@ -13,18 +14,38 @@ const writeHomeFile = (home: unknown): string => {
   return file
 }
 
+const [cellar, groundFloor, attic] = sampleHome.storeys
+assert.ok(cellar && groundFloor && attic)
+const [study, ...otherRooms] = attic.rooms
+assert.ok(study)
+/** The sample Home without the Study's Reading corner, so all its Pieces fit. */
+const fitting = {
+  ...sampleHome,
+  storeys: [cellar, groundFloor, { ...attic, rooms: [{ ...study, furnishings: [sideboards] }, ...otherRooms] }]
+}
+
 const checkHome = (...files: string[]) =>
   spawnSync(process.execPath, ['scripts/check-home.ts', ...files], { encoding: 'utf8' })
 
-test('a valid Home passes in silence', () => {
-  const { status, stdout, stderr } = checkHome(writeHomeFile(sampleHome))
+test('a valid Home whose Pieces all fit passes in silence', () => {
+  const { status, stdout, stderr } = checkHome(writeHomeFile(fitting))
 
   assert.equal(status, 0)
   assert.equal(stdout + stderr, '')
 })
 
+test('a Piece that does not fit is reported as a warning with its path, and passes', () => {
+  const file = writeHomeFile(sampleHome)
+
+  const { status, stdout, stderr } = checkHome(file)
+
+  assert.equal(status, 0)
+  assert.equal(stdout, '')
+  assert.equal(stderr, `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces.0: pieceReachesAboveCeiling\n`)
+})
+
 test('an invalid Home is reported with its file and every issue, and fails', () => {
-  const valid = writeHomeFile(sampleHome)
+  const valid = writeHomeFile(fitting)
   const invalid = writeHomeFile({ ...sampleHome, name: '' })
 
   const { status, stderr } = checkHome(valid, invalid)

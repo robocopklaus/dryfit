@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { fromFrameOf, type Point, segmentsOf } from '../lib/geometry/index.ts'
+import { fromFrameOf, isBelowFaces, isInside, type Point, type Point3, segmentsOf } from '../lib/geometry/index.ts'
 import { nameSchema, slugOf } from './name.ts'
-import type { Room } from './room.ts'
-import { millimetres } from './tolerance.ts'
+import type { RoomGeometry } from './room.ts'
+import { millimetres, tolerance } from './tolerance.ts'
 
 /** A size of a Product, saved in an integer column of its own. */
 const size = z.int32().positive()
@@ -74,34 +74,62 @@ export interface PieceBox {
   top: number
 }
 
+/** The box of the Piece in its Room, as `boxesOf` sets it out, or undefined for one naming no Product or no edge. */
+const boxOf = ({ footprint }: RoomGeometry, piece: Piece, products: Product[]): PieceBox | undefined => {
+  const { product: name, edge, offset, distance, turn, elevation } = piece
+  const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
+  const segment = segmentsOf(footprint)[edge]
+  if (!product || !segment) return undefined
+  const { width, depth, height } = product
+  // In the edge's frame, how far along it and how far to its right.
+  const toPlan = fromFrameOf(segment)
+  const [near, far, back, front] = [offset, offset + width, -distance, -distance - depth]
+  const unturned = (
+    [
+      [near, back],
+      [far, back],
+      [far, front],
+      [near, front]
+    ] satisfies Point[]
+  ).map(toPlan)
+  const [cx, cy] = toPlan([offset + width / 2, -distance - depth / 2])
+  const radians = (turn * Math.PI) / 180
+  const [cos, sin] = [Math.cos(radians), Math.sin(radians)]
+  const corners = unturned.map(([x, y]): Point => [
+    cx + (x - cx) * cos - (y - cy) * sin,
+    cy + (x - cx) * sin + (y - cy) * cos
+  ])
+  return { product, corners, bottom: elevation, top: elevation + height }
+}
+
 /**
  * The box of each Piece of the Furnishing in its Room. Unturned, its width runs along its edge and its depth away from
  * it, its back towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise.
  * A Piece naming no Product or no edge, which its Home's schema rejects, has none.
  */
-export const boxesOf = ({ footprint }: Room, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
-  pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
-    const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
-    const segment = segmentsOf(footprint)[edge]
-    if (!product || !segment) return []
-    const { width, depth, height } = product
-    // In the edge's frame, how far along it and how far to its right.
-    const toPlan = fromFrameOf(segment)
-    const [near, far, back, front] = [offset, offset + width, -distance, -distance - depth]
-    const unturned = (
-      [
-        [near, back],
-        [far, back],
-        [far, front],
-        [near, front]
-      ] satisfies Point[]
-    ).map(toPlan)
-    const [cx, cy] = toPlan([offset + width / 2, -distance - depth / 2])
-    const radians = (turn * Math.PI) / 180
-    const [cos, sin] = [Math.cos(radians), Math.sin(radians)]
-    const corners = unturned.map(([x, y]): Point => [
-      cx + (x - cx) * cos - (y - cy) * sin,
-      cy + (x - cx) * sin + (y - cy) * cos
-    ])
-    return [{ product, corners, bottom: elevation, top: elevation + height }]
+export const boxesOf = (room: RoomGeometry, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
+  pieces.flatMap(piece => boxOf(room, piece, products) ?? [])
+
+/** What a Piece runs into, as the message key a UI renders. */
+export interface Conflict {
+  message: 'pieceReachesOutOfFootprint' | 'pieceReachesAboveCeiling'
+}
+
+/**
+ * What each Piece of the Furnishing runs into, in the order of its Pieces, none for one that fits (ADR 0004). Lies
+ * inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from above, or above the
+ * Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the sky, nothing lies
+ * above it. A Piece naming no Product or no edge, which its Home's schema rejects, has none.
+ */
+export const conflictsOf = (room: RoomGeometry, { pieces }: Furnishing, products: Product[]): Conflict[][] =>
+  pieces.map(piece => {
+    const box = boxOf(room, piece, products)
+    if (!box) return []
+    const top = box.corners.map(([x, y]): Point3 => [x, y, box.top])
+    return [
+      ...(isInside(box.corners, [room.footprint], tolerance)
+        ? []
+        : [{ message: 'pieceReachesOutOfFootprint' } as const]),
+      ...(isBelowFaces(top, room.ceiling, tolerance) ? [] : [{ message: 'pieceReachesAboveCeiling' } as const])
+    ]
   })

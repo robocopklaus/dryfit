@@ -2,6 +2,8 @@ export { type Fixture, fixtureEdgesShowingLength, isCoveringFloor } from './fixt
 export { floorAreaOf } from './floor-area.ts'
 export {
   boxesOf,
+  type Conflict,
+  conflictsOf,
   type Furnishing,
   furnishingSchema,
   type Piece,

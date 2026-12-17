@@ -3,7 +3,7 @@ import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstac
 import { Shape, Vector2 } from 'three'
 import { z } from 'zod'
 import { buttonVariants } from '@/components/ui/button.tsx'
-import { boxesOf, type PieceBox, type SavedFurnishing, surfacesOf } from '@/domain/index.ts'
+import { boxesOf, type Conflict, conflictsOf, type PieceBox, type SavedFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
@@ -17,6 +17,8 @@ const searchSchema = z.object({ furnishing: z.string().optional() })
 
 /** The colour of a box whose Product has none of its own. */
 const neutralColour = '#737373'
+/** The colour marking a Piece that does not fit. */
+const conflictColour = '#dc2626'
 
 interface FurnishingSwitchProps {
   /** At least one. */
@@ -46,44 +48,87 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
 
 interface PieceBoxesProps {
   readonly boxes: PieceBox[]
+  /** What each Piece runs into, in the order of the boxes. */
+  readonly conflicts: Conflict[][]
 }
 
-/** Each Piece as its box, raised from its corners seen from above, in its Product's colour. */
-const PieceBoxes = ({ boxes }: PieceBoxesProps) =>
-  boxes.map(({ product, corners, bottom, top }, i) => (
-    <mesh key={i} position={[0, 0, bottom]}>
-      <extrudeGeometry
-        args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
-      />
-      {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
-      <meshStandardMaterial
-        color={product.colour ?? neutralColour}
-        polygonOffset
-        polygonOffsetFactor={1}
-        polygonOffsetUnits={1}
-      />
-      <Edges color="#262626" />
-    </mesh>
-  ))
+/**
+ * Each Piece as its box, raised from its corners seen from above, in its Product's colour, one that does not fit glowing
+ * and edged in red.
+ */
+const PieceBoxes = ({ boxes, conflicts }: PieceBoxesProps) =>
+  boxes.map(({ product, corners, bottom, top }, i) => {
+    const isFitting = (conflicts[i] ?? []).length === 0
+    return (
+      <mesh key={i} position={[0, 0, bottom]}>
+        <extrudeGeometry
+          args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
+        />
+        {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
+        <meshStandardMaterial
+          color={product.colour ?? neutralColour}
+          emissive={isFitting ? '#000000' : conflictColour}
+          emissiveIntensity={0.5}
+          polygonOffset
+          polygonOffsetFactor={1}
+          polygonOffsetUnits={1}
+        />
+        <Edges color={isFitting ? '#262626' : conflictColour} lineWidth={isFitting ? 1 : 3} />
+      </mesh>
+    )
+  })
 
-/** The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them. */
+interface ConflictListProps {
+  readonly boxes: PieceBox[]
+  /** What each Piece runs into, in the order of the boxes; at least one runs into something. */
+  readonly conflicts: Conflict[][]
+}
+
+/** Each Piece that does not fit, by its Product's Name, with what it runs into. */
+const ConflictList = ({ boxes, conflicts }: ConflictListProps) => (
+  <section
+    aria-labelledby="conflicts"
+    className="flex max-w-xs flex-col gap-1 rounded-lg border bg-background p-3 text-sm"
+  >
+    <h2 id="conflicts" className="font-medium text-destructive">
+      {m.doesNotFit()}
+    </h2>
+    <ul className="flex flex-col gap-1">
+      {boxes.flatMap(({ product }, i) =>
+        (conflicts[i] ?? []).map(({ message }) => (
+          <li key={`${i}-${message}`}>{m[message]({ product: product.name })}</li>
+        ))
+      )}
+    </ul>
+  </section>
+)
+
+/**
+ * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them and a list
+ * of the Pieces that do not fit.
+ */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
   const { furnishing: slug } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
+  const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
+  const conflicts = furnishing ? conflictsOf(room, furnishing, home.products) : []
   return (
     <PlacePage
       heading={room.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} room={room} />}
       view={
         <SurfacesView surfaces={surfacesOf(room)}>
-          {furnishing && <PieceBoxes boxes={boxesOf(room, furnishing, home.products)} />}
+          <PieceBoxes boxes={boxes} conflicts={conflicts} />
         </SurfacesView>
       }
     >
       {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
+      {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
+        <ConflictList boxes={boxes} conflicts={conflicts} />
+      )}
     </PlacePage>
   )
 }
