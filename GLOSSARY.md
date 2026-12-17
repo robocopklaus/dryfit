@@ -25,7 +25,7 @@ A space within a **Storey**, bounded by its **Footprint**, its **Floor** and its
 _Avoid_: Outdoor area, space
 
 **Name**:
-What a person calls a **Home**, a **Storey** or a **Room**, unique among all **Homes**, among the **Storeys** of its **Home** and among the **Rooms** of its **Storey**. Two names that differ only in case, or in the characters other than letters and digits that separate or surround their words, are the same name.
+What a person calls a **Home**, a **Storey**, a **Room**, a **Furnishing** or a **Product**, unique among all **Homes**, among the **Storeys** of its **Home**, among the **Rooms** of its **Storey**, among the **Furnishings** of its **Room** and among the **Products** of its **Home**. Two names that differ only in case, or in the characters other than letters and digits that separate or surround their words, are the same name.
 _Avoid_: Title, label
 
 ## Room geometry
@@ -82,7 +82,7 @@ _Avoid_: Pier, section, segment
 ## Fixtures
 
 **Fixture**:
-A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**.
+A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**: placed in a **Furnishing**, each is a **Piece**.
 _Avoid_: Obstacle, built-in
 
 **Beam**:
@@ -96,6 +96,20 @@ _Avoid_: Pedestal, block, stove, low fixture
 **Stair**:
 A **Fixture** connecting a **Storey** to the next one above or below: it appears once on each of the two, in the **Room** it lies in there, with the same outline seen from above.
 _Avoid_: Staircase, stairwell
+
+## Furnishing
+
+**Furnishing**:
+One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has any number of them to compare, each with its own **Name**, and the **Room** itself stays the same in all of them.
+_Avoid_: Variant, layout, arrangement
+
+**Product**:
+Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks. Many **Pieces** may be the same **Product**.
+_Avoid_: Model, article, catalogue item
+
+**Piece**:
+A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it.
+_Avoid_: Furniture item, object, asset
 
 ## Measuring
 
