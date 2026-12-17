@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
 import { coveredBalcony, livingRoom, openEdge } from '../../scripts/sample-data.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
-import { counterpartOf, type Room, wholeHomeSchema } from './index.ts'
+import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
+import { counterpartOf, wholeHomeSchema } from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -22,15 +23,6 @@ const rejectsWith = (home: unknown, ...issues: Issue[]): void => {
 
 const isAccepted = (home: unknown): boolean => wholeHomeSchema.safeParse(home).success
 
-/** The sample Home with each listed Room's fields changed as given, the rest kept. */
-const withRooms = (...changes: [Room, object][]): unknown => ({
-  ...sampleHome,
-  storeys: sampleHome.storeys.map(storey => ({
-    ...storey,
-    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed.name === room.name)?.[1] }))
-  }))
-})
-
 const [studyDoor, studyWindow, studyRoofWindow] = atticStudy.openings
 const [gableWindow, bedroomWindow] = atticBedroom.openings
 const [balconyDoor] = coveredBalcony.openings
@@ -44,11 +36,11 @@ const inBothRoomsIssues: Issue[] = [
 
 /** The sample Home with the Bedroom's Window to the Study changed as given. */
 const withBedroomWindow = (change: object): unknown =>
-  withRooms([atticBedroom, { openings: [gableWindow, { ...bedroomWindow, ...change }] }])
+  sampleHomeWith([atticBedroom, { openings: [gableWindow, { ...bedroomWindow, ...change }] }])
 
 /** The sample Home with the Bedroom moved by `dx` and `dy` millimetres, with these Openings. */
 const withBedroomMoved = (dx: number, dy: number, openings: unknown[]): unknown =>
-  withRooms([
+  sampleHomeWith([
     atticBedroom,
     {
       footprint: atticBedroom.footprint.map(([x, y]) => [x + dx, y + dy]),
@@ -59,7 +51,7 @@ const withBedroomMoved = (dx: number, dy: number, openings: unknown[]): unknown 
 
 test('an Opening in a Wall between two Rooms of a Storey that appears in only one of them is rejected on it', () => {
   assert.ok(isAccepted(sampleHome))
-  rejectsWith(withRooms([atticBedroom, { openings: [gableWindow] }]), {
+  rejectsWith(sampleHomeWith([atticBedroom, { openings: [gableWindow] }]), {
     path: studyWindowPath,
     message: 'openingsMustAppearInBothRooms'
   })
@@ -104,9 +96,9 @@ test("a counterpart of another kind or Leaf, or whose hinge side or swing is the
     { ...livingRoomDoor, leaf: { kind: 'hinged', hinge: 'right', swing: 'in' } },
     { ...livingRoomDoor, leaf: { kind: 'hinged', hinge: 'left', swing: 'out' } }
   ])
-    rejectsWith(withRooms([livingRoom, { openings: [door, livingRoomDoubleDoor] }]), ...doorIssues)
+    rejectsWith(sampleHomeWith([livingRoom, { openings: [door, livingRoomDoubleDoor] }]), ...doorIssues)
   rejectsWith(
-    withRooms(
+    sampleHomeWith(
       [atticStudy, { openings: [studyDoor, { ...studyWindow, swing: 'in' }, studyRoofWindow] }],
       [atticBedroom, { openings: [gableWindow, { ...bedroomWindow, swing: 'in' }] }]
     ),
@@ -118,7 +110,7 @@ test('fixed glazing has only fixed glazing as its counterpart: one facing a Wind
   for (const swing of ['in', 'out']) {
     rejectsWith(withBedroomWindow({ swing }), ...inBothRoomsIssues)
     rejectsWith(
-      withRooms([atticStudy, { openings: [studyDoor, { ...studyWindow, swing }, studyRoofWindow] }]),
+      sampleHomeWith([atticStudy, { openings: [studyDoor, { ...studyWindow, swing }, studyRoofWindow] }]),
       ...inBothRoomsIssues
     )
   }
@@ -129,7 +121,7 @@ test('two sliding Doors are counterparts', () => {
 
   assert.ok(
     isAccepted(
-      withRooms(
+      sampleHomeWith(
         [coveredBalcony, { openings: [{ ...balconyDoor, leaf }] }],
         [livingRoom, { openings: [{ ...livingRoomDoor, leaf }, livingRoomDoubleDoor] }]
       )
@@ -139,7 +131,7 @@ test('two sliding Doors are counterparts', () => {
 
 /** The sample Home with the Study's Window sloping up to 1300 mm, and the Bedroom's with these heights. */
 const withSlopedWindows = (height: number, farHeight: number): unknown =>
-  withRooms(
+  sampleHomeWith(
     [atticStudy, { openings: [studyDoor, { ...studyWindow, farHeight: 1300 }, studyRoofWindow] }],
     [atticBedroom, { openings: [gableWindow, { ...bedroomWindow, height, farHeight }] }]
   )
@@ -161,7 +153,7 @@ test('an Opening facing the Wall of another Room over only part of its width is 
  * Living room's Door to it, which runs from 3600 to 4500.
  */
 const withBalconyEndingAt = (x: number): unknown =>
-  withRooms([
+  sampleHomeWith([
     coveredBalcony,
     {
       footprint: [
@@ -198,5 +190,5 @@ test('an Opening faces a Wall beginning more than the Tolerance in from its side
 test("an Opening facing a terrace's Open edge needs no counterpart", () => {
   const terrace = { name: 'Terrace', edges: atticBedroom.edges.map(() => openEdge), ceiling: [], openings: [] }
 
-  assert.ok(isAccepted(withRooms([atticBedroom, terrace])))
+  assert.ok(isAccepted(sampleHomeWith([atticBedroom, terrace])))
 })
