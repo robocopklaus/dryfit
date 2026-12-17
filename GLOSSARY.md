@@ -108,7 +108,7 @@ A piece of furniture or an appliance as its maker sells it, such as a sideboard,
 _Avoid_: Model, article, catalogue item
 
 **Piece**:
-A **Product** placed in a **Furnishing**, against one of its **Room**'s **Walls** or at a distance from it and turned by any angle, standing on the **Floor** or hanging at a given height above it.
+A **Product** placed in a **Furnishing**, along one edge of its **Room**'s **Footprint**, a **Wall** or an **Open edge**: against it or at a distance from it, turned by any angle, standing on the **Floor** or hanging at a given height above it.
 _Avoid_: Furniture item, object, asset
 
 ## Measuring
