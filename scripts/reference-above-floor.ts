@@ -8,34 +8,7 @@
 // 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
 import { type Room, roomSchema, wholeHomeSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-
-type Point = [number, number]
-type Point3 = [number, number, number]
-
-/** By the even-odd rule, so a face may run either way. */
-const isInside = ([px, py]: Point, polygon: Point[]): boolean =>
-  polygon.reduce((inside, [xi, yi], i) => {
-    const [xj, yj] = polygon.at(i - 1) ?? [xi, yi]
-    return yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi ? !inside : inside
-  }, false)
-
-/** The face's plane by Newell's method through its corners' mean, as ADR 0001's faces are planar within the Tolerance. */
-const planeOf = (face: Point3[]): ((point: Point) => number) => {
-  const [nx, ny, nz] = face.reduce<Point3>(
-    ([sx, sy, sz], [x, y, z], i) => {
-      const [nextX, nextY, nextZ] = face[(i + 1) % face.length] ?? [x, y, z]
-      return [sx + (y - nextY) * (z + nextZ), sy + (z - nextZ) * (x + nextX), sz + (x - nextX) * (y + nextY)]
-    },
-    [0, 0, 0]
-  )
-  const [cx, cy, cz] = face
-    .reduce<Point3>(([sx, sy, sz], [x, y, z]) => [sx + x, sy + y, sz + z], [0, 0, 0])
-    .map(sum => sum / face.length)
-  if (nz === 0) return () => cz ?? 0
-  return ([x, y]) => (cz ?? 0) - (nx * (x - (cx ?? 0)) + ny * (y - (cy ?? 0))) / nz
-}
-
-const toPoint = ([x, y]: Point3): Point => [x, y]
+import { type Point, type Point3, toPoint, isInside, planeOf } from './reference-geometry.ts'
 
 /** The highest Ceiling face above the point among those covering it, or undefined where it is open to the sky. */
 const ceilingAt = (point: Point, faces: Point3[][]): number | undefined => {
