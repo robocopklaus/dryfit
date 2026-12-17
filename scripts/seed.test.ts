@@ -247,11 +247,9 @@ test('a file that only adds a Room and a Storey to the saved Home is seeded, as 
   const { name, slug } = testHome()
   const [cellar, groundFloor, attic] = sampleHome.storeys
   assert.ok(cellar && groundFloor && attic)
-  seed({
-    ...sampleHome,
-    name,
-    storeys: [cellar, { ...groundFloor, rooms: groundFloor.rooms.filter(room => room !== kitchenDiner) }, attic]
-  })
+  const groundFloorRooms = groundFloor.rooms.filter(room => room.name !== kitchenDiner.name)
+  assert.equal(groundFloorRooms.length, groundFloor.rooms.length - 1)
+  seed({ ...sampleHome, name, storeys: [cellar, { ...groundFloor, rooms: groundFloorRooms }, attic] })
 
   const { status, stderr } = seed({
     ...sampleHome,

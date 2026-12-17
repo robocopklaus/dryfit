@@ -211,6 +211,8 @@ const checkCriteria = (
  * Zod checks the shape of a Room and the bounds of single values, then the criteria run in one pass. The pass runs
  * outside the shape's own checks, as Zod skips those after a non-integer anywhere in the Room: this way a non-integer,
  * like any other shape issue, leaves out only its own value. `z.custom` takes any value, as the shape is checked inside.
+ * A Room with a shape issue has no value, so a check of its Storey or Home sees none of its parts; those checks leave out
+ * a Room with issues of its own.
  */
 export const roomSchema = z.custom<RoomShape>().transform((value, context) => {
   const { data, error } = roomShape.safeParse(value)

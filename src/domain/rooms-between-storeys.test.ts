@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, openEdge } from '../../scripts/sample-data.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
-import { type Room, type WholeHome, wholeHomeSchema } from './index.ts'
+import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
+import { wholeHomeSchema } from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -22,15 +23,6 @@ const rejectsWith = (home: unknown, ...issues: Issue[]): void => {
 
 const isAccepted = (home: unknown): boolean => wholeHomeSchema.safeParse(home).success
 
-/** The sample Home with each listed Room's fields changed as given, the rest kept. */
-const withRooms = (...changes: [Room, object][]): WholeHome => ({
-  ...sampleHome,
-  storeys: sampleHome.storeys.map(storey => ({
-    ...storey,
-    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed.name === room.name)?.[1] }))
-  }))
-})
-
 /** The Kitchen's Ceiling raised to the height, level over its whole Footprint. */
 const kitchenCeilingAt = (height: number): object => ({
   ceiling: [kitchen.footprint.map(([x, y]) => [x, y, height])]
@@ -40,8 +32,8 @@ const kitchenCeilingAt = (height: number): object => ({
 const kitchenIssue: Issue = { path: ['storeys', 1, 'rooms', 0, 'ceiling'], message: 'ceilingMustLieBelowRoomsAbove' }
 
 test('a Room whose Ceiling lies more than the Tolerance above the Floor of a Room above it is rejected on its Ceiling', () => {
-  assert.ok(isAccepted(withRooms([kitchen, kitchenCeilingAt(2804)])))
-  rejectsWith(withRooms([kitchen, kitchenCeilingAt(2806)]), kitchenIssue)
+  assert.ok(isAccepted(sampleHomeWith([kitchen, kitchenCeilingAt(2804)])))
+  rejectsWith(sampleHomeWith([kitchen, kitchenCeilingAt(2806)]), kitchenIssue)
 })
 
 /** The Bedroom with its east edge, at x 7400, moved to x, its Ceiling faces ending 3 mm inside it as before. */
@@ -53,25 +45,23 @@ const bedroomEndingAt = (x: number): object => ({
 })
 
 test('a Room may reach into a Room above by a region at most as thick as the Tolerance', () => {
-  assert.ok(isAccepted(withRooms([kitchen, kitchenCeilingAt(3000)], [atticBedroom, bedroomEndingAt(6004)])))
-  rejectsWith(withRooms([kitchen, kitchenCeilingAt(3000)], [atticBedroom, bedroomEndingAt(6006)]), kitchenIssue)
+  assert.ok(isAccepted(sampleHomeWith([kitchen, kitchenCeilingAt(3000)], [atticBedroom, bedroomEndingAt(6004)])))
+  rejectsWith(sampleHomeWith([kitchen, kitchenCeilingAt(3000)], [atticBedroom, bedroomEndingAt(6006)]), kitchenIssue)
 })
 
 /** The sample Home with the Kitchen's Ceiling at the height and the Bedroom moved off the Attic to a Loft at 5600. */
 const withBedroomInLoft = (kitchenHeight: number): unknown => {
-  const [cellar, groundFloor, attic] = sampleHome.storeys
+  const home = sampleHomeWith([kitchen, kitchenCeilingAt(kitchenHeight)])
+  const [cellar, groundFloor, attic] = home.storeys
   assert.ok(cellar && groundFloor && attic)
+  const atticRooms = attic.rooms.filter(room => room.name !== atticBedroom.name)
+  assert.equal(atticRooms.length, attic.rooms.length - 1)
   return {
-    ...sampleHome,
+    ...home,
     storeys: [
       cellar,
-      {
-        ...groundFloor,
-        rooms: groundFloor.rooms.map(room =>
-          room.name === kitchen.name ? { ...room, ...kitchenCeilingAt(kitchenHeight) } : room
-        )
-      },
-      { ...attic, rooms: attic.rooms.filter(room => room !== atticBedroom) },
+      groundFloor,
+      { ...attic, rooms: atticRooms },
       { name: 'Loft', elevation: 5600, rooms: [atticBedroom] }
     ]
   }
@@ -103,7 +93,7 @@ const upperBalcony = {
 }
 
 test('a part of a Footprint open to the sky reaches into any Room above it', () => {
-  const home = withRooms([coveredBalcony, terrace])
+  const home = sampleHomeWith([coveredBalcony, terrace])
   assert.ok(isAccepted(home))
   const [cellar, groundFloor, attic] = home.storeys
   assert.ok(cellar && groundFloor && attic)
@@ -129,18 +119,18 @@ test('of two Storeys at the same elevation, a Room of the later one reaches into
 })
 
 test('a Room is left unchecked against a Room with issues of its own', () => {
-  rejectsWith(withRooms([kitchen, { ...kitchenCeilingAt(3000), name: '' }]), {
+  rejectsWith(sampleHomeWith([kitchen, { ...kitchenCeilingAt(3000), name: '' }]), {
     path: ['storeys', 1, 'rooms', 0, 'name'],
     message: 'nameMustContainLetterOrDigit'
   })
-  rejectsWith(withRooms([kitchen, kitchenCeilingAt(3000)], [atticBedroom, { name: '' }]), {
+  rejectsWith(sampleHomeWith([kitchen, kitchenCeilingAt(3000)], [atticBedroom, { name: '' }]), {
     path: ['storeys', 2, 'rooms', 1, 'name'],
     message: 'nameMustContainLetterOrDigit'
   })
 })
 
 test('no Room is checked while a Storey lacks a usable elevation', () => {
-  const home = withRooms([kitchen, kitchenCeilingAt(3000)])
+  const home = sampleHomeWith([kitchen, kitchenCeilingAt(3000)])
   const [cellar, groundFloor, attic] = home.storeys
   assert.ok(cellar && groundFloor && attic)
   rejectsWith(

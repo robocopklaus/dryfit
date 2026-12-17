@@ -4,6 +4,7 @@ import { atticStudy } from '../../scripts/sample-attic.ts'
 import { storageRoom } from '../../scripts/sample-cellar.ts'
 import { livingRoom } from '../../scripts/sample-data.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
+import { type RoomChange, sampleHomeWith } from '../../scripts/sample-home-with.ts'
 import { type Room, wholeHomeSchema } from './index.ts'
 
 interface Issue {
@@ -23,15 +24,6 @@ const rejectsWith = (home: unknown, ...issues: Issue[]): void => {
 
 const isAccepted = (home: unknown): boolean => wholeHomeSchema.safeParse(home).success
 
-/** The sample Home with each listed Room's fields changed as given, the rest kept. */
-const withRooms = (...changes: [Room, object][]): unknown => ({
-  ...sampleHome,
-  storeys: sampleHome.storeys.map(storey => ({
-    ...storey,
-    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed.name === room.name)?.[1] }))
-  }))
-})
-
 /** The issue of the Living room's Stair to the cellar. */
 const livingRoomStairIssue: Issue = {
   path: ['storeys', 1, 'rooms', 2, 'fixtures', 1],
@@ -40,7 +32,7 @@ const livingRoomStairIssue: Issue = {
 
 test('a Stair without a counterpart on a neighbouring Storey is rejected on it', () => {
   assert.ok(isAccepted(sampleHome))
-  rejectsWith(withRooms([storageRoom, { fixtures: [] }]), livingRoomStairIssue)
+  rejectsWith(sampleHomeWith([storageRoom, { fixtures: [] }]), livingRoomStairIssue)
 })
 
 const [storageStair] = storageRoom.fixtures
@@ -54,7 +46,7 @@ const storageStairIssue: Issue = {
 
 /** The sample Home with the Storage room's Stair given this outline. */
 const withStorageStair = (outline: number[][]): unknown =>
-  withRooms([storageRoom, { fixtures: [{ ...storageStair, outline }] }])
+  sampleHomeWith([storageRoom, { fixtures: [{ ...storageStair, outline }] }])
 
 test("a Stair's counterpart coincides with it within the Tolerance, corner for corner", () => {
   const [first, ...rest] = storageStair.outline
@@ -116,12 +108,12 @@ test('one Stair may serve as the counterpart of a Stair below and one above it',
 })
 
 test('a Stair is left unchecked while its own Room or one on a neighbouring Storey has issues of its own', () => {
-  const withoutStorageStair: [Room, object] = [storageRoom, { fixtures: [] }]
-  rejectsWith(withRooms(withoutStorageStair, [livingRoom, { name: '' }]), {
+  const withoutStorageStair: RoomChange = [storageRoom, { fixtures: [] }]
+  rejectsWith(sampleHomeWith(withoutStorageStair, [livingRoom, { name: '' }]), {
     path: ['storeys', 1, 'rooms', 2, 'name'],
     message: 'nameMustContainLetterOrDigit'
   })
-  rejectsWith(withRooms(withoutStorageStair, [atticStudy, { name: '' }]), {
+  rejectsWith(sampleHomeWith(withoutStorageStair, [atticStudy, { name: '' }]), {
     path: ['storeys', 2, 'rooms', 0, 'name'],
     message: 'nameMustContainLetterOrDigit'
   })

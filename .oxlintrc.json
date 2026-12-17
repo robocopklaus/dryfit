@@ -22,7 +22,7 @@
     "array-callback-return": "error",
     "no-return-assign": ["error", "except-parens"],
     "no-unmodified-loop-condition": "error",
-    "no-unused-vars": ["error", { "argsIgnorePattern": "^_" }],
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "ignoreRestSiblings": true }],
     "func-style": ["error", "expression"],
     "prefer-arrow-callback": "error",
     "prefer-destructuring": ["error", { "object": true, "array": false }],

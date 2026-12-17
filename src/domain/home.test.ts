@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isDeepStrictEqual } from 'node:util'
 import { sampleHome } from '../../scripts/sample-home.ts'
+import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
 import { atticStudy } from '../../scripts/sample-attic.ts'
 import { clockwiseFootprint, coveredBalcony, kitchen, kitchenDiner } from '../../scripts/sample-data.ts'
 import { type WholeHome, wholeHomeSchema } from './index.ts'
@@ -71,21 +72,14 @@ test('a whole Home reports every issue of its Rooms with its path, along with ev
 })
 
 /** The sample Home with its Kitchen-diner, the last Room of the ground floor, moved `dy` millimetres north, south where negative. */
-const withKitchenDinerMoved = (dy: number): WholeHome => ({
-  ...sampleHome,
-  storeys: sampleHome.storeys.map(storey => ({
-    ...storey,
-    rooms: storey.rooms.map(room =>
-      room === kitchenDiner
-        ? {
-            ...room,
-            footprint: room.footprint.map(([x, y]) => [x, y + dy]),
-            ceiling: room.ceiling.map(face => face.map(([x, y, height]) => [x, y + dy, height]))
-          }
-        : room
-    )
-  }))
-})
+const withKitchenDinerMoved = (dy: number): WholeHome =>
+  sampleHomeWith([
+    kitchenDiner,
+    {
+      footprint: kitchenDiner.footprint.map(([x, y]) => [x, y + dy]),
+      ceiling: kitchenDiner.ceiling.map(face => face.map(([x, y, height]) => [x, y + dy, height]))
+    }
+  ])
 
 test('a Room overlapping another Room of its Storey by more than the Tolerance is rejected on its Footprint', () => {
   rejectsWith(withKitchenDinerMoved(-6), {
