@@ -82,7 +82,7 @@ _Avoid_: Pier, section, segment
 ## Fixtures
 
 **Fixture**:
-A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**, but **Pieces**.
+A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**: placed in a **Furnishing**, each is a **Piece**.
 _Avoid_: Obstacle, built-in
 
 **Beam**:
@@ -100,15 +100,15 @@ _Avoid_: Staircase, stairwell
 ## Furnishing
 
 **Furnishing**:
-One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** may have several to compare, each with its own **Name**, and the **Room** itself stays the same in all of them.
+One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has any number of them to compare, each with its own **Name**, and the **Room** itself stays the same in all of them.
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-A piece of furniture or an appliance as its maker sells it, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks. Many **Pieces** may be the same **Product**.
+Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks. Many **Pieces** may be the same **Product**.
 _Avoid_: Model, article, catalogue item
 
 **Piece**:
-A **Product** placed in a **Furnishing**, along one edge of its **Room**'s **Footprint**, a **Wall** or an **Open edge**: against it or at a distance from it, turned by any angle, standing on the **Floor** or hanging at a given height above it.
+A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it.
 _Avoid_: Furniture item, object, asset
 
 ## Measuring
