@@ -50,7 +50,7 @@ test('a Piece under open sky reaches no Ceiling however high it hangs', () => {
   assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, elevation: 5000 }), [])
 })
 
-test("of the sample Home's Pieces, only the Reading corner's hanging Sideboard does not fit", () => {
+test("of the sample Home's Pieces, only the Reading corner's hanging Sideboard reaches out of its Room", () => {
   const conflicts = sampleHome.storeys.flatMap(({ rooms }) =>
     rooms.flatMap(room =>
       (room.furnishings ?? []).map(furnishing => [

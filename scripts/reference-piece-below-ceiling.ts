@@ -110,10 +110,10 @@ for (const room of rooms) {
   const turn = random() < 0.5 ? 0 : random() * 360
   const piece = { product: 'Box', edge, offset: integer(0, 3000), distance: integer(0, 2000), turn, elevation: 0 }
   // The box's top near the lowest Ceiling over its corners and centre: mostly within a few millimetres, else far.
-  const [flat] = boxesOf(room, { name: 'Flat', pieces: [piece] }, [product])
-  if (!flat) continue
-  const [sumX, sumY] = flat.corners.reduce(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
-  const heights = [...flat.corners, [sumX / 4, sumY / 4] satisfies Point]
+  const [atFloor] = boxesOf(room, { name: 'At the Floor', pieces: [piece] }, [product])
+  if (!atFloor) continue
+  const [sumX, sumY] = atFloor.corners.reduce(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
+  const heights = [...atFloor.corners, [sumX / 4, sumY / 4] satisfies Point]
     .map(point => ceilingAt(point, faces, 0))
     .filter(height => height !== undefined)
   if (heights.length === 0) continue
@@ -127,7 +127,8 @@ for (const room of rooms) {
   const isDomainBelow = !conflictsOf(room, placed, products)[0]?.some(
     ({ message }) => message === 'pieceReachesAboveCeiling'
   )
-  const isReferenceBelow = excessOf(box, faces, 5) <= 0
+  const excess = excessOf(box, faces, 5)
+  const isReferenceBelow = excess <= 0
   counts.checked++
   if (turn !== 0) counts.turned++
   if (!isDomainBelow) counts.rejected++
@@ -135,7 +136,6 @@ for (const room of rooms) {
   else if (excessOf(box, faces, 4) <= 0 !== excessOf(box, faces, 6) <= 0) counts.withinBoundary++
   else {
     counts.disagree++
-    const excess = excessOf(box, faces, 5)
     console.log(JSON.stringify({ isDomainBelow, excess, box, ceiling: room.ceiling, footprint: room.footprint }))
   }
 }

@@ -2,6 +2,7 @@ import { Edges } from '@react-three/drei'
 import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { Shape, Vector2 } from 'three'
 import { z } from 'zod'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { boxesOf, type Conflict, conflictsOf, type PieceBox, type SavedFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -46,9 +47,9 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   </nav>
 )
 
-interface PieceBoxesProps {
+interface PiecesProps {
   readonly boxes: PieceBox[]
-  /** What each Piece runs into, in the order of the boxes. */
+  /** What each Piece runs into, in the order of the boxes, as `conflictsOf` gives it. */
   readonly conflicts: Conflict[][]
 }
 
@@ -56,7 +57,7 @@ interface PieceBoxesProps {
  * Each Piece as its box, raised from its corners seen from above, in its Product's colour, one that does not fit glowing
  * and edged in red.
  */
-const PieceBoxes = ({ boxes, conflicts }: PieceBoxesProps) =>
+const PieceBoxes = ({ boxes, conflicts }: PiecesProps) =>
   boxes.map(({ product, corners, bottom, top }, i) => {
     const isFitting = (conflicts[i] ?? []).length === 0
     return (
@@ -78,29 +79,20 @@ const PieceBoxes = ({ boxes, conflicts }: PieceBoxesProps) =>
     )
   })
 
-interface ConflictListProps {
-  readonly boxes: PieceBox[]
-  /** What each Piece runs into, in the order of the boxes; at least one runs into something. */
-  readonly conflicts: Conflict[][]
-}
-
 /** Each Piece that does not fit, by its Product's Name, with what it runs into. */
-const ConflictList = ({ boxes, conflicts }: ConflictListProps) => (
-  <section
-    aria-labelledby="conflicts"
-    className="flex max-w-xs flex-col gap-1 rounded-lg border bg-background p-3 text-sm"
-  >
-    <h2 id="conflicts" className="font-medium text-destructive">
-      {m.doesNotFit()}
-    </h2>
-    <ul className="flex flex-col gap-1">
-      {boxes.flatMap(({ product }, i) =>
-        (conflicts[i] ?? []).map(({ message }) => (
-          <li key={`${i}-${message}`}>{m[message]({ product: product.name })}</li>
-        ))
-      )}
-    </ul>
-  </section>
+const ConflictList = ({ boxes, conflicts }: PiecesProps) => (
+  <Alert variant="destructive" className="max-w-xs bg-background">
+    <AlertTitle>{m.doesNotFit()}</AlertTitle>
+    <AlertDescription>
+      <ul>
+        {boxes.flatMap(({ product }, i) =>
+          (conflicts[i] ?? []).map(({ message }) => (
+            <li key={`${i}-${message}`}>{m[message]({ product: product.name })}</li>
+          ))
+        )}
+      </ul>
+    </AlertDescription>
+  </Alert>
 )
 
 /**

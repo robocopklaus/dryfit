@@ -34,6 +34,7 @@ const findingsOf = (file: string): Finding[] => {
   }
   const { data: home, error } = wholeHomeSchema.safeParse(json)
   if (!home) return (error?.issues ?? []).map(({ path, message }) => ({ isWarning: false, path, message }))
+  // Every Piece of a valid Home has a box, so the boxes `conflictsOf` follows come in the order of the Pieces.
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
       (room.furnishings ?? []).flatMap((furnishing, k) =>
