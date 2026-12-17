@@ -11,5 +11,7 @@
   "plan": "Grundriss",
   "floorArea": "{area} m²",
   "unmeasuredSize": "≈ {size}",
-  "showStoreysUpTo": "Geschosse zeigen bis"
+  "showStoreysUpTo": "Geschosse zeigen bis",
+  "furnishing": "Einrichtung",
+  "emptyRoom": "Leer"
 }

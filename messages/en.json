@@ -11,5 +11,7 @@
   "plan": "Plan",
   "floorArea": "{area} m²",
   "unmeasuredSize": "≈ {size}",
-  "showStoreysUpTo": "Show Storeys up to"
+  "showStoreysUpTo": "Show Storeys up to",
+  "furnishing": "Furnishing",
+  "emptyRoom": "Empty"
 }

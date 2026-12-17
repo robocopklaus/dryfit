@@ -23,8 +23,9 @@ import { sampleHome } from './sample-home.ts'
 
 interface Page {
   /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan, and ` up to `
-   * and a Storey's name after the Home's when the page cuts away the Storeys above that one.
+   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan, ` up to ` and a
+   * Storey's name after the Home's when the page cuts away the Storeys above that one, and ` with ` and a Furnishing's
+   * name after the Room's when the page shows that Furnishing.
    */
   name: string
   path: string
@@ -35,7 +36,7 @@ interface Page {
  * returns the path of every page it has: its own, its Storeys' and their Rooms'. An invalid Home throws with every
  * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same
  * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
- * its Rooms'.
+ * its Rooms', each empty and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -64,9 +65,15 @@ const seedHome = async (input: unknown): Promise<Page[]> => {
       )
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
-        for (const furnishing of room.furnishings ?? [])
+        const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
+        pages.push({ name: room.name, path: roomPath })
+        for (const furnishing of room.furnishings ?? []) {
           await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
-        pages.push({ name: room.name, path: `${storeyPath}/rooms/${slugOf(room.name)}` })
+          pages.push({
+            name: `${room.name} with ${furnishing.name}`,
+            path: `${roomPath}?furnishing=${slugOf(furnishing.name)}`
+          })
+        }
       }
     }
   })

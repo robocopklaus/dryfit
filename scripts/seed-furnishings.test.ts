@@ -66,3 +66,20 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Reading corner', 'Sideboards']
   ])
 })
+
+test('the seed command prints each Room’s page with each of its Furnishings after the Room’s own', async () => {
+  const { status, stdout } = seed({ ...home, name: `Test home ${randomUUID()}` })
+
+  assert.equal(status, 0)
+  assert.deepEqual(
+    stdout
+      .split('\n')
+      .filter(line => line.includes('/rooms/study'))
+      .map(line => line.replace(/^\S+\/rooms\//, '')),
+    [
+      'study Study',
+      'study?furnishing=sideboards Study with Sideboards',
+      'study?furnishing=reading-corner Study with Reading corner'
+    ]
+  )
+})
