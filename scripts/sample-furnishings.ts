@@ -1,0 +1,52 @@
+import type { Furnishing, Product } from '../src/domain/index.ts'
+
+/** The Products of the sample Home. */
+export const sampleProducts: Product[] = [
+  { name: 'Sideboard', width: 1200, depth: 420, height: 740, colour: '#8a5a3c' },
+  { name: 'Armchair', width: 800, depth: 800, height: 1000 },
+  { name: 'Side table', width: 450, depth: 450, height: 550 },
+  { name: 'Tall cabinet', width: 600, depth: 600, height: 2000 },
+  { name: 'Shelf', width: 800, depth: 250, height: 300 },
+  { name: 'Bench', width: 1500, depth: 500, height: 450 }
+]
+
+/** In the Study, the Sideboard standing against the 800 mm knee wall, under the slope rising 1 mm per mm away from it. */
+export const sideboards: Furnishing = {
+  name: 'Sideboards',
+  pieces: [{ product: 'Sideboard', edge: 0, offset: 600, distance: 0, turn: 0, elevation: 0 }]
+}
+
+/**
+ * In the Study, the Sideboard hanging 200 mm above the Floor against the knee wall, so it reaches 140 mm above the
+ * Ceiling at the Wall; the Armchair, its centre at (2500, 1600), turned so it overlaps the column; and the Side table
+ * overlapping the Armchair's corner pointing west.
+ */
+export const readingCorner: Furnishing = {
+  name: 'Reading corner',
+  pieces: [
+    { product: 'Sideboard', edge: 0, offset: 600, distance: 0, turn: 0, elevation: 200 },
+    { product: 'Armchair', edge: 0, offset: 2100, distance: 1200, turn: 45, elevation: 0 },
+    { product: 'Side table', edge: 0, offset: 1600, distance: 1400, turn: 0, elevation: 0 }
+  ]
+}
+
+/** In the Kitchen, the Tall cabinet from x 7400 to 8000, beneath the Beam whose lower edge is 2200. */
+export const pantry: Furnishing = {
+  name: 'Pantry',
+  pieces: [{ product: 'Tall cabinet', edge: 0, offset: 1400, distance: 0, turn: 0, elevation: 0 }]
+}
+
+/**
+ * In the Living room, the Shelf with its back against the chimney's north side, hanging above the tiled stove, whose
+ * upper edge is 1200, with its underside at 1400.
+ */
+export const stoveShelf: Furnishing = {
+  name: 'Stove shelf',
+  pieces: [{ product: 'Shelf', edge: 0, offset: 1850, distance: 2400, turn: 0, elevation: 1400 }]
+}
+
+/** On the Balcony, the Bench against the Railing of its south Open edge, under open sky. */
+export const bench: Furnishing = {
+  name: 'Bench',
+  pieces: [{ product: 'Bench', edge: 0, offset: 750, distance: 0, turn: 0, elevation: 0 }]
+}

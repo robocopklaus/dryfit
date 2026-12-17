@@ -1,5 +1,14 @@
 export { type Fixture, fixtureEdgesShowingLength, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
+export {
+  type Furnishing,
+  furnishingSchema,
+  type Piece,
+  type Product,
+  productSchema,
+  type SavedFurnishing,
+  type SavedProduct
+} from './furnishing.ts'
 export { groundOf } from './ground.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'

@@ -43,3 +43,18 @@ test('a file that is no JSON is reported, and the files after it are still check
   assert.equal(status, 1)
   assert.match(stderr, new RegExp(`^${broken}: SyntaxError: .+\n${invalid}: name: nameMustContainLetterOrDigit\n$`))
 })
+
+test('a Piece naming no Product of its Home is reported with its path, and fails', () => {
+  const invalid = writeHomeFile({
+    ...sampleHome,
+    products: sampleHome.products?.filter(({ name }) => name !== 'Bench')
+  })
+
+  const { status, stderr } = checkHome(invalid)
+
+  assert.equal(status, 1)
+  assert.equal(
+    stderr,
+    `${invalid}: storeys.1.rooms.1.furnishings.0.pieces.0.product: piecesMustReferenceExistingProduct\n`
+  )
+})

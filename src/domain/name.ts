@@ -14,3 +14,23 @@ export const slugOf = (name: string): string =>
 
 /** A name with a letter or digit, so its slug is not empty. */
 export const nameSchema = z.string().regex(/[\p{L}\p{N}]/u, 'nameMustContainLetterOrDigit')
+
+export interface Named {
+  name: string
+}
+
+/**
+ * The index of each item whose Name an earlier item holds. It skips an item without a usable name, so it reads a list
+ * whose items have issues of their own.
+ */
+export const indicesOfRepeatedNames = (items: Named[]): number[] => {
+  const slugs = new Set<string>()
+  return [...items.entries()].flatMap(([i, item]) => {
+    const name: unknown = (item as Partial<Named> | null)?.name
+    if (typeof name !== 'string') return []
+    const slug = slugOf(name)
+    const isRepeated = slugs.has(slug)
+    slugs.add(slug)
+    return isRepeated ? [i] : []
+  })
+}

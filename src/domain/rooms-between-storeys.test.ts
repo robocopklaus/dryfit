@@ -27,7 +27,7 @@ const withRooms = (...changes: [Room, object][]): WholeHome => ({
   ...sampleHome,
   storeys: sampleHome.storeys.map(storey => ({
     ...storey,
-    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed === room)?.[1] }))
+    rooms: storey.rooms.map(room => ({ ...room, ...changes.find(([changed]) => changed.name === room.name)?.[1] }))
   }))
 })
 
@@ -68,7 +68,7 @@ const withBedroomInLoft = (kitchenHeight: number): unknown => {
       {
         ...groundFloor,
         rooms: groundFloor.rooms.map(room =>
-          room === kitchen ? { ...room, ...kitchenCeilingAt(kitchenHeight) } : room
+          room.name === kitchen.name ? { ...room, ...kitchenCeilingAt(kitchenHeight) } : room
         )
       },
       { ...attic, rooms: attic.rooms.filter(room => room !== atticBedroom) },

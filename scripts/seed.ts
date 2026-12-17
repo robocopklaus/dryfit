@@ -8,7 +8,16 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { slugOf, wholeHomeSchema } from '../src/domain/index.ts'
-import { db, deleteHome, loadHome, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
+import {
+  db,
+  deleteHome,
+  loadHome,
+  saveFurnishing,
+  saveHome,
+  saveProduct,
+  saveRoom,
+  saveStorey
+} from '../src/lib/db.server.ts'
 import { savedDifferences } from './saved-differences.ts'
 import { sampleHome } from './sample-home.ts'
 
@@ -22,10 +31,11 @@ interface Page {
 }
 
 /**
- * Validates a whole Home, then saves it in place of any Home saved under its name and returns the path of every page it
- * has: its own, its Storeys' and their Rooms'. An invalid Home throws with every issue, one the database refuses throws
- * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
- * highest, lowest first, then each Storey's page in 3D and with its Plan, followed by its Rooms'.
+ * Validates a whole Home, then saves it with its Products and Furnishings in place of any Home saved under its name and
+ * returns the path of every page it has: its own, its Storeys' and their Rooms'. An invalid Home throws with every
+ * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same
+ * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
+ * its Rooms'.
  */
 const seedHome = async (input: unknown): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -43,6 +53,8 @@ const seedHome = async (input: unknown): Promise<Page[]> => {
   await db.transaction(async executor => {
     if (saved) await deleteHome(saved.id, executor)
     const homeId = await saveHome({ name: home.name, groundLevel: home.groundLevel }, executor)
+    // The Home is saved anew, so an id the file gives a Product, Room or Furnishing names nothing saved.
+    for (const product of home.products ?? []) await saveProduct(homeId, { ...product, id: undefined }, executor)
     for (const { rooms, ...storey } of home.storeys) {
       const storeyId = await saveStorey(homeId, storey, executor)
       const storeyPath = `${homePath}/storeys/${slugOf(storey.name)}`
@@ -51,8 +63,9 @@ const seedHome = async (input: unknown): Promise<Page[]> => {
         { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
       )
       for (const room of rooms) {
-        // The Home is saved anew, so an id the file gives a Room names no saved Room.
-        await saveRoom(storeyId, { ...room, id: undefined }, executor)
+        const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
+        for (const furnishing of room.furnishings ?? [])
+          await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
         pages.push({ name: room.name, path: `${storeyPath}/rooms/${slugOf(room.name)}` })
       }
     }

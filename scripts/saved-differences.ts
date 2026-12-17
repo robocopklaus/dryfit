@@ -18,8 +18,11 @@ const differs = (path: string, saved: unknown): SavedDifference => ({ where: `at
 
 const onlySaved = (where: string, saved: unknown): SavedDifference => ({ where, isOnlySaved: true, saved })
 
-/** A Room as a file holds it, without the id and slug saving gives it. */
-const asInFile = ({ id: _id, slug: _slug, ...room }: SavedRoom): Room => room
+/** A Room as a file holds it, without the id and slug saving gives it, and without its Furnishings. */
+const asInFile = ({ id: _id, slug: _slug, furnishings: _furnishings, ...room }: SavedRoom): Room => room
+
+/** A Room of the file as it is compared, without the id that names no saved Room, and without its Furnishings. */
+const asCompared = ({ id: _id, furnishings: _furnishings, ...room }: Room): Room => room
 
 /** The differences between a Storey of the file, at the path, and the saved Storey of the same Name. */
 const storeyDifferences = (
@@ -31,9 +34,9 @@ const storeyDifferences = (
   return [
     ...(saved.name === name ? [] : [differs(`${path}.name`, saved.name)]),
     ...(saved.elevation === elevation ? [] : [differs(`${path}.elevation`, saved.elevation)]),
-    ...rooms.flatMap(({ id: _id, ...room }, j) => {
+    ...rooms.flatMap((room, j) => {
       const savedRoom = saved.rooms.find(({ slug }) => slug === slugs[j])
-      return savedRoom && !isDeepStrictEqual(asInFile(savedRoom), room)
+      return savedRoom && !isDeepStrictEqual(asInFile(savedRoom), asCompared(room))
         ? [differs(`${path}.rooms[${j}]`, asInFile(savedRoom))]
         : []
     }),
@@ -46,7 +49,8 @@ const storeyDifferences = (
 /**
  * Validates a whole Home, then compares it with the Home saved under its name, if there is one, and returns each saved
  * value that differs from the file's or that the file lacks. Storeys and Rooms are matched by Name and compared exactly;
- * what only the file holds is new.
+ * what only the file holds is new. Products and Furnishings are not compared: as nothing but seeding saves them, the
+ * file's replace them.
  */
 export const savedDifferences = async (input: unknown): Promise<SavedDifference[]> => {
   const home = wholeHomeSchema.parse(input)

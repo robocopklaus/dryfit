@@ -22,6 +22,13 @@
       "when": 1796827677372,
       "tag": "0002_ground_level",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797528178967,
+      "tag": "0003_furnishings",
+      "breakpoints": true
     }
   ]
 }
