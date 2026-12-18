@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -96,16 +97,21 @@ test('an input that is neither an IKEA product link nor a number is rejected, fe
   assert.deepEqual(urls, [])
 })
 
-test('a number IKEA has no model for fails, saying to enter the Product as a box, and saves nothing', async () => {
-  const directory = newDirectory()
-  const { fetch } = fakeFetch(() => new Response('Not Found', { status: 404 }))
+test('a combination, which IKEA answers with 400, and a number it answers with 404 fail, saying to enter the Product as a box, and save nothing', async () => {
+  for (const [number, status] of [
+    ['s19384756', 400],
+    ['00000000', 404]
+  ] as const) {
+    const directory = newDirectory()
+    const { fetch } = fakeFetch(() => new Response(null, { status }))
 
-  await assert.rejects(fetchIkeaModel('s19384756', directory, fetch), {
-    message:
-      'IKEA has no 3D model for s19384756: enter the Product as a box, with the width, depth and height its product ' +
-      'page states'
-  })
-  assert.deepEqual(readdirSync(directory), [])
+    await assert.rejects(fetchIkeaModel(number, directory, fetch), {
+      message:
+        `IKEA has no 3D model for ${number}: enter the Product as a box, with the width, depth and height its product ` +
+        'page states'
+    })
+    assert.deepEqual(readdirSync(directory), [])
+  }
 })
 
 test('a file that already exists under the model’s name fails, and is left unchanged', async () => {
@@ -117,4 +123,34 @@ test('a file that already exists under the model’s name fails, and is left unc
     message: `EEXIST: file already exists, open '${file}'`
   })
   assert.equal(readFileSync(file, 'utf8'), 'an earlier model')
+})
+
+const fetchIkeaModelCommand = (...args: string[]) =>
+  spawnSync(process.execPath, ['scripts/fetch-ikea-model.ts', ...args], { encoding: 'utf8' })
+
+test('the command reports an unknown flag on one line, and fails', () => {
+  const { status, stdout, stderr } = fetchIkeaModelCommand('--help')
+
+  assert.equal(status, 1)
+  assert.equal(stdout, '')
+  assert.match(stderr, /^Unknown option '--help'.*\n$/)
+})
+
+test('the command reports its usage when the directory is missing, and fails', () => {
+  const { status, stdout, stderr } = fetchIkeaModelCommand('80628667')
+
+  assert.equal(status, 1)
+  assert.equal(stdout, '')
+  assert.equal(stderr, 'Usage: pnpm fetch-ikea-model <link-or-number> <directory>\n')
+})
+
+test('the command reports an input that is neither a link nor a number, and fails, saving nothing', () => {
+  const directory = newDirectory()
+
+  const { status, stdout, stderr } = fetchIkeaModelCommand('hemnes', directory)
+
+  assert.equal(status, 1)
+  assert.equal(stdout, '')
+  assert.equal(stderr, 'hemnes is neither an IKEA product link nor an IKEA number, such as 806.286.67\n')
+  assert.deepEqual(readdirSync(directory), [])
 })
