@@ -16,6 +16,7 @@
     "dryfit/link-styled-as-button": "error",
     "dryfit/colocated-import": "error",
     "dryfit/named-object-type": "error",
+    "dryfit/string-search-param": "error",
     "max-lines": ["error", { "max": 300 }],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "no-self-compare": "error",

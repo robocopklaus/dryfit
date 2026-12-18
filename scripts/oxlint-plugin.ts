@@ -1,134 +1,26 @@
 /** Oxlint rules for the coding standards no built-in rule covers. */
 import { dirname, join, relative, sep } from 'node:path'
-
-interface Node {
-  type: string
-}
-
-interface TypeAnnotation {
-  typeAnnotation: Node
-}
-
-/**
- * An initializer: a function carries its return type, a unary, binary or logical expression its operator, and a logical
- * expression its two sides.
- */
-interface Initializer extends Node {
-  returnType?: TypeAnnotation | null
-  operator?: string
-  left?: Initializer
-  right?: Initializer
-  /** An array expression's elements, null for a hole. */
-  elements?: (Initializer | null)[]
-}
-
-/** A declared name, with its type annotation where it has one, or an array pattern of them, null for a hole. */
-interface DeclaredId extends Node {
-  name?: string
-  typeAnnotation?: TypeAnnotation | null
-  elements?: (DeclaredId | null)[]
-}
-
-interface Declarator {
-  id: DeclaredId
-  init?: Initializer | null
-}
-
-/** A literal carries a value, an object expression its properties. */
-interface Expression extends Node {
-  value?: unknown
-  properties?: Property[]
-}
-
-interface Identifier {
-  name?: string
-}
-
-/** A property or a spread element, which has neither key nor value. */
-interface Property extends Node {
-  key?: Identifier
-  value?: Expression
-}
-
-/** A member expression names its property. */
-interface Callee extends Node {
-  property?: Identifier
-}
-
-interface Call extends Node {
-  callee: Callee
-  arguments: Expression[]
-}
-
-interface Report {
-  node: Node
-  message: string
-}
-
-interface RuleContext {
-  report: (report: Report) => void
-}
-
-/** A rule's context also names the file it lints, by its absolute path. */
-interface FileRuleContext extends RuleContext {
-  filename: string
-}
-
-/**
- * An import or export declaration, or a dynamic `import()`, which names a module by a literal as its source, by any
- * other expression, or, for an export of local names, not at all.
- */
-interface ModuleReference extends Node {
-  source?: Expression | null
-}
-
-/**
- * An expression in a JSX attribute: an element names its tag on its opening element, and an arrow function, such as
- * `render={props => <Link {...props} />}`, carries the element it returns as its body.
- */
-interface JsxExpression extends Node {
-  openingElement?: JsxOpeningElement
-  body?: JsxExpression
-}
-
-/** An attribute's value; an expression container holds the expression between its braces. */
-interface JsxAttributeValue extends Node {
-  expression?: JsxExpression
-}
-
-/** An attribute, or a spread of attributes, which has no name. */
-interface JsxAttribute extends Node {
-  name?: Identifier
-  value?: JsxAttributeValue | null
-}
-
-interface JsxOpeningElement extends Node {
-  name: Identifier
-  attributes: JsxAttribute[]
-}
-
-interface DeclaratorVisitor {
-  VariableDeclarator: (node: Declarator) => void
-}
-
-interface TypeLiteralVisitor {
-  TSTypeLiteral: (node: Node) => void
-}
-
-interface CallVisitor {
-  CallExpression: (node: Call) => void
-}
-
-interface ModuleReferenceVisitor {
-  ImportDeclaration: (node: ModuleReference) => void
-  ImportExpression: (node: ModuleReference) => void
-  ExportNamedDeclaration: (node: ModuleReference) => void
-  ExportAllDeclaration: (node: ModuleReference) => void
-}
-
-interface JsxOpeningElementVisitor {
-  JSXOpeningElement: (node: JsxOpeningElement) => void
-}
+import type {
+  Node,
+  TypeAnnotation,
+  Initializer,
+  Declarator,
+  Expression,
+  IdentifierNode,
+  Call,
+  RuleContext,
+  FileRuleContext,
+  ModuleReference,
+  JsxExpression,
+  JsxAttribute,
+  JsxOpeningElement,
+  DeclaratorVisitor,
+  TypeLiteralVisitor,
+  CallVisitor,
+  SearchSchemaVisitor,
+  ModuleReferenceVisitor,
+  JsxOpeningElementVisitor
+} from './oxlint-ast.ts'
 
 const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
   annotation?.typeAnnotation.type === 'TSBooleanKeyword'
@@ -158,6 +50,38 @@ const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
   const code = first.properties?.find(({ key }) => key?.name === 'code')
   return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
 }
+
+const nonStringSchemas = new Set([
+  'bigint',
+  'boolean',
+  'date',
+  'float32',
+  'float64',
+  'int',
+  'int32',
+  'number',
+  'uint32'
+])
+
+/**
+ * Whether the call makes a Zod schema that accepts no string: `z.literal` of another value, such as `true` or `-1`,
+ * `z.number()` and the like.
+ */
+const isNonStringSchema = ({ callee, arguments: [first] }: Call): boolean => {
+  if (callee.object?.name !== 'z') return false
+  const name = callee.property?.name ?? ''
+  if (name !== 'literal') return nonStringSchemas.has(name)
+  return first?.type === 'UnaryExpression' || (first?.type === 'Literal' && typeof first.value !== 'string')
+}
+
+/** Whether the identifier names a value, not a property, as `on` does in `{ on: f }` or `a.on`. */
+const isReference = ({ parent, range: [start] }: IdentifierNode): boolean =>
+  parent.shorthand === true ||
+  parent.computed === true ||
+  (parent.property?.range[0] !== start && parent.key?.range[0] !== start)
+
+const isWithin = ({ range: [start, end] }: Node, { range: [outerStart, outerEnd] }: Node): boolean =>
+  outerStart <= start && end <= outerEnd
 
 /** The tag of the element an attribute's expression gives, directly or as what an arrow function returns. */
 const renderedTag = (expression: JsxExpression | undefined): string | undefined =>
@@ -262,6 +186,46 @@ export default {
           ImportExpression: check,
           ExportNamedDeclaration: check,
           ExportAllDeclaration: check
+        }
+      }
+    },
+    'string-search-param': {
+      create: (context: RuleContext): SearchSchemaVisitor => {
+        const declared = new Map<string, Node>()
+        const validateSearchValues: Expression[] = []
+        const references: IdentifierNode[] = []
+        const nonStringSchemaCalls: Call[] = []
+        return {
+          VariableDeclarator: ({ id, init }) => {
+            if (id.name && init) declared.set(id.name, init)
+          },
+          Property: ({ key, value }) => {
+            if (key?.name === 'validateSearch' && value) validateSearchValues.push(value)
+          },
+          Identifier: node => {
+            if (isReference(node)) references.push(node)
+          },
+          CallExpression: node => {
+            if (isNonStringSchema(node)) nonStringSchemaCalls.push(node)
+          },
+          // A schema, or a part of it, is often declared before what uses it by name: each name inside the value passed
+          // to validateSearch adds what it is declared as, which can name more in turn. A schema imported from another
+          // file stays unchecked.
+          'Program:exit': () => {
+            const parts: Node[] = [...validateSearchValues]
+            for (const part of parts)
+              for (const reference of references) {
+                const declaration = isWithin(reference, part) ? declared.get(reference.name ?? '') : undefined
+                if (declaration && !parts.includes(declaration)) parts.push(declaration)
+              }
+            for (const node of nonStringSchemaCalls)
+              if (parts.some(part => isWithin(node, part)))
+                context.report({
+                  node,
+                  message:
+                    "src/router.tsx parses every search param as a string, so a schema in validateSearch must accept one, such as z.literal('true') for a flag."
+                })
+          }
         }
       }
     },

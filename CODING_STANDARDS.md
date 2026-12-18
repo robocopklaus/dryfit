@@ -37,7 +37,7 @@ Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <c
 
 A link styled as a button is a `Link` with `buttonVariants`, so it stays a link to assistive technology; `dryfit/link-styled-as-button` reports a `Button` that renders one.
 
-A search param's default has one URL, the one without the param: a link to the default drops it, and the route redirects any value that means the default or names nothing to that URL, so exactly one link of a switch is current.
+A search param's default has one URL, the one without the param: a link to the default drops it, and the route redirects any value that means the default or names nothing to that URL, so exactly one link of a switch is current. `src/router.tsx` parses every search param as a string, so `dryfit/string-search-param` reports a schema in `validateSearch`, or one it names, that accepts no string, such as `z.literal(true)` for `z.literal('true')`.
 
 Pass a value prop of an R3F element or a drei control, such as a position or a `target`, as a tuple or a number, not as a three object built while rendering: R3F compares an object prop by reference and copies each new one in, undoing what the user changed since, such as a pan.
 
