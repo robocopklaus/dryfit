@@ -1,9 +1,10 @@
 // A brute-force reference for the criterion that a Piece does not overlap a Fixture of its Room or another Piece of its
-// Furnishing (ADR 0001), run with `node scripts/reference-piece-overlap.ts`. In each valid Room with a Fixture from
-// `generateRooms` it places a generated box, turned by a random angle half the time, against a random Fixture, and a
-// second box against the first. Each box comes from a random direction until it touches what it is placed against, then
-// moves on by a few millimetres, or deeper with its height set a few millimetres into the other's: a Beam's lower edge,
-// a Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first box's top. The reference applies the
+// Furnishing (ADR 0001), run with `node scripts/reference-piece-overlap.ts [count]` on `count` Rooms from
+// `generateRooms`, 20000 by default. In each valid Room with a Fixture it places a generated box, turned by a random
+// angle half the time, against a random Fixture, and a second box against the first. Each box comes from a random
+// direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a few
+// millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a
+// Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first box's top. The reference applies the
 // criterion directly: it looks for a ball wider than the Tolerance inside the shared space, its centre every 0.5 mm
 // across where the two overlap seen from above, at the bottom of that space, each one checked against both outlines and,
 // under the Ceiling, against its height around it. It compares that with `conflictsOf`, counts where they agree and
@@ -19,7 +20,15 @@ import {
   roomSchema
 } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { type Point, type Point3, distanceToBoundary, isInside, planeOf, toPoint } from './reference-geometry.ts'
+import {
+  centreOf,
+  distanceToBoundary,
+  isInside,
+  planeOf,
+  type Point,
+  type Point3,
+  toPoint
+} from './reference-geometry.ts'
 
 /** What a box is placed against: its outline seen from above, its bottom and its top over a point. */
 interface Solid {
@@ -50,11 +59,11 @@ const clipped = (polygon: Point[], convex: Point[]): Point[] => {
     const b = convex[(i + 1) % convex.length] ?? a
     return kept.flatMap((point, j) => {
       const previous = kept.at(j - 1) ?? point
-      const [isIn, wasIn] = [side(a, b, point) >= 0, side(a, b, previous) >= 0]
+      const [isIn, isPreviousIn] = [side(a, b, point) >= 0, side(a, b, previous) >= 0]
       const t = side(a, b, previous) / (side(a, b, previous) - side(a, b, point))
       const crossing: Point = [previous[0] + t * (point[0] - previous[0]), previous[1] + t * (point[1] - previous[1])]
-      if (isIn) return wasIn ? [point] : [crossing, point]
-      return wasIn ? [crossing] : []
+      if (isIn) return isPreviousIn ? [point] : [crossing, point]
+      return isPreviousIn ? [crossing] : []
     })
   }, polygon)
 }
@@ -119,11 +128,6 @@ const isOverlapping = (polygon: Point[], other: Point[]): boolean =>
   polygon.some(point => isInside(point, other)) ||
   other.some(point => isInside(point, polygon)) ||
   edgesOf(polygon).some(edge => edgesOf(other).some(otherEdge => isCrossing(edge, otherEdge)))
-
-const centreOf = (polygon: Point[]): Point => {
-  const [sumX, sumY] = polygon.reduce(([x, y], [px, py]) => [x + px, y + py], [0, 0])
-  return [sumX / polygon.length, sumY / polygon.length]
-}
 
 const random = randomFrom(13)
 const integer = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
@@ -208,7 +212,7 @@ for (const room of rooms) {
     unplaced,
     product,
     fixture.outline,
-    isThroughHeight ? integer(50, 400) : nearBoundary()
+    isThroughHeight && random() < 0.5 ? integer(50, 400) : nearBoundary()
   )
   const [box] = boxesOf(room, { name: 'Placed', pieces: [piece] }, [product])
   if (!box) continue
@@ -249,7 +253,7 @@ for (const room of rooms) {
     otherUnplaced,
     other,
     box.corners,
-    isStacked ? integer(50, 400) : nearBoundary()
+    isStacked && random() < 0.5 ? integer(50, 400) : nearBoundary()
   )
   const pair = { name: 'Pair', pieces: [piece, otherPiece] }
   const products = [product, other]

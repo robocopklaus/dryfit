@@ -44,12 +44,13 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
       (room.furnishings ?? []).flatMap((furnishing, k) => {
-        const piecesPath = ['storeys', i, 'rooms', j, 'furnishings', k, 'pieces']
+        const roomPath = ['storeys', i, 'rooms', j]
+        const piecesPath = [...roomPath, 'furnishings', k, 'pieces']
         return conflictsOf(room, furnishing, home.products ?? []).flatMap((conflicts, l) =>
           conflicts.map(conflict => ({
             isWarning: true,
             path: [...piecesPath, l],
-            message: [conflict.message, ...pathRunInto(conflict, ['storeys', i, 'rooms', j], piecesPath)].join(': ')
+            message: [conflict.message, ...pathOfWhatItRunsInto(conflict, roomPath, piecesPath)].join(': ')
           }))
         )
       })
@@ -58,7 +59,7 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
 }
 
 /** The path of the Fixture or Piece the conflict runs into, given the paths of its Room and of its Furnishing's Pieces. */
-const pathRunInto = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
+const pathOfWhatItRunsInto = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
   if (conflict.message === 'pieceRunsIntoFixture') return [[...roomPath, 'fixtures', conflict.fixture].join('.')]
   if (conflict.message === 'pieceRunsIntoPiece') return [[...piecesPath, conflict.piece].join('.')]
   return []

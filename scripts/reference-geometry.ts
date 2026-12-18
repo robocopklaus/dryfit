@@ -8,6 +8,12 @@ export type Point3 = [number, number, number]
 
 export const toPoint = ([x, y]: Point3 | Point): Point => [x, y]
 
+/** The mean of the points. */
+export const centreOf = (points: Point[]): Point => {
+  const [sumX, sumY] = points.reduce(([x, y], [px, py]) => [x + px, y + py], [0, 0])
+  return [sumX / points.length, sumY / points.length]
+}
+
 const distanceToSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
   const [dx, dy] = [bx - ax, by - ay]
   const lengthSquared = dx * dx + dy * dy

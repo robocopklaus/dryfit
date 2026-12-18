@@ -54,7 +54,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
 )
 
 /** The name of each kind of Fixture, as a conflict names what a Piece runs into. */
-const fixtureKinds: Record<Fixture['kind'], () => string> = {
+const fixtureKindNames: Record<Fixture['kind'], () => string> = {
   chimney: m.chimney,
   column: m.column,
   stair: m.stair,
@@ -66,12 +66,12 @@ const fixtureKinds: Record<Fixture['kind'], () => string> = {
  * What the Piece of the Product runs into, a Fixture by its kind and a Piece by its Product's Name, each with its number
  * counted from 1 among the Room's Fixtures or the Furnishing's Pieces.
  */
-const describe = (product: string, conflict: Conflict, numberFormat: Intl.NumberFormat): string => {
+const describeConflict = (product: string, conflict: Conflict, numberFormat: Intl.NumberFormat): string => {
   switch (conflict.message) {
     case 'pieceRunsIntoFixture':
       return m.pieceRunsIntoFixture({
         product,
-        fixture: fixtureKinds[conflict.kind](),
+        fixture: fixtureKindNames[conflict.kind](),
         number: numberFormat.format(conflict.fixture + 1)
       })
     case 'pieceRunsIntoPiece':
@@ -95,7 +95,7 @@ const ConflictList = ({ boxes, conflicts }: PiecesProps) => {
         <ul>
           {boxes.flatMap(({ product }, i) =>
             (conflicts[i] ?? []).map((conflict, j) => (
-              <li key={`${i}-${j}`}>{describe(product.name, conflict, numberFormat)}</li>
+              <li key={`${i}-${j}`}>{describeConflict(product.name, conflict, numberFormat)}</li>
             ))
           )}
         </ul>
