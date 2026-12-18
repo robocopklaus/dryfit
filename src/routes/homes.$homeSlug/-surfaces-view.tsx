@@ -24,14 +24,24 @@ interface FlatSurface {
   matrix: Matrix4
 }
 
-const colours: Record<Surface['term'], string> = {
-  floor: '#bdbdbd',
-  wall: '#e5e5e5',
-  ceiling: '#d1d1d1',
-  fixture: '#a3a3a3',
-  railing: '#8a8a8a',
-  // Cork, as an architect's model stands on: the one colour in the view, so the ground reads apart from the Home.
-  groundLevel: '#c9b79c'
+/** The stylesheet's tokens the 3D views draw with, beside a Product's own colour. */
+type ColourToken =
+  'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing' | 'ground-level' | 'edge' | 'neutral' | 'conflict'
+
+/**
+ * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
+ * page's style, so only a component under the `Canvas`, which renders in the browser alone, calls it.
+ */
+export const tokenColour = (token: ColourToken): string =>
+  getComputedStyle(document.documentElement).getPropertyValue(`--${token}`).trim()
+
+const surfaceTokens: Record<Surface['term'], ColourToken> = {
+  floor: 'floor',
+  wall: 'wall',
+  ceiling: 'ceiling',
+  fixture: 'fixture',
+  railing: 'railing',
+  groundLevel: 'ground-level'
 }
 /**
  * How far each surface is pushed back, so the edges on top of it do not flicker: the Floor further, so a Fixture's
@@ -73,6 +83,27 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
   }
 }
 
+interface SurfaceMeshProps {
+  readonly surface: Surface
+}
+
+const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
+  const { shapes, matrix } = toFlat(surface)
+  const offset = offsets[surface.term] ?? 1
+  return (
+    <mesh matrix={matrix} matrixAutoUpdate={false}>
+      <shapeGeometry args={[shapes]} />
+      <meshStandardMaterial
+        color={tokenColour(surfaceTokens[surface.term])}
+        polygonOffset
+        polygonOffsetFactor={offset}
+        polygonOffsetUnits={offset}
+      />
+      <Edges color={tokenColour('edge')} />
+    </mesh>
+  )
+}
+
 /**
  * Surfaces in 3D, such as a Room's or all of a Storey's or a Home's, each drawn from the inside of its Room only, so the
  * Walls and the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the
@@ -95,22 +126,9 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
           <ambientLight intensity={0.9} />
           <directionalLight position={[4, 10, 7]} intensity={2.5} />
           <group rotation-x={-Math.PI / 2} scale={0.001}>
-            {surfaces.map((surface, i) => {
-              const { shapes, matrix } = toFlat(surface)
-              const offset = offsets[surface.term] ?? 1
-              return (
-                <mesh key={i} matrix={matrix} matrixAutoUpdate={false}>
-                  <shapeGeometry args={[shapes]} />
-                  <meshStandardMaterial
-                    color={colours[surface.term]}
-                    polygonOffset
-                    polygonOffsetFactor={offset}
-                    polygonOffsetUnits={offset}
-                  />
-                  <Edges color="#262626" />
-                </mesh>
-              )
-            })}
+            {surfaces.map((surface, i) => (
+              <SurfaceMesh key={i} surface={surface} />
+            ))}
             {children}
           </group>
           {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
