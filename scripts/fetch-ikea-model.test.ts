@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -117,4 +118,35 @@ test('a file that already exists under the model’s name fails, and is left unc
     message: `EEXIST: file already exists, open '${file}'`
   })
   assert.equal(readFileSync(file, 'utf8'), 'an earlier model')
+})
+
+const fetchIkeaModelCommand = (...args: string[]) =>
+  spawnSync(process.execPath, ['scripts/fetch-ikea-model.ts', ...args], { encoding: 'utf8' })
+
+test('the command reports an unknown flag, missing arguments and an input it cannot read on one line each, and fails', () => {
+  const directory = newDirectory()
+
+  const unknownFlag = fetchIkeaModelCommand('--help')
+  const missingDirectory = fetchIkeaModelCommand('80628667')
+  const unreadable = fetchIkeaModelCommand('hemnes', directory)
+
+  assert.deepEqual(
+    [unknownFlag, missingDirectory, unreadable].map(({ status, stdout, stderr }) => ({ status, stdout, stderr })),
+    [
+      {
+        status: 1,
+        stdout: '',
+        stderr:
+          "Unknown option '--help'. To specify a positional argument starting with a '-', place it at the end of the " +
+          `command after '--', as in '-- "--help"\n`
+      },
+      { status: 1, stdout: '', stderr: 'Usage: pnpm fetch-ikea-model <link-or-number> <directory>\n' },
+      {
+        status: 1,
+        stdout: '',
+        stderr: 'hemnes is neither an IKEA product link nor an IKEA number, such as 806.286.67\n'
+      }
+    ]
+  )
+  assert.deepEqual(readdirSync(directory), [])
 })
