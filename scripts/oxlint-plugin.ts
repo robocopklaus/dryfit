@@ -1,8 +1,12 @@
 /** Oxlint rules for the coding standards no built-in rule covers. */
 import { dirname, join, relative, sep } from 'node:path'
 
+interface Node {
+  type: string
+}
+
 interface TypeAnnotation {
-  typeAnnotation: { type: string }
+  typeAnnotation: Node
 }
 
 /**
@@ -17,13 +21,15 @@ interface Initializer {
   right?: Initializer
 }
 
-interface Declarator {
-  id: { type: string; name?: string; typeAnnotation?: TypeAnnotation | null }
-  init?: Initializer | null
+/** A declared name, with its type annotation where it has one. */
+interface DeclaredId extends Node {
+  name?: string
+  typeAnnotation?: TypeAnnotation | null
 }
 
-interface Node {
-  type: string
+interface Declarator {
+  id: DeclaredId
+  init?: Initializer | null
 }
 
 /** A literal carries a value, an object expression its properties. */
@@ -101,6 +107,10 @@ interface JsxOpeningElement extends Node {
 
 interface DeclaratorVisitor {
   VariableDeclarator: (node: Declarator) => void
+}
+
+interface TypeLiteralVisitor {
+  TSTypeLiteral: (node: Node) => void
 }
 
 interface CallVisitor {
@@ -217,6 +227,17 @@ export default {
               message:
                 'A Button rendering a link gives it role="button", so it reads as a button: style the Link with buttonVariants instead.'
             })
+        }
+      })
+    },
+    'named-object-type': {
+      create: (context: RuleContext): TypeLiteralVisitor => ({
+        TSTypeLiteral: node => {
+          context.report({
+            node,
+            message:
+              'Give every object shape a name: declare an interface and reference it, also in a generic argument or another shape (CODING_STANDARDS.md).'
+          })
         }
       })
     },

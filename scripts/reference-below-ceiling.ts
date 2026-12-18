@@ -7,11 +7,9 @@
 // they disagree on, with how long the stretch the reference finds too high is and the Room's other issues, so a reader
 // can tell whether the Room is valid apart from the disagreement. It ends with those disagreements counted by which side
 // rejects and by kind, each with its longest stretch too high.
-import { type Room, roomSchema } from '../src/domain/index.ts'
+import { type Room, roomSchema, type WallOpening } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 import { type Point, type Point3, toPoint, distanceToRegion, planeOf } from './reference-geometry.ts'
-
-type Opening = Room['openings'][number]
 
 /** How far each point of the top lies above the highest face within the tolerance of it, if any is. */
 const excessesAlong = ([a, b]: [Point3, Point3], faces: Point3[][], tolerance: number): number[] => {
@@ -34,7 +32,7 @@ const along = (a: Point, b: Point, distance: number): Point => {
 }
 
 /** The top of an Opening in a Wall, read from the Room as ADR 0001 and GLOSSARY.md describe it. */
-const topOf = (room: Room, opening: Exclude<Opening, { face: number }>): [Point3, Point3] | undefined => {
+const topOf = (room: Room, opening: WallOpening): [Point3, Point3] | undefined => {
   const [a, b] = [room.footprint[opening.edge], room.footprint[(opening.edge + 1) % room.footprint.length]]
   if (!a || !b || (a[0] === b[0] && a[1] === b[1])) return undefined
   const bottom = opening.kind === 'window' ? opening.sill : 0
