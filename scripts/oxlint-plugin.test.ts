@@ -47,7 +47,8 @@ const destructuredBooleanLines = [
   'const [, held] = [x, !y]',
   'const [isFirst, isSecond] = [a < b, !c]',
   'const [first, second] = [a + b, c]',
-  'const [kept] = flags'
+  'const [kept] = flags',
+  'const [x, shifted] = [...xs, a < b]'
 ]
 
 test('a name taken from an array of booleans written out starts with a boolean prefix', () => {

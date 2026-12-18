@@ -2,7 +2,7 @@
 
 @CODING_STANDARDS.md
 
-Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key; its `oxlint` run shows early, through `max-lines`, whether a file must split. After adding or moving a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
+Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key; its `oxlint` run shows early, through `max-lines`, whether a file must split. After adding, moving or deleting a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
 
 Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does.
 
@@ -26,7 +26,7 @@ Category and state labels: see `docs/agents/triage-labels.md`.
 
 Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier.
 
-A PR for a spec's last open sub-issue closes the spec too, as `docs/agents/issue-tracker.md` says under **Close a spec**.
+Before opening a PR for a sub-issue, read **Close a spec** in `docs/agents/issue-tracker.md`.
 
 A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff.
 

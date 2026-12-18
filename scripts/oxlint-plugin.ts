@@ -209,20 +209,22 @@ export default {
     'boolean-prefix': {
       create: (context: RuleContext): DeclaratorVisitor => ({
         VariableDeclarator: ({ id, init }) => {
-          // An array pattern taken from an array written out pairs each name with its element.
-          const declarators: Declarator[] =
-            id.type === 'ArrayPattern' && init?.type === 'ArrayExpression'
-              ? (id.elements ?? []).flatMap((element, i) =>
-                  element ? [{ id: element, init: init.elements?.[i] }] : []
-                )
-              : [{ id, init }]
-          for (const { id: name, init: value } of declarators) {
+          // An array pattern taken from an array written out pairs each name with its element, unless a spread
+          // shifts them.
+          const isPairing =
+            id.type === 'ArrayPattern' &&
+            init?.type === 'ArrayExpression' &&
+            !init.elements?.some(element => element?.type === 'SpreadElement')
+          const declarators: Declarator[] = isPairing
+            ? (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
+            : [{ id, init }]
+          for (const { id: declared, init: value } of declarators) {
             const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
-            const isBooleanValue = isBoolean(name.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
-            if (name.name && isBooleanValue && !hasBooleanPrefix(name.name))
+            const isBooleanValue = isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
+            if (declared.name && isBooleanValue && !hasBooleanPrefix(declared.name))
               context.report({
-                node: name,
-                message: `Boolean '${name.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+                node: declared,
+                message: `Boolean '${declared.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
               })
           }
         }
