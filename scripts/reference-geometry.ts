@@ -22,10 +22,12 @@ export const isInside = ([px, py]: Point, polygon: Point[]): boolean =>
     return yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi ? !inside : inside
   }, false)
 
+/** The distance from the point to the nearest point on the polygon's boundary, inside the polygon or outside it. */
+export const distanceToBoundary = (point: Point, polygon: Point[]): number =>
+  Math.min(...polygon.map((a, i) => distanceToSegment(point, a, polygon[(i + 1) % polygon.length] ?? a)))
+
 export const distanceToRegion = (point: Point, polygon: Point[]): number =>
-  isInside(point, polygon)
-    ? 0
-    : Math.min(...polygon.map((a, i) => distanceToSegment(point, a, polygon[(i + 1) % polygon.length] ?? a)))
+  isInside(point, polygon) ? 0 : distanceToBoundary(point, polygon)
 
 /** The face's plane by Newell's method through its corners' mean, as ADR 0001's faces are planar within the Tolerance. */
 export const planeOf = (face: Point3[]): ((point: Point) => number) => {
