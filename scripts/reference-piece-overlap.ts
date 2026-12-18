@@ -5,9 +5,9 @@
 // direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a few
 // millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a
 // Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first box's top. The reference applies the
-// criterion directly: it looks for a ball wider than the Tolerance inside the shared space, its centre every 0.5 mm
-// across where the two overlap seen from above, at the bottom of that space, each one checked against both outlines and,
-// under the Ceiling, against its height around it. It compares that with `conflictsOf`, counts where they agree and
+// criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
+// than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
+// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with `conflictsOf`, counts where they agree and
 // where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree
 // on.
 import {
@@ -35,7 +35,7 @@ interface Solid {
   outline: Point[]
   bottom: number
   topAt: (point: Point) => number
-  /** Whether its top is level, so the ball's height needs checking only once. */
+  /** Whether its top is level, so the shared space's height needs checking only once. */
   isTopLevel: boolean
 }
 
@@ -68,34 +68,28 @@ const clipped = (polygon: Point[], convex: Point[]): Point[] => {
   }, polygon)
 }
 
-/** Points of a disc around its centre: the centre and two rings of 12. */
+/** Points of a disc around its centre: the centre and three rings of 24. */
 const discAround = ([x, y]: Point, radius: number): Point[] => [
   [x, y],
-  ...[radius / 2, radius].flatMap(ring =>
-    Array.from({ length: 12 }, (_, k): Point => {
-      const angle = (k * Math.PI) / 6
+  ...[radius / 3, (2 * radius) / 3, radius].flatMap(ring =>
+    Array.from({ length: 24 }, (_, k): Point => {
+      const angle = (k * Math.PI) / 12
       return [x + ring * Math.cos(angle), y + ring * Math.sin(angle)]
     })
   )
 ]
 
 /**
- * Whether a ball wider than the tolerance fits inside the space the box shares with the solid. The ball rests on the
- * shared space's bottom, which is level, as low as it can, so it fits where its disc seen from above lies inside both
- * outlines and the shared space's top lies above the ball all over the disc.
+ * Whether the space the box shares with the solid is more than the tolerance high all over a disc wider than the
+ * tolerance seen from above: a disc inside both outlines over which the shared space's top lies more than the tolerance
+ * above its bottom, which is level.
  */
-const isBallFitting = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
+const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
   const radius = tolerance / 2
   const bottom = Math.max(box.bottom, solid.bottom)
   const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
   const isHighEnough = (centre: Point): boolean =>
-    discAround(centre, radius).every(
-      point =>
-        topAt(point) >=
-        bottom +
-          radius +
-          Math.sqrt(Math.max(0, radius ** 2 - (point[0] - centre[0]) ** 2 - (point[1] - centre[1]) ** 2))
-    )
+    discAround(centre, radius).every(point => topAt(point) - bottom >= tolerance)
   if (box.top - bottom < tolerance) return false
   const shared = clipped(solid.outline, box.corners)
   if (shared.length < 3) return false
@@ -168,12 +162,12 @@ const counts = { checked: 0, turned: 0, reported: 0, agree: 0, withinBoundary: 0
 
 /** Counts how the domain's verdict and the reference's compare, printing every case they disagree on. */
 const compare = (isDomainOverlapping: boolean, box: PieceBox, solid: Solid, isTurned: boolean, details: object) => {
-  const isReferenceOverlapping = isBallFitting(box, solid, 5)
+  const isReferenceOverlapping = isSharingThickly(box, solid, 5)
   counts.checked++
   if (isTurned) counts.turned++
   if (isDomainOverlapping) counts.reported++
   if (isDomainOverlapping === isReferenceOverlapping) counts.agree++
-  else if (isBallFitting(box, solid, 4) !== isBallFitting(box, solid, 6)) counts.withinBoundary++
+  else if (isSharingThickly(box, solid, 4) !== isSharingThickly(box, solid, 6)) counts.withinBoundary++
   else {
     counts.disagree++
     console.log(JSON.stringify({ isDomainOverlapping, box, ...details }))
