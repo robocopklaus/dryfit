@@ -6,10 +6,12 @@ export {
   conflictsOf,
   type Furnishing,
   furnishingSchema,
+  type FurnishingProduct,
   type Piece,
   type PieceBox,
   type Product,
   productSchema,
+  productsOf,
   type SavedFurnishing,
   type SavedProduct
 } from './furnishing.ts'

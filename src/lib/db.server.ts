@@ -73,11 +73,12 @@ export const saveProduct = async (
   executor: Executor = db
 ): Promise<string> => {
   const { id, model: _path, ...fields } = productSchema.parse(input)
-  // Null, not left out, so a Product saved again without a colour or a model loses the one it had.
+  // Null, not left out, so a Product saved again without a Brand, a colour or a model loses the one it had.
   const values = {
     homeId,
     slug: slugOf(fields.name),
     ...fields,
+    brand: fields.brand ?? null,
     colour: fields.colour ?? null,
     model: modelBytes ?? null
   }
@@ -133,9 +134,10 @@ interface ProductRow extends Omit<typeof product.$inferSelect, 'model'> {
   hasModel: boolean
 }
 
-/** Reshapes a row into a Product without validating it again, leaving out a colour it has none of. */
-const toProduct = ({ homeId: _homeId, colour, ...fields }: ProductRow): SavedProduct => ({
+/** Reshapes a row into a Product without validating it again, leaving out a Brand or a colour it has none of. */
+const toProduct = ({ homeId: _homeId, brand, colour, ...fields }: ProductRow): SavedProduct => ({
   ...fields,
+  ...(brand === null ? {} : { brand }),
   ...(colour === null ? {} : { colour })
 })
 

@@ -60,6 +60,7 @@ export const product = pgTable(
       .references(() => home.id, { onDelete: 'cascade' }),
     slug: text().notNull(),
     name: text().notNull(),
+    brand: text(),
     width: integer().notNull(),
     depth: integer().notNull(),
     height: integer().notNull(),

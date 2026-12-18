@@ -16,5 +16,11 @@
   "emptyRoom": "Empty",
   "doesNotFit": "Does not fit",
   "pieceReachesOutOfFootprint": "{product} reaches out of the room",
-  "pieceReachesAboveCeiling": "{product} reaches above the ceiling"
+  "pieceReachesAboveCeiling": "{product} reaches above the ceiling",
+  "products": "Products",
+  "product": "Product",
+  "brand": "Brand",
+  "size": "Width × depth × height",
+  "productSize": "{width} × {depth} × {height} mm",
+  "pieceCount": "{count} ×"
 }

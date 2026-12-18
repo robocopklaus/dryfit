@@ -66,6 +66,7 @@ test("of the sample Home's Pieces, only the Reading corner's hanging Sideboard r
     ['Balcony', 'Bench', [[]]],
     ['Living room', 'Stove shelf', [[]]],
     ['Study', 'Sideboards', [[]]],
-    ['Study', 'Reading corner', [[aboveCeiling], [], []]]
+    ['Study', 'Reading corner', [[aboveCeiling], [], []]],
+    ['Bedroom', 'Side tables', [[], []]]
   ])
 })

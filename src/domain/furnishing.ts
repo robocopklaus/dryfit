@@ -8,12 +8,18 @@ import { millimetres, tolerance } from './tolerance.ts'
 const size = z.int32().positive()
 
 /**
- * A Product of a Home: its box in millimetres, an optional colour as `#rrggbb` and an optional model, the path of a GLB
- * file relative to the Home's file. The scripts read the file, as the domain layer sees only its path.
+ * A Product of a Home: its optional Brand, its box in millimetres, an optional colour as `#rrggbb` and an optional
+ * model, the path of a GLB file relative to the Home's file. The scripts read the file, as the domain layer sees only
+ * its path.
  */
 export const productSchema = z.strictObject({
   id: z.uuid().optional(),
   name: nameSchema,
+  // A letter or digit, as a Name needs, but no Name: many Products share one Brand.
+  brand: z
+    .string()
+    .regex(/[\p{L}\p{N}]/u, 'brandMustContainLetterOrDigit')
+    .optional(),
   width: size,
   depth: size,
   height: size,
@@ -65,6 +71,32 @@ export interface SavedFurnishing extends Furnishing {
   slug: string
 }
 
+/** The Product a Piece names, matched by Name, or undefined when its Home holds none. */
+const productNamed = <TProduct extends Product>(products: TProduct[], name: string): TProduct | undefined =>
+  products.find(({ name: other }) => slugOf(other) === slugOf(name))
+
+/** A Product of a Furnishing, with how many of its Pieces are it. */
+export interface FurnishingProduct<TProduct extends Product = Product> {
+  product: TProduct
+  pieces: number
+}
+
+/**
+ * Each Product the Furnishing's Pieces are, once, in the order it first appears among them. A Piece naming no Product,
+ * which its Home's schema rejects, counts for none.
+ */
+export const productsOf = <TProduct extends Product>(
+  { pieces }: Furnishing,
+  products: TProduct[]
+): FurnishingProduct<TProduct>[] => {
+  const counts = new Map<TProduct, number>()
+  for (const piece of pieces) {
+    const product = productNamed(products, piece.product)
+    if (product) counts.set(product, (counts.get(product) ?? 0) + 1)
+  }
+  return [...counts].map(([product, count]) => ({ product, pieces: count }))
+}
+
 /** A Piece's box in place, with the Product it is. */
 export interface PieceBox<TProduct extends Product = Product> {
   product: TProduct
@@ -90,7 +122,7 @@ export const boxesOf = <TProduct extends Product>(
   products: TProduct[]
 ): PieceBox<TProduct>[] =>
   pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
-    const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
+    const product = productNamed(products, name)
     const segment = segmentsOf(footprint)[edge]
     if (!product || !segment) return []
     const { width, depth, height } = product

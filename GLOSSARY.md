@@ -104,8 +104,12 @@ One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has an
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. Many **Pieces** may be the same **Product**.
+Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**.
 _Avoid_: Model, article, catalogue item
+
+**Brand**:
+The name a **Product** is sold under, such as a furniture store's, or the carpenter's who made it.
+_Avoid_: Manufacturer, maker, shop, vendor
 
 **Piece**:
 A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it.

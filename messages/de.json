@@ -16,5 +16,11 @@
   "emptyRoom": "Leer",
   "doesNotFit": "Passt nicht",
   "pieceReachesOutOfFootprint": "{product} ragt aus dem Raum",
-  "pieceReachesAboveCeiling": "{product} ragt über die Decke"
+  "pieceReachesAboveCeiling": "{product} ragt über die Decke",
+  "products": "Produkte",
+  "product": "Produkt",
+  "brand": "Marke",
+  "size": "Breite × Tiefe × Höhe",
+  "productSize": "{width} × {depth} × {height} mm",
+  "pieceCount": "{count} ×"
 }
