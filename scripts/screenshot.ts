@@ -6,7 +6,8 @@
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
 // contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`, and
 // `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
-// `<name>-<locale>-narrow.png`.
+// `<name>-<locale>-narrow.png`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images
+// of two runs are identical, which differ, which are new in <dir> and which are gone from it, counting only `*.png`.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
@@ -21,6 +22,7 @@ import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
+import { compareImages } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
@@ -55,13 +57,23 @@ const { values, positionals } = parseArgs({
     file: { type: 'string' },
     only: { type: 'string' },
     narrow: { type: 'boolean', default: false },
-    locale: { type: 'string' }
+    locale: { type: 'string' },
+    compare: { type: 'string' }
   }
 })
 const locale = z.enum(locales).optional().parse(values.locale)
 /** Follows the page's name in its image's name, before the screen's suffix. */
 const localeSuffix = locale === undefined ? '' : `-${locale}`
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
+if (values.compare !== undefined) {
+  const groups = Object.entries(compareImages(resolve(values.compare), resolve(directory)))
+  console.log(
+    groups
+      .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
+      .join('\n')
+  )
+  process.exit()
+}
 // Resolved here, as `pnpm seed` runs in the code's own directory.
 const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
 const parts = values.only?.split(',')

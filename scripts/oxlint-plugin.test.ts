@@ -120,3 +120,26 @@ test('the domain layer raises a custom issue only where it checks the criteria o
     assert.deepEqual(customIssuesAt(path), [])
   assert.deepEqual(customIssuesAt('src/lib/probe.ts'), [])
 })
+
+const stringSearchParamRule = 'dryfit(string-search-param)'
+const searchParamLines = [
+  'const searchSchema = z.object({',
+  '  flag: z.literal(true).optional(),',
+  '  count: z.number(),',
+  '  whole: z.int().catch(undefined),',
+  '  on: z.boolean(),',
+  "  view: z.literal('plan').optional(),",
+  '  name: z.string(),',
+  '  coerced: z.coerce.number()',
+  '})',
+  'const otherSchema = z.object({ on: z.boolean() })',
+  "export const Route = createFileRoute('/probe')({ validateSearch: searchSchema })",
+  'const inline = { validateSearch: z.object({ page: z.int() }) }'
+]
+
+test('a schema in validateSearch accepts a string, as src/router.tsx parses every search param as one', () => {
+  assert.deepEqual(reportedLines('src/routes/probe.tsx', stringSearchParamRule, searchParamLines), [
+    ...searchParamLines.slice(1, 5),
+    searchParamLines.at(-1)
+  ])
+})
