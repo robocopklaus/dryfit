@@ -9,8 +9,12 @@ const id = () =>
     .primaryKey()
     .default(sql`uuidv7()`)
 
+interface Bytes {
+  data: Uint8Array<ArrayBuffer>
+}
+
 /** Bytes, such as a model's, which drizzle has no column for. */
-const bytea = customType<{ data: Uint8Array<ArrayBuffer> }>({ dataType: () => 'bytea' })
+const bytea = customType<Bytes>({ dataType: () => 'bytea' })
 
 export const home = pgTable('home', {
   id: id(),

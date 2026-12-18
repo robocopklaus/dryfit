@@ -1,9 +1,9 @@
 /**
  * `pnpm check-home [file…]`: checks the Home in each JSON file, or without one in each JSON file in `local/`, as
  * `pnpm seed <file>` would before saving it, its Products' models included, and reports every issue with its file and
- * path, failing. In a valid Home it
- * warns of each Piece that does not fit with its path and what it runs into, which does not fail. It saves nothing. The
- * post-merge hook in `package.json` runs it, so a Home kept in `local/` that a merged change rejects shows at once.
+ * path, failing. In a valid Home it warns of each Piece that does not fit with its path and what it runs into, which
+ * does not fail. It saves nothing. The post-merge hook in `package.json` runs it, so a Home kept in `local/` that a
+ * merged change rejects shows at once.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

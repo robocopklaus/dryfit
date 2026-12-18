@@ -2,8 +2,9 @@
  * `pnpm seed [file] [--replace]`: saves the Home in the JSON file, or without one the sample Home, in place of any Home
  * saved under its name, with its Products' models, and prints the path and name of each of its pages. A model's path
  * resolves against the file's directory, or for the sample Home against `scripts/`. An invalid Home, or one whose model
- * is missing, is no GLB or does not measure its Product, is reported with every issue and its path. A file is first compared with the saved Home: without --replace, a saved value that differs from the
- * file's or that the file lacks is reported with where it lies and its saved value instead, and nothing is saved.
+ * is missing, is no GLB or does not measure its Product, is reported with every issue and its path. A file is first
+ * compared with the saved Home: without --replace, a saved value that differs from the file's or that the file lacks is
+ * reported with where it lies and its saved value instead, and nothing is saved.
  */
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -38,9 +39,9 @@ interface Page {
  * Validates a whole Home and its Products' models, read from the directory, then saves it with its Products, their
  * models and its Furnishings in place of any Home saved under its name and returns the path of every page it has: its
  * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
- * as well, and either saves nothing. The Home's page comes first, then the same
- * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
- * its Rooms', each empty and then with each of its Furnishings.
+ * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
+ * highest, lowest first, then each Storey's page in 3D and with its Plan, followed by its Rooms', each empty and then
+ * with each of its Furnishings.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)

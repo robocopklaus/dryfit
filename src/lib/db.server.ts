@@ -69,12 +69,18 @@ export const saveStorey = async (homeId: string, input: unknown, executor: Execu
 export const saveProduct = async (
   homeId: string,
   input: unknown,
-  model?: Uint8Array<ArrayBuffer>,
+  modelBytes?: Uint8Array<ArrayBuffer>,
   executor: Executor = db
 ): Promise<string> => {
   const { id, model: _path, ...fields } = productSchema.parse(input)
   // Null, not left out, so a Product saved again without a colour or a model loses the one it had.
-  const values = { homeId, slug: slugOf(fields.name), ...fields, colour: fields.colour ?? null, model: model ?? null }
+  const values = {
+    homeId,
+    slug: slugOf(fields.name),
+    ...fields,
+    colour: fields.colour ?? null,
+    model: modelBytes ?? null
+  }
   const returning = { id: product.id }
   return foundId(
     'Product',

@@ -8,7 +8,7 @@ import type { Product } from '../src/domain/index.ts'
  * How far a model may measure off its Product, in millimetres: makers round their sizes by a few, while a model in
  * metres where millimetres were meant is a thousand times off (ADR 0004).
  */
-const sizeTolerance = 10
+const maxSizeDifference = 10
 
 /** The models of a Home's Products, or what keeps them from being saved. */
 export interface ProductModels {
@@ -37,10 +37,11 @@ export const readModels = async (products: Product[], directory: string): Promis
         const { min, max } = scene ? getBounds(scene) : { min: [0, 0, 0], max: [0, 0, 0] }
         const measured = [0, 1, 2].map(axis => ((max[axis] ?? 0) - (min[axis] ?? 0)) * 1000)
         const expected = [width, height, depth]
-        if (measured.every((length, axis) => Math.abs(length - (expected[axis] ?? 0)) <= sizeTolerance)) return bytes
+        if (measured.every((length, axis) => Math.abs(length - (expected[axis] ?? 0)) <= maxSizeDifference))
+          return bytes
         return (
           `The model measures ${measured.map(formatLength).join(' × ')} mm (width × height × depth), more than ` +
-          `${sizeTolerance} mm off its Product’s ${expected.join(' × ')} mm`
+          `${maxSizeDifference} mm off its Product’s ${expected.join(' × ')} mm`
         )
       } catch (error) {
         return String(error)

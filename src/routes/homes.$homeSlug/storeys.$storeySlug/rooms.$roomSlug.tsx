@@ -14,6 +14,7 @@ import {
   type SavedProduct,
   surfacesOf
 } from '@/domain/index.ts'
+import type { Point3 } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
@@ -106,9 +107,14 @@ interface PieceModelProps {
 const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   // Without Draco or meshopt, whose decoders drei would fetch from elsewhere.
   const { scene } = useGLTF(url, false, false)
-  // A copy for each Piece, as an object stands in one place only, and several Pieces may be the same Product.
-  const model = useMemo(() => scene.clone(), [scene])
-  const { min, max } = new Box3().setFromObject(model)
+  // A copy for each Piece, as an object stands in one place only, and several Pieces may be the same Product, with the
+  // offset that puts its bounds' centre seen from above and its bottom at the origin. The bounds are measured before
+  // the copy stands anywhere: three measures them in the world, which would add where it stands once it does.
+  const [model, offset] = useMemo(() => {
+    const copy = scene.clone()
+    const { min, max } = new Box3().setFromObject(copy)
+    return [copy, [-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2] satisfies Point3] as const
+  }, [scene])
   const [[nearX, nearY] = [0, 0], [farX, farY] = [0, 0]] = corners
   const centre = [0, 1].map(axis => corners.reduce((sum, corner) => sum + (corner[axis] ?? 0), 0) / corners.length)
   return (
@@ -117,7 +123,7 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
       rotation-z={Math.atan2(farY - nearY, farX - nearX) + Math.PI}
     >
       <group rotation-x={Math.PI / 2} scale={1000}>
-        <group position={[-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2]}>
+        <group position={offset}>
           <primitive object={model} />
         </group>
       </group>
@@ -137,11 +143,11 @@ interface PiecesWithHomeProps extends PiecesProps {
 const Pieces = ({ homeSlug, boxes, conflicts }: PiecesWithHomeProps) =>
   boxes.map((box, i) => {
     const isFitting = (conflicts[i] ?? []).length === 0
-    const filled = <PieceBoxMesh box={box} isFitting={isFitting} isFilled />
-    if (!box.product.hasModel) return <group key={i}>{filled}</group>
+    const filledBox = <PieceBoxMesh key={i} box={box} isFitting={isFitting} isFilled />
+    if (!box.product.hasModel) return filledBox
     return (
       <group key={i}>
-        <Suspense fallback={filled}>
+        <Suspense fallback={filledBox}>
           <PieceModel url={`/homes/${homeSlug}/products/${box.product.slug}/model`} box={box} />
         </Suspense>
         {!isFitting && <PieceBoxMesh box={box} isFitting={false} isFilled={false} />}
