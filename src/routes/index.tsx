@@ -10,7 +10,7 @@ const getHomes = createServerFn({ method: 'GET' }).handler(() => loadHomes())
 const Homes = () => {
   const homes = Route.useLoaderData()
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 p-8">
+    <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-6 p-8">
       <header className="flex flex-col gap-2">
         <h1 className="font-heading text-4xl font-semibold tracking-tight">{m.homesTitle()}</h1>
       </header>

@@ -9,6 +9,7 @@ import { PlanView } from './-plan-view.tsx'
 import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
+import { SwitchTrack } from '../-switch-track.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
@@ -21,7 +22,7 @@ const searchSchema = z.object({ view: z.literal('plan').optional().catch(undefin
  * never reaches it: the router redirects to the URL without it.
  */
 const ViewSwitch = () => (
-  <nav aria-label={m.view()} className="flex w-fit gap-0.5 rounded-lg bg-muted p-[3px]">
+  <SwitchTrack label={m.view()}>
     {[
       { view: undefined, label: m.threeD() },
       { view: 'plan' as const, label: m.plan() }
@@ -32,12 +33,12 @@ const ViewSwitch = () => (
         to="."
         search={{ view }}
         activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'segment', size: 'sm' })}
+        className={buttonVariants({ variant: 'switch', size: 'sm' })}
       >
         {label}
       </Link>
     ))}
-  </nav>
+  </SwitchTrack>
 )
 
 /**
@@ -54,12 +55,14 @@ const StoreyPage = () => {
       heading={storey.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
       view={
-        !hasRooms ? (
-          <EmptyMessage>{m.noRooms()}</EmptyMessage>
-        ) : view === 'plan' ? (
-          <PlanView homeSlug={home.slug} storey={storey} />
+        hasRooms ? (
+          view === 'plan' ? (
+            <PlanView homeSlug={home.slug} storey={storey} />
+          ) : (
+            <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
+          )
         ) : (
-          <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
+          <EmptyMessage>{m.noRooms()}</EmptyMessage>
         )
       }
     >

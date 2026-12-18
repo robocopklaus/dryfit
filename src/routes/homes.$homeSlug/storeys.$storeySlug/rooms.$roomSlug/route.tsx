@@ -19,6 +19,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { PlaceBreadcrumb } from '../../-place-breadcrumb.tsx'
 import { PlacePage } from '../../-place-page.tsx'
 import { SurfacesView } from '../../-surfaces-view.tsx'
+import { SwitchTrack } from '../../-switch-track.tsx'
 import { Pieces, type PiecesProps } from './-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
@@ -34,7 +35,7 @@ interface FurnishingSwitchProps {
 
 /** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page. */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
-  <nav aria-label={m.furnishing()} className="flex w-fit flex-col gap-0.5 rounded-lg bg-muted p-[3px]">
+  <SwitchTrack label={m.furnishing()} isVertical>
     {[{ slug: undefined, label: m.emptyRoom() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
       ({ slug, label }) => (
         <Link
@@ -43,13 +44,13 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           to="."
           search={{ furnishing: slug }}
           activeOptions={{ exact: true }}
-          className={buttonVariants({ variant: 'segment', size: 'sm', className: 'justify-start' })}
+          className={buttonVariants({ variant: 'switch', size: 'sm', className: 'justify-start' })}
         >
           {label}
         </Link>
       )
     )}
-  </nav>
+  </SwitchTrack>
 )
 
 /** The name of each kind of Fixture, as a conflict names what a Piece runs into. */
