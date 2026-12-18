@@ -14,7 +14,7 @@ To drive the app by hand, such as with Claude in Chrome:
 5. To drive a git ref by hand, such as for before screenshots orbited to a surface the fixed camera cannot see, serve it from a worktree of its own: `git worktree add --detach <dir> <ref>`, then in `<dir>` run `pnpm install --frozen-lockfile --offline`, copy `.env` into it and start `node_modules/.bin/vite dev --port <port> --strictPort --bypass-lock`. Without `.env` every page answers 500. Remove the worktree with `git worktree remove --force <dir>` once done.
 6. To instrument a dependency, such as with a probe in R3F, edit its prebundled copy in `node_modules/.vite/deps` and restart the server: until then it serves the copy it holds in memory.
 7. `curl` and `pnpm screenshot` load each page fresh. To see a 3D view draw again with what it kept from before, as a change to what it draws needs, reach its page by a link from another state of the same page, such as another Furnishing of its Room.
-8. To list the requests a page made, such as for a claim that none leaves its origin, read `performance.getEntriesByType('resource')` in the page: Claude in Chrome's network log records only from its first read.
+8. To list the requests a page made, such as for a claim that none leaves its origin, read `performance.getEntriesByType('resource')` in the page: it holds up to 250 of the page's own requests, none a worker makes, while Claude in Chrome's network log records only from its first read.
 
 ## Screenshots
 

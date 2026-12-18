@@ -43,7 +43,7 @@ Pass a value prop of an R3F element or a drei control, such as a position or a `
 
 Measure a three object, such as its bounds with `Box3.setFromObject`, before R3F mounts it, in the `useMemo` that makes it: three measures in the world, so measuring a mounted object adds where it stands, once more on each render.
 
-Check a claim about what a page renders, such as its markup, its roles or where a URL redirects, against the page `pnpm dev` serves, as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says.
+Check a claim about what a page renders, such as its markup, its roles or where a URL redirects, or about what a server route serves, such as a model's bytes, against `pnpm dev`, as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says.
 
 ## Validation
 
