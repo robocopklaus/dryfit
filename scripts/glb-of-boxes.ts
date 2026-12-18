@@ -25,8 +25,18 @@ const faces = [
 /** A white WebP image of one pixel, lossless, as `cwebp -lossless` writes it. */
 const whitePixel = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=', 'base64')
 
-/** A document holding each box as a mesh of its own, in a material of its colour, its corners mapped onto the texture. */
-const documentOfBoxes = (boxes: ModelBox[], texture?: Uint8Array): Document => {
+/** One box of the width, height and depth in millimetres, as glTF's x, y and z in metres, standing on y = 0. */
+export const boxOfSize = (width: number, height: number, depth: number): ModelBox => ({
+  min: [-width / 2000, 0, -depth / 2000],
+  max: [width / 2000, height / 1000, depth / 2000],
+  colour: [0.5, 0.5, 0.5]
+})
+
+/**
+ * A document holding each box as a mesh of its own, in a material of its colour, textured with the WebP image if one is
+ * given, each box's corners mapped onto the image's.
+ */
+const documentOfBoxes = (boxes: ModelBox[], webpTexture?: Uint8Array): Document => {
   const document = new Document()
   const buffer = document.createBuffer()
   const scene = document.createScene()
@@ -48,8 +58,8 @@ const documentOfBoxes = (boxes: ModelBox[], texture?: Uint8Array): Document => {
       .setAttribute('POSITION', position)
       .setIndices(indices)
       .setMaterial(material)
-    if (texture) {
-      material.setBaseColorTexture(document.createTexture().setImage(texture).setMimeType('image/webp'))
+    if (webpTexture) {
+      material.setBaseColorTexture(document.createTexture().setImage(webpTexture).setMimeType('image/webp'))
       primitive.setAttribute(
         'TEXCOORD_0',
         document

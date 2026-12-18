@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { getBounds, NodeIO } from '@gltf-transform/core'
-import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions'
 import draco3d from 'draco3dgltf'
 import type { z } from 'zod'
 import type { Product } from '../src/domain/index.ts'
@@ -29,9 +29,10 @@ const formatLength = (length: number): string => String(Math.round(length * 100)
  * within 10 mm.
  */
 export const readModels = async (products: Product[], directory: string): Promise<ProductModels> => {
-  // Reads the extensions makers use, such as Draco geometry and WebP textures.
+  // Reads the extensions the Room's page reads, such as Draco geometry and WebP textures: all but KTX2 textures, which
+  // it has no loader for. Meshopt geometry fails for want of a decoder, as on the page.
   const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
+    .registerExtensions(ALL_EXTENSIONS.filter(extension => extension !== KHRTextureBasisu))
     .registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() })
   // For each Product, its model's bytes, or what is wrong with them.
   const results = await Promise.all(
