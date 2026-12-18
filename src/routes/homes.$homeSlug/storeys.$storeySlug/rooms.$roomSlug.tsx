@@ -1,7 +1,10 @@
-import { Edges, useGLTF } from '@react-three/drei'
+import { Edges } from '@react-three/drei'
+import { useLoader } from '@react-three/fiber'
 import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { Suspense, useMemo } from 'react'
 import { Box3, Shape, Vector2 } from 'three'
+import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { z } from 'zod'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
@@ -93,6 +96,12 @@ const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFil
   </mesh>
 )
 
+/**
+ * Decodes a model's Draco geometry with the decoder in the `three` package, which the page serves from its own origin,
+ * as the build takes in each file `DRACO_GLTF_CONFIG` names.
+ */
+const dracoLoader = new DRACOLoader().setDecoderPath(DRACO_GLTF_CONFIG)
+
 interface PieceModelProps {
   /** Where the model loads from. */
   readonly url: string
@@ -105,8 +114,8 @@ interface PieceModelProps {
  * right seen from the front, runs along the box's back towards the edge's first corner.
  */
 const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
-  // Without Draco or meshopt, whose decoders drei would fetch from elsewhere.
-  const { scene } = useGLTF(url, false, false)
+  // Without meshopt, which no model we know needs.
+  const { scene } = useLoader(GLTFLoader, url, loader => loader.setDRACOLoader(dracoLoader))
   // A copy for each Piece, as an object stands in one place only, and several Pieces may be the same Product, with the
   // offset that puts its bounds' centre seen from above and its bottom at the origin. The bounds are measured before
   // the copy stands anywhere: three measures them in the world, which would add where it stands once it does.
