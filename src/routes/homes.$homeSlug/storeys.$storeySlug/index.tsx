@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { EmptyMessage } from '@/components/empty-message.tsx'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
-import { boxesOfFirstFurnishings, type Storey, surfacesOf } from '@/domain/index.ts'
+import { boxesOfFirstFurnishings, hasFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { Pieces } from './-pieces.tsx'
 import { PlanView } from './-plan-view.tsx'
@@ -23,9 +23,6 @@ const searchSchema = z.object({
   view: z.literal('plan').optional().catch(undefined),
   furnished: z.literal('true').optional().catch(undefined)
 })
-
-/** Whether a Room of the Storey has a Furnishing, so the Storey shows furnished otherwise than empty. */
-const hasFurnishing = ({ rooms }: Storey): boolean => rooms.some(({ furnishings }) => furnishings.length > 0)
 
 /**
  * Links between the Storey in 3D and its Plan, the one shown marked as the current page, each keeping `furnished`. A
@@ -106,7 +103,7 @@ const StoreyPage = () => {
       {hasRooms && (
         <div className="flex flex-wrap gap-2">
           <ViewSwitch />
-          {hasFurnishing(storey) && <FurnishedSwitch />}
+          {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
         </div>
       )}
       <LinkList
@@ -131,7 +128,7 @@ export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/')({
   /** A Storey whose Rooms have no Furnishing shows furnished as empty, so the page drops `furnished` from its URL. */
   loader: async ({ params, deps: { furnished }, parentMatchPromise }) => {
     const { loaderData: storey } = await parentMatchPromise
-    if (furnished && storey && !hasFurnishing(storey))
+    if (furnished && storey && !hasFurnishing(storey.rooms))
       redirect({
         to: '/homes/$homeSlug/storeys/$storeySlug',
         params,

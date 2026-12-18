@@ -4,19 +4,13 @@ import { Suspense, useMemo } from 'react'
 import { Box3, Shape, Vector2 } from 'three'
 import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import type { Conflict, PieceBox, SavedProduct } from '@/domain/index.ts'
+import type { BoxesWithConflicts, PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
 
 /** The colour of a box whose Product has none of its own. */
 const neutralColour = '#737373'
 /** The colour marking a Piece that does not fit. */
 const conflictColour = '#dc2626'
-
-export interface PiecesProps {
-  readonly boxes: PieceBox<SavedProduct>[]
-  /** What each Piece runs into, in the order of the boxes, as `conflictsOf` gives it. */
-  readonly conflicts: Conflict[][]
-}
 
 interface PieceBoxMeshProps {
   readonly box: PieceBox
@@ -92,7 +86,7 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   )
 }
 
-interface PiecesWithHomeProps extends PiecesProps {
+interface PiecesProps extends Readonly<BoxesWithConflicts<SavedProduct>> {
   /** The slug of the Home whose Products the Pieces are. */
   readonly homeSlug: string
 }
@@ -101,7 +95,7 @@ interface PiecesWithHomeProps extends PiecesProps {
  * Each Piece as its Product's model, its box showing while the model loads, or as its box for a Product without one.
  * One that does not fit is marked in red: its box glows, and a model's box shows its edges.
  */
-export const Pieces = ({ homeSlug, boxes, conflicts }: PiecesWithHomeProps) =>
+export const Pieces = ({ homeSlug, boxes, conflicts }: PiecesProps) =>
   boxes.map((box, i) => {
     const isFitting = (conflicts[i] ?? []).length === 0
     const filledBox = <PieceBoxMesh key={i} box={box} isFitting={isFitting} isFilled />

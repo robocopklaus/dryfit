@@ -24,6 +24,7 @@ export {
   type BoxesWithConflicts,
   boxesOfFirstFurnishings,
   counterpartOf,
+  hasFurnishing,
   type OpeningInWall,
   storeySchema,
   surfacesInHome,

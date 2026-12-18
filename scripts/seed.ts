@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { slugOf, wholeHomeSchema } from '../src/domain/index.ts'
+import { hasFurnishing, slugOf, wholeHomeSchema } from '../src/domain/index.ts'
 import {
   db,
   deleteHome,
@@ -72,8 +72,7 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
         { name: storey.name, path: storeyPath },
         { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
       )
-      if (rooms.some(({ furnishings = [] }) => furnishings.length > 0))
-        pages.push({ name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` })
+      if (hasFurnishing(rooms)) pages.push({ name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` })
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
         const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`

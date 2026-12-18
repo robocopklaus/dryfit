@@ -43,6 +43,9 @@ export interface BoxesWithConflicts<TProduct extends Product = Product> {
   conflicts: Conflict[][]
 }
 
+/** Whether one of the Rooms has a Furnishing, so they show furnished otherwise than empty. */
+export const hasFurnishing = (rooms: Room[]): boolean => rooms.some(({ furnishings = [] }) => furnishings.length > 0)
+
 /**
  * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor as `boxesOf` gives it, with
  * what it runs into as `conflictsOf` gives it; none for a Room without a Furnishing. Loading orders a Room's

@@ -5,6 +5,7 @@ import { buttonVariants } from '@/components/ui/button.tsx'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
   boxesOf,
+  type BoxesWithConflicts,
   type Conflict,
   conflictsOf,
   type Fixture,
@@ -20,7 +21,7 @@ import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
-import { Pieces, type PiecesProps } from './-pieces.tsx'
+import { Pieces } from './-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
@@ -86,7 +87,7 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
 }
 
 /** Each Piece that does not fit, by its Product's Name, with what it runs into. */
-const ConflictList = ({ boxes, conflicts }: PiecesProps) => {
+const ConflictList = ({ boxes, conflicts }: Readonly<BoxesWithConflicts<SavedProduct>>) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
     <Alert variant="destructive" className="max-w-xs bg-background">

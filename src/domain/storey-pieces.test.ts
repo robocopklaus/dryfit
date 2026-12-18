@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
+import { storageRoom } from '../../scripts/sample-cellar.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../scripts/sample-data.ts'
 import {
   bench,
@@ -16,6 +17,7 @@ import {
   boxesOfFirstFurnishings,
   conflictsOf,
   type Furnishing,
+  hasFurnishing,
   type Room,
   type SavedRoom,
   type Storey
@@ -76,4 +78,9 @@ test('a Room without a Furnishing gives no boxes', () => {
     ...conflictsOf(kitchen, pantry, sampleProducts),
     ...conflictsOf(livingRoom, stoveShelf, sampleProducts)
   ])
+})
+
+test('Rooms have a Furnishing when one of them has one, and none when none of them has', () => {
+  assert.equal(hasFurnishing([kitchenDiner, { ...kitchen, furnishings: [pantry] }]), true)
+  assert.equal(hasFurnishing([storageRoom, { ...kitchen, furnishings: [] }]), false)
 })
