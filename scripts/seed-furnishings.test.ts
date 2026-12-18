@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
-import type { WholeHome } from '../src/domain/index.ts'
-import { db, loadHome } from '../src/lib/db.server.ts'
+import { slugOf, type WholeHome } from '../src/domain/index.ts'
+import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
 import { sampleHome } from './sample-home.ts'
 
 after(() => db.$client.end())
 
 const directory = mkdtempSync(join(tmpdir(), 'dryfit-seed-'))
+// Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
+copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
 
 /** Runs the seed command on a file that holds the Home, without --replace. */
 const seed = (home: WholeHome) => {
@@ -35,6 +37,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     (await loadHome(slug))?.products.map(({ name }) => name),
     ['Armchair', 'Bench', 'Shelf', 'Side table', 'Sideboard', 'Tall cabinet']
   )
+  assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
   assert.deepEqual(await furnishingNames(), [
     [],
     ['Bench'],
@@ -82,4 +85,18 @@ test('the seed command prints each Room’s page with each of its Furnishings af
       'study?furnishing=reading-corner Study with Reading corner'
     ]
   )
+})
+
+test('a Home whose model is missing is reported with its Product’s path, and nothing is saved', async () => {
+  const name = `Test home ${randomUUID()}`
+  const products = home.products?.map(product =>
+    product.name === 'Sideboard' ? { ...product, model: 'missing.glb' } : product
+  )
+
+  const { status, stdout, stderr } = seed({ ...home, name, products })
+
+  assert.equal(status, 1)
+  assert.equal(stdout, '')
+  assert.match(stderr, /^✖ Error: ENOENT: .+missing\.glb'\n {2}→ at products\[0\]\.model\n$/)
+  assert.equal(await loadHome(slugOf(name)), undefined)
 })

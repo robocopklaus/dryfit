@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
@@ -13,6 +13,8 @@ import { sampleHome } from './sample-home.ts'
 after(() => db.$client.end())
 
 const directory = mkdtempSync(join(tmpdir(), 'dryfit-seed-'))
+// Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
+copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
 
 /** Runs the seed command, with the options given, on a file that holds the document. */
 const seed = (document: unknown, ...options: string[]) => {

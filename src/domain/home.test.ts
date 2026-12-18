@@ -207,6 +207,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'groundLevel',
     'isFootprintMeasured',
     'isMeasured',
+    'model',
     'railing',
     'swing',
     'turn'

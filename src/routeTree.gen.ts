@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as HomesHomeSlugRouteRouteImport } from './routes/homes.$homeSlug/route'
 import { Route as HomesHomeSlugIndexRouteImport } from './routes/homes.$homeSlug/index'
 import { Route as HomesHomeSlugStoreysStoreySlugRouteRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/route'
+import { Route as HomesHomeSlugProductsProductSlugModelRouteImport } from './routes/homes.$homeSlug/products.$productSlug.model'
 import { Route as HomesHomeSlugStoreysStoreySlugIndexRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/index'
 import { Route as HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/rooms.$roomSlug'
 
@@ -37,6 +38,12 @@ const HomesHomeSlugStoreysStoreySlugRouteRoute =
     path: '/storeys/$storeySlug',
     getParentRoute: () => HomesHomeSlugRouteRoute,
   } as any)
+const HomesHomeSlugProductsProductSlugModelRoute =
+  HomesHomeSlugProductsProductSlugModelRouteImport.update({
+    id: '/products/$productSlug/model',
+    path: '/products/$productSlug/model',
+    getParentRoute: () => HomesHomeSlugRouteRoute,
+  } as any)
 const HomesHomeSlugStoreysStoreySlugIndexRoute =
   HomesHomeSlugStoreysStoreySlugIndexRouteImport.update({
     id: '/',
@@ -55,12 +62,14 @@ export interface FileRoutesByFullPath {
   '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
+  '/homes/$homeSlug/products/$productSlug/model': typeof HomesHomeSlugProductsProductSlugModelRoute
   '/homes/$homeSlug/storeys/$storeySlug/': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug': typeof HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/homes/$homeSlug': typeof HomesHomeSlugIndexRoute
+  '/homes/$homeSlug/products/$productSlug/model': typeof HomesHomeSlugProductsProductSlugModelRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug': typeof HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRoute
 }
@@ -70,6 +79,7 @@ export interface FileRoutesById {
   '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
+  '/homes/$homeSlug/products/$productSlug/model': typeof HomesHomeSlugProductsProductSlugModelRoute
   '/homes/$homeSlug/storeys/$storeySlug/': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug': typeof HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRoute
 }
@@ -80,12 +90,14 @@ export interface FileRouteTypes {
     | '/homes/$homeSlug'
     | '/homes/$homeSlug/'
     | '/homes/$homeSlug/storeys/$storeySlug'
+    | '/homes/$homeSlug/products/$productSlug/model'
     | '/homes/$homeSlug/storeys/$storeySlug/'
     | '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/homes/$homeSlug'
+    | '/homes/$homeSlug/products/$productSlug/model'
     | '/homes/$homeSlug/storeys/$storeySlug'
     | '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug'
   id:
@@ -94,6 +106,7 @@ export interface FileRouteTypes {
     | '/homes/$homeSlug'
     | '/homes/$homeSlug/'
     | '/homes/$homeSlug/storeys/$storeySlug'
+    | '/homes/$homeSlug/products/$productSlug/model'
     | '/homes/$homeSlug/storeys/$storeySlug/'
     | '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug'
   fileRoutesById: FileRoutesById
@@ -131,6 +144,13 @@ declare module '@tanstack/react-router' {
       path: '/storeys/$storeySlug'
       fullPath: '/homes/$homeSlug/storeys/$storeySlug'
       preLoaderRoute: typeof HomesHomeSlugStoreysStoreySlugRouteRouteImport
+      parentRoute: typeof HomesHomeSlugRouteRoute
+    }
+    '/homes/$homeSlug/products/$productSlug/model': {
+      id: '/homes/$homeSlug/products/$productSlug/model'
+      path: '/products/$productSlug/model'
+      fullPath: '/homes/$homeSlug/products/$productSlug/model'
+      preLoaderRoute: typeof HomesHomeSlugProductsProductSlugModelRouteImport
       parentRoute: typeof HomesHomeSlugRouteRoute
     }
     '/homes/$homeSlug/storeys/$storeySlug/': {
@@ -171,12 +191,15 @@ const HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren =
 interface HomesHomeSlugRouteRouteChildren {
   HomesHomeSlugIndexRoute: typeof HomesHomeSlugIndexRoute
   HomesHomeSlugStoreysStoreySlugRouteRoute: typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
+  HomesHomeSlugProductsProductSlugModelRoute: typeof HomesHomeSlugProductsProductSlugModelRoute
 }
 
 const HomesHomeSlugRouteRouteChildren: HomesHomeSlugRouteRouteChildren = {
   HomesHomeSlugIndexRoute: HomesHomeSlugIndexRoute,
   HomesHomeSlugStoreysStoreySlugRouteRoute:
     HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren,
+  HomesHomeSlugProductsProductSlugModelRoute:
+    HomesHomeSlugProductsProductSlugModelRoute,
 }
 
 const HomesHomeSlugRouteRouteWithChildren =

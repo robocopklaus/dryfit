@@ -1,17 +1,21 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import type { WholeHome } from '../src/domain/index.ts'
+import { glbOfBoxes } from './glb-of-boxes.ts'
 import { atticStudy } from './sample-attic.ts'
 import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
 
-/** Writes the Home into a JSON file of its own and returns its path. */
+/** Writes the Home into a JSON file of its own, beside the sample Sideboard's model, and returns its path. */
 const writeHomeFile = (home: unknown): string => {
-  const file = join(mkdtempSync(join(tmpdir(), 'check-home-')), 'home.json')
+  const directory = mkdtempSync(join(tmpdir(), 'check-home-'))
+  copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
+  const file = join(directory, 'home.json')
   writeFileSync(file, JSON.stringify(home))
   return file
 }
@@ -72,5 +76,76 @@ test('a Piece naming no Product of its Home is reported with its path, and fails
   assert.equal(
     stderr,
     `${invalid}: storeys.1.rooms.1.furnishings.0.pieces.0.product: piecesMustReferenceExistingProduct\n`
+  )
+})
+
+/** The sample Home, all of whose Pieces fit, with the Sideboard's model in the file `sideboard.glb`. */
+const sideboardModelHome: WholeHome = {
+  ...fittingHome,
+  products: fittingHome.products?.map(product =>
+    product.name === 'Sideboard' ? { ...product, model: 'sideboard.glb' } : product
+  )
+}
+
+/** Writes the Home whose Sideboard's model is `sideboard.glb`, holding the bytes unless none are given. */
+const writeSideboardModel = (bytes?: Uint8Array): string => {
+  const file = writeHomeFile(sideboardModelHome)
+  if (bytes) writeFileSync(join(dirname(file), 'sideboard.glb'), bytes)
+  return file
+}
+
+/** A GLB of one box of the width, height and depth in millimetres, as glTF's x, y and z in metres. */
+const boxModel = (width: number, height: number, depth: number): Promise<Uint8Array> =>
+  glbOfBoxes([
+    {
+      min: [-width / 2000, 0, -depth / 2000],
+      max: [width / 2000, height / 1000, depth / 2000],
+      colour: [0.5, 0.5, 0.5]
+    }
+  ])
+
+test('a missing model is reported with its Product’s path, and fails', () => {
+  const file = writeSideboardModel()
+
+  const { status, stderr } = checkHome(file)
+
+  assert.equal(status, 1)
+  assert.equal(
+    stderr,
+    `${file}: products.0.model: Error: ENOENT: no such file or directory, open '${join(dirname(file), 'sideboard.glb')}'\n`
+  )
+})
+
+test('a model that is no GLB is reported with its Product’s path, and fails', () => {
+  const file = writeSideboardModel(new TextEncoder().encode('{"asset":{"version":"2.0"}}'))
+
+  const { status, stderr } = checkHome(file)
+
+  assert.equal(status, 1)
+  assert.equal(stderr, `${file}: products.0.model: Error: Invalid glTF 2.0 binary.\n`)
+})
+
+test('a model in metres where millimetres were meant is reported with its Product’s path and size, and fails', async () => {
+  const file = writeSideboardModel(await boxModel(1.2, 0.74, 0.42))
+
+  const { status, stderr } = checkHome(file)
+
+  assert.equal(status, 1)
+  assert.equal(
+    stderr,
+    `${file}: products.0.model: The model measures 1.2 × 0.74 × 0.42 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
+  )
+})
+
+test('a model 11 mm off its Product in one dimension fails, one 9 mm off passes', async () => {
+  const wide = writeSideboardModel(await boxModel(1211, 740, 420))
+  const narrow = writeSideboardModel(await boxModel(1191, 740, 420))
+
+  const { status, stderr } = checkHome(wide, narrow)
+
+  assert.equal(status, 1)
+  assert.equal(
+    stderr,
+    `${wide}: products.0.model: The model measures 1211 × 740 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
   )
 })

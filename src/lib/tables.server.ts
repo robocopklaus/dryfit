@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { customType, integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
 import type { Piece, RoomGeometry } from '../domain/index.ts'
 
 // Apart from db.server.ts, as drizzle-kit loads this file with a CommonJS loader that cannot open a connection.
@@ -8,6 +8,9 @@ const id = () =>
   uuid()
     .primaryKey()
     .default(sql`uuidv7()`)
+
+/** Bytes, such as a model's, which drizzle has no column for. */
+const bytea = customType<{ data: Uint8Array<ArrayBuffer> }>({ dataType: () => 'bytea' })
 
 export const home = pgTable('home', {
   id: id(),
@@ -56,7 +59,8 @@ export const product = pgTable(
     width: integer().notNull(),
     depth: integer().notNull(),
     height: integer().notNull(),
-    colour: text()
+    colour: text(),
+    model: bytea()
   },
   ({ homeId, slug }) => [unique().on(homeId, slug)]
 )

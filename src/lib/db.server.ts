@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 import {
@@ -63,12 +63,18 @@ export const saveStorey = async (homeId: string, input: unknown, executor: Execu
 }
 
 /**
- * Creates a Product in the Home with the given id, or replaces the Product with the id it carries. Returns its id.
+ * Creates a Product in the Home with the given id, or replaces the Product with the id it carries, with its model's
+ * bytes, which the scripts read from the path it gives. Returns its id.
  */
-export const saveProduct = async (homeId: string, input: unknown, executor: Executor = db): Promise<string> => {
-  const { id, ...fields } = productSchema.parse(input)
-  // Null, not left out, so a Product saved again without a colour loses the one it had.
-  const values = { homeId, slug: slugOf(fields.name), ...fields, colour: fields.colour ?? null }
+export const saveProduct = async (
+  homeId: string,
+  input: unknown,
+  model?: Uint8Array<ArrayBuffer>,
+  executor: Executor = db
+): Promise<string> => {
+  const { id, model: _path, ...fields } = productSchema.parse(input)
+  // Null, not left out, so a Product saved again without a colour or a model loses the one it had.
+  const values = { homeId, slug: slugOf(fields.name), ...fields, colour: fields.colour ?? null, model: model ?? null }
   const returning = { id: product.id }
   return foundId(
     'Product',
@@ -113,8 +119,16 @@ export const saveFurnishing = async (roomId: string, input: unknown, executor: E
   )
 }
 
+/** A Product's columns but its model's bytes, which only `loadModel` loads, and whether it has a model. */
+const { model: modelColumn, ...productColumns } = getTableColumns(product)
+const productSelection = { ...productColumns, hasModel: sql<boolean>`${modelColumn} is not null` }
+
+interface ProductRow extends Omit<typeof product.$inferSelect, 'model'> {
+  hasModel: boolean
+}
+
 /** Reshapes a row into a Product without validating it again, leaving out a colour it has none of. */
-const toProduct = ({ homeId: _homeId, colour, ...fields }: typeof product.$inferSelect): SavedProduct => ({
+const toProduct = ({ homeId: _homeId, colour, ...fields }: ProductRow): SavedProduct => ({
   ...fields,
   ...(colour === null ? {} : { colour })
 })
@@ -163,7 +177,11 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
       )
     )
     .orderBy(asc(furnishing.name))
-  const productRows = await db.select().from(product).where(eq(product.homeId, homeRow.id)).orderBy(asc(product.name))
+  const productRows = await db
+    .select(productSelection)
+    .from(product)
+    .where(eq(product.homeId, homeRow.id))
+    .orderBy(asc(product.name))
   return {
     ...homeFields,
     ...(groundLevel === null ? {} : { groundLevel }),
@@ -175,6 +193,19 @@ export const loadHome = async (slug: string): Promise<Home | undefined> => {
         .map(roomRow => toRoom(roomRow, furnishingRows.filter(({ roomId }) => roomId === roomRow.id).map(toFurnishing)))
     }))
   }
+}
+
+/** Loads the model of the Product with the given slug in the Home with the given slug, or undefined without one. */
+export const loadModel = async (
+  homeSlug: string,
+  productSlug: string
+): Promise<Uint8Array<ArrayBuffer> | undefined> => {
+  const [row] = await db
+    .select({ model: product.model })
+    .from(product)
+    .innerJoin(home, eq(product.homeId, home.id))
+    .where(and(eq(home.slug, homeSlug), eq(product.slug, productSlug)))
+  return row?.model ?? undefined
 }
 
 /** Deletes the Home with the given id, with its Products, its Storeys, their Rooms and their Furnishings. */
