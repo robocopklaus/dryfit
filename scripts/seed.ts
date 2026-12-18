@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { slugOf, wholeHomeSchema } from '../src/domain/index.ts'
+import { hasFurnishing, slugOf, wholeHomeSchema } from '../src/domain/index.ts'
 import {
   db,
   deleteHome,
@@ -27,9 +27,9 @@ import { sampleHome } from './sample-home.ts'
 
 interface Page {
   /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan, ` up to ` and a
-   * Storey's name after the Home's when the page cuts away the Storeys above that one, and ` with ` and a Furnishing's
-   * name after the Room's when the page shows that Furnishing.
+   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan and ` furnished`
+   * when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts away the
+   * Storeys above that one, and ` with ` and a Furnishing's name after the Room's when the page shows that Furnishing.
    */
   name: string
   path: string
@@ -40,8 +40,8 @@ interface Page {
  * models and its Furnishings in place of any Home saved under its name and returns the path of every page it has: its
  * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
  * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
- * highest, lowest first, then each Storey's page in 3D and with its Plan, followed by its Rooms', each empty and then
- * with each of its Furnishings.
+ * highest, lowest first, then each Storey's page in 3D, with its Plan and, when one of its Rooms has a Furnishing,
+ * furnished, followed by its Rooms', each empty and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -72,6 +72,7 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
         { name: storey.name, path: storeyPath },
         { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
       )
+      if (hasFurnishing(rooms)) pages.push({ name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` })
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
         const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
