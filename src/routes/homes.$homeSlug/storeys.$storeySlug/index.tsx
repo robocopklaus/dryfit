@@ -1,11 +1,12 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { z } from 'zod'
+import { EmptyMessage } from '@/components/empty-message.tsx'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlanView } from './-plan-view.tsx'
+import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 
@@ -20,7 +21,7 @@ const searchSchema = z.object({ view: z.literal('plan').optional().catch(undefin
  * never reaches it: the router redirects to the URL without it.
  */
 const ViewSwitch = () => (
-  <nav aria-label={m.view()} className="flex w-fit gap-1 rounded-lg border bg-background p-1">
+  <nav aria-label={m.view()} className="flex w-fit gap-0.5 rounded-lg bg-muted p-[3px]">
     {[
       { view: undefined, label: m.threeD() },
       { view: 'plan' as const, label: m.plan() }
@@ -31,8 +32,7 @@ const ViewSwitch = () => (
         to="."
         search={{ view }}
         activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-        activeProps={{ className: 'bg-muted' }}
+        className={buttonVariants({ variant: 'segment', size: 'sm' })}
       >
         {label}
       </Link>
@@ -54,17 +54,17 @@ const StoreyPage = () => {
       heading={storey.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
       view={
-        hasRooms &&
-        (view === 'plan' ? (
+        !hasRooms ? (
+          <EmptyMessage>{m.noRooms()}</EmptyMessage>
+        ) : view === 'plan' ? (
           <PlanView homeSlug={home.slug} storey={storey} />
         ) : (
           <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
-        ))
+        )
       }
     >
       {hasRooms && <ViewSwitch />}
       <LinkList
-        emptyMessage={m.noRooms()}
         links={storey.rooms.map(room => (
           <Link
             key={room.id}

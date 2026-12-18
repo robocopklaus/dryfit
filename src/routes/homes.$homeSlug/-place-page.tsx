@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
+import { Separator } from '@/components/ui/separator.tsx'
 
 interface PlacePageProps {
   readonly heading: string
-  /** Shows where the page sits, above its heading; a Home's page, with nothing above it, has none. */
-  readonly breadcrumb?: ReactNode
+  /** Shows where the page sits, above its heading. */
+  readonly breadcrumb: ReactNode
   /** Shown under the heading. */
   readonly children?: ReactNode
   /**
@@ -29,6 +30,11 @@ export const PlacePage = ({ heading, breadcrumb, children, view, below }: PlaceP
       {view}
     </div>
     {/* At most half the page, so the view keeps the rest. */}
-    {below && <div className="max-h-[50svh] shrink-0 overflow-y-auto border-t p-4">{below}</div>}
+    {below && (
+      <>
+        <Separator />
+        <div className="max-h-[50svh] shrink-0 overflow-y-auto p-4">{below}</div>
+      </>
+    )}
   </main>
 )

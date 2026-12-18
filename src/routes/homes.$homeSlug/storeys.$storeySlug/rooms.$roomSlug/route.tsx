@@ -16,7 +16,7 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
+import { PlaceBreadcrumb } from '../../-place-breadcrumb.tsx'
 import { PlacePage } from '../../-place-page.tsx'
 import { SurfacesView } from '../../-surfaces-view.tsx'
 import { Pieces, type PiecesProps } from './-pieces.tsx'
@@ -34,7 +34,7 @@ interface FurnishingSwitchProps {
 
 /** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page. */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
-  <nav aria-label={m.furnishing()} className="flex w-fit flex-col gap-1 rounded-lg border bg-background p-1">
+  <nav aria-label={m.furnishing()} className="flex w-fit flex-col gap-0.5 rounded-lg bg-muted p-[3px]">
     {[{ slug: undefined, label: m.emptyRoom() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
       ({ slug, label }) => (
         <Link
@@ -43,8 +43,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           to="."
           search={{ furnishing: slug }}
           activeOptions={{ exact: true }}
-          className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'justify-start' })}
-          activeProps={{ className: 'bg-muted' }}
+          className={buttonVariants({ variant: 'segment', size: 'sm', className: 'justify-start' })}
         >
           {label}
         </Link>
@@ -111,9 +110,11 @@ interface ProductListProps {
 
 /**
  * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
- * more than one, its Brand when it has one, and its width, depth and height in millimetres.
+ * more than one, its Brand when it has one, and its width, depth and height in millimetres. The Brand's column shows
+ * only when one of the Products has a Brand.
  */
 const ProductList = ({ products }: ProductListProps) => {
+  const hasBrand = products.some(({ product }) => product.brand !== undefined)
   // Without a separator in a number of four digits, as a size in millimetres is written.
   const numberFormat = new Intl.NumberFormat(getLocale(), { useGrouping: 'min2' })
   return (
@@ -122,7 +123,7 @@ const ProductList = ({ products }: ProductListProps) => {
       <TableHeader>
         <TableRow>
           <TableHead>{m.product()}</TableHead>
-          <TableHead>{m.brand()}</TableHead>
+          {hasBrand && <TableHead>{m.brand()}</TableHead>}
           <TableHead className="text-right">{m.productSizeHeading()}</TableHead>
         </TableRow>
       </TableHeader>
@@ -135,7 +136,7 @@ const ProductList = ({ products }: ProductListProps) => {
               )}
               {name}
             </TableCell>
-            <TableCell>{brand}</TableCell>
+            {hasBrand && <TableCell>{brand}</TableCell>}
             <TableCell className="text-right tabular-nums">
               {m.productSize({
                 width: numberFormat.format(width),
