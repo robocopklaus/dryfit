@@ -4,6 +4,8 @@ import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { NodeIO } from '@gltf-transform/core'
+import { KHRTextureBasisu } from '@gltf-transform/extensions'
 import type { WholeHome } from '../src/domain/index.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes, glbOfBoxes } from './glb-of-boxes.ts'
 import { atticStudy } from './sample-attic.ts'
@@ -157,4 +159,26 @@ test('a model compressed with Draco and textured with WebP 11 mm off its Product
     stderr,
     `${wide}: products.0.model: The model measures 1211 × 739.99 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
   )
+})
+
+/**
+ * A GLB of one box of the Product's size whose texture needs KTX2, as `KHR_texture_basisu` requires. Its image holds no
+ * KTX2 data: reading stops at the extension.
+ */
+const ktx2Model = async (): Promise<Uint8Array> => {
+  const io = new NodeIO().registerExtensions([KHRTextureBasisu])
+  const document = await io.readBinary(await boxModel(1200, 740, 420))
+  document.createExtension(KHRTextureBasisu).setRequired(true)
+  const texture = document.createTexture().setImage(new Uint8Array(1)).setMimeType('image/ktx2')
+  for (const material of document.getRoot().listMaterials()) material.setBaseColorTexture(texture)
+  return io.writeBinary(document)
+}
+
+test('a model whose textures need KTX2, which the Room’s page cannot load, is reported with its Product’s path, and fails', async () => {
+  const file = writeSideboardModel(await ktx2Model())
+
+  const { status, stderr } = checkHome(file)
+
+  assert.equal(status, 1)
+  assert.equal(stderr, `${file}: products.0.model: Error: Missing required extension, "KHR_texture_basisu".\n`)
 })
