@@ -1,11 +1,14 @@
 import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
+import { EmptyMessage } from '@/components/empty-message.tsx'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { groundOf, surfacesInHome, type Storey } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from './-place-page.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
+import { SwitchTrack } from './-switch-track.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 
@@ -22,7 +25,7 @@ interface CutAwayProps {
  * the current page. Cut away above the highest Storey, the Home shows whole, so its link drops `upTo`.
  */
 const CutAway = ({ storeys }: CutAwayProps) => (
-  <nav aria-label={m.showStoreysUpTo()} className="flex w-fit flex-col gap-1 rounded-lg border bg-background p-1">
+  <SwitchTrack label={m.showStoreysUpTo()} isVertical>
     {storeys.map((storey, i) => (
       <Link
         key={storey.id}
@@ -30,13 +33,12 @@ const CutAway = ({ storeys }: CutAwayProps) => (
         to="."
         search={{ upTo: i === 0 ? undefined : storey.slug }}
         activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'justify-start' })}
-        activeProps={{ className: 'bg-muted' }}
+        className={buttonVariants({ variant: 'switch', size: 'sm', className: 'justify-start' })}
       >
         {storey.name}
       </Link>
     ))}
-  </nav>
+  </SwitchTrack>
 )
 
 /**
@@ -56,18 +58,22 @@ const HomePage = () => {
   return (
     <PlacePage
       heading={home.name}
+      breadcrumb={<PlaceBreadcrumb home={home} />}
       view={
-        hasRooms && (
-          <SurfacesView
-            surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
-            framed={home.storeys.flatMap(surfacesInHome)}
-          />
+        home.storeys.length === 0 ? (
+          <EmptyMessage>{m.noStoreys()}</EmptyMessage>
+        ) : (
+          hasRooms && (
+            <SurfacesView
+              surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
+              framed={home.storeys.flatMap(surfacesInHome)}
+            />
+          )
         )
       }
     >
       <div className="flex items-start gap-4">
         <LinkList
-          emptyMessage={m.noStoreys()}
           links={highestFirst.map(storey => (
             <Link
               key={storey.id}

@@ -1,13 +1,15 @@
 import { Link, createFileRoute, getRouteApi } from '@tanstack/react-router'
 import { z } from 'zod'
+import { EmptyMessage } from '@/components/empty-message.tsx'
 import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlanView } from './-plan-view.tsx'
+import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
+import { SwitchTrack } from '../-switch-track.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
@@ -20,7 +22,7 @@ const searchSchema = z.object({ view: z.literal('plan').optional().catch(undefin
  * never reaches it: the router redirects to the URL without it.
  */
 const ViewSwitch = () => (
-  <nav aria-label={m.view()} className="flex w-fit gap-1 rounded-lg border bg-background p-1">
+  <SwitchTrack label={m.view()}>
     {[
       { view: undefined, label: m.threeD() },
       { view: 'plan' as const, label: m.plan() }
@@ -31,13 +33,12 @@ const ViewSwitch = () => (
         to="."
         search={{ view }}
         activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-        activeProps={{ className: 'bg-muted' }}
+        className={buttonVariants({ variant: 'switch', size: 'sm' })}
       >
         {label}
       </Link>
     ))}
-  </nav>
+  </SwitchTrack>
 )
 
 /**
@@ -54,17 +55,19 @@ const StoreyPage = () => {
       heading={storey.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
       view={
-        hasRooms &&
-        (view === 'plan' ? (
-          <PlanView homeSlug={home.slug} storey={storey} />
+        hasRooms ? (
+          view === 'plan' ? (
+            <PlanView homeSlug={home.slug} storey={storey} />
+          ) : (
+            <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
+          )
         ) : (
-          <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} />
-        ))
+          <EmptyMessage>{m.noRooms()}</EmptyMessage>
+        )
       }
     >
       {hasRooms && <ViewSwitch />}
       <LinkList
-        emptyMessage={m.noRooms()}
         links={storey.rooms.map(room => (
           <Link
             key={room.id}
