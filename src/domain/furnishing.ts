@@ -204,8 +204,8 @@ const isRunningIntoBox = (box: PieceBox, other: PieceBox): boolean =>
  * (ADR 0004). Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from
  * above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the
  * sky, nothing lies above it. No overlap: the space it shares with a Fixture of its Room, or with another Piece of its
- * Furnishing, is nowhere more than the Tolerance high all over a region thicker than it seen from above; a pair of
- * Pieces is reported for each of the two.
+ * Furnishing, is nowhere more than the Tolerance high all over a region thicker than the Tolerance seen from above;
+ * a pair of Pieces is reported for each of the two.
  */
 export const conflictsOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): Conflict[][] => {
   const boxes = boxesOf(room, furnishing, products)

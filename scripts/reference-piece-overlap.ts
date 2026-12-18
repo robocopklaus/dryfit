@@ -7,9 +7,9 @@
 // Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first box's top. The reference applies the
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
-// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with `conflictsOf`, counts where they agree and
-// where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree
-// on.
+// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
+// `conflictsOf`, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
+// boundary), and prints every other case they disagree on.
 import {
   boxesOf,
   conflictsOf,
@@ -89,8 +89,8 @@ const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boole
   const bottom = Math.max(box.bottom, solid.bottom)
   const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
   const isHighEnough = (centre: Point): boolean =>
-    discAround(centre, radius).every(point => topAt(point) - bottom >= tolerance)
-  if (box.top - bottom < tolerance) return false
+    discAround(centre, radius).every(point => topAt(point) - bottom > tolerance)
+  if (box.top - bottom <= tolerance) return false
   const shared = clipped(solid.outline, box.corners)
   if (shared.length < 3) return false
   const [xs, ys] = [shared.map(([x]) => x), shared.map(([, y]) => y)]
@@ -98,9 +98,10 @@ const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boole
     for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) {
       const centre: Point = [x, y]
       if (!isInside(centre, box.corners) || !isInside(centre, solid.outline)) continue
+      // A centre on the grid stands for those within half a step of it, so one exactly a radius from an outline counts.
       if (distanceToBoundary(centre, box.corners) < radius || distanceToBoundary(centre, solid.outline) < radius)
         continue
-      if (solid.isTopLevel) return topAt(centre) - bottom >= tolerance
+      if (solid.isTopLevel) return topAt(centre) - bottom > tolerance
       if (isHighEnough(centre)) return true
     }
   return false
