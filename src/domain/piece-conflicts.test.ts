@@ -28,9 +28,11 @@ test('a Piece reaching past a Wall fits within the Tolerance and reaches out of 
 
 test('a Piece reaching past an Open edge fits within the Tolerance and reaches out of the Footprint beyond it', () => {
   // The Bench along the Balcony's west Open edge from (2500, 0) to (2500, −1500), past its south Open edge from
-  // (2500, −1500) to (5500, −1500) by its offset, as both are 1500 mm long.
-  assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, edge: 3, offset: 4 }), [])
-  assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, edge: 3, offset: 6 }), [outOfFootprint])
+  // (2500, −1500) to (5500, −1500) by its offset, as both are 1500 mm long, and clear of the column in the corner
+  // between, from x 2500 to 2620.
+  const alongWest = { ...balconyBench, edge: 3, distance: 130 }
+  assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...alongWest, offset: 4 }), [])
+  assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...alongWest, offset: 6 }), [outOfFootprint])
 })
 
 test('a Piece reaching above a sloping Ceiling face fits within the Tolerance and reaches above the Ceiling beyond it', () => {
@@ -50,7 +52,7 @@ test('a Piece under open sky reaches no Ceiling however high it hangs', () => {
   assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, elevation: 5000 }), [])
 })
 
-test("of the sample Home's Pieces, only the Reading corner's hanging Sideboard reaches out of its Room", () => {
+test("of the sample Home's Pieces, only the Reading corner's do not fit, each overlap reported once per Piece", () => {
   const conflicts = sampleHome.storeys.flatMap(({ rooms }) =>
     rooms.flatMap(room =>
       (room.furnishings ?? []).map(furnishing => [
@@ -66,7 +68,18 @@ test("of the sample Home's Pieces, only the Reading corner's hanging Sideboard r
     ['Balcony', 'Bench', [[]]],
     ['Living room', 'Stove shelf', [[]]],
     ['Study', 'Sideboards', [[]]],
-    ['Study', 'Reading corner', [[aboveCeiling], [], []]],
+    [
+      'Study',
+      'Reading corner',
+      [
+        [aboveCeiling],
+        [
+          { message: 'pieceRunsIntoFixture', kind: 'column', fixture: 0 },
+          { message: 'pieceRunsIntoPiece', product: 'Side table', piece: 2 }
+        ],
+        [{ message: 'pieceRunsIntoPiece', product: 'Armchair', piece: 1 }]
+      ]
+    ],
     ['Bedroom', 'Side tables', [[], []]]
   ])
 })
