@@ -8,7 +8,7 @@
 // reaches above the Ceiling at most.
 import { boxesOf, conflictsOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
+import { centreOf, type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
 
 /** A face seen from above with its plane and its bounds, which spare most points the distance to it. */
 interface Face {
@@ -75,8 +75,7 @@ for (const room of rooms) {
   // The box's top near the lowest Ceiling over its corners and centre: mostly within a few millimetres, else far.
   const [atFloor] = boxesOf(room, { name: 'At the Floor', pieces: [piece] }, [product])
   if (!atFloor) continue
-  const [sumX, sumY] = atFloor.corners.reduce(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
-  const heights = [...atFloor.corners, [sumX / 4, sumY / 4] satisfies Point]
+  const heights = [...atFloor.corners, centreOf(atFloor.corners)]
     .map(point => ceilingAt(point, faces, 0))
     .filter(height => height !== undefined)
   if (heights.length === 0) continue

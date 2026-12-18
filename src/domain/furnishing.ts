@@ -1,5 +1,15 @@
 import { z } from 'zod'
-import { fromFrameOf, isBelowFaces, isInside, type Point, type Point3, segmentsOf } from '../lib/geometry/index.ts'
+import {
+  fromFrameOf,
+  hasThickOverlapWith,
+  isBelowFaces,
+  isInside,
+  isReachingInto,
+  type Point,
+  type Point3,
+  segmentsOf
+} from '../lib/geometry/index.ts'
+import type { Fixture } from './fixture.ts'
 import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 import type { RoomGeometry } from './room.ts'
 import { millimetres, tolerance } from './tolerance.ts'
@@ -144,25 +154,78 @@ export const boxesOf = <TProduct extends Product>(
     return [{ product, corners, bottom: elevation, top: elevation + height }]
   })
 
-/** What a Piece runs into, as the message key a UI renders. */
-export interface Conflict {
+/** A Piece reaching out of its Room, as the message key a UI renders. */
+interface ReachConflict {
   message: 'pieceReachesOutOfFootprint' | 'pieceReachesAboveCeiling'
 }
+
+/** A Piece running into a Fixture of its Room, named by its kind and its index among the Room's Fixtures. */
+interface FixtureConflict {
+  message: 'pieceRunsIntoFixture'
+  kind: Fixture['kind']
+  fixture: number
+}
+
+/** A Piece running into another Piece of its Furnishing, named by its Product's Name and its index among the Pieces. */
+interface PieceConflict {
+  message: 'pieceRunsIntoPiece'
+  product: string
+  piece: number
+}
+
+/** What a Piece runs into, with the message key a UI renders. */
+export type Conflict = ReachConflict | FixtureConflict | PieceConflict
+
+/** Whether the heights from `bottom` to `top` share more than the Tolerance. */
+const isSharingHeight = (box: PieceBox, bottom: number, top: number): boolean =>
+  Math.min(box.top, top) - Math.max(box.bottom, bottom) > tolerance
+
+/**
+ * No overlap: whether the space the box shares with the Fixture is thicker than the Tolerance. A chimney, a column or a
+ * Stair takes up the space from the Floor up to the Ceiling, a Beam from its lower edge up to the Ceiling, and a Plinth
+ * from the Floor up to its upper edge. Under the Ceiling, the shared space counts where the Ceiling lies more than the
+ * Tolerance above its bottom, or where the Footprint is open to the sky.
+ */
+const isRunningIntoFixture = (box: PieceBox, fixture: Fixture, { ceiling }: RoomGeometry): boolean => {
+  if (fixture.kind === 'plinth')
+    return isSharingHeight(box, 0, fixture.upperEdge) && hasThickOverlapWith(box.corners, [fixture.outline], tolerance)
+  const bottom = Math.max(box.bottom, fixture.kind === 'beam' ? fixture.lowerEdge : 0)
+  return (
+    isSharingHeight(box, bottom, Infinity) && isReachingInto(box.corners, ceiling, bottom, fixture.outline, tolerance)
+  )
+}
+
+/** No overlap: whether the space the two boxes share is thicker than the Tolerance. */
+const isRunningIntoBox = (box: PieceBox, other: PieceBox): boolean =>
+  isSharingHeight(box, other.bottom, other.top) && hasThickOverlapWith(box.corners, [other.corners], tolerance)
 
 /**
  * What each Piece of the Furnishing runs into, in the order `boxesOf` gives their boxes, none for one that fits
  * (ADR 0004). Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from
  * above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the
- * sky, nothing lies above it.
+ * sky, nothing lies above it. No overlap: the space it shares with a Fixture of its Room, or with another Piece of its
+ * Furnishing, is at most the Tolerance thick; a pair of Pieces is reported for each of the two.
  */
-export const conflictsOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): Conflict[][] =>
-  boxesOf(room, furnishing, products).map(({ corners, top }) => [
-    ...(isInside(corners, [room.footprint], tolerance) ? [] : [{ message: 'pieceReachesOutOfFootprint' } as const]),
+export const conflictsOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): Conflict[][] => {
+  const boxes = boxesOf(room, furnishing, products)
+  return boxes.map((box, i): Conflict[] => [
+    ...(isInside(box.corners, [room.footprint], tolerance) ? [] : [{ message: 'pieceReachesOutOfFootprint' } as const]),
     ...(isBelowFaces(
-      corners.map(([x, y]): Point3 => [x, y, top]),
+      box.corners.map(([x, y]): Point3 => [x, y, box.top]),
       room.ceiling,
       tolerance
     )
       ? []
-      : [{ message: 'pieceReachesAboveCeiling' } as const])
+      : [{ message: 'pieceReachesAboveCeiling' } as const]),
+    ...room.fixtures.flatMap((fixture, j) =>
+      isRunningIntoFixture(box, fixture, room)
+        ? [{ message: 'pieceRunsIntoFixture', kind: fixture.kind, fixture: j } as const]
+        : []
+    ),
+    ...boxes.flatMap((other, j) =>
+      j !== i && isRunningIntoBox(box, other)
+        ? [{ message: 'pieceRunsIntoPiece', product: other.product.name, piece: j } as const]
+        : []
+    )
   ])
+}

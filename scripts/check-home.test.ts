@@ -35,14 +35,24 @@ test('a valid Home whose Pieces all fit passes in silence', () => {
   assert.equal(stdout + stderr, '')
 })
 
-test('a Piece that does not fit is reported as a warning with its path, and passes', () => {
+test('a Piece that does not fit is reported as a warning with its path and what it runs into, and passes', () => {
   const file = writeHomeFile(sampleHome)
 
   const { status, stdout, stderr } = checkHome(file)
 
   assert.equal(status, 0)
   assert.equal(stdout, '')
-  assert.equal(stderr, `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces.0: pieceReachesAboveCeiling\n`)
+  const pieces = `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces`
+  assert.equal(
+    stderr,
+    [
+      `${pieces}.0: pieceReachesAboveCeiling`,
+      `${pieces}.1: pieceRunsIntoFixture: storeys.2.rooms.0.fixtures.0`,
+      `${pieces}.1: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.2`,
+      `${pieces}.2: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.1`,
+      ''
+    ].join('\n')
+  )
 })
 
 test('an invalid Home is reported with its file and every issue, and fails', () => {

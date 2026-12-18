@@ -21,8 +21,9 @@ import {
   type Segment,
   isThick,
   segmentsOf,
-  toDoubledBoundary,
-  toDoubledPath
+  toScaledBoundary,
+  toScaledPath,
+  unitsPerCoordinate
 } from './plane.ts'
 
 /** A point with its height. */
@@ -193,19 +194,19 @@ export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: 
   })
 }
 
-/** A doubled region split into the part a linear function is at least zero over and the part it is below zero. */
+/** A scaled region split into the part a linear function is at least zero over and the part it is below zero. */
 interface Split {
   atLeastZero: Paths64
   belowZero: Paths64
 }
 
 /**
- * The doubled region split along the line where the linear function of a point seen from above is zero: the region
+ * The scaled region split along the line where the linear function of a point seen from above is zero: the region
  * clipped by each side of its bounding box cut along that line. Both sides share the rounded points of that line, so
  * no sliver lies between the two parts.
  */
 const splitAlong = (region: Paths64, valueAt: (point: Point) => number): Split => {
-  const value = ({ x, y }: Point64): number => valueAt([x / 2, y / 2])
+  const value = ({ x, y }: Point64): number => valueAt([x / unitsPerCoordinate, y / unitsPerCoordinate])
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
     { x: left, y: top },
@@ -255,7 +256,7 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
   const reaches = faces.map(face => {
     const faceHeightAt = heightOnPlane(face)
     return splitAlong(
-      growBy([toDoubledPath(seenFromAbove(face))], tolerance),
+      growBy([toScaledPath(seenFromAbove(face))], tolerance),
       point => faceHeightAt(point) + tolerance - heightAt(point)
     )
   })
@@ -266,8 +267,8 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
   )
   const outline = seenFromAbove(points)
   return (
-    intersect([toDoubledPath(outline)], tooLow, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Intersection, toDoubledBoundary(outline), tooLow).length === 0
+    intersect([toScaledPath(outline)], tooLow, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Intersection, toScaledBoundary(outline), tooLow).length === 0
   )
 }
 
@@ -283,13 +284,13 @@ export const isReachingInto = (
   region: Point[],
   tolerance: number
 ): boolean => {
-  const covers = faces.map(face => union([toDoubledPath(seenFromAbove(face))], FillRule.NonZero))
+  const covers = faces.map(face => union([toScaledPath(seenFromAbove(face))], FillRule.NonZero))
   const above = faces.flatMap((face, i) => {
     const faceHeightAt = heightOnPlane(face)
     return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
   })
-  const outlinePath = [toDoubledPath(outline)]
+  const outlinePath = [toScaledPath(outline)]
   const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
-  const within = intersect(outlinePath, [toDoubledPath(region)], FillRule.NonZero)
+  const within = intersect(outlinePath, [toScaledPath(region)], FillRule.NonZero)
   return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
 }

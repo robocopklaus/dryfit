@@ -1,14 +1,14 @@
 /**
  * `pnpm check-home [file…]`: checks the Home in each JSON file, or without one in each JSON file in `local/`, as
  * `pnpm seed <file>` would before saving it, its Products' models included, and reports every issue with its file and
- * path, failing. In a valid Home it warns of each Piece that does not fit with its path and what it runs into, which
- * does not fail. It saves nothing. The post-merge hook in `package.json` runs it, so a Home kept in `local/` that a
- * merged change rejects shows at once.
+ * path, failing. In a valid Home it warns of each Piece that does not fit with its path and what it runs into,
+ * followed by the path of a Fixture or Piece it runs into, which does not fail. It saves nothing. The post-merge hook
+ * in `package.json` runs it, so a Home kept in `local/` that a merged change rejects shows at once.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { conflictsOf, wholeHomeSchema } from '../src/domain/index.ts'
+import { type Conflict, conflictsOf, wholeHomeSchema } from '../src/domain/index.ts'
 import { readModels } from './product-models.ts'
 
 const { positionals } = parseArgs({ allowPositionals: true })
@@ -43,17 +43,26 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
   // Every Piece of a valid Home has a box, so the boxes `conflictsOf` follows come in the order of the Pieces.
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
-      (room.furnishings ?? []).flatMap((furnishing, k) =>
-        conflictsOf(room, furnishing, home.products ?? []).flatMap((conflicts, l) =>
-          conflicts.map(({ message }) => ({
+      (room.furnishings ?? []).flatMap((furnishing, k) => {
+        const roomPath = ['storeys', i, 'rooms', j]
+        const piecesPath = [...roomPath, 'furnishings', k, 'pieces']
+        return conflictsOf(room, furnishing, home.products ?? []).flatMap((conflicts, l) =>
+          conflicts.map(conflict => ({
             isWarning: true,
-            path: ['storeys', i, 'rooms', j, 'furnishings', k, 'pieces', l],
-            message
+            path: [...piecesPath, l],
+            message: [conflict.message, ...pathOfWhatItRunsInto(conflict, roomPath, piecesPath)].join(': ')
           }))
         )
-      )
+      })
     )
   )
+}
+
+/** The path of the Fixture or Piece the conflict runs into, given the paths of its Room and of its Furnishing's Pieces. */
+const pathOfWhatItRunsInto = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
+  if (conflict.message === 'pieceRunsIntoFixture') return [[...roomPath, 'fixtures', conflict.fixture].join('.')]
+  if (conflict.message === 'pieceRunsIntoPiece') return [[...piecesPath, conflict.piece].join('.')]
+  return []
 }
 
 for (const file of files)
