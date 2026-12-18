@@ -1,8 +1,11 @@
 import type { Furnishing, Product } from '../src/domain/index.ts'
 
-/** The Products of the sample Home. */
+/**
+ * The Products of the sample Home, the Sideboard with its model, which `sample-sideboard-model.ts` writes beside this
+ * file: the sample Home is no file, so the scripts resolve its models' paths against this directory.
+ */
 export const sampleProducts: Product[] = [
-  { name: 'Sideboard', width: 1200, depth: 420, height: 740, colour: '#8a5a3c' },
+  { name: 'Sideboard', width: 1200, depth: 420, height: 740, colour: '#8a5a3c', model: 'sample-sideboard.glb' },
   { name: 'Armchair', width: 800, depth: 800, height: 1000 },
   { name: 'Side table', width: 450, depth: 450, height: 550 },
   { name: 'Tall cabinet', width: 600, depth: 600, height: 2000 },

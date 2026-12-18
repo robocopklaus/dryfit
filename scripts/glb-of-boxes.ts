@@ -1,0 +1,50 @@
+import { Document, NodeIO } from '@gltf-transform/core'
+
+/** A box of a model, in metres along glTF's axes, with its colour as red, green and blue from 0 to 1, linear. */
+export interface ModelBox {
+  min: [number, number, number]
+  max: [number, number, number]
+  colour: [number, number, number]
+}
+
+/**
+ * The corners of each face of a box, counterclockwise seen from outside, by index: 1 is +x, 2 is +y and 4 is +z, so
+ * corner 0 lies at the box's minimum and corner 7 at its maximum.
+ */
+const faces = [
+  [0, 4, 6, 2],
+  [1, 3, 7, 5],
+  [0, 1, 5, 4],
+  [2, 6, 7, 3],
+  [0, 2, 3, 1],
+  [4, 5, 7, 6]
+]
+
+/** A GLB holding each box as a mesh of its own, in a material of its colour. */
+export const glbOfBoxes = (boxes: ModelBox[]): Promise<Uint8Array> => {
+  const document = new Document()
+  const buffer = document.createBuffer()
+  const scene = document.createScene()
+  for (const { min, max, colour } of boxes) {
+    const corners = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map(axis => ((i >> axis) & 1 ? max : min)[axis] ?? 0))
+    const position = document
+      .createAccessor()
+      .setType('VEC3')
+      .setArray(new Float32Array(corners.flat()))
+      .setBuffer(buffer)
+    const indices = document
+      .createAccessor()
+      .setType('SCALAR')
+      .setArray(new Uint16Array(faces.flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])))
+      .setBuffer(buffer)
+    const material = document.createMaterial().setBaseColorFactor([...colour, 1])
+    const primitive = document
+      .createPrimitive()
+      .setAttribute('POSITION', position)
+      .setIndices(indices)
+      .setMaterial(material)
+    scene.addChild(document.createNode().setMesh(document.createMesh().addPrimitive(primitive)))
+  }
+  document.getRoot().setDefaultScene(scene)
+  return new NodeIO().writeBinary(document)
+}

@@ -7,7 +7,10 @@ import { millimetres, tolerance } from './tolerance.ts'
 /** A size of a Product, saved in an integer column of its own. */
 const size = z.int32().positive()
 
-/** A Product of a Home: its box in millimetres and an optional colour as `#rrggbb`. */
+/**
+ * A Product of a Home: its box in millimetres, an optional colour as `#rrggbb` and an optional model, the path of a GLB
+ * file relative to the Home's file. The scripts read the file, as the domain layer sees only its path.
+ */
 export const productSchema = z.strictObject({
   id: z.uuid().optional(),
   name: nameSchema,
@@ -17,15 +20,17 @@ export const productSchema = z.strictObject({
   colour: z
     .string()
     .regex(/^#[\da-f]{6}$/i, 'colourMustBeHexTriplet')
-    .optional()
+    .optional(),
+  model: z.string().optional()
 })
 
 export type Product = z.infer<typeof productSchema>
 
-/** A saved Product, which always carries its id and slug. */
-export interface SavedProduct extends Product {
+/** A saved Product, which always carries its id and slug, and in place of its model's path whether it has one. */
+export interface SavedProduct extends Omit<Product, 'model'> {
   id: string
   slug: string
+  hasModel: boolean
 }
 
 const notNegative = millimetres.nonnegative()
@@ -61,8 +66,8 @@ export interface SavedFurnishing extends Furnishing {
 }
 
 /** A Piece's box in place, with the Product it is. */
-export interface PieceBox {
-  product: Product
+export interface PieceBox<TProduct extends Product = Product> {
+  product: TProduct
   /**
    * The box seen from above, x and y as in the Footprint, counterclockwise from the end of its back nearer its edge's
    * first corner before it is turned.
@@ -79,7 +84,11 @@ export interface PieceBox {
  * it, its back towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise.
  * A Piece naming no Product or no edge, which its Home's schema rejects, has none.
  */
-export const boxesOf = ({ footprint }: RoomGeometry, { pieces }: Furnishing, products: Product[]): PieceBox[] =>
+export const boxesOf = <TProduct extends Product>(
+  { footprint }: RoomGeometry,
+  { pieces }: Furnishing,
+  products: TProduct[]
+): PieceBox<TProduct>[] =>
   pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
     const product = products.find(({ name: other }) => slugOf(other) === slugOf(name))
     const segment = segmentsOf(footprint)[edge]

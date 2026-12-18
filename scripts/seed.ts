@@ -1,10 +1,13 @@
 /**
  * `pnpm seed [file] [--replace]`: saves the Home in the JSON file, or without one the sample Home, in place of any Home
- * saved under its name, and prints the path and name of each of its pages. An invalid Home is reported with every issue
- * and its path. A file is first compared with the saved Home: without --replace, a saved value that differs from the
- * file's or that the file lacks is reported with where it lies and its saved value instead, and nothing is saved.
+ * saved under its name, with its Products' models, and prints the path and name of each of its pages. A model's path
+ * resolves against the file's directory, or for the sample Home against `scripts/`. An invalid Home, or one whose model
+ * is missing, is no GLB or does not measure its Product, is reported with every issue and its path. A file is first
+ * compared with the saved Home: without --replace, a saved value that differs from the file's or that the file lacks is
+ * reported with where it lies and its saved value instead, and nothing is saved.
  */
 import { readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { slugOf, wholeHomeSchema } from '../src/domain/index.ts'
@@ -18,6 +21,7 @@ import {
   saveRoom,
   saveStorey
 } from '../src/lib/db.server.ts'
+import { readModels } from './product-models.ts'
 import { savedDifferences } from './saved-differences.ts'
 import { sampleHome } from './sample-home.ts'
 
@@ -32,14 +36,18 @@ interface Page {
 }
 
 /**
- * Validates a whole Home, then saves it with its Products and Furnishings in place of any Home saved under its name and
- * returns the path of every page it has: its own, its Storeys' and their Rooms'. An invalid Home throws with every
- * issue, one the database refuses throws as well, and either saves nothing. The Home's page comes first, then the same
- * cut away above each Storey but the highest, lowest first, then each Storey's page in 3D and with its Plan, followed by
- * its Rooms', each empty and then with each of its Furnishings.
+ * Validates a whole Home and its Products' models, read from the directory, then saves it with its Products, their
+ * models and its Furnishings in place of any Home saved under its name and returns the path of every page it has: its
+ * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
+ * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
+ * highest, lowest first, then each Storey's page in 3D and with its Plan, followed by its Rooms', each empty and then
+ * with each of its Furnishings.
  */
-const seedHome = async (input: unknown): Promise<Page[]> => {
+const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
+  const products = home.products ?? []
+  const { models, issues } = await readModels(products, directory)
+  if (issues.length > 0) throw new z.ZodError(issues)
   const homeSlug = slugOf(home.name)
   const homePath = `/homes/${homeSlug}`
   const pages: Page[] = [
@@ -55,7 +63,8 @@ const seedHome = async (input: unknown): Promise<Page[]> => {
     if (saved) await deleteHome(saved.id, executor)
     const homeId = await saveHome({ name: home.name, groundLevel: home.groundLevel }, executor)
     // The Home is saved anew, so an id the file gives a Product, Room or Furnishing names nothing saved.
-    for (const product of home.products ?? []) await saveProduct(homeId, { ...product, id: undefined }, executor)
+    for (const [i, product] of products.entries())
+      await saveProduct(homeId, { ...product, id: undefined }, models[i], executor)
     for (const { rooms, ...storey } of home.storeys) {
       const storeyId = await saveStorey(homeId, storey, executor)
       const storeyPath = `${homePath}/storeys/${slugOf(storey.name)}`
@@ -92,7 +101,9 @@ try {
   if (differences.length > 0) {
     console.error('Copy each saved value into the file, or seed with --replace to discard it.')
     process.exitCode = 1
-  } else for (const { path, name } of await seedHome(home)) console.log(`${path} ${name}`)
+  } else
+    for (const { path, name } of await seedHome(home, file === undefined ? import.meta.dirname : dirname(file)))
+      console.log(`${path} ${name}`)
 } catch (error) {
   console.error(error instanceof z.ZodError ? z.prettifyError(error) : String(error))
   // A failed query hides why, such as a database that is down, in its cause.

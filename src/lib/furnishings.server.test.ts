@@ -4,7 +4,17 @@ import { after, test } from 'node:test'
 import { kitchen } from '../../scripts/sample-data.ts'
 import { pantry, readingCorner, sampleProducts, sideboards } from '../../scripts/sample-furnishings.ts'
 import type { SavedFurnishing } from '../domain/index.ts'
-import { db, deleteHome, loadHome, saveFurnishing, saveHome, saveProduct, saveRoom, saveStorey } from './db.server.ts'
+import {
+  db,
+  deleteHome,
+  loadHome,
+  loadModel,
+  saveFurnishing,
+  saveHome,
+  saveProduct,
+  saveRoom,
+  saveStorey
+} from './db.server.ts'
 
 after(() => db.$client.end())
 
@@ -30,8 +40,13 @@ const furnishingsOf = async ({ slug }: TestRoom): Promise<SavedFurnishing[] | un
 /** Whether the error is the database refusing a name its parent already holds. */
 const isTakenNameError = (error: unknown): boolean => error instanceof Error && /unique/.test(String(error.cause))
 
-const [sideboard, armchair] = sampleProducts
-assert.ok(sideboard && armchair)
+const [sampleSideboard, armchair] = sampleProducts
+assert.ok(sampleSideboard && armchair)
+/** The sample Sideboard without its model's path, which only the file the Home comes from gives meaning. */
+const { model: _path, ...sideboard } = sampleSideboard
+
+/** The bytes of a model, which the database keeps as they are, whatever they hold, and loads as a Buffer. */
+const model = Buffer.from([0x67, 0x6c, 0x54, 0x46, 0, 1, 2, 255])
 
 /** The Sideboard as a Dresser, narrower and without a colour. */
 const dresser = { name: 'Dresser', width: 1000, depth: 420, height: 740 }
@@ -42,9 +57,35 @@ test('a Home loads with its Products ordered by Name, each with its slug, and a 
   const armchairId = await saveProduct(testRoom.homeId, armchair)
 
   assert.deepEqual((await loadHome(testRoom.slug))?.products, [
-    { id: armchairId, slug: 'armchair', ...armchair },
-    { id: sideboardId, slug: 'sideboard', ...sideboard }
+    { id: armchairId, slug: 'armchair', ...armchair, hasModel: false },
+    { id: sideboardId, slug: 'sideboard', ...sideboard, hasModel: false }
   ])
+})
+
+test('a Product saved with a model loads saying it has one, and its model loads by its Home’s and its slugs', async () => {
+  const testRoom = await saveTestRoom()
+  const sideboardId = await saveProduct(testRoom.homeId, { ...sideboard, model: 'sideboard.glb' }, model)
+  await saveProduct(testRoom.homeId, armchair)
+
+  assert.deepEqual((await loadHome(testRoom.slug))?.products[1], {
+    id: sideboardId,
+    slug: 'sideboard',
+    ...sideboard,
+    hasModel: true
+  })
+  assert.deepEqual(await loadModel(testRoom.slug, 'sideboard'), model)
+  assert.equal(await loadModel(testRoom.slug, 'armchair'), undefined)
+  assert.equal(await loadModel(testRoom.slug, 'dresser'), undefined)
+})
+
+test('a Product saved again without a model loses the one it had', async () => {
+  const testRoom = await saveTestRoom()
+  const id = await saveProduct(testRoom.homeId, sideboard, model)
+
+  await saveProduct(testRoom.homeId, { id, ...sideboard })
+
+  assert.equal((await loadHome(testRoom.slug))?.products[0]?.hasModel, false)
+  assert.equal(await loadModel(testRoom.slug, 'sideboard'), undefined)
 })
 
 test('a Room loads with its Furnishings ordered by Name, each with its slug and Pieces', async () => {
@@ -73,7 +114,9 @@ test('saving a Product or a Furnishing with an existing id replaces it', async (
 
   assert.equal(await saveProduct(testRoom.homeId, { id: productId, ...dresser }), productId)
   assert.equal(await saveFurnishing(testRoom.roomId, { id: furnishingId, ...pantry }), furnishingId)
-  assert.deepEqual((await loadHome(testRoom.slug))?.products, [{ id: productId, slug: 'dresser', ...dresser }])
+  assert.deepEqual((await loadHome(testRoom.slug))?.products, [
+    { id: productId, slug: 'dresser', ...dresser, hasModel: false }
+  ])
   assert.deepEqual(await furnishingsOf(testRoom), [{ id: furnishingId, slug: 'pantry', ...pantry }])
 })
 

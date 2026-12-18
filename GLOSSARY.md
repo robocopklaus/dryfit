@@ -104,7 +104,7 @@ One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has an
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks. Many **Pieces** may be the same **Product**.
+Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. Many **Pieces** may be the same **Product**.
 _Avoid_: Model, article, catalogue item
 
 **Piece**:
