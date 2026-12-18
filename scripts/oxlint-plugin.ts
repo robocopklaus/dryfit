@@ -18,12 +18,15 @@ interface Initializer extends Node {
   operator?: string
   left?: Initializer
   right?: Initializer
+  /** An array expression's elements, null for a hole. */
+  elements?: (Initializer | null)[]
 }
 
-/** A declared name, with its type annotation where it has one. */
+/** A declared name, with its type annotation where it has one, or an array pattern of them, null for a hole. */
 interface DeclaredId extends Node {
   name?: string
   typeAnnotation?: TypeAnnotation | null
+  elements?: (DeclaredId | null)[]
 }
 
 interface Declarator {
@@ -206,13 +209,24 @@ export default {
     'boolean-prefix': {
       create: (context: RuleContext): DeclaratorVisitor => ({
         VariableDeclarator: ({ id, init }) => {
-          const isBooleanFunction = init?.type.endsWith('FunctionExpression') && isBoolean(init.returnType)
-          const isBooleanValue = isBoolean(id.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(init)
-          if (id.name && isBooleanValue && !hasBooleanPrefix(id.name))
-            context.report({
-              node: id,
-              message: `Boolean '${id.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
-            })
+          // An array pattern taken from an array written out pairs each name with its element, unless a spread
+          // shifts them.
+          const isPairing =
+            id.type === 'ArrayPattern' &&
+            init?.type === 'ArrayExpression' &&
+            !init.elements?.some(element => element?.type === 'SpreadElement')
+          const declarators: Declarator[] = isPairing
+            ? (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
+            : [{ id, init }]
+          for (const { id: declared, init: value } of declarators) {
+            const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
+            const isBooleanValue = isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
+            if (declared.name && isBooleanValue && !hasBooleanPrefix(declared.name))
+              context.report({
+                node: declared,
+                message: `Boolean '${declared.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+              })
+          }
         }
       })
     },
