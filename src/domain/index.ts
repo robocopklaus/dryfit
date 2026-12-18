@@ -20,7 +20,15 @@ export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.t
 export { slugOf } from './name.ts'
 export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
-export { counterpartOf, type OpeningInWall, storeySchema, surfacesInHome, type Storey } from './storey.ts'
+export {
+  type BoxesWithConflicts,
+  boxesOfFirstFurnishings,
+  counterpartOf,
+  type OpeningInWall,
+  storeySchema,
+  surfacesInHome,
+  type Storey
+} from './storey.ts'
 export { stretchesOf } from './stretch.ts'
 export { surfacesOf, type Surface } from './surfaces.ts'
 export { unmeasuredSizesOf, type UnmeasuredSizes } from './unmeasured.ts'

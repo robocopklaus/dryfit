@@ -16,10 +16,10 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { PlaceBreadcrumb } from '../../-place-breadcrumb.tsx'
-import { PlacePage } from '../../-place-page.tsx'
-import { SurfacesView } from '../../-surfaces-view.tsx'
-import { SwitchTrack } from '../../-switch-track.tsx'
+import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
+import { PlacePage } from '../-place-page.tsx'
+import { SurfacesView } from '../-surfaces-view.tsx'
+import { SwitchTrack } from '../-switch-track.tsx'
 import { Pieces, type PiecesProps } from './-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
@@ -36,7 +36,7 @@ interface FurnishingSwitchProps {
 /** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page. */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   <SwitchTrack label={m.furnishing()} isVertical>
-    {[{ slug: undefined, label: m.emptyRoom() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
+    {[{ slug: undefined, label: m.empty() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
       ({ slug, label }) => (
         <Link
           key={slug ?? ''}
