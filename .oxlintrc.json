@@ -10,7 +10,7 @@
     "typeAware": true,
     "denyWarnings": true
   },
-  "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts"],
+  "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts", ".claude/skills/shadcn/**"],
   "rules": {
     "dryfit/boolean-prefix": "error",
     "dryfit/link-styled-as-button": "error",
