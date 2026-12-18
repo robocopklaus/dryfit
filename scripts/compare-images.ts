@@ -25,11 +25,10 @@ export const compareImages = (before: string, after: string): Comparison => {
   const beforeImages = imagesIn(before)
   const afterImages = imagesIn(after)
   const kept = afterImages.filter(name => beforeImages.includes(name))
-  const isIdentical = (name: string): boolean =>
-    readFileSync(join(before, name)).equals(readFileSync(join(after, name)))
+  const identical = kept.filter(name => readFileSync(join(before, name)).equals(readFileSync(join(after, name))))
   return {
-    identical: kept.filter(isIdentical),
-    different: kept.filter(name => !isIdentical(name)),
+    identical,
+    different: kept.filter(name => !identical.includes(name)),
     new: afterImages.filter(name => !beforeImages.includes(name)),
     gone: beforeImages.filter(name => !afterImages.includes(name))
   }

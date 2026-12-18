@@ -121,8 +121,22 @@ export interface CallVisitor {
   CallExpression: (node: Call) => void
 }
 
+/** What holds an identifier: a member expression or a property may hold it as the name of a property, not a value. */
+export interface IdentifierParent extends Node {
+  property?: Node
+  key?: Node
+  computed?: boolean
+  shorthand?: boolean
+}
+
+/** An identifier, with what holds it. */
+export interface IdentifierNode extends Node, Identifier {
+  parent: IdentifierParent
+}
+
 export interface SearchSchemaVisitor extends DeclaratorVisitor, CallVisitor {
   Property: (node: Property) => void
+  Identifier: (node: IdentifierNode) => void
   'Program:exit': () => void
 }
 
