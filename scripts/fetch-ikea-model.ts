@@ -14,13 +14,13 @@
  *
  *     {
  *       "name": "Hemnes sideboard weiss gebeizt",
- *       "width": 800,
- *       "depth": 450,
- *       "height": 870,
+ *       "width": 1570,
+ *       "depth": 470,
+ *       "height": 880,
  *       "model": "hemnes-sideboard-weiss-gebeizt-80628667.glb"
  *     }
  *
- * IKEA has no model for a combination, whose number starts with `s`, or for an article without a 3D view: it fails then,
+ * IKEA has no model for a combination, whose number starts with `s`, or for a Product without a 3D view: it fails then,
  * and the Product goes into the Home file as a box with the sizes its product page states. IKEA's models are its
  * copyright, for planning one's own Home: commit none.
  */
@@ -31,11 +31,11 @@ import { type Product, slugOf } from '../src/domain/index.ts'
 import { measureModel } from './product-models.ts'
 
 /** A Product entry for a Home file, whose Name is left out when none is proposed. */
-export interface ProductEntry extends Omit<Product, 'name'> {
+interface ProductEntry extends Omit<Product, 'name'> {
   name?: string
 }
 
-/** What an input names: an IKEA number, eight digits after an `s` for a combination, and the Name proposed for it. */
+/** What an input names: an IKEA number, eight digits, after an `s` for a combination, and the Name proposed for it. */
 interface ParsedInput {
   number: string
   name?: string
@@ -51,9 +51,9 @@ const linkPattern = /\/p\/([^/]+)-(s?\d{8})\/?$/i
  * The number an IKEA product link or number names, and for a link the Name its slug proposes, the slug's words
  * separated by spaces and its first letter in upper case.
  */
-const parse = (input: string): ParsedInput => {
-  const [, s, ...digits] = numberPattern.exec(input) ?? []
-  if (s !== undefined) return { number: s.toLowerCase() + digits.join('') }
+const numberAndNameOf = (input: string): ParsedInput => {
+  const [, combination, ...digits] = numberPattern.exec(input) ?? []
+  if (combination !== undefined) return { number: combination.toLowerCase() + digits.join('') }
   const url = URL.parse(input)
   const isIkea = url !== null && /(^|\.)ikea\.com$/.test(url.hostname)
   const [, slug, number] = (isIkea && linkPattern.exec(url.pathname)) || []
@@ -72,7 +72,7 @@ export const fetchIkeaModel = async (
   directory: string,
   fetch: (url: string) => Promise<Response>
 ): Promise<ProductEntry> => {
-  const { number, name } = parse(input)
+  const { number, name } = numberAndNameOf(input)
   const response = await fetch(`https://web-api.ikea.com/de/de/rotera/static/models/${number}-mini.glb`)
   if (!response.ok)
     throw new Error(
@@ -84,20 +84,19 @@ export const fetchIkeaModel = async (
   const model = `${name === undefined ? '' : `${slugOf(name)}-`}${number}.glb`
   // Fails on an existing file rather than overwrite it.
   await writeFile(join(directory, model), bytes, { flag: 'wx' })
-  const [roundedWidth, roundedDepth, roundedHeight] = [width, depth, height].map(Math.round)
   return {
     ...(name === undefined ? {} : { name }),
-    width: roundedWidth,
-    depth: roundedDepth,
-    height: roundedHeight,
+    width: Math.round(width),
+    depth: Math.round(depth),
+    height: Math.round(height),
     model
   }
 }
 
 if (import.meta.main) {
-  const { positionals } = parseArgs({ allowPositionals: true })
-  const [input, directory] = positionals
   try {
+    const { positionals } = parseArgs({ allowPositionals: true })
+    const [input, directory] = positionals
     if (input === undefined || directory === undefined || positionals.length > 2)
       throw new Error('Usage: pnpm fetch-ikea-model <link-or-number> <directory>')
     console.log(JSON.stringify(await fetchIkeaModel(input, directory, fetch), undefined, 2))

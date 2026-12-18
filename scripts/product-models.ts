@@ -23,7 +23,7 @@ export interface ProductModels {
 /** A length in millimetres as the issues print it, to a hundredth. */
 const formatLength = (length: number): string => String(Math.round(length * 100) / 100)
 
-/** A model's size in millimetres: its bounds along glTF's x, y and z, in metres as glTF has them. */
+/** A model's size in millimetres, measured from its bounds along glTF's x, y and z, which glTF holds in metres. */
 export interface ModelSize {
   width: number
   height: number
@@ -31,14 +31,18 @@ export interface ModelSize {
 }
 
 /**
- * Measures a GLB, compressed or not, reading the extensions the Room's page reads, such as Draco geometry and WebP
- * textures: all but KTX2 textures, which it has no loader for, so one that needs them fails, as does Meshopt geometry
- * for want of a decoder, as on the page. It measures the default scene, or the first without one.
+ * A reader of the extensions the Room's page reads, such as Draco geometry and WebP textures: all but KTX2 textures,
+ * which it has no loader for. Meshopt geometry fails for want of a decoder, as on the page.
+ */
+const io = new NodeIO()
+  .registerExtensions(ALL_EXTENSIONS.filter(extension => extension !== KHRTextureBasisu))
+  .registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() })
+
+/**
+ * Measures a GLB, compressed or not, failing on one the Room's page cannot load. It measures the default scene, or the
+ * first without one.
  */
 export const measureModel = async (bytes: Uint8Array): Promise<ModelSize> => {
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS.filter(extension => extension !== KHRTextureBasisu))
-    .registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() })
   const root = (await io.readBinary(bytes)).getRoot()
   const scene = root.getDefaultScene() ?? root.listScenes()[0]
   const { min, max } = scene ? getBounds(scene) : { min: [0, 0, 0], max: [0, 0, 0] }
