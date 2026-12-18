@@ -168,33 +168,41 @@ export const sharedBorders = (polygon: Point[], other: Point[], tolerance: numbe
     segmentsOf(other).flatMap(otherSegment => sharedPart(segment, otherSegment, tolerance))
   )
 
-/** Offsets round to whole units, so coordinates are doubled to shrink a region by half the tolerance. */
-export const toDoubledPath = (points: Point[]): Path64 =>
-  points.map(([x, y]) => ({ x: Math.round(x * 2), y: Math.round(y * 2) }))
+/**
+ * How many whole units of a path a coordinate spans: offsets and clipping round to whole units, so a point moves by at
+ * most half a thousandth of a coordinate's unit, well within any tolerance.
+ */
+export const unitsPerCoordinate = 1000
+
+/** The points on scaled coordinates, rounded to whole units. */
+export const toScaledPath = (points: Point[]): Path64 =>
+  points.map(([x, y]) => ({ x: Math.round(x * unitsPerCoordinate), y: Math.round(y * unitsPerCoordinate) }))
 
 /**
- * The paths' region grown by the tolerance, on doubled coordinates. An offset takes the winding of a
+ * The paths' region grown by the tolerance, on scaled coordinates. An offset takes the winding of a
  * group of paths from one of them and shrinks the paths wound the other way, so the union first winds
  * every region the same way.
  */
 export const growBy = (paths: Paths64, tolerance: number): Paths64 =>
-  inflatePaths(union(paths, FillRule.NonZero), 2 * tolerance, JoinType.Round, EndType.Polygon)
+  inflatePaths(union(paths, FillRule.NonZero), unitsPerCoordinate * tolerance, JoinType.Round, EndType.Polygon)
 
 /** The region the polygon encloses grown by the tolerance, as polygons. */
 export const grownBy = (polygon: Point[], tolerance: number): Point[][] =>
-  growBy([toDoubledPath(polygon)], tolerance).map(path => path.map(({ x, y }): Point => [x / 2, y / 2]))
+  growBy([toScaledPath(polygon)], tolerance).map(path =>
+    path.map(({ x, y }): Point => [x / unitsPerCoordinate, y / unitsPerCoordinate])
+  )
 
 /** Whether a circle wider than the tolerance fits inside the region. */
 export const isThick = (region: Paths64, tolerance: number): boolean =>
-  inflatePaths(region, -tolerance, JoinType.Round, EndType.Polygon).length > 0
+  inflatePaths(region, (-unitsPerCoordinate / 2) * tolerance, JoinType.Round, EndType.Polygon).length > 0
 
 /** Minimum size: whether the polygon encloses a region thicker than the tolerance, wound either way. */
 export const hasEnclosedArea = (polygon: Point[], tolerance: number): boolean =>
-  isThick(union([toDoubledPath(polygon)], FillRule.NonZero), tolerance)
+  isThick(union([toScaledPath(polygon)], FillRule.NonZero), tolerance)
 
 /** No overlap: whether the polygon runs counterclockwise, winding positively around a region thicker than the tolerance. */
 export const isCounterclockwise = (polygon: Point[], tolerance: number): boolean =>
-  isThick(union([toDoubledPath(polygon)], FillRule.Positive), tolerance)
+  isThick(union([toScaledPath(polygon)], FillRule.Positive), tolerance)
 
 /** A clockwise rectangle around the path: adding it lowers the winding inside by one, so Positive keeps what is wound twice. */
 const clockwiseFrame = (path: Path64): Path64 => {
@@ -209,7 +217,7 @@ const clockwiseFrame = (path: Path64): Path64 => {
 
 /** No overlap: whether every region the polygon winds around the wrong way or twice is at most as thick as the tolerance. */
 const hasNoThickOverlap = (polygon: Point[], tolerance: number): boolean => {
-  const path = toDoubledPath(polygon)
+  const path = toScaledPath(polygon)
   return (
     !isThick(union([path], FillRule.Negative), tolerance) &&
     !isThick(union([path, clockwiseFrame(path)], FillRule.Positive), tolerance)
@@ -222,9 +230,9 @@ export const hasNoThickOverlapEitherWay = (polygon: Point[], tolerance: number):
 
 /** No overlap: whether the polygon overlaps the others by more than the tolerance. */
 export const hasThickOverlapWith = (polygon: Point[], others: Point[][], tolerance: number): boolean =>
-  isThick(intersect([toDoubledPath(polygon)], others.map(toDoubledPath), FillRule.NonZero), tolerance)
+  isThick(intersect([toScaledPath(polygon)], others.map(toScaledPath), FillRule.NonZero), tolerance)
 
-/** The parts of the doubled line inside the region, or outside it for a difference. */
+/** The parts of the scaled line inside the region, or outside it for a difference. */
 export const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Paths64 => {
   const clipper = new Clipper64()
   clipper.addOpenSubject([line])
@@ -235,21 +243,21 @@ export const clipLine = (clipType: ClipType, line: Path64, region: Paths64): Pat
 }
 
 /**
- * The points' boundary on doubled coordinates, checked as well as their area, as points enclosing no area have none
+ * The points' boundary on scaled coordinates, checked as well as their area, as points enclosing no area have none
  * to check. Two points are a line, left open: running back along it would leave a stray point where it turns on a
  * region's edge.
  */
-export const toDoubledBoundary = (points: Point[]): Path64 => {
-  const path = toDoubledPath(points)
+export const toScaledBoundary = (points: Point[]): Path64 => {
+  const path = toScaledPath(points)
   return points.length > 2 ? [...path, ...path.slice(0, 1)] : path
 }
 
 /** Lies inside or fits: whether no point of the points lies more than the tolerance outside the regions. */
 export const isInside = (points: Point[], regions: Point[][], tolerance: number): boolean => {
-  const regionsWithTolerance = growBy(regions.map(toDoubledPath), tolerance)
+  const regionsWithTolerance = growBy(regions.map(toScaledPath), tolerance)
   return (
-    difference([toDoubledPath(points)], regionsWithTolerance, FillRule.NonZero).length === 0 &&
-    clipLine(ClipType.Difference, toDoubledBoundary(points), regionsWithTolerance).length === 0
+    difference([toScaledPath(points)], regionsWithTolerance, FillRule.NonZero).length === 0 &&
+    clipLine(ClipType.Difference, toScaledBoundary(points), regionsWithTolerance).length === 0
   )
 }
 
