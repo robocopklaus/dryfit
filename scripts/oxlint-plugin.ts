@@ -13,8 +13,7 @@ interface TypeAnnotation {
  * An initializer: a function carries its return type, a unary, binary or logical expression its operator, and a logical
  * expression its two sides.
  */
-interface Initializer {
-  type: string
+interface Initializer extends Node {
   returnType?: TypeAnnotation | null
   operator?: string
   left?: Initializer

@@ -82,3 +82,25 @@ test('a file whose name starts with - is imported only from its own directory or
     colocatedLines.slice(4, 11)
   )
 })
+
+const customIssueRule = 'dryfit(custom-issue-from-criteria)'
+const customIssueLines = [
+  "context.addIssue('someKey')",
+  "context.addIssue({ code: 'custom', path: [], message: 'someKey' })",
+  "context.addIssue({ path: [], message: 'someKey' })",
+  'schema.refine(isValid)',
+  'z.custom(isValid)',
+  'context.addIssue({ ...issue })',
+  "context.addIssue({ code: 'too_small', origin: 'number', minimum: 0, input: -1 })",
+  'z.custom()'
+]
+
+/** The lines of `customIssueLines` that raise a custom issue in a file at `path`. */
+const customIssuesAt = (path: string): string[] => reportedLines(path, customIssueRule, customIssueLines)
+
+test('the domain layer raises a custom issue only where it checks the criteria of a Room, a Storey or a Home', () => {
+  assert.deepEqual(customIssuesAt('src/domain/probe.ts'), customIssueLines.slice(0, 5))
+  for (const path of ['src/domain/room.ts', 'src/domain/storey.ts', 'src/domain/home.ts'])
+    assert.deepEqual(customIssuesAt(path), [])
+  assert.deepEqual(customIssuesAt('src/lib/probe.ts'), [])
+})

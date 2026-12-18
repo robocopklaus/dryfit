@@ -1,7 +1,4 @@
-/**
- * Lints probe files against .oxlintrc.json, for the tests that pin what its rules report: `lint-boundary.test.ts` for
- * the boundaries of the domain layer and the geometry library, `oxlint-plugin.test.ts` for the rules of its plugin.
- */
+/** Lints probe files against .oxlintrc.json, for the tests that pin what its rules report. */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,11 +29,11 @@ const root = join(import.meta.dirname, '..')
  * from `src/`, as an editor may, so a rule that reads the working directory instead of the file's path fails here.
  */
 export const lint = (path: string, source: string): Diagnostic[] => {
-  const dir = mkdtempSync(join(tmpdir(), 'lint-boundary-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lint-probe-'))
   try {
     const config: object = JSON.parse(readFileSync(join(root, '.oxlintrc.json'), 'utf8'))
     const plugin = join(root, 'scripts/oxlint-plugin.ts')
-    // Type-aware rules need the repo's tsconfig and play no part in the boundary.
+    // Type-aware rules need the repo's tsconfig and play no part in these probes.
     writeFileSync(join(dir, '.oxlintrc.json'), JSON.stringify({ ...config, jsPlugins: [plugin], options: {} }))
     mkdirSync(join(dir, dirname(path)), { recursive: true })
     writeFileSync(join(dir, path), source)

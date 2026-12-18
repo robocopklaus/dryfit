@@ -3,12 +3,12 @@ import { readFileSync } from 'node:fs'
 const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'))
 const keysOf = (locale: string) => Object.keys(readJson(`messages/${locale}.json`)).filter(key => key !== '$schema')
 
-interface Settings {
+interface InlangSettings {
   baseLocale: string
   locales: string[]
 }
 
-const { baseLocale, locales }: Settings = readJson('project.inlang/settings.json')
+const { baseLocale, locales }: InlangSettings = readJson('project.inlang/settings.json')
 const baseKeys = keysOf(baseLocale)
 
 const errors = baseKeys

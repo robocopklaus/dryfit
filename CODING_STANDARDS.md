@@ -41,7 +41,7 @@ A search param's default has one URL, the one without the param: a link to the d
 
 Pass a value prop of an R3F element or a drei control, such as a position or a `target`, as a tuple or a number, not as a three object built while rendering: R3F compares an object prop by reference and copies each new one in, undoing what the user changed since, such as a pan.
 
-Measure a three object, such as its bounds with `Box3.setFromObject`, before R3F mounts it, such as in the `useMemo` that makes it: three measures in the world, so measuring a mounted object adds where it stands, and again on each render.
+Measure a three object, such as its bounds with `Box3.setFromObject`, before R3F mounts it, in the `useMemo` that makes it: three measures in the world, so measuring a mounted object adds where it stands, once more on each render.
 
 Check a claim about what a page renders, such as its markup, its roles or where a URL redirects, against the page `pnpm dev` serves, as the run-dryfit skill (`.claude/skills/run-dryfit/SKILL.md`) says.
 
