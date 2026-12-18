@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { getBounds, NodeIO } from '@gltf-transform/core'
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions'
+import draco3d from 'draco3dgltf'
 import type { z } from 'zod'
 import type { Product } from '../src/domain/index.ts'
 
@@ -22,17 +24,22 @@ export interface ProductModels {
 const formatLength = (length: number): string => String(Math.round(length * 100) / 100)
 
 /**
- * Reads the model of each Product, resolving its path against the directory, and checks it is a GLB whose bounds
- * measure the Product's width along x, height along y and depth along z, in metres as glTF has them, within 10 mm.
+ * Reads the model of each Product, resolving its path against the directory, and checks it is a GLB, compressed or
+ * not, whose bounds measure the Product's width along x, height along y and depth along z, in metres as glTF has them,
+ * within 10 mm.
  */
 export const readModels = async (products: Product[], directory: string): Promise<ProductModels> => {
+  // Reads the extensions makers use, such as Draco geometry and WebP textures.
+  const io = new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule() })
   // For each Product, its model's bytes, or what is wrong with them.
   const results = await Promise.all(
     products.map(async ({ model, width, height, depth }): Promise<Uint8Array<ArrayBuffer> | string | undefined> => {
       if (model === undefined) return undefined
       try {
         const bytes = await readFile(resolve(directory, model))
-        const root = (await new NodeIO().readBinary(bytes)).getRoot()
+        const root = (await io.readBinary(bytes)).getRoot()
         const scene = root.getDefaultScene() ?? root.listScenes()[0]
         const { min, max } = scene ? getBounds(scene) : { min: [0, 0, 0], max: [0, 0, 0] }
         const measured = [0, 1, 2].map(axis => ((max[axis] ?? 0) - (min[axis] ?? 0)) * 1000)

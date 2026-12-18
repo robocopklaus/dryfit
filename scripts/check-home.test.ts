@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import type { WholeHome } from '../src/domain/index.ts'
-import { glbOfBoxes } from './glb-of-boxes.ts'
+import { dracoWebpGlbOfBoxes, glbOfBoxes, type ModelBox } from './glb-of-boxes.ts'
 import { atticStudy } from './sample-attic.ts'
 import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
@@ -94,15 +94,16 @@ const writeSideboardModel = (bytes?: Uint8Array): string => {
   return file
 }
 
-/** A GLB of one box of the width, height and depth in millimetres, as glTF's x, y and z in metres. */
+/** One box of the width, height and depth in millimetres, as glTF's x, y and z in metres. */
+const box = (width: number, height: number, depth: number): ModelBox => ({
+  min: [-width / 2000, 0, -depth / 2000],
+  max: [width / 2000, height / 1000, depth / 2000],
+  colour: [0.5, 0.5, 0.5]
+})
+
+/** A GLB of one box of the width, height and depth in millimetres. */
 const boxModel = (width: number, height: number, depth: number): Promise<Uint8Array> =>
-  glbOfBoxes([
-    {
-      min: [-width / 2000, 0, -depth / 2000],
-      max: [width / 2000, height / 1000, depth / 2000],
-      colour: [0.5, 0.5, 0.5]
-    }
-  ])
+  glbOfBoxes([box(width, height, depth)])
 
 test('a missing model is reported with its Product’s path, and fails', () => {
   const file = writeSideboardModel()
@@ -147,5 +148,20 @@ test('a model 11 mm off its Product in one dimension fails, one 9 mm off passes'
   assert.equal(
     stderr,
     `${wide}: products.0.model: The model measures 1211 × 740 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
+  )
+})
+
+test('a model compressed with Draco and textured with WebP 11 mm off its Product fails, one 9 mm off passes', async () => {
+  const wide = writeSideboardModel(await dracoWebpGlbOfBoxes([box(1211, 740, 420)]))
+  const narrow = writeSideboardModel(await dracoWebpGlbOfBoxes([box(1191, 740, 420)]))
+
+  const { status, stderr } = checkHome(wide, narrow)
+
+  assert.equal(status, 1)
+  // Draco keeps each position to 14 bits of the model's largest extent, here steps of 0.07 mm, so the height measures
+  // a hundredth of a millimetre short.
+  assert.equal(
+    stderr,
+    `${wide}: products.0.model: The model measures 1211 × 739.99 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
   )
 })

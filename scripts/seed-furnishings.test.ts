@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
 import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
+import { dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { sampleHome } from './sample-home.ts'
 
 after(() => db.$client.end())
@@ -99,4 +100,19 @@ test('a Home whose model is missing is reported with its Product’s path, and n
   assert.equal(stdout, '')
   assert.match(stderr, /^✖ Error: ENOENT: .+missing\.glb'\n {2}→ at products\[0\]\.model\n$/)
   assert.equal(await loadHome(slugOf(name)), undefined)
+})
+
+test('the seed command saves a model compressed with Draco and textured with WebP as its bytes are', async () => {
+  const name = `Test home ${randomUUID()}`
+  const model = await dracoWebpGlbOfBoxes([{ min: [-0.6, 0, -0.21], max: [0.6, 0.74, 0.21], colour: [0.5, 0.5, 0.5] }])
+  writeFileSync(join(directory, 'compressed-sideboard.glb'), model)
+  const products = home.products?.map(product =>
+    product.name === 'Sideboard' ? { ...product, model: 'compressed-sideboard.glb' } : product
+  )
+
+  const { status, stderr } = seed({ ...home, name, products })
+
+  assert.equal(stderr, '')
+  assert.equal(status, 0)
+  assert.deepEqual(await loadModel(slugOf(name), 'sideboard'), Buffer.from(model))
 })

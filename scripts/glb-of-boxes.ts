@@ -1,4 +1,6 @@
 import { Document, NodeIO } from '@gltf-transform/core'
+import { EXTTextureWebP, KHRDracoMeshCompression } from '@gltf-transform/extensions'
+import draco3d from 'draco3dgltf'
 
 /** A box of a model, in metres along glTF's axes, with its colour as red, green and blue from 0 to 1, linear. */
 export interface ModelBox {
@@ -20,8 +22,11 @@ const faces = [
   [4, 5, 7, 6]
 ]
 
-/** A GLB holding each box as a mesh of its own, in a material of its colour. */
-export const glbOfBoxes = (boxes: ModelBox[]): Promise<Uint8Array> => {
+/** A white WebP image of one pixel, lossless, as `cwebp -lossless` writes it. */
+const whitePixel = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=', 'base64')
+
+/** A document holding each box as a mesh of its own, in a material of its colour, its corners mapped onto the texture. */
+const documentOfBoxes = (boxes: ModelBox[], texture?: Uint8Array): Document => {
   const document = new Document()
   const buffer = document.createBuffer()
   const scene = document.createScene()
@@ -43,8 +48,36 @@ export const glbOfBoxes = (boxes: ModelBox[]): Promise<Uint8Array> => {
       .setAttribute('POSITION', position)
       .setIndices(indices)
       .setMaterial(material)
+    if (texture) {
+      material.setBaseColorTexture(document.createTexture().setImage(texture).setMimeType('image/webp'))
+      primitive.setAttribute(
+        'TEXCOORD_0',
+        document
+          .createAccessor()
+          .setType('VEC2')
+          .setArray(new Float32Array(corners.flatMap(([x = 0, y = 0]) => [x === min[0] ? 0 : 1, y === min[1] ? 0 : 1])))
+          .setBuffer(buffer)
+      )
+    }
     scene.addChild(document.createNode().setMesh(document.createMesh().addPrimitive(primitive)))
   }
   document.getRoot().setDefaultScene(scene)
-  return new NodeIO().writeBinary(document)
+  return document
+}
+
+/** A GLB holding each box as a mesh of its own, in a material of its colour. */
+export const glbOfBoxes = (boxes: ModelBox[]): Promise<Uint8Array> => new NodeIO().writeBinary(documentOfBoxes(boxes))
+
+/**
+ * A GLB of the boxes as a maker may publish one: its geometry compressed with Draco and each material textured with a
+ * WebP image, both extensions listed as required.
+ */
+export const dracoWebpGlbOfBoxes = async (boxes: ModelBox[]): Promise<Uint8Array> => {
+  const document = documentOfBoxes(boxes, whitePixel)
+  document.createExtension(KHRDracoMeshCompression).setRequired(true)
+  document.createExtension(EXTTextureWebP).setRequired(true)
+  return new NodeIO()
+    .registerExtensions([KHRDracoMeshCompression, EXTTextureWebP])
+    .registerDependencies({ 'draco3d.encoder': await draco3d.createEncoderModule() })
+    .writeBinary(document)
 }
