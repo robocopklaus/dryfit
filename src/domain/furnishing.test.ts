@@ -3,8 +3,15 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../scripts/sample-attic.ts'
 import { sampleHome } from '../../scripts/sample-home.ts'
 import { sampleHomeWith } from '../../scripts/sample-home-with.ts'
-import { readingCorner, sampleProducts, sideboards } from '../../scripts/sample-furnishings.ts'
-import { type Furnishing, furnishingSchema, type Product, type WholeHome, wholeHomeSchema } from './index.ts'
+import { readingCorner, sampleProducts, sideboards, sideTables } from '../../scripts/sample-furnishings.ts'
+import {
+  type Furnishing,
+  furnishingSchema,
+  type Product,
+  productsOf,
+  type WholeHome,
+  wholeHomeSchema
+} from './index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -35,7 +42,7 @@ const withSideboard = (changes: object): Furnishing[] => [
 
 const sideboardPath = ['storeys', 2, 'rooms', 0, 'furnishings', 0, 'pieces', 0]
 
-test('the sample Home is accepted with its Products and Furnishings, and stays valid without either', () => {
+test('the sample Home is accepted with its Products, one with a Brand, and Furnishings, and stays valid without either', () => {
   const unfurnished = {
     name: sampleHome.name,
     groundLevel: sampleHome.groundLevel,
@@ -127,6 +134,48 @@ test('a colour other than #rrggbb is rejected with Zod’s own code and a messag
       code: 'invalid_format',
       message: 'colourMustBeHexTriplet'
     }))
+  )
+})
+
+test('a Brand without a letter or digit is rejected with Zod’s own code and a message key', () => {
+  rejectsWith(
+    withStudyFurnishings(
+      [sideboards],
+      sampleProducts.map(product => ({ ...product, brand: ' – ' }))
+    ),
+    ...sampleProducts.map((_, i) => ({
+      path: ['products', i, 'brand'],
+      code: 'invalid_format',
+      message: 'brandMustContainLetterOrDigit'
+    }))
+  )
+})
+
+/** The sample Product with the Name. */
+const sampleProduct = (name: string): Product => {
+  const product = sampleProducts.find(other => other.name === name)
+  assert.ok(product)
+  return product
+}
+
+test("a Furnishing's Products are listed in the order they first appear among its Pieces, each once", () => {
+  assert.deepEqual(productsOf(readingCorner, sampleProducts), [
+    { product: sampleProduct('Sideboard'), count: 1 },
+    { product: sampleProduct('Armchair'), count: 1 },
+    { product: sampleProduct('Side table'), count: 1 }
+  ])
+})
+
+test('a Product that several Pieces of a Furnishing are is listed once, with how many they are', () => {
+  assert.deepEqual(productsOf(sideTables, sampleProducts), [{ product: sampleProduct('Side table'), count: 2 }])
+})
+
+test('a Piece naming its Product in another case counts for that Product', () => {
+  const pieces = readingCorner.pieces.map(piece => ({ ...piece, product: piece.product.toUpperCase() }))
+
+  assert.deepEqual(
+    productsOf({ ...readingCorner, pieces }, sampleProducts).map(({ product }) => product.name),
+    ['Sideboard', 'Armchair', 'Side table']
   )
 })
 

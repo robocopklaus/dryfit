@@ -31,14 +31,14 @@ const fakeFetch = (response: () => Response = () => new Response(model)): FakeFe
 
 const newDirectory = (): string => mkdtempSync(join(tmpdir(), 'fetch-ikea-model-'))
 
-test('a plain number fetches the model IKEA’s 3D viewer loads and saves it as the number, proposing no Name', async () => {
+test('a plain number fetches the model IKEA’s 3D viewer loads and saves it as the number, proposing the Brand IKEA and no Name', async () => {
   const directory = newDirectory()
   const { urls, fetch } = fakeFetch()
 
   const entry = await fetchIkeaModel('80628667', directory, fetch)
 
   assert.deepEqual(urls, ['https://web-api.ikea.com/de/de/rotera/static/models/80628667-mini.glb'])
-  assert.deepEqual(entry, { width: 800, depth: 450, height: 870, model: '80628667.glb' })
+  assert.deepEqual(entry, { brand: 'IKEA', width: 800, depth: 450, height: 870, model: '80628667.glb' })
   assert.deepEqual(readFileSync(join(directory, '80628667.glb')), Buffer.from(model))
 })
 
@@ -64,6 +64,7 @@ test('a link proposes a Name out of its slug and saves the model under the Name�
   assert.deepEqual(urls, ['https://web-api.ikea.com/de/de/rotera/static/models/80628667-mini.glb'])
   assert.deepEqual(entry, {
     name: 'Hemnes sideboard weiss gebeizt',
+    brand: 'IKEA',
     width: 800,
     depth: 450,
     height: 870,

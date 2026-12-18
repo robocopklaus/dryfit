@@ -9,11 +9,12 @@
  * number it proposes none, so ask for one, and saves it as `80628667.glb`. It never overwrites a file, and fails
  * instead.
  *
- * The entry's `width`, `depth` and `height` are the model's bounds, rounded to whole millimetres, and its `model` the
- * file's name, relative to the Home file:
+ * The entry's Brand is IKEA, its `width`, `depth` and `height` the model's bounds, rounded to whole millimetres, and
+ * its `model` the file's name, relative to the Home file:
  *
  *     {
  *       "name": "Hemnes sideboard weiss gebeizt",
+ *       "brand": "IKEA",
  *       "width": 1570,
  *       "depth": 470,
  *       "height": 880,
@@ -87,6 +88,7 @@ export const fetchIkeaModel = async (
   await writeFile(join(directory, model), bytes, { flag: 'wx' })
   return {
     ...(name === undefined ? {} : { name }),
+    brand: 'IKEA',
     width: Math.round(width),
     depth: Math.round(depth),
     height: Math.round(height),

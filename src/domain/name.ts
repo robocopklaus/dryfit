@@ -12,8 +12,11 @@ export const slugOf = (name: string): string =>
     .filter(Boolean)
     .join('-')
 
-/** A name with a letter or digit, so its slug is not empty. */
-export const nameSchema = z.string().regex(/[\p{L}\p{N}]/u, 'nameMustContainLetterOrDigit')
+/** A letter or digit, which a name needs so its slug is not empty. */
+export const letterOrDigit = /[\p{L}\p{N}]/u
+
+/** A name with a letter or digit. */
+export const nameSchema = z.string().regex(letterOrDigit, 'nameMustContainLetterOrDigit')
 
 export interface Named {
   name: string

@@ -8,17 +8,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { z } from 'zod'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
   boxesOf,
   type Conflict,
   conflictsOf,
+  type FurnishingProduct,
   type PieceBox,
+  productsOf,
   type SavedFurnishing,
   type SavedProduct,
   surfacesOf
 } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
@@ -180,9 +184,55 @@ const ConflictList = ({ boxes, conflicts }: PiecesProps) => (
   </Alert>
 )
 
+interface ProductListProps {
+  /** At least one. */
+  readonly products: FurnishingProduct<SavedProduct>[]
+}
+
+/**
+ * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
+ * more than one, its Brand when it has one, and its width, depth and height in millimetres.
+ */
+const ProductList = ({ products }: ProductListProps) => {
+  // Without a separator in a number of four digits, as a size in millimetres is written.
+  const numberFormat = new Intl.NumberFormat(getLocale(), { useGrouping: 'min2' })
+  return (
+    <Table>
+      <TableCaption className="mt-0 mb-2 caption-top text-left">{m.products()}</TableCaption>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{m.product()}</TableHead>
+          <TableHead>{m.brand()}</TableHead>
+          <TableHead className="text-right">{m.productSizeHeading()}</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {products.map(({ product: { id, name, brand, width, depth, height }, count }) => (
+          <TableRow key={id}>
+            <TableCell>
+              {count > 1 && (
+                <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(count) })} </span>
+              )}
+              {name}
+            </TableCell>
+            <TableCell>{brand}</TableCell>
+            <TableCell className="text-right tabular-nums">
+              {m.productSize({
+                width: numberFormat.format(width),
+                depth: numberFormat.format(depth),
+                height: numberFormat.format(height)
+              })}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
 /**
  * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them and a list
- * of the Pieces that do not fit.
+ * of the Pieces that do not fit, and below the 3D view the Products of the Furnishing shown.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
@@ -192,6 +242,7 @@ const RoomPage = () => {
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const conflicts = furnishing ? conflictsOf(room, furnishing, home.products) : []
+  const products = furnishing ? productsOf(furnishing, home.products) : []
   return (
     <PlacePage
       heading={room.name}
@@ -201,6 +252,7 @@ const RoomPage = () => {
           <Pieces homeSlug={home.slug} boxes={boxes} conflicts={conflicts} />
         </SurfacesView>
       }
+      below={products.length > 0 && <ProductList products={products} />}
     >
       {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
       {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (

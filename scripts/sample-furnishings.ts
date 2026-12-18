@@ -1,11 +1,20 @@
 import type { Furnishing, Product } from '../src/domain/index.ts'
 
 /**
- * The Products of the sample Home, the Sideboard with its model, which `sample-sideboard-model.ts` writes beside this
- * file: the sample Home is no file, so the scripts resolve its models' paths against this directory.
+ * The Products of the sample Home, the Sideboard with an invented Brand, so no real one appears in tests or screenshots,
+ * and with its model, which `sample-sideboard-model.ts` writes beside this file: the sample Home is no file, so the
+ * scripts resolve its models' paths against this directory.
  */
 export const sampleProducts: Product[] = [
-  { name: 'Sideboard', width: 1200, depth: 420, height: 740, colour: '#8a5a3c', model: 'sample-sideboard.glb' },
+  {
+    name: 'Sideboard',
+    brand: 'Northwood',
+    width: 1200,
+    depth: 420,
+    height: 740,
+    colour: '#8a5a3c',
+    model: 'sample-sideboard.glb'
+  },
   { name: 'Armchair', width: 800, depth: 800, height: 1000 },
   { name: 'Side table', width: 450, depth: 450, height: 550 },
   { name: 'Tall cabinet', width: 600, depth: 600, height: 2000 },
@@ -30,6 +39,18 @@ export const readingCorner: Furnishing = {
     { product: 'Sideboard', edge: 0, offset: 600, distance: 0, turn: 0, elevation: 200 },
     { product: 'Armchair', edge: 0, offset: 2100, distance: 1200, turn: 45, elevation: 0 },
     { product: 'Side table', edge: 0, offset: 1600, distance: 1400, turn: 0, elevation: 0 }
+  ]
+}
+
+/**
+ * In the Bedroom, two Side tables against the 1000 mm knee wall along its south edge, from x 4600 to 5050 and from
+ * x 6550 to 7000, under the slope rising 1 mm per mm away from it.
+ */
+export const sideTables: Furnishing = {
+  name: 'Side tables',
+  pieces: [
+    { product: 'Side table', edge: 0, offset: 400, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 0, offset: 2350, distance: 0, turn: 0, elevation: 0 }
   ]
 }
 

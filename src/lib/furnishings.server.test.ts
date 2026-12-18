@@ -51,7 +51,7 @@ const model = Buffer.from([0x67, 0x6c, 0x54, 0x46, 0, 1, 2, 255])
 /** The Sideboard as a Dresser, narrower and without a colour. */
 const dresser = { name: 'Dresser', width: 1000, depth: 420, height: 740 }
 
-test('a Home loads with its Products ordered by Name, each with its slug, and a colour only where it has one', async () => {
+test('a Home loads with its Products ordered by Name, each with its slug, and a Brand and a colour only where it has one', async () => {
   const testRoom = await saveTestRoom()
   const sideboardId = await saveProduct(testRoom.homeId, sideboard)
   const armchairId = await saveProduct(testRoom.homeId, armchair)
