@@ -18,12 +18,15 @@ interface Initializer extends Node {
   operator?: string
   left?: Initializer
   right?: Initializer
+  /** An array expression's elements, null for a hole. */
+  elements?: (Initializer | null)[]
 }
 
-/** A declared name, with its type annotation where it has one. */
+/** A declared name, with its type annotation where it has one, or an array pattern of them, null for a hole. */
 interface DeclaredId extends Node {
   name?: string
   typeAnnotation?: TypeAnnotation | null
+  elements?: (DeclaredId | null)[]
 }
 
 interface Declarator {
@@ -206,13 +209,22 @@ export default {
     'boolean-prefix': {
       create: (context: RuleContext): DeclaratorVisitor => ({
         VariableDeclarator: ({ id, init }) => {
-          const isBooleanFunction = init?.type.endsWith('FunctionExpression') && isBoolean(init.returnType)
-          const isBooleanValue = isBoolean(id.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(init)
-          if (id.name && isBooleanValue && !hasBooleanPrefix(id.name))
-            context.report({
-              node: id,
-              message: `Boolean '${id.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
-            })
+          // An array pattern taken from an array written out pairs each name with its element.
+          const declarators: Declarator[] =
+            id.type === 'ArrayPattern' && init?.type === 'ArrayExpression'
+              ? (id.elements ?? []).flatMap((element, i) =>
+                  element ? [{ id: element, init: init.elements?.[i] }] : []
+                )
+              : [{ id, init }]
+          for (const { id: name, init: value } of declarators) {
+            const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
+            const isBooleanValue = isBoolean(name.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
+            if (name.name && isBooleanValue && !hasBooleanPrefix(name.name))
+              context.report({
+                node: name,
+                message: `Boolean '${name.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+              })
+          }
         }
       })
     },

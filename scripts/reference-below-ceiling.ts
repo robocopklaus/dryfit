@@ -1,25 +1,44 @@
 // A brute-force reference for the criterion that an Opening in a Wall stays below the Ceiling (ADR 0001), run with
-// `node scripts/reference-below-ceiling.ts`. It samples each top every 0.5 mm and applies the criterion directly: a
-// point of the top is too high when it lies within the Tolerance of some face seen from above and no such face's plane,
-// raised by the Tolerance, reaches it. It compares that with `roomSchema` on Rooms from `generateRooms`: as generated,
-// with every Window in a Wall resloped near the Ceiling, and narrowed and resloped for steep tops. It counts where they
-// agree, where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening
-// they disagree on, with how long the stretch the reference finds too high is and the Room's other issues, so a reader
-// can tell whether the Room is valid apart from the disagreement. It ends with those disagreements counted by which side
-// rejects and by kind, each with its longest stretch too high.
+// `node scripts/reference-below-ceiling.ts`. It samples each top every 0.5 mm, and where a face comes within the
+// Tolerance or leaves it between two samples, and applies the criterion directly: a point of the top is too high when
+// it lies within the Tolerance of some face seen from above and no such face's plane, raised by the Tolerance, reaches
+// it. It compares that with `roomSchema` on Rooms from `generateRooms`: as generated, with every Window in a Wall
+// resloped near the Ceiling, and narrowed and resloped for steep tops. It counts where they agree, where the reference
+// flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening they disagree on, with how long
+// the stretch the reference finds too high is and the Room's other issues, so a reader can tell whether the Room is
+// valid apart from the disagreement. It ends with those disagreements counted by which side rejects and by kind, each
+// with its longest stretch too high.
 import { type Room, roomSchema, type WallOpening } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 import { type Point, type Point3, toPoint, distanceToRegion, planeOf } from './reference-geometry.ts'
 
-/** How far each point of the top lies above the highest face within the tolerance of it, if any is. */
+/**
+ * How far each point of the top lies above the highest face within the tolerance of it, if any is: every 0.5 mm, and
+ * where a face comes within the tolerance or leaves it between two of those points, at the last point within it, found
+ * by halving, as a stretch narrower than 0.5 mm where only that face lies near would fall between them.
+ */
 const excessesAlong = ([a, b]: [Point3, Point3], faces: Point3[][], tolerance: number): number[] => {
+  const pointAt = (t: number): Point => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+  const isNear = (face: Point3[], t: number): boolean => distanceToRegion(pointAt(t), face.map(toPoint)) <= tolerance
   const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 2))
-  return Array.from({ length: steps + 1 }, (_, k) => {
-    const t = k / steps
-    const point: Point = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
-    const near = faces.filter(face => distanceToRegion(point, face.map(toPoint)) <= tolerance)
+  const samples = Array.from({ length: steps + 1 }, (_, k) => k / steps)
+  const lastNear = samples.slice(1).flatMap((t, k) => {
+    const previous = samples[k] ?? 0
+    return faces.flatMap(face => {
+      if (isNear(face, previous) === isNear(face, t)) return []
+      let [near, far] = isNear(face, previous) ? [previous, t] : [t, previous]
+      for (let i = 0; i < 40; i++) {
+        const middle = (near + far) / 2
+        if (isNear(face, middle)) near = middle
+        else far = middle
+      }
+      return [near]
+    })
+  })
+  return [...samples, ...lastNear].map(t => {
+    const near = faces.filter(face => isNear(face, t))
     if (near.length === 0) return -Infinity
-    return a[2] + t * (b[2] - a[2]) - Math.max(...near.map(face => planeOf(face)(point) + tolerance))
+    return a[2] + t * (b[2] - a[2]) - Math.max(...near.map(face => planeOf(face)(pointAt(t)) + tolerance))
   })
 }
 

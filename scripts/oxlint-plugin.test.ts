@@ -42,6 +42,21 @@ test('a name for a boolean, annotated or evident from its value, starts with a b
   assert.deepEqual(reportedLines('src/lib/probe.ts', booleanPrefixRule, booleanLines), booleanLines.slice(0, 8))
 })
 
+const destructuredBooleanLines = [
+  'const [wasIn, isOut] = [a >= 0, b < 0]',
+  'const [, held] = [x, !y]',
+  'const [isFirst, isSecond] = [a < b, !c]',
+  'const [first, second] = [a + b, c]',
+  'const [kept] = flags'
+]
+
+test('a name taken from an array of booleans written out starts with a boolean prefix', () => {
+  assert.deepEqual(
+    reportedLines('src/lib/probe.ts', booleanPrefixRule, destructuredBooleanLines),
+    destructuredBooleanLines.slice(0, 2)
+  )
+})
+
 const namedObjectTypeRule = 'dryfit(named-object-type)'
 const objectTypeLines = [
   'const annotated: { width: number } = f()',
