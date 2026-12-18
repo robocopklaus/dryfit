@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { fromFrameOf, isBelowFaces, isInside, type Point, type Point3, segmentsOf } from '../lib/geometry/index.ts'
-import { nameSchema, slugOf } from './name.ts'
+import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 import type { RoomGeometry } from './room.ts'
 import { millimetres, tolerance } from './tolerance.ts'
 
@@ -16,10 +16,7 @@ export const productSchema = z.strictObject({
   id: z.uuid().optional(),
   name: nameSchema,
   // A letter or digit, as a Name needs, but no Name: many Products share one Brand.
-  brand: z
-    .string()
-    .regex(/[\p{L}\p{N}]/u, 'brandMustContainLetterOrDigit')
-    .optional(),
+  brand: z.string().regex(letterOrDigit, 'brandMustContainLetterOrDigit').optional(),
   width: size,
   depth: size,
   height: size,
@@ -78,7 +75,7 @@ const productNamed = <TProduct extends Product>(products: TProduct[], name: stri
 /** A Product of a Furnishing, with how many of its Pieces are it. */
 export interface FurnishingProduct<TProduct extends Product = Product> {
   product: TProduct
-  pieces: number
+  count: number
 }
 
 /**
@@ -94,7 +91,7 @@ export const productsOf = <TProduct extends Product>(
     const product = productNamed(products, piece.product)
     if (product) counts.set(product, (counts.get(product) ?? 0) + 1)
   }
-  return [...counts].map(([product, count]) => ({ product, pieces: count }))
+  return [...counts].map(([product, count]) => ({ product, count }))
 }
 
 /** A Piece's box in place, with the Product it is. */

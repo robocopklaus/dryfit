@@ -20,7 +20,7 @@
   "products": "Products",
   "product": "Product",
   "brand": "Brand",
-  "size": "Width × depth × height",
   "productSize": "{width} × {depth} × {height} mm",
-  "pieceCount": "{count} ×"
+  "pieceCount": "{count} ×",
+  "productSizeHeading": "Width × depth × height"
 }

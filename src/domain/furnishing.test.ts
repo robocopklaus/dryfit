@@ -42,7 +42,7 @@ const withSideboard = (changes: object): Furnishing[] => [
 
 const sideboardPath = ['storeys', 2, 'rooms', 0, 'furnishings', 0, 'pieces', 0]
 
-test('the sample Home is accepted with its Products and Furnishings, and stays valid without either', () => {
+test('the sample Home is accepted with its Products, one with a Brand, and Furnishings, and stays valid without either', () => {
   const unfurnished = {
     name: sampleHome.name,
     groundLevel: sampleHome.groundLevel,
@@ -137,13 +137,6 @@ test('a colour other than #rrggbb is rejected with Zod’s own code and a messag
   )
 })
 
-test('a Product is accepted with a Brand and without one', () => {
-  const products = sampleProducts.map(product => ({ ...product, brand: 'Northwood' }))
-  const home = withStudyFurnishings([sideboards], [...products, { name: 'Stool', width: 400, depth: 400, height: 450 }])
-
-  assert.deepEqual(wholeHomeSchema.parse(home), home)
-})
-
 test('a Brand without a letter or digit is rejected with Zod’s own code and a message key', () => {
   rejectsWith(
     withStudyFurnishings(
@@ -167,14 +160,14 @@ const sampleProduct = (name: string): Product => {
 
 test("a Furnishing's Products are listed in the order they first appear among its Pieces, each once", () => {
   assert.deepEqual(productsOf(readingCorner, sampleProducts), [
-    { product: sampleProduct('Sideboard'), pieces: 1 },
-    { product: sampleProduct('Armchair'), pieces: 1 },
-    { product: sampleProduct('Side table'), pieces: 1 }
+    { product: sampleProduct('Sideboard'), count: 1 },
+    { product: sampleProduct('Armchair'), count: 1 },
+    { product: sampleProduct('Side table'), count: 1 }
   ])
 })
 
 test('a Product that several Pieces of a Furnishing are is listed once, with how many they are', () => {
-  assert.deepEqual(productsOf(sideTables, sampleProducts), [{ product: sampleProduct('Side table'), pieces: 2 }])
+  assert.deepEqual(productsOf(sideTables, sampleProducts), [{ product: sampleProduct('Side table'), count: 2 }])
 })
 
 test('a Piece naming its Product in another case counts for that Product', () => {

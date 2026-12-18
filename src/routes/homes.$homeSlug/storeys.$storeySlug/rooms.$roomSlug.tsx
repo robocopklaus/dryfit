@@ -203,15 +203,15 @@ const ProductList = ({ products }: ProductListProps) => {
         <TableRow>
           <TableHead>{m.product()}</TableHead>
           <TableHead>{m.brand()}</TableHead>
-          <TableHead className="text-right">{m.size()}</TableHead>
+          <TableHead className="text-right">{m.productSizeHeading()}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
-        {products.map(({ product: { id, name, brand, width, depth, height }, pieces }) => (
+        {products.map(({ product: { id, name, brand, width, depth, height }, count }) => (
           <TableRow key={id}>
             <TableCell>
-              {pieces > 1 && (
-                <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(pieces) })} </span>
+              {count > 1 && (
+                <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(count) })} </span>
               )}
               {name}
             </TableCell>

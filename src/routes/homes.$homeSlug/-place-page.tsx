@@ -8,7 +8,7 @@ interface PlacePageProps {
   readonly children?: ReactNode
   /**
    * The place itself, such as a Room in 3D: it fills the space beside the heading on wide screens and below it on narrow
-   * ones, or, positioned absolutely, the whole page behind it.
+   * ones, or, positioned absolutely, the whole page behind it above what `below` shows.
    */
   readonly view?: ReactNode
   /** Shown below the view, across the page, such as a list of what the view shows; the view shrinks to make room. */
