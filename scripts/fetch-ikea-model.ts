@@ -74,7 +74,7 @@ export const fetchIkeaModel = async (
 ): Promise<ProductEntry> => {
   const { number, name } = numberAndNameOf(input)
   const response = await fetch(`https://web-api.ikea.com/de/de/rotera/static/models/${number}-mini.glb`)
-  // IKEA answers 400 for a combination and 404 for an unknown number: neither has a model.
+  // IKEA answers 400 for a combination and 404 for another number it has no model for.
   if (!response.ok)
     throw new Error(
       `IKEA has no 3D model for ${number}: enter the Product as a box, with the width, depth and height its product ` +
