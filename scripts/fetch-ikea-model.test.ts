@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { productSchema } from '../src/domain/index.ts'
+import { fetchIkeaModel } from './fetch-ikea-model.ts'
+import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
+import { readModels } from './product-models.ts'
+
+/** A model as IKEA's 3D viewer loads one: compressed with Draco and textured with WebP, 800 × 870 × 450 mm. */
+const model = new Uint8Array(await dracoWebpGlbOfBoxes([boxOfSize(800, 870, 450)]))
+
+/** The URLs a replaced `fetch` was asked for, and that `fetch`, which answers each with the response. */
+interface FakeFetch {
+  urls: string[]
+  fetch: (url: string) => Promise<Response>
+}
+
+const fakeFetch = (response: () => Response = () => new Response(model)): FakeFetch => {
+  const urls: string[] = []
+  return {
+    urls,
+    fetch: url => {
+      urls.push(url)
+      return Promise.resolve(response())
+    }
+  }
+}
+
+const newDirectory = (): string => mkdtempSync(join(tmpdir(), 'fetch-ikea-model-'))
+
+test('a plain number fetches the model IKEA’s 3D viewer loads and saves it as the number, proposing no Name', async () => {
+  const directory = newDirectory()
+  const { urls, fetch } = fakeFetch()
+
+  const entry = await fetchIkeaModel('80628667', directory, fetch)
+
+  assert.deepEqual(urls, ['https://web-api.ikea.com/de/de/rotera/static/models/80628667-mini.glb'])
+  assert.deepEqual(entry, { width: 800, depth: 450, height: 870, model: '80628667.glb' })
+  assert.deepEqual(readFileSync(join(directory, '80628667.glb')), Buffer.from(model))
+})
+
+test('a dotted number fetches and saves the model as the plain number', async () => {
+  const { urls, fetch } = fakeFetch()
+
+  const entry = await fetchIkeaModel('806.286.67', newDirectory(), fetch)
+
+  assert.deepEqual(urls, ['https://web-api.ikea.com/de/de/rotera/static/models/80628667-mini.glb'])
+  assert.equal(entry.model, '80628667.glb')
+})
+
+test('a link proposes a Name out of its slug and saves the model under the Name’s slug and the link’s number', async () => {
+  const directory = newDirectory()
+  const { urls, fetch } = fakeFetch()
+
+  const entry = await fetchIkeaModel(
+    'https://www.ikea.com/de/de/p/hemnes-sideboard-weiss-gebeizt-80628667/?selectedVariant=1',
+    directory,
+    fetch
+  )
+
+  assert.deepEqual(urls, ['https://web-api.ikea.com/de/de/rotera/static/models/80628667-mini.glb'])
+  assert.deepEqual(entry, {
+    name: 'Hemnes sideboard weiss gebeizt',
+    width: 800,
+    depth: 450,
+    height: 870,
+    model: 'hemnes-sideboard-weiss-gebeizt-80628667.glb'
+  })
+  assert.deepEqual(readFileSync(join(directory, entry.model ?? '')), Buffer.from(model))
+})
+
+test('the entry from a link is a Product whose model, in the Home file’s directory, measures it', async () => {
+  const directory = newDirectory()
+
+  const entry = await fetchIkeaModel(
+    'https://www.ikea.com/de/de/p/hemnes-sideboard-weiss-gebeizt-80628667/',
+    directory,
+    fakeFetch().fetch
+  )
+
+  const product = productSchema.parse(entry)
+  const { models, issues } = await readModels([product], directory)
+  assert.deepEqual(issues, [])
+  assert.deepEqual(models, [readFileSync(join(directory, 'hemnes-sideboard-weiss-gebeizt-80628667.glb'))])
+})
+
+test('an input that is neither an IKEA product link nor a number is rejected, fetching nothing', async () => {
+  const { urls, fetch } = fakeFetch()
+
+  for (const input of ['8062866', '806-286-67', 'hemnes', 'https://example.com/de/de/p/hemnes-80628667/'])
+    await assert.rejects(fetchIkeaModel(input, newDirectory(), fetch), {
+      message: `${input} is neither an IKEA product link nor an IKEA number, such as 806.286.67`
+    })
+  assert.deepEqual(urls, [])
+})
+
+test('a number IKEA has no model for fails, saying to enter the Product as a box, and saves nothing', async () => {
+  const directory = newDirectory()
+  const { fetch } = fakeFetch(() => new Response('Not Found', { status: 404 }))
+
+  await assert.rejects(fetchIkeaModel('s19384756', directory, fetch), {
+    message:
+      'IKEA has no 3D model for s19384756: enter the Product as a box, with the width, depth and height its product ' +
+      'page states'
+  })
+  assert.deepEqual(readdirSync(directory), [])
+})
+
+test('a file that already exists under the model’s name fails, and is left unchanged', async () => {
+  const directory = newDirectory()
+  const file = join(directory, '80628667.glb')
+  writeFileSync(file, 'an earlier model')
+
+  await assert.rejects(fetchIkeaModel('80628667', directory, fakeFetch().fetch), {
+    message: `EEXIST: file already exists, open '${file}'`
+  })
+  assert.equal(readFileSync(file, 'utf8'), 'an earlier model')
+})

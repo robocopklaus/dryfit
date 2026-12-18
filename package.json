@@ -24,6 +24,7 @@
     "save": "node --env-file-if-exists=.env scripts/save.ts",
     "seed": "docker compose up -d --wait >&2 && node --env-file-if-exists=.env scripts/seed.ts",
     "check-home": "node scripts/check-home.ts",
+    "fetch-ikea-model": "node scripts/fetch-ikea-model.ts",
     "diff-run": "node scripts/diff-run.ts",
     "screenshot": "node --env-file-if-exists=.env scripts/screenshot.ts"
   },
