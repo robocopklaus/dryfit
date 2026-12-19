@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chrome } from './chrome.ts'
+import { chromePath } from './chrome.ts'
 
 /** The names of the images in each group, sorted. */
 export interface Comparison {
@@ -75,7 +75,7 @@ export const composeImages = (before: string, after: string, names: string[], ou
         `<!doctype html><body style="margin:0;display:flex;gap:${gap}px;align-items:flex-start;background:#888;font:600 16px sans-serif">${figures.join('')}</body>`
       )
       const result = spawnSync(
-        chrome,
+        chromePath,
         [
           '--headless=new',
           `--user-data-dir=${join(work, 'chrome')}`,

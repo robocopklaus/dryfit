@@ -1,6 +1,9 @@
-/** Pins what `pnpm screenshot <dir> --serve` serves, and that it drops its database once stopped. */
+/**
+ * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, and that it drops its database
+ * once stopped.
+ */
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,9 +11,10 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { databaseUrl } from '../src/lib/db.server.ts'
+import { openChrome } from './chrome.ts'
 import { databaseNames } from './database-server.ts'
 
-test('serves the sample Home from a database of its own until stopped, then drops the database', async () => {
+test('serves the sample Home from a database of its own until stopped, then drops the database', async t => {
   const directory = mkdtempSync(join(tmpdir(), 'dryfit-serve-'))
   const server = spawn(process.execPath, ['scripts/screenshot.ts', directory, '--serve'], {
     stdio: ['ignore', 'pipe', 'inherit']
@@ -34,11 +38,42 @@ test('serves the sample Home from a database of its own until stopped, then drop
       homes.map(([, href, name]) => [href, name]),
       [['/homes/sample-home', 'Sample home']]
     )
+    await t.test('a page it serves takes a click in Chrome once opened, after another page', async () => {
+      const browser = await openChrome({ width: 500, height: 844 })
+      try {
+        await browser.open(`${url}/homes/sample-home`)
+        await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study?furnishing=reading-corner`)
+        await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger][data-side=right]').click()`)
+        await browser.settle()
+        assert.deepEqual(
+          await browser.evaluate(`[
+            [...document.querySelectorAll('[role=dialog] h2')].map(heading => heading.textContent),
+            document.getAnimations().filter(animation => animation.playState === 'running').length
+          ]`),
+          [['Details'], 0]
+        )
+      } finally {
+        await browser.close()
+      }
+    })
   } finally {
     server.kill()
     const [code] = await exited
     assert.equal(code, 0)
     rmSync(directory, { recursive: true })
   }
-  assert.deepEqual(await databaseNames(databaseUrl, `dryfit_screenshot_${server.pid}`), [])
+  const database = `dryfit_screenshot_${server.pid}`
+  assert.ok(!(await databaseNames(databaseUrl, database)).includes(database), `${database} is left`)
+})
+
+test('--serve takes none of the options that pick which pages to screenshot and how', () => {
+  for (const option of [['--only', 'homes'], ['--narrow'], ['--dark'], ['--locale', 'de']]) {
+    const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', '--serve', ...option], {
+      encoding: 'utf8',
+      // A run that took the option would serve until stopped.
+      timeout: 30_000
+    })
+    assert.equal(status, 1, option.join(' '))
+    assert.match(stderr, new RegExp(`Error: --serve takes no ${option[0]}:`))
+  }
 })

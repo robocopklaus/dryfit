@@ -12,8 +12,9 @@
 // `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
 // prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
 // counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
-// `pnpm screenshot <dir> [ref] --serve` takes no screenshots either: it serves the Home's pages until stopped, printing
-// their URLs, for a hand check such as with the driver in `scripts/chrome.ts`.
+// `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
+// serves the Home's pages until stopped, printing their URLs, for a hand check such as with the driver in
+// `scripts/chrome.ts`.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -70,6 +71,11 @@ const { values, positionals } = parseArgs({
     serve: { type: 'boolean', default: false }
   }
 })
+// A browser that opens a served page picks its size, colour scheme and locale.
+if (values.serve)
+  for (const option of ['only', 'narrow', 'dark', 'locale'] as const)
+    if (values[option] !== undefined && values[option] !== false)
+      throw new Error(`--serve takes no --${option}: it serves every page, for the browser to pick how to show it.`)
 const locale = z.enum(locales).optional().parse(values.locale)
 /** Follows the page's name in its image's name, before the screen's suffix. */
 const localeSuffix = locale === undefined ? '' : `-${locale}`
@@ -188,8 +194,8 @@ const serveUntilStopped = async (pages: Page[], port: number): Promise<void> => 
   await stopped
 }
 
-/** Serves the app from the directory during the run's use of its port, and stops the server once it is done. */
-const serve = async (root: string, during: (port: number) => Promise<void>): Promise<void> => {
+/** Serves the app from the directory while the run uses the port it serves on, and stops the server then. */
+const serve = async (root: string, whileServing: (port: number) => Promise<void>): Promise<void> => {
   // Picked just before the server takes it, so no other run can take it in between.
   const port = await freePort()
   const logFile = openSync(log, 'w')
@@ -205,7 +211,7 @@ const serve = async (root: string, during: (port: number) => Promise<void>): Pro
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await during(port)
+    await whileServing(port)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
@@ -216,7 +222,7 @@ const serve = async (root: string, during: (port: number) => Promise<void>): Pro
  * Migrates the database and saves the Home to it with the code in the directory, then screenshots its pages asked for, or
  * serves them with `--serve`.
  */
-const screenshotCode = async (root: string): Promise<void> => {
+const screenshotOrServe = async (root: string): Promise<void> => {
   const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
   try {
     await migrate(db, { migrationsFolder: join(root, 'drizzle') })
@@ -259,11 +265,11 @@ try {
     try {
       // Installed, not linked: pnpm relinks a linked node_modules to the worktree, which breaks it once the worktree is gone.
       execFileSync('pnpm', ['install', '--frozen-lockfile', '--offline'], { cwd: worktree })
-      await screenshotCode(worktree)
+      await screenshotOrServe(worktree)
     } finally {
       execFileSync('git', ['worktree', 'remove', '--force', worktree])
     }
-  } else await screenshotCode('.')
+  } else await screenshotOrServe('.')
 } finally {
   await dropDatabase(env.DATABASE_URL)
   rmSync(runDirectory, { recursive: true, force: true })

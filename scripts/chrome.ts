@@ -5,7 +5,8 @@
  *
  *   const browser = await openChrome({ width: 500, height: 844 })
  *   await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study`)
- *   await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger]').click()`)
+ *   await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger][data-side=right]').click()`)
+ *   await browser.settle()
  *   await browser.screenshot('study.png')
  *   await browser.close()
  */
@@ -18,7 +19,9 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
 
-export const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+/** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
+export const chromePath =
+  process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'
 
 export interface PageOptions {
   /** Chrome's profile, which keeps the page's cookies. */
@@ -62,7 +65,7 @@ export const screenshotPage = (url: string, size: string, file: string, options:
   // The virtual time budget lets the scene render first.
   const run = () =>
     spawnSync(
-      chrome,
+      chromePath,
       [
         ...pageArguments(options),
         `--window-size=${size}`,
@@ -96,13 +99,16 @@ export interface ChromeOptions extends Omit<PageOptions, 'profile'> {
   height: number
 }
 
-export type Modifier = 'Alt' | 'Control' | 'Meta' | 'Shift'
-
 export interface Browser {
   /** Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn. */
   open: (url: string) => Promise<void>
-  /** Presses a key by its name in a `KeyboardEvent`, such as `Tab`, `Enter`, `ArrowDown` or `b`, holding the modifiers. */
-  press: (key: string, modifiers?: Modifier[]) => Promise<void>
+  /**
+   * Presses a key by its name in a `KeyboardEvent`: a character, such as `b`, or one of `namedKeys`, such as `Tab`, with
+   * ⌘ held if asked. Throws on another named key, which would type its name as text.
+   */
+  press: (key: string, modifier?: 'Meta') => Promise<void>
+  /** Waits until no animation or transition runs in the page, such as a sheet's after the click that opens it. */
+  settle: () => Promise<void>
   /** The value of a JavaScript expression in the page, awaited if it is a promise. */
   evaluate: (expression: string) => Promise<unknown>
   /** The page's cookies, each value by its name. */
@@ -118,20 +124,18 @@ interface NamedKey {
   text?: string
 }
 
-/** The keys whose name is no character they type, by their name. */
+/** The keys a hand check has pressed whose name is no character they type, by their name. */
 const namedKeys: Record<string, NamedKey> = {
   Tab: { keyCode: 9 },
   Enter: { keyCode: 13, text: '\r' },
   Escape: { keyCode: 27 },
-  ' ': { keyCode: 32, text: ' ' },
   End: { keyCode: 35 },
   Home: { keyCode: 36 },
-  ArrowLeft: { keyCode: 37 },
   ArrowUp: { keyCode: 38 },
-  ArrowRight: { keyCode: 39 },
   ArrowDown: { keyCode: 40 }
 }
-const modifierBits: Record<Modifier, number> = { Alt: 1, Control: 2, Meta: 4, Shift: 8 }
+/** ⌘'s bit in the DevTools protocol's modifiers. */
+const metaBit = 4
 
 const messageSchema = z.object({
   id: z.int().optional(),
@@ -147,7 +151,7 @@ const evaluationSchema = z.object({
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
 export const openChrome = async ({ width, height, ...options }: ChromeOptions): Promise<Browser> => {
   const profile = mkdtempSync(join(tmpdir(), 'dryfit-chrome-'))
-  const chromeProcess = spawn(chrome, [
+  const chromeProcess = spawn(chromePath, [
     ...pageArguments({ profile, ...options }),
     // Port 0 lets Chrome pick a free port, which it writes to stderr.
     '--remote-debugging-port=0',
@@ -218,23 +222,28 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
         `The 3D view of ${url} had not drawn`
       )
     },
-    press: async (key, modifiers = []) => {
+    press: async (key, modifier) => {
       const named = namedKeys[key]
+      if (!named && key.length !== 1) throw new Error(`press knows no key named ${key}.`)
       const keyCode = named?.keyCode ?? key.toUpperCase().charCodeAt(0)
       const text = named ? named.text : key
-      const event = {
-        key,
-        windowsVirtualKeyCode: keyCode,
-        modifiers: modifiers.reduce((bits, modifier) => bits | modifierBits[modifier], 0)
-      }
-      // A key that types no text, or one held with ⌘ or Control, is a raw key down, as a real key press sends it.
-      const isTyping = text !== undefined && !modifiers.includes('Meta') && !modifiers.includes('Control')
+      const event = { key, windowsVirtualKeyCode: keyCode, modifiers: modifier === 'Meta' ? metaBit : 0 }
+      // A key that types no text, or one held with ⌘, is a raw key down, as a real key press sends it.
+      const isTyping = text !== undefined && modifier === undefined
       await send('Input.dispatchKeyEvent', {
         type: isTyping ? 'keyDown' : 'rawKeyDown',
         text: isTyping ? text : undefined,
         ...event
       })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event })
+    },
+    settle: async () => {
+      // An animation a click starts begins on the next frame.
+      await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+      await waitUntil(
+        `document.getAnimations().every(animation => animation.playState !== 'running')`,
+        'The page had not settled'
+      )
     },
     evaluate,
     cookies: async () => {
