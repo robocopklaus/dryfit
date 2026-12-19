@@ -10,6 +10,7 @@
   "pageTitle": "{page} – {appName}",
   "sidebar": "Sidebar",
   "toggleSidebar": "Toggle sidebar",
+  "overview": "Overview",
   "details": "Details",
   "toggleDetails": "Toggle details",
   "pagesAbove": "Pages above",
