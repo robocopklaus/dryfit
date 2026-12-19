@@ -55,7 +55,10 @@ interface HomeTreeProps {
   readonly home: Home
 }
 
-/** A link to the Home's page, then each Storey, highest first, as they stand, linking to it and listing its Rooms. */
+/**
+ * A link to the Home's page reading Overview, as the Home switcher above already shows the Home's Name, then each
+ * Storey, highest first, as they stand, linking to it and listing its Rooms.
+ */
 const HomeTree = ({ home }: HomeTreeProps) => (
   <>
     <SidebarGroup>
@@ -64,7 +67,7 @@ const HomeTree = ({ home }: HomeTreeProps) => (
           <SidebarMenuButton
             render={<Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }} activeOptions={currentPageOnly} />}
           >
-            {home.name}
+            {m.overview()}
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
