@@ -1,10 +1,10 @@
 import { createCsrfMiddleware, createMiddleware, createStart } from '@tanstack/react-start'
 
 /**
- * Rejects a server function call from another site. Start applies this middleware itself only when there is no start
- * instance, so this one has to name it.
+ * Rejects a server function call from another origin. Start applies such a middleware itself only when the app has no
+ * start instance, so `startInstance` lists it.
  */
-const csrfMiddleware = createCsrfMiddleware({ filter: ctx => ctx.handlerType === 'serverFn' })
+const rejectCrossOriginCall = createCsrfMiddleware({ filter: ctx => ctx.handlerType === 'serverFn' })
 
 /** Logs a server function's error with its cause, which the error page leaves out, such as why a query failed. */
 const logError = createMiddleware({ type: 'function' }).server(async ({ next }) => {
@@ -17,6 +17,6 @@ const logError = createMiddleware({ type: 'function' }).server(async ({ next }) 
 })
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [csrfMiddleware],
+  requestMiddleware: [rejectCrossOriginCall],
   functionMiddleware: [logError]
 }))
