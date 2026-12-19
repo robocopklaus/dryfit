@@ -19,9 +19,9 @@ const subscribeToScreen = (onChange: () => void): (() => void) => {
 }
 
 interface SidebarContextProps {
-  state: 'expanded' | 'collapsed'
-  openMobile: boolean
-  setOpenMobile: (open: boolean) => void
+  isOpen: boolean
+  isOpenMobile: boolean
+  setOpenMobile: (isOpen: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
 }
@@ -47,18 +47,18 @@ function SidebarProvider({ defaultOpen = true, className, children, ...props }: 
     () => window.matchMedia(MOBILE_QUERY).matches,
     () => false
   )
-  const [openMobile, setOpenMobile] = React.useState(false)
-  const [open, setOpen] = React.useState(defaultOpen)
+  const [isOpenMobile, setOpenMobile] = React.useState(false)
+  const [isOpen, setOpen] = React.useState(defaultOpen)
 
   // Toggles the sheet on a narrow screen, and on a wide one the sidebar, keeping its state in the cookie.
   const toggleSidebar = React.useCallback(() => {
     if (isMobile) {
-      setOpenMobile(wasOpen => !wasOpen)
+      setOpenMobile(isOpenBefore => !isOpenBefore)
       return
     }
-    setOpen(!open)
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${!open}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-  }, [isMobile, open])
+    setOpen(!isOpen)
+    document.cookie = `${SIDEBAR_COOKIE_NAME}=${!isOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+  }, [isMobile, isOpen])
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -71,11 +71,9 @@ function SidebarProvider({ defaultOpen = true, className, children, ...props }: 
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [toggleSidebar])
 
-  const state = open ? 'expanded' : 'collapsed'
-
   const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({ state, isMobile, openMobile, setOpenMobile, toggleSidebar }),
-    [state, isMobile, openMobile, toggleSidebar]
+    () => ({ isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar }),
+    [isOpen, isMobile, isOpenMobile, toggleSidebar]
   )
 
   return (
@@ -93,18 +91,16 @@ function SidebarProvider({ defaultOpen = true, className, children, ...props }: 
 
 /** On the left; collapses offcanvas on a wide screen and is a sheet on a narrow one: there is no icon rail. */
 function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, isOpen, isOpenMobile, setOpenMobile } = useSidebar()
 
   if (isMobile) {
     return (
-      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+      <Sheet open={isOpenMobile} onOpenChange={setOpenMobile}>
         <SheetContent
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
           className="w-72 bg-sidebar p-0 text-sidebar-foreground"
-          side="left"
-          showCloseButton={false}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{m.sidebar()}</SheetTitle>
@@ -120,8 +116,8 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>)
   return (
     <div
       className="group peer hidden text-sidebar-foreground md:block"
-      data-state={state}
-      data-collapsible={state === 'collapsed' ? 'offcanvas' : ''}
+      data-state={isOpen ? 'expanded' : 'collapsed'}
+      data-collapsible={isOpen ? '' : 'offcanvas'}
       data-slot="sidebar"
     >
       <div

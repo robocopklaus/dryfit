@@ -55,7 +55,7 @@ export const PageHeader = ({ above, current }: PageHeaderProps) => (
           <>
             <BreadcrumbItem className="md:hidden">
               <DropdownMenu>
-                <DropdownMenuTrigger aria-label={m.levelsAbove()} className="flex items-center hover:text-foreground">
+                <DropdownMenuTrigger aria-label={m.pagesAbove()} className="flex items-center hover:text-foreground">
                   <EllipsisIcon className="size-4" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-auto">
