@@ -1,32 +1,34 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
-import { createServerFn } from '@tanstack/react-start'
+import { Link, createFileRoute, getRouteApi, rootRouteId } from '@tanstack/react-router'
 import { EmptyMessage } from '@/components/empty-message.tsx'
-import { LinkList } from '@/components/link-list.tsx'
-import { loadHomes } from '@/lib/db.server.ts'
+import { PageHeader } from '@/components/page-header.tsx'
 import { m } from '@/paraglide/messages.js'
 
-const getHomes = createServerFn({ method: 'GET' }).handler(() => loadHomes())
+const rootRoute = getRouteApi(rootRouteId)
 
+/** Every saved Home, as the root route loads them for the sidebar too, each linking to its page. */
 const Homes = () => {
-  const homes = Route.useLoaderData()
+  const { homes } = rootRoute.useLoaderData()
   return (
-    <main className="mx-auto flex min-h-svh max-w-2xl flex-col gap-6 p-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-heading text-4xl font-semibold tracking-tight">{m.homesTitle()}</h1>
-      </header>
-      {homes.length === 0 && <EmptyMessage>{m.noHomes()}</EmptyMessage>}
-      <LinkList
-        links={homes.map(home => (
-          <Link key={home.id} to="/homes/$homeSlug" params={{ homeSlug: home.slug }}>
-            {home.name}
-          </Link>
-        ))}
-      />
-    </main>
+    <>
+      <PageHeader above={[]} current={m.homesTitle()} />
+      <div className="flex flex-1 flex-col gap-6 p-4">
+        {homes.length === 0 && <EmptyMessage>{m.noHomes()}</EmptyMessage>}
+        {homes.length > 0 && (
+          <ul className="flex flex-col gap-2 text-lg [&_a]:underline [&_a]:underline-offset-4">
+            {homes.map(home => (
+              <li key={home.id}>
+                <Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }}>
+                  {home.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   )
 }
 
 export const Route = createFileRoute('/')({
-  loader: () => getHomes(),
   component: Homes
 })

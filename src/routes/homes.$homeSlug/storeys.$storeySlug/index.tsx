@@ -1,13 +1,11 @@
 import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { EmptyMessage } from '@/components/empty-message.tsx'
-import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { boxesOfFirstFurnishings, hasFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { Pieces } from './-pieces.tsx'
 import { PlanView } from './-plan-view.tsx'
-import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
@@ -74,8 +72,7 @@ const FurnishedSwitch = () => (
 
 /**
  * The Storey's Rooms together, each in its place, as they share the Storey's frame: in 3D, or as its Plan, and empty, or
- * in 3D each with the Pieces of its first Furnishing. A link leads to each Room, furnished with the Furnishing the
- * Storey shows it with.
+ * in 3D each with the Pieces of its first Furnishing.
  */
 const StoreyPage = () => {
   const home = homeRoute.useLoaderData()
@@ -84,8 +81,8 @@ const StoreyPage = () => {
   const hasRooms = storey.rooms.length > 0
   return (
     <PlacePage
-      heading={storey.name}
-      breadcrumb={<PlaceBreadcrumb home={home} storey={storey} />}
+      home={home}
+      storey={storey}
       view={
         hasRooms ? (
           view === 'plan' ? (
@@ -106,18 +103,6 @@ const StoreyPage = () => {
           {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
         </div>
       )}
-      <LinkList
-        links={storey.rooms.map(room => (
-          <Link
-            key={room.id}
-            to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
-            params={{ homeSlug: home.slug, storeySlug: storey.slug, roomSlug: room.slug }}
-            search={{ furnishing: furnished ? room.furnishings[0]?.slug : undefined }}
-          >
-            {room.name}
-          </Link>
-        ))}
-      />
     </PlacePage>
   )
 }

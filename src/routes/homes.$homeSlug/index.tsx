@@ -1,11 +1,9 @@
 import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { EmptyMessage } from '@/components/empty-message.tsx'
-import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { groundOf, surfacesInHome, type Storey } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { PlaceBreadcrumb } from './-place-breadcrumb.tsx'
 import { PlacePage } from './-place-page.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
 import { SwitchTrack } from './-switch-track.tsx'
@@ -44,7 +42,7 @@ const CutAway = ({ storeys }: CutAwayProps) => (
 /**
  * The Home's Rooms together in 3D, each Storey raised to its elevation, cut away above the Storey `upTo` names, standing
  * in the ground at its Ground level, which every cut shows. The camera frames the whole Home without the ground, so
- * cutting it away leaves the camera where it was. A link leads to each Storey.
+ * cutting it away leaves the camera where it was.
  */
 const HomePage = () => {
   const home = homeRoute.useLoaderData()
@@ -53,12 +51,9 @@ const HomePage = () => {
   // Loaded lowest first, so a Storey's index counts the Storeys below it.
   const upToIndex = home.storeys.findIndex(({ slug }) => slug === upTo)
   const shown = upToIndex === -1 ? home.storeys : home.storeys.slice(0, upToIndex + 1)
-  // As the Storeys stand in the Home.
-  const highestFirst = home.storeys.toReversed()
   return (
     <PlacePage
-      heading={home.name}
-      breadcrumb={<PlaceBreadcrumb home={home} />}
+      home={home}
       view={
         home.storeys.length === 0 ? (
           <EmptyMessage>{m.noStoreys()}</EmptyMessage>
@@ -72,20 +67,7 @@ const HomePage = () => {
         )
       }
     >
-      <div className="flex items-start gap-4">
-        <LinkList
-          links={highestFirst.map(storey => (
-            <Link
-              key={storey.id}
-              to="/homes/$homeSlug/storeys/$storeySlug"
-              params={{ homeSlug: home.slug, storeySlug: storey.slug }}
-            >
-              {storey.name}
-            </Link>
-          ))}
-        />
-        {hasRooms && home.storeys.length > 1 && <CutAway storeys={highestFirst} />}
-      </div>
+      {hasRooms && home.storeys.length > 1 && <CutAway storeys={home.storeys.toReversed()} />}
     </PlacePage>
   )
 }
