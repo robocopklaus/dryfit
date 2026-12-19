@@ -19,7 +19,7 @@ export interface Comparison {
   gone: string[]
 }
 
-/** The `.png` files in the directory, sorted: a run also leaves `vite.log` there. */
+/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML and `compared/` there. */
 const imagesIn = (directory: string): string[] =>
   readdirSync(directory)
     .filter(name => name.endsWith('.png'))
@@ -50,9 +50,11 @@ const gap = 10
 
 /**
  * Writes each of the images, by its name, into `output` as the image before and the image after side by side, each under
- * a caption, so a PR shows a page's change in one image: `gh` uploads at most 50 files at a time.
+ * a caption, so a PR shows a page's change in one image: `gh` uploads at most 50 files at a time. It empties `output`
+ * first, so a composite of an earlier comparison does not stand in for one.
  */
 export const composeImages = (before: string, after: string, names: string[], output: string): void => {
+  rmSync(output, { recursive: true, force: true })
   mkdirSync(output, { recursive: true })
   const work = mkdtempSync(join(tmpdir(), 'compose-images-'))
   try {

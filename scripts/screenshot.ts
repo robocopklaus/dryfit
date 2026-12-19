@@ -77,7 +77,7 @@ if (values.compare !== undefined) {
   )
   const compared = join(resolve(directory), 'compared')
   composeImages(resolve(values.compare), resolve(directory), comparison.different, compared)
-  if (comparison.different.length > 0) console.log(`Before and after side by side: ${compared}`)
+  console.log(`Each image that differs, before and after side by side: ${compared}`)
   process.exit()
 }
 // Resolved here, as `pnpm seed` runs in the code's own directory.

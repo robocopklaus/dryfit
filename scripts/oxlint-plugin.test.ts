@@ -90,7 +90,7 @@ test('a boolean property of an interface starts with a boolean prefix, outside t
     reportedLines('src/components/probe.tsx', booleanPropertyRule, propertyLines),
     propertyLines.slice(0, 2)
   )
-  // Generated components keep the names of the props their primitives take, such as `defaultOpen`.
+  // Generated components keep shadcn's names for their props, such as `defaultOpen`.
   assert.deepEqual(reportedLines('src/components/ui/probe.tsx', booleanPropertyRule, propertyLines), [])
 })
 

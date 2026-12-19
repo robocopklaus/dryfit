@@ -129,37 +129,40 @@ const checkColocated =
 
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
+/** Reports a boolean's name that lacks a boolean prefix. */
+const reportUnprefixed = (context: RuleContext, node: Node, name: string | undefined): void => {
+  if (name && !hasBooleanPrefix(name))
+    context.report({
+      node,
+      message: `Boolean '${name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+    })
+}
+
+/**
+ * Each name a declarator declares, with the value it takes. An array pattern taken from an array written out pairs each
+ * name with its element, unless a spread shifts them; one taken from `useState` names its state first, starting from the
+ * call's first argument, and its setter keeps its `set`.
+ */
+const declaratorsOf = ({ id, init }: Declarator): Declarator[] => {
+  if (id.type !== 'ArrayPattern') return [{ id, init }]
+  if (init?.type === 'ArrayExpression' && !init.elements?.some(element => element?.type === 'SpreadElement'))
+    return (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
+  const callee = init?.callee?.type === 'MemberExpression' ? init.callee.property : init?.callee
+  const [state] = id.elements ?? []
+  if (callee?.name === 'useState') return state ? [{ id: state, init: init?.arguments?.[0] }] : []
+  return [{ id, init }]
+}
+
 export default {
   meta: { name: 'dryfit' },
   rules: {
     'boolean-prefix': {
       create: (context: RuleContext): DeclaratorVisitor => ({
-        VariableDeclarator: ({ id, init }) => {
-          // An array pattern taken from an array written out pairs each name with its element, unless a spread
-          // shifts them.
-          const isPairing =
-            id.type === 'ArrayPattern' &&
-            init?.type === 'ArrayExpression' &&
-            !init.elements?.some(element => element?.type === 'SpreadElement')
-          // `useState` gives its state first, starting from its first argument; the setter keeps its `set`.
-          const callee = init?.callee?.type === 'MemberExpression' ? init.callee.property : init?.callee
-          const isState = id.type === 'ArrayPattern' && callee?.name === 'useState'
-          const [state] = id.elements ?? []
-          const declarators: Declarator[] = isPairing
-            ? (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
-            : isState
-              ? state
-                ? [{ id: state, init: init?.arguments?.[0] }]
-                : []
-              : [{ id, init }]
-          for (const { id: declared, init: value } of declarators) {
+        VariableDeclarator: declarator => {
+          for (const { id: declared, init: value } of declaratorsOf(declarator)) {
             const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
-            const isBooleanValue = isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
-            if (declared.name && isBooleanValue && !hasBooleanPrefix(declared.name))
-              context.report({
-                node: declared,
-                message: `Boolean '${declared.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
-              })
+            if (isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value))
+              reportUnprefixed(context, declared, declared.name)
           }
         }
       })
@@ -167,11 +170,7 @@ export default {
     'boolean-property-prefix': {
       create: (context: RuleContext): PropertySignatureVisitor => ({
         TSPropertySignature: ({ key, typeAnnotation }) => {
-          if (key.name && isBoolean(typeAnnotation) && !hasBooleanPrefix(key.name))
-            context.report({
-              node: key,
-              message: `Boolean '${key.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
-            })
+          if (isBoolean(typeAnnotation)) reportUnprefixed(context, key, key.name)
         }
       })
     },
