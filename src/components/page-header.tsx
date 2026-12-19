@@ -50,7 +50,8 @@ interface PageHeaderProps {
  */
 export const PageHeader = ({ above, current, switches }: PageHeaderProps) => (
   <header className="flex shrink-0 flex-wrap items-center gap-x-4 border-b px-4">
-    <div className="flex h-12 min-w-0 items-center gap-2">
+    {/* With the header's border as tall as the sidebar's top, `h-12`, so their borders line up. */}
+    <div className="flex h-[calc(--spacing(12)-1px)] min-w-0 items-center gap-2">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center" />
       <Breadcrumb aria-label={m.breadcrumb()} className="min-w-0">
