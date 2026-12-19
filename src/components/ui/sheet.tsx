@@ -23,15 +23,20 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   )
 }
 
-/** Slides in from the left. */
-function SheetContent({ className, children, ...props }: SheetPrimitive.Popup.Props) {
+interface SheetContentProps extends SheetPrimitive.Popup.Props {
+  side?: 'left' | 'right'
+}
+
+/** Slides in from its side. */
+function SheetContent({ side = 'left', className, children, ...props }: SheetContentProps) {
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"
+        data-side={side}
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-3/4 flex-col gap-4 border-r bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:translate-x-[-2.5rem] data-ending-style:opacity-0 data-starting-style:translate-x-[-2.5rem] data-starting-style:opacity-0 sm:max-w-sm',
+          'fixed inset-y-0 z-50 flex h-full w-3/4 flex-col gap-4 bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:opacity-0 data-starting-style:opacity-0 data-[side=left]:left-0 data-[side=left]:border-r data-[side=left]:data-ending-style:translate-x-[-2.5rem] data-[side=left]:data-starting-style:translate-x-[-2.5rem] data-[side=right]:right-0 data-[side=right]:border-l data-[side=right]:data-ending-style:translate-x-[2.5rem] data-[side=right]:data-starting-style:translate-x-[2.5rem] sm:max-w-sm',
           className
         )}
         {...props}
@@ -40,10 +45,6 @@ function SheetContent({ className, children, ...props }: SheetPrimitive.Popup.Pr
       </SheetPrimitive.Popup>
     </SheetPortal>
   )
-}
-
-function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="sheet-header" className={cn('flex flex-col gap-0.5 p-4', className)} {...props} />
 }
 
 function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
@@ -56,4 +57,4 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
   )
 }
 
-export { Sheet, SheetContent, SheetHeader, SheetTitle }
+export { Sheet, SheetContent, SheetTitle }
