@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { HeadContent, Link, Outlet, Scripts, createRootRoute, isNotFound, useMatch } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
@@ -35,6 +35,12 @@ const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
 
 /** A link in the sidebar marks only its own page, whatever search params the page has, and carries none itself. */
 const currentPageOnly = { exact: true, includeSearch: false }
+
+/**
+ * The not-found page shows no place, even under one that exists: the root's match is marked not found, as the router
+ * marks it to show that page, both for a URL no route matches and for a place a loader does not find.
+ */
+const useIsPageNotFound = () => Route.useMatch({ select: ({ _notFound }) => _notFound === true })
 
 interface HomeTreeProps {
   readonly home: Home
@@ -101,8 +107,7 @@ const HomeTree = ({ home }: HomeTreeProps) => (
  */
 const AppSidebar = () => {
   const { homes } = Route.useLoaderData()
-  // The not-found page shows no Home, even under one that exists: the root's match holds the error it shows.
-  const isPageNotFound = Route.useMatch({ select: ({ error }) => isNotFound(error) })
+  const isPageNotFound = useIsPageNotFound()
   const loadedHome = useMatch({ from: '/homes/$homeSlug', shouldThrow: false })?.loaderData
   const home = isPageNotFound ? undefined : loadedHome
   const { setOpenMobile } = useSidebar()
@@ -150,10 +155,29 @@ interface RootDocumentProps {
   readonly children: ReactNode
 }
 
+/**
+ * The Names of the places the page shows, from the current one up, such as "Study · Attic · Sample home – DryFit", or on
+ * the not-found page its problem; DryFit alone on the start page.
+ */
+const PageTitle = () => {
+  const isPageNotFound = useIsPageNotFound()
+  const home = useMatch({ from: '/homes/$homeSlug', shouldThrow: false })?.loaderData
+  const storey = useMatch({ from: '/homes/$homeSlug/storeys/$storeySlug', shouldThrow: false })?.loaderData
+  const room = useMatch({
+    from: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug',
+    shouldThrow: false
+  })?.loaderData
+  const parts = isPageNotFound ? [m.pageNotFound()] : [room, storey, home].flatMap(place => (place ? [place.name] : []))
+  return (
+    <title>{parts.length > 0 ? m.pageTitle({ page: parts.join(' · '), appName: m.appName() }) : m.appName()}</title>
+  )
+}
+
 const RootDocument = ({ children }: RootDocumentProps) => (
   <html lang={getLocale()}>
     <head>
       <HeadContent />
+      <PageTitle />
     </head>
     <body>
       {children}
@@ -179,11 +203,7 @@ const NotFound = () => <PageHeader above={[homesCrumb()]} current={m.pageNotFoun
 
 export const Route = createRootRoute({
   head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'DryFit' }
-    ],
+    meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
     links: [{ rel: 'stylesheet', href: appCss }]
   }),
   loader: () => getShell(),
