@@ -19,7 +19,7 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { ViewControls } from '../-view-controls.tsx'
 import { OpeningSymbol } from './-opening-symbol.tsx'
-import { ChainLabels, ChainLines } from './-plan-chains.tsx'
+import { ChainLabels, ChainLines, type ChainMode } from './-plan-chains.tsx'
 import { isInsidePolygon, Length, placedAt, useLabelCollisions } from './-plan-labels.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
@@ -93,7 +93,16 @@ const labelPrecision = 10
  * The Plan, every Leaf included, fits the space beside or below the page's heading.
  */
 export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) => {
-  const isChains = useVariant() === '3'
+  const variant = useVariant()
+  const chainModes: Partial<Record<string, ChainMode>> = { '3': 'full', '4': 'outline', '5': 'overall' }
+  const chainMode = chainModes[variant]
+  const isChains = chainMode !== undefined
+  // Room for the chains outside the Plan: three levels on every side, two, or one below and to the right.
+  const chainPadding: Record<ChainMode, string> = {
+    full: 'px-16 pt-32 pb-14 md:px-20 md:pt-32 md:pb-20',
+    outline: 'px-12 pt-28 pb-12 md:px-16 md:pt-28 md:pb-16',
+    overall: 'pt-14 pr-12 pb-12 pl-4 md:pr-14 md:pb-14 md:pl-8'
+  }
   const frame = useRef<HTMLDivElement>(null)
   // A Leaf swinging out of its Room may reach beyond every Footprint.
   const points = storey.rooms.flatMap(room => [
@@ -131,9 +140,7 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1">
       <ViewControls>{controls}</ViewControls>
-      <div
-        className={`flex min-h-0 min-w-0 flex-1 ${isChains ? 'px-16 pt-32 pb-14 md:px-20 md:pt-32 md:pb-20' : 'px-4 pt-14 pb-4 md:px-8'}`}
-      >
+      <div className={`flex min-h-0 min-w-0 flex-1 ${chainMode ? chainPadding[chainMode] : 'px-4 pt-14 pb-4 md:px-8'}`}>
         <div className="[container-type:size] flex size-full items-center justify-center">
           {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
             land where the SVG draws their Rooms and edges. */}
@@ -204,6 +211,7 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
                   metreFormat={metreFormat}
                   unmeasuredByRoom={unmeasuredByRoom}
                   stretchesByRoom={stretchesByRoom}
+                  mode={chainMode ?? 'full'}
                 />
               )}
               {storey.rooms.flatMap(room =>
@@ -281,6 +289,7 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
                 metreFormat={metreFormat}
                 unmeasuredByRoom={unmeasuredByRoom}
                 stretchesByRoom={stretchesByRoom}
+                mode={chainMode ?? 'full'}
               />
             )}
             {storey.rooms.map((room, roomIndex) => {

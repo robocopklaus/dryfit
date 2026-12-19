@@ -45,7 +45,14 @@ interface ChainsProps {
   readonly metreFormat: Intl.NumberFormat
   readonly unmeasuredByRoom: ReturnType<typeof unmeasuredSizesOf>[]
   readonly stretchesByRoom: Segment[][][]
+  /**
+   * `full` every Facade's chains and the whole side (variant 3); `outline` only the Facades on the outline, one chain
+   * each, and the whole side (variant 4); `overall` the whole width below and the whole depth to the right (variant 5).
+   */
+  readonly mode: ChainMode
 }
+
+export type ChainMode = 'full' | 'outline' | 'overall'
 
 /** Subtracts the intervals from [from, to], keeping what is longer than 10 mm. */
 const subtract = (from: number, to: number, cuts: [number, number][]): [number, number][] =>
@@ -159,7 +166,14 @@ const chainsOf = (props: ChainsProps): Chain[] => {
         else runs.push([from, to])
         return runs
       }, [])
-  const chains: Chain[] = facades.flatMap(({ side, line, edges, parts }) =>
+  const { mode } = props
+  const chains: Chain[] = (
+    mode === 'overall'
+      ? []
+      : mode === 'outline'
+        ? facades.filter(f => Math.abs(f.line - extreme(f.side)) < 10)
+        : facades
+  ).flatMap(({ side, line, edges, parts }) =>
     runsOf(edges).flatMap(([runFrom, runTo]) => {
       const isIn = ({ from, to }: Source) => from >= runFrom - 1 && to <= runTo + 1
       const runEdges = edges.filter(isIn)
@@ -167,7 +181,7 @@ const chainsOf = (props: ChainsProps): Chain[] => {
       const corners = uniqueSorted(runEdges.flatMap(({ from, to }) => [from, to]))
       const breaks = uniqueSorted([...corners, ...runParts.flatMap(({ from, to }) => [from, to])])
       const sources = [...runParts, ...runEdges]
-      return [...(breaks.length > corners.length ? [breaks] : []), corners].map((points, level) => ({
+      return [...(mode === 'full' && breaks.length > corners.length ? [breaks] : []), corners].map((points, level) => ({
         key: `${side.key}-${line}-${runFrom}-${level}`,
         side,
         points,
@@ -177,7 +191,7 @@ const chainsOf = (props: ChainsProps): Chain[] => {
       }))
     })
   )
-  for (const side of sides) {
+  for (const side of mode === 'overall' ? sides.filter(({ key }) => key === 'south' || key === 'east') : sides) {
     const ofSide = facades.filter(facade => facade.side === side)
     if (ofSide.length === 0) continue
     const outline = extreme(side)
@@ -185,7 +199,7 @@ const chainsOf = (props: ChainsProps): Chain[] => {
     const overall = [points[0] ?? 0, points.at(-1) ?? 0]
     const onOutline = chains.filter(chain => chain.side === side && Math.abs(chain.line - outline) < 10)
     // One Facade whose Rooms' chain is one Wall long already gives the whole side.
-    if (ofSide.length === 1 && onOutline.at(-1)?.points.length === 2) continue
+    if (mode !== 'overall' && ofSide.length === 1 && onOutline.at(-1)?.points.length === 2) continue
     chains.push({
       key: `${side.key}-overall`,
       side,
@@ -208,7 +222,7 @@ const chainPoint = ({ side, line }: Chain, offset: number, along: number): Point
 export const ChainLines = (props: ChainsProps) => {
   const { pxPerMm } = props
   if (!pxPerMm) return null
-  const tick = 5 / pxPerMm
+  const tick = 3.5 / pxPerMm
   return chainsOf(props).map(chain => {
     const offset = (firstGap + chain.level * chainGap) / pxPerMm
     const at = (along: number): Point => chainPoint(chain, offset, along)
@@ -221,7 +235,7 @@ export const ChainLines = (props: ChainsProps) => {
           x2={to[0]}
           y2={-to[1]}
           vectorEffect="non-scaling-stroke"
-          className="plan-thin"
+          className="plan-dim"
         />
         {chain.points.map(along => {
           const [x, y] = at(along)
@@ -233,7 +247,7 @@ export const ChainLines = (props: ChainsProps) => {
               x2={x + tick}
               y2={-y - tick}
               vectorEffect="non-scaling-stroke"
-              className="plan-thin"
+              className="plan-dim"
               strokeWidth={1.5}
             />
           )

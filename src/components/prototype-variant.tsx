@@ -5,6 +5,9 @@
 // | 1       | today's colours       | labels inside the Rooms, with collision rules    |
 // | 2       | "Bauzeichnung"        | labels inside the Rooms, with collision rules    |
 // | 3       | "Bauzeichnung"        | dimension chains outside the outer Walls         |
+// | 4       | "Bauzeichnung"        | one chain of the outline's Walls a side, overall  |
+// | 5       | "Bauzeichnung"        | overall width and depth only                     |
+// In 3 to 5 a Room shows its inside sizes on hover, or after a click or tap.
 //
 // The overlays (view controls on the view, navigation in the side panel) are the same in all three.
 import { useSearch } from '@tanstack/react-router'
@@ -12,7 +15,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect } from 'react'
 import { z } from 'zod'
 
-export const variants = ['1', '2', '3'] as const
+export const variants = ['1', '2', '3', '4', '5'] as const
 export type Variant = (typeof variants)[number]
 
 export const variantSearchSchema = z.object({ variant: z.enum(variants).optional().catch(undefined) })
@@ -20,7 +23,9 @@ export const variantSearchSchema = z.object({ variant: z.enum(variants).optional
 const names: Record<Variant, string> = {
   '1': "today's colours · labels in the Rooms",
   '2': 'Bauzeichnung · labels in the Rooms',
-  '3': 'Bauzeichnung · dimension chains'
+  '3': 'Bauzeichnung · dimension chains',
+  '4': 'Bauzeichnung · outline chains only',
+  '5': 'Bauzeichnung · overall sizes only'
 }
 
 export const useVariant = (): Variant => (useSearch({ strict: false }) as { variant?: Variant }).variant ?? '1'
@@ -50,7 +55,7 @@ export const PrototypeSwitcher = () => {
   })
   if (!import.meta.env.DEV) return null
   return (
-    <div className="fixed bottom-2 left-1/2 z-50 flex -translate-x-1/2 items-center gap-1 rounded-full bg-fuchsia-950 px-1 py-0.5 text-xs whitespace-nowrap text-white shadow-lg">
+    <div className="fixed bottom-2 left-2 z-50 flex items-center gap-1 rounded-full bg-fuchsia-950 px-1 py-0.5 text-xs whitespace-nowrap text-white shadow-lg">
       <button
         type="button"
         aria-label="Previous variant"

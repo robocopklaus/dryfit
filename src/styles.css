@@ -101,6 +101,7 @@
   --plan-room-active: oklch(0.93 0 0);
   --plan-line: oklch(0.145 0 0);
   --plan-text: oklch(0.556 0 0);
+  --plan-dim: oklch(0.65 0 0);
   --plan-fixture-fill: none;
   --plan-wall-width: 3px;
   --plan-thin-width: 1px;
@@ -129,6 +130,8 @@
   --plan-room-active: #ece7da;
   --plan-line: #2e2c29;
   --plan-text: #66615a;
+  /* Dimension lines, the faintest on the drawing. */
+  --plan-dim: #a39d92;
   --plan-fixture-fill: #d9d4c7;
   --plan-wall-width: 4px;
   --plan-thin-width: 1px;
@@ -208,6 +211,11 @@
 .plan-conflict {
   stroke: var(--conflict);
   stroke-width: var(--plan-wall-width);
+  fill: none;
+}
+.plan-dim {
+  stroke: var(--plan-dim);
+  stroke-width: 0.6px;
   fill: none;
 }
 .plan-dashed {
