@@ -2,6 +2,7 @@ import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstac
 import { z } from 'zod'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
+import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sidebar.tsx'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
   boxesOf,
@@ -89,7 +90,7 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
 const ConflictList = ({ boxes, conflicts }: Readonly<BoxesWithConflicts<SavedProduct>>) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
-    <Alert variant="destructive" className="max-w-xs bg-background">
+    <Alert variant="destructive">
       <AlertTitle>{m.doesNotFit()}</AlertTitle>
       <AlertDescription>
         <ul>
@@ -111,34 +112,31 @@ interface ProductListProps {
 
 /**
  * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
- * more than one, its Brand when it has one, and its width, depth and height in millimetres. The Brand's column shows
- * only when one of the Products has a Brand.
+ * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres.
  */
 const ProductList = ({ products }: ProductListProps) => {
-  const hasBrand = products.some(({ product }) => product.brand !== undefined)
   // Without a separator in a number of four digits, as a size in millimetres is written.
   const numberFormat = new Intl.NumberFormat(getLocale(), { useGrouping: 'min2' })
   return (
-    <Table>
+    <Table className="text-xs">
       <TableCaption className="mt-0 mb-2 caption-top text-left">{m.products()}</TableCaption>
       <TableHeader>
         <TableRow>
           <TableHead>{m.product()}</TableHead>
-          {hasBrand && <TableHead>{m.brand()}</TableHead>}
-          <TableHead className="text-right">{m.productSizeHeading()}</TableHead>
+          <TableHead className="text-right whitespace-normal">{m.productSizeHeading()}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {products.map(({ product: { id, name, brand, width, depth, height }, count }) => (
           <TableRow key={id}>
-            <TableCell>
+            <TableCell className="align-top whitespace-normal">
               {count > 1 && (
                 <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(count) })} </span>
               )}
               {name}
+              {brand !== undefined && <div className="text-muted-foreground">{brand}</div>}
             </TableCell>
-            {hasBrand && <TableCell>{brand}</TableCell>}
-            <TableCell className="text-right tabular-nums">
+            <TableCell className="text-right align-top tabular-nums">
               {m.productSize({
                 width: numberFormat.format(width),
                 depth: numberFormat.format(depth),
@@ -153,8 +151,8 @@ const ProductList = ({ products }: ProductListProps) => {
 }
 
 /**
- * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them and a list
- * of the Pieces that do not fit, and below the 3D view the Products of the Furnishing shown.
+ * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them, and
+ * beside the 3D view, while it shows a Furnishing, the Furnishing's Name over the Pieces that do not fit and its Products.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
@@ -176,12 +174,26 @@ const RoomPage = () => {
         </SurfacesView>
       }
       switches={room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
-      below={products.length > 0 && <ProductList products={products} />}
-    >
-      {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
-        <ConflictList boxes={boxes} conflicts={conflicts} />
-      )}
-    </PlacePage>
+      details={
+        furnishing && (
+          <>
+            <SidebarHeader className="h-12 justify-center border-b px-4 font-semibold">{furnishing.name}</SidebarHeader>
+            <SidebarContent>
+              {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
+                <SidebarGroup>
+                  <ConflictList boxes={boxes} conflicts={conflicts} />
+                </SidebarGroup>
+              )}
+              {products.length > 0 && (
+                <SidebarGroup>
+                  <ProductList products={products} />
+                </SidebarGroup>
+              )}
+            </SidebarContent>
+          </>
+        )
+      }
+    />
   )
 }
 

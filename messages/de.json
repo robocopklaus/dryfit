@@ -10,6 +10,8 @@
   "pageTitle": "{page} – {appName}",
   "sidebar": "Seitenleiste",
   "toggleSidebar": "Seitenleiste ein- oder ausblenden",
+  "details": "Details",
+  "toggleDetails": "Details ein- oder ausblenden",
   "pagesAbove": "Übergeordnete Seiten",
   "view": "Ansicht",
   "threeD": "3D",
@@ -32,7 +34,6 @@
   "plinth": "Sockel",
   "products": "Produkte",
   "product": "Produkt",
-  "brand": "Marke",
   "productSize": "{width} × {depth} × {height} mm",
   "pieceCount": "{count} ×",
   "productSizeHeading": "Breite × Tiefe × Höhe"

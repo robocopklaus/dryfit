@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { type Crumb, homesCrumb, PageHeader } from '@/components/page-header.tsx'
-import { Separator } from '@/components/ui/separator.tsx'
+import { Sidebar, SidebarProvider } from '@/components/ui/sidebar.tsx'
 import type { Home, SavedRoom, Storey } from '@/domain/index.ts'
 
 interface PlacePageProps {
@@ -15,15 +15,18 @@ interface PlacePageProps {
   readonly children?: ReactNode
   /**
    * The place itself, such as a Room in 3D: it fills the space beside `children` on wide screens and below them on
-   * narrow ones, or, positioned absolutely, the whole space below the header and above what `below` shows.
+   * narrow ones, or, positioned absolutely, the whole space below the header.
    */
   readonly view?: ReactNode
-  /** Shown below the view, across the page, such as a list of what the view shows; the view shrinks to make room. */
-  readonly below?: ReactNode
+  /**
+   * Shown in a sidebar on the right, such as a list of what the view shows: open beside the view on a wide screen, and
+   * a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
+   */
+  readonly details?: ReactNode
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
-export const PlacePage = ({ home, storey, room, switches, children, view, below }: PlacePageProps) => {
+export const PlacePage = ({ home, storey, room, switches, children, view, details }: PlacePageProps) => {
   const above: Crumb[] = [homesCrumb()]
   if (storey)
     above.push({
@@ -42,19 +45,21 @@ export const PlacePage = ({ home, storey, room, switches, children, view, below 
       )
     })
   return (
-    <>
-      <PageHeader above={above} current={(room ?? storey ?? home).name} switches={switches} />
-      <div className="relative flex min-h-0 flex-1 flex-col items-start md:flex-row">
-        {children && <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>}
-        {view}
+    // Open on a wide screen each time the page opens, as the right sidebar's provider writes no cookie.
+    <SidebarProvider side="right" className="min-h-0 flex-1">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <PageHeader
+          above={above}
+          current={(room ?? storey ?? home).name}
+          switches={switches}
+          hasDetails={Boolean(details)}
+        />
+        <div className="relative flex min-h-0 flex-1 flex-col items-start md:flex-row">
+          {children && <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>}
+          {view}
+        </div>
       </div>
-      {/* At most half the page, so the view keeps the rest. */}
-      {below && (
-        <>
-          <Separator />
-          <div className="max-h-[50svh] shrink-0 overflow-y-auto p-4">{below}</div>
-        </>
-      )}
-    </>
+      {details && <Sidebar side="right">{details}</Sidebar>}
+    </SidebarProvider>
   )
 }
