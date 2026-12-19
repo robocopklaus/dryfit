@@ -16,7 +16,7 @@ const LeafSymbol = ({ hinge, open, closed }: LeafFromAbove) => {
       <path
         d={`M ${svgPoint(open)} A ${radius} ${radius} 0 0 ${sweep} ${svgPoint(closed)}`}
         vectorEffect="non-scaling-stroke"
-        className="fill-none stroke-foreground stroke-1"
+        className="plan-thin"
       />
     </>
   )

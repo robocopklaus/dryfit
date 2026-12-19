@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Outlet, createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
+import { Outlet, createRootRoute, HeadContent, Scripts, retainSearchParams } from '@tanstack/react-router'
+import { isDrawingLook, PrototypeSwitcher, useVariant, variantSearchSchema } from '@/components/prototype-variant.tsx'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
@@ -9,7 +10,8 @@ interface RootDocumentProps {
 }
 
 const RootDocument = ({ children }: RootDocumentProps) => (
-  <html lang={getLocale()}>
+  // PROTOTYPE: the look the variant draws in, so the tokens three reads are set before it reads them.
+  <html lang={getLocale()} data-look={isDrawingLook(useVariant()) ? 'drawing' : undefined}>
     <head>
       <HeadContent />
     </head>
@@ -23,6 +25,7 @@ const RootDocument = ({ children }: RootDocumentProps) => (
 const RootComponent = () => (
   <RootDocument>
     <Outlet />
+    <PrototypeSwitcher />
   </RootDocument>
 )
 
@@ -33,6 +36,9 @@ const NotFound = () => (
 )
 
 export const Route = createRootRoute({
+  // PROTOTYPE: `variant` rides along on every link and redirect.
+  validateSearch: variantSearchSchema,
+  search: { middlewares: [retainSearchParams(['variant'])] },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },

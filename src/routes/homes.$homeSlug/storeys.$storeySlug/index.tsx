@@ -5,7 +5,7 @@ import { LinkList } from '@/components/link-list.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { boxesOfFirstFurnishings, hasFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { Pieces } from './-pieces.tsx'
+import { Pieces } from '../-pieces.tsx'
 import { PlanView } from './-plan-view.tsx'
 import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
@@ -82,6 +82,13 @@ const StoreyPage = () => {
   const storey = storeyRoute.useLoaderData()
   const { view, furnished } = Route.useSearch()
   const hasRooms = storey.rooms.length > 0
+  // PROTOTYPE: the view's switches lie on the view.
+  const controls = (
+    <>
+      <ViewSwitch />
+      {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
+    </>
+  )
   return (
     <PlacePage
       heading={storey.name}
@@ -89,9 +96,14 @@ const StoreyPage = () => {
       view={
         hasRooms ? (
           view === 'plan' ? (
-            <PlanView homeSlug={home.slug} storey={storey} />
+            <PlanView
+              homeSlug={home.slug}
+              storey={storey}
+              pieces={furnished ? boxesOfFirstFurnishings(storey, home.products) : undefined}
+              controls={controls}
+            />
           ) : (
-            <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)}>
+            <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)} controls={controls}>
               {furnished && <Pieces homeSlug={home.slug} {...boxesOfFirstFurnishings(storey, home.products)} />}
             </SurfacesView>
           )
@@ -100,12 +112,6 @@ const StoreyPage = () => {
         )
       }
     >
-      {hasRooms && (
-        <div className="flex flex-wrap gap-2">
-          <ViewSwitch />
-          {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
-        </div>
-      )}
       <LinkList
         links={storey.rooms.map(room => (
           <Link

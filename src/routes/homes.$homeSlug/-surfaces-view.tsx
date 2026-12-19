@@ -1,10 +1,14 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { RotateCcw } from 'lucide-react'
+import { type ComponentRef, type ReactNode, useRef } from 'react'
 import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
+import { Button } from '@/components/ui/button.tsx'
 import type { Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
+import { m } from '@/paraglide/messages.js'
+import { ViewControls } from './-view-controls.tsx'
 
 interface SurfacesViewProps {
   readonly surfaces: Surface[]
@@ -15,6 +19,8 @@ interface SurfacesViewProps {
   readonly framed?: Surface[]
   /** Drawn in the surfaces' frame: millimetres, x and y as in the Footprint and z up. */
   readonly children?: ReactNode
+  /** PROTOTYPE: switches laid over the view, beside its camera reset. */
+  readonly controls?: ReactNode
 }
 
 interface FlatSurface {
@@ -103,7 +109,8 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
  * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole page behind the
  * page's heading.
  */
-export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
+export const SurfacesView = ({ surfaces, framed = surfaces, children, controls }: SurfacesViewProps) => {
+  const orbit = useRef<ComponentRef<typeof OrbitControls>>(null)
   const bounds = new Box3().setFromPoints(
     framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
@@ -127,9 +134,25 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
           {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
               each render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as
               its numbers do. */}
-          <OrbitControls target={centre.toArray()} makeDefault />
+          <OrbitControls ref={orbit} target={centre.toArray()} makeDefault />
         </Canvas>
       </ClientOnly>
+      <ViewControls
+        end={
+          <Button
+            variant="outline"
+            size="icon-sm"
+            aria-label={m.resetView()}
+            title={m.resetView()}
+            className="bg-background/90 shadow-sm backdrop-blur"
+            onClick={() => orbit.current?.reset()}
+          >
+            <RotateCcw />
+          </Button>
+        }
+      >
+        {controls}
+      </ViewControls>
     </div>
   )
 }

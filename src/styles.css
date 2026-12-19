@@ -95,6 +95,45 @@
   --neutral: #737373;
   /* A Piece that does not fit. */
   --conflict: #dc2626;
+  /* PROTOTYPE (prototype/group-b): the views' paper and the Plan's tokens, today's look. */
+  --paper: #ffffff;
+  --plan-room: oklch(0.97 0 0);
+  --plan-line: oklch(0.145 0 0);
+  --plan-text: oklch(0.556 0 0);
+  --plan-fixture-fill: none;
+  --plan-wall-width: 3px;
+  --plan-thin-width: 1px;
+  --plan-piece-width: 1px;
+  --plan-dash: 4 3;
+  --plan-label-font: var(--font-sans);
+  --plan-name-transform: none;
+  --plan-name-tracking: normal;
+}
+
+/* PROTOTYPE (prototype/group-b): "Bauzeichnung", a technical drawing. Paper, graphite, cork, one signal colour. */
+[data-look='drawing'] {
+  --floor: #e4dfd3;
+  --wall: #f8f6f0;
+  --ceiling: #d9d4c7;
+  --fixture: #8a857b;
+  --railing: #57534c;
+  --ground-level: #c4a576;
+  --edge: #2e2c29;
+  /* White card, as a model maker cuts furniture: far from a Fixture's stone grey. */
+  --neutral: #fbfaf7;
+  --conflict: #e2401b;
+  --paper: #f3f0e8;
+  --plan-room: #fbfaf6;
+  --plan-line: #2e2c29;
+  --plan-text: #66615a;
+  --plan-fixture-fill: #d9d4c7;
+  --plan-wall-width: 4px;
+  --plan-thin-width: 1px;
+  --plan-piece-width: 0.75px;
+  --plan-dash: 6 3;
+  --plan-label-font: ui-monospace, 'SF Mono', Menlo, monospace;
+  --plan-name-transform: uppercase;
+  --plan-name-tracking: 0.08em;
 }
 
 .dark {
@@ -141,4 +180,55 @@
   html {
     @apply font-sans;
   }
+}
+
+/* PROTOTYPE (prototype/group-b): the Plan's lines and lettering, drawn from the tokens above. */
+.plan-wall {
+  stroke: var(--plan-line);
+  stroke-width: var(--plan-wall-width);
+}
+.plan-thin {
+  stroke: var(--plan-line);
+  stroke-width: var(--plan-thin-width);
+  fill: none;
+}
+.plan-fixture {
+  stroke: var(--plan-line);
+  stroke-width: var(--plan-thin-width);
+  fill: var(--plan-fixture-fill);
+}
+.plan-piece {
+  stroke: var(--plan-line);
+  stroke-width: var(--plan-piece-width);
+  fill: none;
+}
+.plan-conflict {
+  stroke: var(--conflict);
+  stroke-width: var(--plan-wall-width);
+  fill: none;
+}
+.plan-dashed {
+  stroke-dasharray: var(--plan-dash);
+}
+.plan-label {
+  font-family: var(--plan-label-font);
+  color: var(--plan-text);
+  text-shadow:
+    0 0 2px var(--plan-room),
+    0 0 2px var(--plan-room),
+    0 0 3px var(--plan-room);
+}
+.plan-name {
+  text-transform: var(--plan-name-transform);
+  letter-spacing: var(--plan-name-tracking);
+  text-shadow:
+    0 0 2px var(--plan-room),
+    0 0 2px var(--plan-room),
+    0 0 3px var(--plan-room);
+}
+/* PROTOTYPE: a label inside a Room knocks out the lines beneath it, as lettering does on a drawing. */
+.plan-knockout {
+  background: var(--plan-room);
+  padding: 0 2px;
+  border-radius: 2px;
 }

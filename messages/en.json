@@ -30,5 +30,6 @@
   "brand": "Brand",
   "productSize": "{width} × {depth} × {height} mm",
   "pieceCount": "{count} ×",
-  "productSizeHeading": "Width × depth × height"
+  "productSizeHeading": "Width × depth × height",
+  "resetView": "Reset view"
 }

@@ -87,6 +87,23 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
       }
     }
   })
+  // PROTOTYPE (prototype/group-b): with PROTOTYPE_VARIANTS=1, every page, and each furnished Plan, once per variant.
+  // oxlint-disable-next-line node/no-process-env -- PROTOTYPE
+  if (process.env.PROTOTYPE_VARIANTS === '1') {
+    const all = [
+      ...pages,
+      ...pages
+        .filter(({ name }) => name.endsWith(' furnished') && !name.startsWith(home.name))
+        .map(({ name, path }) => ({ name: name.replace(/ furnished$/, ' plan furnished'), path: `${path}&view=plan` })),
+      { name: `${home.name} furnished`, path: `${homePath}?furnished=true` }
+    ]
+    return ['1', '2', '3'].flatMap(variant =>
+      all.map(({ name, path }) => ({
+        name: `${name} v${variant}`,
+        path: `${path}${path.includes('?') ? '&' : '?'}variant=${variant}`
+      }))
+    )
+  }
   return pages
 }
 

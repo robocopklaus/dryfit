@@ -19,7 +19,7 @@ export const PlanLine = ({ from: [ax, ay], to: [bx, by], isHeavy = false }: Plan
     y2={-by}
     vectorEffect="non-scaling-stroke"
     strokeLinecap="square"
-    className={`stroke-foreground ${isHeavy ? 'stroke-3' : 'stroke-1'}`}
+    className={isHeavy ? 'plan-wall' : 'plan-thin'}
   />
 )
 
@@ -34,7 +34,6 @@ export const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => 
   <polygon
     points={corners.map(svgPoint).join(' ')}
     vectorEffect="non-scaling-stroke"
-    strokeDasharray={isDashed ? '4 3' : undefined}
-    className="fill-none stroke-foreground stroke-1"
+    className={isDashed ? 'plan-thin plan-dashed' : 'plan-thin'}
   />
 )

@@ -21,7 +21,7 @@ import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
-import { Pieces } from './-pieces.tsx'
+import { Pieces } from '../-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
@@ -90,7 +90,7 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
 const ConflictList = ({ boxes, conflicts }: Readonly<BoxesWithConflicts<SavedProduct>>) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
-    <Alert variant="destructive" className="max-w-xs bg-background">
+    <Alert variant="destructive" className="bg-background">
       <AlertTitle>{m.doesNotFit()}</AlertTitle>
       <AlertDescription>
         <ul>
@@ -171,13 +171,15 @@ const RoomPage = () => {
       heading={room.name}
       breadcrumb={<PlaceBreadcrumb home={home} storey={storey} room={room} />}
       view={
-        <SurfacesView surfaces={surfacesOf(room)}>
+        <SurfacesView
+          surfaces={surfacesOf(room)}
+          controls={room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
+        >
           <Pieces homeSlug={home.slug} boxes={boxes} conflicts={conflicts} />
         </SurfacesView>
       }
       below={products.length > 0 && <ProductList products={products} />}
     >
-      {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
       {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
         <ConflictList boxes={boxes} conflicts={conflicts} />
       )}
