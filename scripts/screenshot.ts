@@ -1,6 +1,6 @@
 // Screenshots the pages of a Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
 // the working tree. It creates a database of its own beside the one `.env` names, migrates it and saves the Home, by
-// default the sample Home, to it with that code's own migrations and `pnpm seed`, serves the pages from a dev server of
+// default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from a dev server of
 // its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was
 // killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
@@ -94,7 +94,7 @@ if (values.compare !== undefined) {
   console.log(`Each image that differs, before and after side by side: ${compared}`)
   process.exit()
 }
-// Resolved here, as `pnpm seed` runs in the code's own directory.
+// Resolved here, as `scripts/seed.ts` runs in the code's own directory.
 const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
 const parts = values.only?.split(',')
 /** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
@@ -107,7 +107,7 @@ const log = join(output, 'vite.log')
 // after its process.
 const runDirectory = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
 const databasePrefix = 'dryfit_screenshot_'
-// Variables set before `.env` is read win over it, in `pnpm seed` as in the dev server.
+// Variables set before `.env` is read win over it, in `scripts/seed.ts` as in the dev server.
 // oxlint-disable-next-line node/no-process-env -- the children need the whole environment
 const env = { ...process.env, DATABASE_URL: databaseUrlNamed(`${databasePrefix}${process.pid}`) }
 
@@ -229,14 +229,19 @@ const screenshotOrServe = async (root: string): Promise<void> => {
   } finally {
     await db.$client.end()
   }
-  // `pnpm seed` prints the path and name of each page, one `<path> <name>` per line.
-  const seedOutput = execFileSync('pnpm', ['--silent', 'seed', ...seedArguments], { cwd: root, env, encoding: 'utf8' })
+  // What `pnpm seed` runs, without its `docker compose up`: the run reached Postgres already, which may be no container
+  // of the project's own, such as CI's. It prints the path and name of each page, one `<path> <name>` per line.
+  const seedOutput = execFileSync(
+    process.execPath,
+    ['--env-file-if-exists=.env', 'scripts/seed.ts', ...seedArguments],
+    { cwd: root, env, encoding: 'utf8' }
+  )
   const homePages = seedOutput
     .trim()
     .split('\n')
     .map((line): Page => {
       const [, path, name] = /^(\/\S*) (.+)$/.exec(line) ?? []
-      if (path === undefined || name === undefined) throw new Error(`\`pnpm seed\` printed no page: ${line}`)
+      if (path === undefined || name === undefined) throw new Error(`\`scripts/seed.ts\` printed no page: ${line}`)
       return { name, path, status: 200 }
     })
   if (values.serve) {
