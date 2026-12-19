@@ -38,14 +38,17 @@ interface PageHeaderProps {
   readonly above: Crumb[]
   /** Names the place the page shows. */
   readonly current: string
+  /** Whether the page has a right sidebar of details, whose trigger the header then ends with. */
+  readonly hasDetails?: boolean
 }
 
 /**
- * Heads the space beside the sidebar: the sidebar's trigger and the breadcrumb, the places above the current one each
- * linking to its page. On a narrow screen they hide behind an ellipsis that opens them as a menu. The page's one heading
- * names the current place for assistive technology alone, as the breadcrumb shows it.
+ * Heads the space beside the sidebars: the left sidebar's trigger, the breadcrumb, the places above the current one each
+ * linking to its page, and at the far right the right sidebar's trigger when the page has one. On a narrow screen the
+ * places above hide behind an ellipsis that opens them as a menu. The page's one heading names the current place for
+ * assistive technology alone, as the breadcrumb shows it.
  */
-export const PageHeader = ({ above, current }: PageHeaderProps) => (
+export const PageHeader = ({ above, current, hasDetails }: PageHeaderProps) => (
   <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
     <SidebarTrigger className="-ml-1" />
     <Separator orientation="vertical" className="mr-2 data-vertical:h-4 data-vertical:self-center" />
@@ -86,5 +89,6 @@ export const PageHeader = ({ above, current }: PageHeaderProps) => (
       </BreadcrumbList>
     </Breadcrumb>
     <h1 className="sr-only">{current}</h1>
+    {hasDetails && <SidebarTrigger side="right" className="-mr-1 ml-auto" />}
   </header>
 )

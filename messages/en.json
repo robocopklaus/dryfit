@@ -10,6 +10,8 @@
   "pageTitle": "{page} – {appName}",
   "sidebar": "Sidebar",
   "toggleSidebar": "Toggle sidebar",
+  "details": "Details",
+  "toggleDetails": "Toggle details",
   "pagesAbove": "Pages above",
   "view": "View",
   "threeD": "3D",
@@ -32,7 +34,6 @@
   "plinth": "plinth",
   "products": "Products",
   "product": "Product",
-  "brand": "Brand",
   "productSize": "{width} × {depth} × {height} mm",
   "pieceCount": "{count} ×",
   "productSizeHeading": "Width × depth × height"
