@@ -100,8 +100,8 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
 /**
  * Surfaces in 3D, such as a Room's or all of a Storey's or a Home's, each drawn from the inside of its Room only, so the
  * Walls and the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the
- * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole page behind the
- * page's heading.
+ * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole space below the
+ * page's header, behind what the page shows in its top left corner.
  */
 export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(

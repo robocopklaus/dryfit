@@ -1,8 +1,150 @@
 import type { ReactNode } from 'react'
-import { Outlet, createRootRoute, HeadContent, Scripts } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, isNotFound, useMatch } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
+import { getCookie } from '@tanstack/react-start/server'
+import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
+import {
+  SIDEBAR_COOKIE_NAME,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarProvider,
+  useSidebar
+} from '@/components/ui/sidebar.tsx'
+import type { Home } from '@/domain/index.ts'
+import { loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
+
+/**
+ * Every saved Home, and whether the left sidebar is open, as its cookie keeps it, so the server renders it as the browser
+ * last showed it; without the cookie it is open.
+ */
+const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
+  homes: await loadHomes(),
+  isSidebarOpen: getCookie(SIDEBAR_COOKIE_NAME) !== 'false'
+}))
+
+/** A link in the sidebar marks only its own page, whatever search params the page has, and carries none itself. */
+const currentPageOnly = { exact: true, includeSearch: false }
+
+interface HomeTreeProps {
+  readonly home: Home
+}
+
+/** A link to the Home's page, then each Storey, highest first, as they stand, linking to it and listing its Rooms. */
+const HomeTree = ({ home }: HomeTreeProps) => (
+  <>
+    <SidebarGroup>
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            render={<Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }} activeOptions={currentPageOnly} />}
+          >
+            {home.name}
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarGroup>
+    {home.storeys.toReversed().map(storey => (
+      <SidebarGroup key={storey.id}>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={
+                <Link
+                  to="/homes/$homeSlug/storeys/$storeySlug"
+                  params={{ homeSlug: home.slug, storeySlug: storey.slug }}
+                  activeOptions={currentPageOnly}
+                />
+              }
+            >
+              {storey.name}
+            </SidebarMenuButton>
+            {storey.rooms.length > 0 && (
+              <SidebarMenuSub>
+                {storey.rooms.map(room => (
+                  <SidebarMenuItem key={room.id}>
+                    <SidebarMenuSubButton
+                      render={
+                        <Link
+                          to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
+                          params={{ homeSlug: home.slug, storeySlug: storey.slug, roomSlug: room.slug }}
+                          activeOptions={currentPageOnly}
+                        />
+                      }
+                    >
+                      {room.name}
+                    </SidebarMenuSubButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenuSub>
+            )}
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+    ))}
+  </>
+)
+
+/**
+ * Within a Home, its Name, linking to its page, over its tree; elsewhere, such as on the start page or the not-found
+ * page, DryFit over every Home.
+ */
+const AppSidebar = () => {
+  const { homes } = Route.useLoaderData()
+  // The not-found page shows no Home, even under one that exists: the root's match holds the error it shows.
+  const isPageNotFound = Route.useMatch({ select: ({ error }) => isNotFound(error) })
+  const loadedHome = useMatch({ from: '/homes/$homeSlug', shouldThrow: false })?.loaderData
+  const home = isPageNotFound ? undefined : loadedHome
+  const { setOpenMobile } = useSidebar()
+  return (
+    // Following a link closes the sheet on a narrow screen, which would otherwise cover the page the link opens.
+    <Sidebar onClick={({ target }) => target instanceof Element && target.closest('a') && setOpenMobile(false)}>
+      <SidebarHeader className="h-12 justify-center border-b px-4 font-semibold">
+        {home ? (
+          <Link
+            to="/homes/$homeSlug"
+            params={{ homeSlug: home.slug }}
+            activeOptions={currentPageOnly}
+            className="truncate hover:underline"
+          >
+            {home.name}
+          </Link>
+        ) : (
+          m.appName()
+        )}
+      </SidebarHeader>
+      <SidebarContent>
+        {home ? (
+          <HomeTree home={home} />
+        ) : (
+          <SidebarGroup>
+            <SidebarMenu>
+              {homes.map(({ id, slug, name }) => (
+                <SidebarMenuItem key={id}>
+                  <SidebarMenuButton
+                    render={<Link to="/homes/$homeSlug" params={{ homeSlug: slug }} activeOptions={currentPageOnly} />}
+                  >
+                    {name}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+    </Sidebar>
+  )
+}
 
 interface RootDocumentProps {
   readonly children: ReactNode
@@ -20,17 +162,20 @@ const RootDocument = ({ children }: RootDocumentProps) => (
   </html>
 )
 
-const RootComponent = () => (
-  <RootDocument>
-    <Outlet />
-  </RootDocument>
-)
+/** The app shell every page sits in: the left sidebar, and beside it the page, which brings its own header. */
+const AppShell = () => {
+  const { isSidebarOpen } = Route.useLoaderData()
+  return (
+    <SidebarProvider defaultOpen={isSidebarOpen}>
+      <AppSidebar />
+      <SidebarInset className="h-svh min-w-0">
+        <Outlet />
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}
 
-const NotFound = () => (
-  <main className="grid min-h-svh place-items-center">
-    <h1 className="font-heading text-4xl font-semibold tracking-tight">{m.pageNotFound()}</h1>
-  </main>
-)
+const NotFound = () => <PageHeader above={[homesCrumb()]} current={m.pageNotFound()} />
 
 export const Route = createRootRoute({
   head: () => ({
@@ -41,6 +186,8 @@ export const Route = createRootRoute({
     ],
     links: [{ rel: 'stylesheet', href: appCss }]
   }),
-  component: RootComponent,
+  loader: () => getShell(),
+  shellComponent: RootDocument,
+  component: AppShell,
   notFoundComponent: NotFound
 })

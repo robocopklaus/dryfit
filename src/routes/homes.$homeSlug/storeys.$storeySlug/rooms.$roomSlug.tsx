@@ -17,7 +17,6 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { PlaceBreadcrumb } from '../-place-breadcrumb.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
@@ -168,8 +167,9 @@ const RoomPage = () => {
   const products = furnishing ? productsOf(furnishing, home.products) : []
   return (
     <PlacePage
-      heading={room.name}
-      breadcrumb={<PlaceBreadcrumb home={home} storey={storey} room={room} />}
+      home={home}
+      storey={storey}
+      room={room}
       view={
         <SurfacesView surfaces={surfacesOf(room)}>
           <Pieces homeSlug={home.slug} boxes={boxes} conflicts={conflicts} />

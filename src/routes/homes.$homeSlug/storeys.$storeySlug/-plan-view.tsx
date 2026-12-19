@@ -124,7 +124,7 @@ const labelPrecision = 10
  * Room, in each Room of a pair; and every edge of a chimney, a column, a Stair or a Plinth that stands free its length,
  * outside it; all smaller than the names and muted, and hidden from assistive technology, which cannot see what they measure.
  * A length or a Floor area that an Unmeasured part enters reads ≈ before its number; lines and outlines stay alike.
- * The Plan, every Leaf included, fits the space beside or below the page's heading.
+ * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner.
  */
 export const PlanView = ({ homeSlug, storey }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
