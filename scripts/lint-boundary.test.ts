@@ -103,10 +103,6 @@ test('domain tests may also import Node built-ins and the test material in scrip
   ])
 })
 
-test('domain tests lie in src/domain/tests/, as beside the code they are linted as domain code', () => {
-  assertIssues('src/domain/probe.test.ts', ['node:test'], issues(nodeBuiltinRule, 'node:test'))
-})
-
 const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), '../db.server.ts']
 
 const geometrySpecifiers = [
@@ -122,18 +118,19 @@ const geometrySpecifiers = [
   '@/domain/index.ts'
 ]
 
+const geometryOutside = [
+  '../db.server.ts',
+  '../utils.ts',
+  '@/lib/utils.ts',
+  '../../domain/index.ts',
+  '@/domain/index.ts'
+]
+
 test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
   assertIssues('src/lib/geometry/probe.ts', geometrySpecifiers, [
     ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
     ...issues(browserMessage, ...geometryServerOnly),
-    ...issues(
-      outsideMessage,
-      '../db.server.ts',
-      '../utils.ts',
-      '@/lib/utils.ts',
-      '../../domain/index.ts',
-      '@/domain/index.ts'
-    )
+    ...issues(outsideMessage, ...geometryOutside)
   ])
 })
 
@@ -143,14 +140,15 @@ test('geometry library tests may also import Node built-ins', () => {
     ['../index.ts', ...geometrySpecifiers.map(deeper)],
     [
       ...issues(browserMessage, ...geometryServerOnly.map(deeper)),
-      ...issues(
-        outsideGeometryTestsMessage,
-        ...['../db.server.ts', '../utils.ts', '@/lib/utils.ts', '../../domain/index.ts', '@/domain/index.ts'].map(
-          deeper
-        )
-      )
+      ...issues(outsideGeometryTestsMessage, ...geometryOutside.map(deeper))
     ]
   )
+})
+
+test('a test beside the code of the domain layer or the geometry library is linted as that code, so it lies in tests/', () => {
+  for (const path of ['src/domain/probe.test.ts', 'src/lib/geometry/probe.test.ts']) {
+    assertIssues(path, ['node:test'], issues(nodeBuiltinRule, 'node:test'))
+  }
 })
 
 test('code outside the domain layer imports it and the geometry library through their index.ts', () => {
