@@ -7,6 +7,7 @@
   "noRooms": "This Storey has no Rooms yet.",
   "breadcrumb": "Breadcrumb",
   "appName": "DryFit",
+  "pageTitle": "{page} – {appName}",
   "sidebar": "Sidebar",
   "toggleSidebar": "Toggle sidebar",
   "pagesAbove": "Pages above",

@@ -7,6 +7,7 @@
   "noRooms": "Dieses Geschoss hat noch keine Räume.",
   "breadcrumb": "Pfadnavigation",
   "appName": "DryFit",
+  "pageTitle": "{page} – {appName}",
   "sidebar": "Seitenleiste",
   "toggleSidebar": "Seitenleiste ein- oder ausblenden",
   "pagesAbove": "Übergeordnete Seiten",

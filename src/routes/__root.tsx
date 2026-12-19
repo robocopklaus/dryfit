@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  HeadContent,
-  Link,
-  Outlet,
-  Scripts,
-  createRootRoute,
-  isNotFound,
-  useMatch,
-  useMatches
-} from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
@@ -45,8 +36,11 @@ const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
 /** A link in the sidebar marks only its own page, whatever search params the page has, and carries none itself. */
 const currentPageOnly = { exact: true, includeSearch: false }
 
-/** The not-found page shows no place, even under one that exists: the root's match holds the error it shows. */
-const useIsPageNotFound = () => Route.useMatch({ select: ({ error }) => isNotFound(error) })
+/**
+ * The not-found page shows no place, even under one that exists: the root's match is marked not found, as the router
+ * marks it to show that page, both for a URL no route matches and for a place a loader does not find.
+ */
+const useIsPageNotFound = () => Route.useMatch({ select: ({ _notFound }) => _notFound === true })
 
 interface HomeTreeProps {
   readonly home: Home
@@ -162,18 +156,21 @@ interface RootDocumentProps {
 }
 
 /**
- * The places the page shows, from the current one up, such as "Study · Attic · Sample home – DryFit", or on the
- * not-found page its problem; DryFit alone on the start page. A place is a match whose loader data has a Name: a Home, a
- * Storey or a Room.
+ * The Names of the places the page shows, from the current one up, such as "Study · Attic · Sample home – DryFit", or on
+ * the not-found page its problem; DryFit alone on the start page.
  */
 const PageTitle = () => {
   const isPageNotFound = useIsPageNotFound()
-  const places = useMatches({
-    select: matches =>
-      matches.flatMap(({ loaderData }) => (loaderData && 'name' in loaderData ? [loaderData.name] : []))
-  })
-  const names = isPageNotFound ? [m.pageNotFound()] : places.toReversed()
-  return <title>{names.length > 0 ? `${names.join(' · ')} – ${m.appName()}` : m.appName()}</title>
+  const home = useMatch({ from: '/homes/$homeSlug', shouldThrow: false })?.loaderData
+  const storey = useMatch({ from: '/homes/$homeSlug/storeys/$storeySlug', shouldThrow: false })?.loaderData
+  const room = useMatch({
+    from: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug',
+    shouldThrow: false
+  })?.loaderData
+  const parts = isPageNotFound ? [m.pageNotFound()] : [room, storey, home].flatMap(place => (place ? [place.name] : []))
+  return (
+    <title>{parts.length > 0 ? m.pageTitle({ page: parts.join(' · '), appName: m.appName() }) : m.appName()}</title>
+  )
 }
 
 const RootDocument = ({ children }: RootDocumentProps) => (
