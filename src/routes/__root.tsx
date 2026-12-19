@@ -1,8 +1,17 @@
 import type { ReactNode } from 'react'
 import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
+import { ChevronsUpDownIcon } from 'lucide-react'
 import { getCookie } from '@tanstack/react-start/server'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu.tsx'
 import {
   SIDEBAR_COOKIE_NAME,
   Sidebar,
@@ -101,9 +110,45 @@ const HomeTree = ({ home }: HomeTreeProps) => (
   </>
 )
 
+interface HomeSwitcherProps {
+  readonly home: Home
+  readonly homes: Omit<Home, 'products' | 'storeys'>[]
+}
+
+/** The Home's Name, opening a menu of every Home by Name, each linking to its page, and of the link to the Homes. */
+const HomeSwitcher = ({ home, homes }: HomeSwitcherProps) => {
+  const { label, link } = homesCrumb()
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<SidebarMenuButton className="font-semibold" />}>
+            <span className="truncate">{home.name}</span>
+            <ChevronsUpDownIcon className="ml-auto" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuGroup>
+              {homes.map(({ id, slug, name }) => (
+                <DropdownMenuItem
+                  key={id}
+                  render={<Link to="/homes/$homeSlug" params={{ homeSlug: slug }} activeOptions={currentPageOnly} />}
+                >
+                  {name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem render={link}>{label}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}
+
 /**
- * Within a Home, its Name, linking to its page, over its tree; elsewhere, such as on the start page or the not-found
- * page, DryFit over every Home.
+ * Within a Home, the Home switcher over its tree; elsewhere, such as on the start page or the not-found page, DryFit over
+ * every Home.
  */
 const AppSidebar = () => {
   const { homes } = Route.useLoaderData()
@@ -114,19 +159,8 @@ const AppSidebar = () => {
   return (
     // Following a link closes the sheet on a narrow screen, which would otherwise cover the page the link opens.
     <Sidebar onClick={({ target }) => target instanceof Element && target.closest('a') && setOpenMobile(false)}>
-      <SidebarHeader className="h-12 justify-center border-b px-4 font-semibold">
-        {home ? (
-          <Link
-            to="/homes/$homeSlug"
-            params={{ homeSlug: home.slug }}
-            activeOptions={currentPageOnly}
-            className="truncate hover:underline"
-          >
-            {home.name}
-          </Link>
-        ) : (
-          m.appName()
-        )}
+      <SidebarHeader className="h-12 justify-center border-b">
+        {home ? <HomeSwitcher home={home} homes={homes} /> : <span className="px-2 font-semibold">{m.appName()}</span>}
       </SidebarHeader>
       <SidebarContent>
         {home ? (
