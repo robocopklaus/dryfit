@@ -8,17 +8,9 @@
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
 // checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
-// `conflictsOf`, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
+// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
 // boundary), and prints every other case they disagree on.
-import {
-  boxesOf,
-  conflictsOf,
-  type Piece,
-  type PieceBox,
-  type Product,
-  type RoomGeometry,
-  roomSchema
-} from '../src/domain/index.ts'
+import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import {
   centreOf,
@@ -211,7 +203,7 @@ for (const room of rooms) {
   )
   const [box] = boxesOf(room, { name: 'Placed', pieces: [piece] }, [product])
   if (!box) continue
-  const isDomainOverlapping = (conflictsOf(room, { name: 'Placed', pieces: [piece] }, [product])[0] ?? []).some(
+  const isDomainOverlapping = box.conflicts.some(
     conflict => conflict.message === 'pieceRunsIntoFixture' && conflict.fixture === fixtureIndex
   )
   const fixtureSolid: Solid =
@@ -252,11 +244,10 @@ for (const room of rooms) {
   )
   const pair = { name: 'Pair', pieces: [piece, otherPiece] }
   const products = [product, other]
-  const [, otherBox] = boxesOf(room, pair, products)
-  if (!otherBox) continue
-  const [conflicts = [], otherConflicts = []] = conflictsOf(room, pair, products)
-  const isPairOverlapping = otherConflicts.some(({ message }) => message === 'pieceRunsIntoPiece')
-  if (isPairOverlapping !== conflicts.some(({ message }) => message === 'pieceRunsIntoPiece'))
+  const [placedBox, otherBox] = boxesOf(room, pair, products)
+  if (!placedBox || !otherBox) continue
+  const isPairOverlapping = otherBox.conflicts.some(({ message }) => message === 'pieceRunsIntoPiece')
+  if (isPairOverlapping !== placedBox.conflicts.some(({ message }) => message === 'pieceRunsIntoPiece'))
     throw new Error(`A pair reported for one Piece only: ${JSON.stringify(pair)}`)
   compare(
     isPairOverlapping,

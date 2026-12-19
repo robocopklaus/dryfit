@@ -15,7 +15,6 @@ import {
 import {
   boxesOf,
   boxesOfFirstFurnishings,
-  conflictsOf,
   type Furnishing,
   hasFurnishing,
   type Room,
@@ -43,17 +42,19 @@ const storeyOf = (name: string, elevation: number, ...rooms: SavedRoom[]): Store
 test('a Storey gives the boxes of each Room’s first Furnishing, up from its Floor, with what each runs into', () => {
   const attic = storeyOf('Attic', 2800, saved(atticBedroom, sideTables), saved(atticStudy, readingCorner, sideboards))
 
-  const { boxes, conflicts } = boxesOfFirstFurnishings(attic, sampleProducts)
+  const boxes = boxesOfFirstFurnishings(attic, sampleProducts)
 
   const sideTableBoxes = boxesOf(atticBedroom, sideTables, sampleProducts)
   const readingCornerBoxes = boxesOf(atticStudy, readingCorner, sampleProducts)
   assert.equal(sideTableBoxes.length, 2)
   assert.equal(readingCornerBoxes.length, 3)
   assert.deepEqual(boxes, [...sideTableBoxes, ...readingCornerBoxes])
-  assert.deepEqual(conflicts, [[], [], ...conflictsOf(atticStudy, readingCorner, sampleProducts)])
   // Each Piece of Reading corner runs into something: the hanging Sideboard reaches above the Ceiling, the Armchair
   // runs into the column and the Side table into the Armchair.
-  assert.ok(conflicts.slice(2).every(pieceConflicts => pieceConflicts.length > 0))
+  assert.deepEqual(
+    boxes.map(({ conflicts }) => conflicts.length > 0),
+    [false, false, true, true, true]
+  )
 })
 
 test('a Room without a Furnishing gives no boxes', () => {
@@ -66,17 +67,12 @@ test('a Room without a Furnishing gives no boxes', () => {
     saved(livingRoom, stoveShelf)
   )
 
-  const { boxes, conflicts } = boxesOfFirstFurnishings(groundFloor, sampleProducts)
+  const boxes = boxesOfFirstFurnishings(groundFloor, sampleProducts)
 
   assert.deepEqual(boxes, [
     ...boxesOf(coveredBalcony, bench, sampleProducts),
     ...boxesOf(kitchen, pantry, sampleProducts),
     ...boxesOf(livingRoom, stoveShelf, sampleProducts)
-  ])
-  assert.deepEqual(conflicts, [
-    ...conflictsOf(coveredBalcony, bench, sampleProducts),
-    ...conflictsOf(kitchen, pantry, sampleProducts),
-    ...conflictsOf(livingRoom, stoveShelf, sampleProducts)
   ])
 })
 

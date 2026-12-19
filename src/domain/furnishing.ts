@@ -105,7 +105,7 @@ export const productsOf = <TProduct extends Product>(
 }
 
 /** A Piece's box in place, with the Product it is. */
-export interface PieceBox<TProduct extends Product = Product> {
+interface BoxInPlace<TProduct extends Product = Product> {
   product: TProduct
   /**
    * The box seen from above, x and y as in the Footprint, counterclockwise from the end of its back nearer its edge's
@@ -123,11 +123,11 @@ export interface PieceBox<TProduct extends Product = Product> {
  * it, its back towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise.
  * A Piece naming no Product or no edge, which its Home's schema rejects, has none.
  */
-export const boxesOf = <TProduct extends Product>(
+const boxesInPlaceOf = <TProduct extends Product>(
   { footprint }: RoomGeometry,
   { pieces }: Furnishing,
   products: TProduct[]
-): PieceBox<TProduct>[] =>
+): BoxInPlace<TProduct>[] =>
   pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
     const product = productNamed(products, name)
     const segment = segmentsOf(footprint)[edge]
@@ -176,8 +176,13 @@ interface PieceConflict {
 /** What a Piece runs into, with the message key a UI renders. */
 export type Conflict = ReachConflict | FixtureConflict | PieceConflict
 
+/** A Piece's box in place, with the Product it is and what it runs into: nothing for one that fits (ADR 0004). */
+export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
+  conflicts: Conflict[]
+}
+
 /** Whether the heights from `bottom` to `top` share more than the Tolerance. */
-const isSharingHeight = (box: PieceBox, bottom: number, top: number): boolean =>
+const isSharingHeight = (box: BoxInPlace, bottom: number, top: number): boolean =>
   Math.min(box.top, top) - Math.max(box.bottom, bottom) > tolerance
 
 /**
@@ -186,7 +191,7 @@ const isSharingHeight = (box: PieceBox, bottom: number, top: number): boolean =>
  * from the Floor up to its upper edge. Under the Ceiling, the shared space counts where the Ceiling lies more than the
  * Tolerance above its bottom, or where the Footprint is open to the sky.
  */
-const isRunningIntoFixture = (box: PieceBox, fixture: Fixture, { ceiling }: RoomGeometry): boolean => {
+const isRunningIntoFixture = (box: BoxInPlace, fixture: Fixture, { ceiling }: RoomGeometry): boolean => {
   if (fixture.kind === 'plinth')
     return isSharingHeight(box, 0, fixture.upperEdge) && hasThickOverlapWith(box.corners, [fixture.outline], tolerance)
   const bottom = Math.max(box.bottom, fixture.kind === 'beam' ? fixture.lowerEdge : 0)
@@ -196,37 +201,47 @@ const isRunningIntoFixture = (box: PieceBox, fixture: Fixture, { ceiling }: Room
 }
 
 /** No overlap: whether the space the two boxes share is thicker than the Tolerance. */
-const isRunningIntoBox = (box: PieceBox, other: PieceBox): boolean =>
+const isRunningIntoBox = (box: BoxInPlace, other: BoxInPlace): boolean =>
   isSharingHeight(box, other.bottom, other.top) && hasThickOverlapWith(box.corners, [other.corners], tolerance)
 
 /**
- * What each Piece of the Furnishing runs into, in the order `boxesOf` gives their boxes, none for one that fits
- * (ADR 0004). Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from
- * above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the
- * sky, nothing lies above it. No overlap: the space it shares with a Fixture of its Room, or with another Piece of its
- * Furnishing, is nowhere more than the Tolerance high all over a region thicker than the Tolerance seen from above;
- * a pair of Pieces is reported for each of the two.
+ * The box of each Piece of the Furnishing in its Room, as `boxesInPlaceOf` places it, with what it runs into, none for
+ * one that fits (ADR 0004). A Piece naming no Product or no edge, which its Home's schema rejects, has no box. Lies
+ * inside or fits: no point of its box lies more than the Tolerance outside the Footprint seen from above, or above the
+ * Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the sky, nothing lies
+ * above it. No overlap: the space it shares with a Fixture of its Room, or with another Piece of its Furnishing, is
+ * nowhere more than the Tolerance high all over a region thicker than the Tolerance seen from above; a pair of Pieces is
+ * reported for each of the two.
  */
-export const conflictsOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): Conflict[][] => {
-  const boxes = boxesOf(room, furnishing, products)
-  return boxes.map((box, i): Conflict[] => [
-    ...(isInside(box.corners, [room.footprint], tolerance) ? [] : [{ message: 'pieceReachesOutOfFootprint' } as const]),
-    ...(isBelowFaces(
-      box.corners.map(([x, y]): Point3 => [x, y, box.top]),
-      room.ceiling,
-      tolerance
-    )
-      ? []
-      : [{ message: 'pieceReachesAboveCeiling' } as const]),
-    ...room.fixtures.flatMap((fixture, j) =>
-      isRunningIntoFixture(box, fixture, room)
-        ? [{ message: 'pieceRunsIntoFixture', kind: fixture.kind, fixture: j } as const]
-        : []
-    ),
-    ...boxes.flatMap((other, j) =>
-      j !== i && isRunningIntoBox(box, other)
-        ? [{ message: 'pieceRunsIntoPiece', product: other.product.name, piece: j } as const]
-        : []
-    )
-  ])
+export const boxesOf = <TProduct extends Product>(
+  room: RoomGeometry,
+  furnishing: Furnishing,
+  products: TProduct[]
+): PieceBox<TProduct>[] => {
+  const boxes = boxesInPlaceOf(room, furnishing, products)
+  return boxes.map((box, i): PieceBox<TProduct> => ({
+    ...box,
+    conflicts: [
+      ...(isInside(box.corners, [room.footprint], tolerance)
+        ? []
+        : [{ message: 'pieceReachesOutOfFootprint' } as const]),
+      ...(isBelowFaces(
+        box.corners.map(([x, y]): Point3 => [x, y, box.top]),
+        room.ceiling,
+        tolerance
+      )
+        ? []
+        : [{ message: 'pieceReachesAboveCeiling' } as const]),
+      ...room.fixtures.flatMap((fixture, j) =>
+        isRunningIntoFixture(box, fixture, room)
+          ? [{ message: 'pieceRunsIntoFixture', kind: fixture.kind, fixture: j } as const]
+          : []
+      ),
+      ...boxes.flatMap((other, j) =>
+        j !== i && isRunningIntoBox(box, other)
+          ? [{ message: 'pieceRunsIntoPiece', product: other.product.name, piece: j } as const]
+          : []
+      )
+    ]
+  }))
 }

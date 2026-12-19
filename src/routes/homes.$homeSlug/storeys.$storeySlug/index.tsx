@@ -89,7 +89,7 @@ const StoreyPage = () => {
             <PlanView homeSlug={home.slug} storey={storey} />
           ) : (
             <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)}>
-              {furnished && <Pieces homeSlug={home.slug} {...boxesOfFirstFurnishings(storey, home.products)} />}
+              {furnished && <Pieces homeSlug={home.slug} boxes={boxesOfFirstFurnishings(storey, home.products)} />}
             </SurfacesView>
           )
         ) : (

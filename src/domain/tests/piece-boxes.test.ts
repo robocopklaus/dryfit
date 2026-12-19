@@ -4,23 +4,29 @@ import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { readingCorner, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { boxesOf, type Furnishing, type Piece, type PieceBox, type Product } from '../index.ts'
 
+/** A Piece's box in place, leaving out what it runs into. */
+type BoxInPlace = Omit<PieceBox, 'conflicts'>
+
 const [sideboard, armchair, sideTable] = sampleProducts
 assert.ok(sideboard && armchair && sideTable)
 const [, turnedArmchair, sideTableAtDistance] = readingCorner.pieces
 assert.ok(turnedArmchair && sideTableAtDistance)
 
-/** The boxes of the Study's Furnishing, their corners rounded to the micrometre, so a turned one can be compared. */
-const boxesInStudy = (furnishing: Furnishing): PieceBox[] =>
-  boxesOf(atticStudy, furnishing, sampleProducts).map(box => ({
+/**
+ * The boxes of the Study's Furnishing without what they run into, their corners rounded to the micrometre, so a turned
+ * one can be compared.
+ */
+const boxesInStudy = (furnishing: Furnishing): BoxInPlace[] =>
+  boxesOf(atticStudy, furnishing, sampleProducts).map(({ conflicts: _conflicts, ...box }) => ({
     ...box,
     corners: box.corners.map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000])
   }))
 
 /** The box of this one Piece in the Study. */
-const boxInStudy = (piece: Piece): PieceBox | undefined => boxesInStudy({ name: 'Test', pieces: [piece] })[0]
+const boxInStudy = (piece: Piece): BoxInPlace | undefined => boxesInStudy({ name: 'Test', pieces: [piece] })[0]
 
 /** Its box from the corners as listed and from the Floor up by the Product's height. */
-const standing = (product: Product, ...corners: PieceBox['corners']): PieceBox => ({
+const standing = (product: Product, ...corners: PieceBox['corners']): BoxInPlace => ({
   product,
   corners,
   bottom: 0,

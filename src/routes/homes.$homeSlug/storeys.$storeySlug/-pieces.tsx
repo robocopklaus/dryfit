@@ -4,7 +4,7 @@ import { Suspense, useMemo } from 'react'
 import { Box3, Shape, Vector2 } from 'three'
 import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import type { BoxesWithConflicts, PieceBox, SavedProduct } from '@/domain/index.ts'
+import type { PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
 import { tokenColour } from '../-surfaces-view.tsx'
 
@@ -85,18 +85,19 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   )
 }
 
-interface PiecesProps extends Readonly<BoxesWithConflicts<SavedProduct>> {
+interface PiecesProps {
   /** The slug of the Home whose Products the Pieces are. */
   readonly homeSlug: string
+  readonly boxes: PieceBox<SavedProduct>[]
 }
 
 /**
  * Each Piece as its Product's model, its box showing while the model loads, or as its box for a Product without one.
  * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges.
  */
-export const Pieces = ({ homeSlug, boxes, conflicts }: PiecesProps) =>
+export const Pieces = ({ homeSlug, boxes }: PiecesProps) =>
   boxes.map((box, i) => {
-    const isFitting = (conflicts[i] ?? []).length === 0
+    const isFitting = box.conflicts.length === 0
     const filledBox = <PieceBoxMesh key={i} box={box} isFitting={isFitting} isFilled />
     if (!box.product.hasModel) return filledBox
     return (

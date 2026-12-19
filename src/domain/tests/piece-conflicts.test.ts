@@ -4,7 +4,7 @@ import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchenDiner } from '../../../scripts/sample-data.ts'
 import { bench, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
-import { type Conflict, conflictsOf, type Piece, type Room } from '../index.ts'
+import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
 
 const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
@@ -12,7 +12,7 @@ assert.ok(sideboard && balconyBench)
 
 /** What the one Piece runs into in the Room. */
 const conflictsOfPiece = (room: Room, piece: Piece): Conflict[] | undefined =>
-  conflictsOf(room, { name: 'Test', pieces: [piece] }, sampleProducts)[0]
+  boxesOf(room, { name: 'Test', pieces: [piece] }, sampleProducts)[0]?.conflicts
 
 /** Along the Kitchen-diner's edge 0, its top at 2300, between the heights of the Ceiling's two faces. */
 const tallCabinet: Piece = { product: 'Tall cabinet', edge: 0, offset: 0, distance: 100, turn: 0, elevation: 300 }
@@ -58,7 +58,7 @@ test("of the sample Home's Pieces, only the Reading corner's do not fit, each ov
       (room.furnishings ?? []).map(furnishing => [
         room.name,
         furnishing.name,
-        conflictsOf(room, furnishing, sampleHome.products ?? [])
+        boxesOf(room, furnishing, sampleHome.products ?? []).map(box => box.conflicts)
       ])
     )
   )
