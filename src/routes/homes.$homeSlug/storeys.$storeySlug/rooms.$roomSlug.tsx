@@ -177,7 +177,9 @@ const RoomPage = () => {
       details={
         furnishing && (
           <>
-            <SidebarHeader className="h-12 justify-center border-b px-4 font-semibold">{furnishing.name}</SidebarHeader>
+            <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
+              {furnishing.name}
+            </SidebarHeader>
             <SidebarContent>
               {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
                 <SidebarGroup>
@@ -201,6 +203,8 @@ const RoomPage = () => {
 export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug')({
   validateSearch: searchSchema,
   loaderDeps: ({ search: { furnishing } }) => ({ furnishing }),
+  /** Each Room mounts its page anew, so its right sidebar opens again; a switch of its Furnishings leaves it alone. */
+  remountDeps: ({ params }) => params,
   /**
    * A `furnishing` naming no Furnishing of the Room is dropped from the URL, as the page shows the Room empty then, and
    * its link to the Room empty is marked as the current page.
