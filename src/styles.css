@@ -79,8 +79,8 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
-  /* The 3D views' colours, in a format three reads, as it does not read oklch(). They have no dark values: the model is
-     an architect's, on a dark desk in the dark colour scheme, so its Rooms read the same in both; only the background
+  /* The 3D views' colours, in a format three reads, as it does not read oklch(). They have no dark values: a Home stands
+     as an architect's model on a dark desk in the dark colour scheme, so it reads the same in both; only the background
      around it follows the theme. */
   --floor: #bdbdbd;
   --wall: #e5e5e5;
@@ -97,7 +97,8 @@
   --conflict: #dc2626;
 }
 
-/* The system's dark colour scheme, as Tailwind's dark variant follows it too. */
+/* The system's dark colour scheme, as Tailwind's dark variant follows it too. A dark value shadcn's CLI writes into a
+   `.dark` rule moves here, as no class turns that rule on. */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: oklch(0.145 0 0);
