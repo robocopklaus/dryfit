@@ -12,9 +12,11 @@
 // `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
 // prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
 // counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
+// `pnpm screenshot <dir> [ref] --serve` takes no screenshots either: it serves the Home's pages until stopped, printing
+// their URLs, for a hand check such as with the driver in `scripts/chrome.ts`.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -26,7 +28,8 @@ import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
-import { chrome, compareImages, composeImages } from './compare-images.ts'
+import { screenshotPage } from './chrome.ts'
+import { compareImages, composeImages } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
@@ -63,7 +66,8 @@ const { values, positionals } = parseArgs({
     narrow: { type: 'boolean', default: false },
     dark: { type: 'boolean', default: false },
     locale: { type: 'string' },
-    compare: { type: 'string' }
+    compare: { type: 'string' },
+    serve: { type: 'boolean', default: false }
   }
 })
 const locale = z.enum(locales).optional().parse(values.locale)
@@ -145,64 +149,6 @@ const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> 
   return rendered
 }
 
-/**
- * Whether the page Chrome dumped holds a 3D view that has not drawn: its canvas has no `width` until the renderer is
- * created, which waits for a frame to report the size the canvas fills. Virtual time runs on without a frame, so a busy
- * machine, such as one running several screenshot runs at once, can spend the whole budget before the first (#225).
- * Every blank 3D view seen so far had no `width`; one that has a `width` but drew nothing would pass.
- */
-const hasUndrawnCanvas = (dom: string): boolean => /<canvas(?![^>]*\swidth=)/.test(dom)
-
-/**
- * Screenshots the page at the URL on a screen of the size into the file, a second time if Chrome ends on a signal or the
- * page's 3D view has not drawn, and throws if it still saves no image, with what Chrome wrote to stderr, or one whose 3D
- * view has not drawn. Chrome can abort at launch, before it loads the page, when macOS refuses its own copy of itself
- * (#168).
- */
-const screenshotPage = (url: string, size: string, file: string): void => {
-  // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
-  rmSync(file, { force: true })
-  // Headless Chrome draws WebGL only through SwiftShader; the virtual time budget lets the scene render first.
-  const run = () =>
-    spawnSync(
-      chrome,
-      [
-        '--headless=new',
-        `--user-data-dir=${join(runDirectory, 'chrome')}`,
-        '--use-angle=swiftshader',
-        '--enable-unsafe-swiftshader',
-        '--hide-scrollbars',
-        // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
-        `--blink-settings=preferredColorScheme=${values.dark ? 0 : 1}`,
-        // The app picks the locale the browser prefers, as it sets no cookie of its own, so the base locale is asked for
-        // too, whatever language the machine prefers.
-        `--accept-lang=${locale ?? baseLocale}`,
-        `--window-size=${size}`,
-        '--virtual-time-budget=20000',
-        '--dump-dom',
-        `--screenshot=${file}`,
-        url
-      ],
-      // The DOM of a large Home's page may outgrow the default buffer of 1 MiB, which would kill Chrome.
-      { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: Infinity }
-    )
-  let result = run()
-  if (result.signal !== null) {
-    console.warn(`Chrome ended on ${result.signal} on ${url} at ${size}, trying again:\n${result.stderr}`)
-    result = run()
-  } else if (hasUndrawnCanvas(result.stdout)) {
-    console.warn(`The 3D view of ${url} at ${size} had not drawn, trying again.`)
-    result = run()
-  }
-  if (result.error) throw result.error
-  if (result.status !== 0 || !existsSync(file))
-    throw new Error(
-      `Chrome saved no image of ${url} at ${size}, ending on ${result.signal ?? `status ${result.status}`}:\n${result.stderr}`
-    )
-  if (hasUndrawnCanvas(result.stdout))
-    throw new Error(`The 3D view of ${url} at ${size} had not drawn, twice: ${file} shows a blank canvas.`)
-}
-
 /** Screenshots each page from the dev server on the port, on each screen. */
 const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   for (const page of pages) {
@@ -213,14 +159,37 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
     writeFileSync(join(output, `${slugOf(page.name)}${localeSuffix}.html`), html)
     for (const { suffix, size } of screens) {
       const file = join(output, `${slugOf(page.name)}${localeSuffix}${colourSchemeSuffix}${suffix}.png`)
-      screenshotPage(url, size, file)
+      screenshotPage(url, size, file, { profile: join(runDirectory, 'chrome'), isDark: values.dark, locale })
       console.log(file)
     }
   }
 }
 
-/** Serves the app from the directory while the pages are screenshot, and stops the server once it is done. */
-const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> => {
+/**
+ * Prints the URL of the start page and of each of the Home's pages once the dev server on the port answers, and waits
+ * until the run is stopped.
+ */
+const serveUntilStopped = async (pages: Page[], port: number): Promise<void> => {
+  // Listening for the signal keeps the run alive to drop its database.
+  const stopped = new Promise(stop => {
+    process.once('SIGINT', stop)
+    process.once('SIGTERM', stop)
+  })
+  const url = `http://localhost:${port}`
+  const { status } = await renderOnceUp(url, 200)
+  if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
+  console.log(
+    [
+      `Serving the Home at ${url}, its pages:`,
+      ...pages.map(({ path, name }) => `${url}${path} ${name}`),
+      `Stop it with \`kill ${process.pid}\`, which drops its database.`
+    ].join('\n')
+  )
+  await stopped
+}
+
+/** Serves the app from the directory during the run's use of its port, and stops the server once it is done. */
+const serve = async (root: string, during: (port: number) => Promise<void>): Promise<void> => {
   // Picked just before the server takes it, so no other run can take it in between.
   const port = await freePort()
   const logFile = openSync(log, 'w')
@@ -236,14 +205,17 @@ const serveAndScreenshot = async (root: string, pages: Page[]): Promise<void> =>
   // Listening at once turns a failed start into a rejection instead of a crash.
   const exited = once(server, 'exit')
   try {
-    await screenshotPages(pages, port)
+    await during(port)
   } finally {
     server.kill()
     await exited.catch(() => undefined)
   }
 }
 
-/** Migrates the database and saves the Home to it with the code in the directory, then screenshots its pages asked for. */
+/**
+ * Migrates the database and saves the Home to it with the code in the directory, then screenshots its pages asked for, or
+ * serves them with `--serve`.
+ */
 const screenshotCode = async (root: string): Promise<void> => {
   const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
   try {
@@ -261,6 +233,10 @@ const screenshotCode = async (root: string): Promise<void> => {
       if (path === undefined || name === undefined) throw new Error(`\`pnpm seed\` printed no page: ${line}`)
       return { name, path, status: 200 }
     })
+  if (values.serve) {
+    await serve(root, port => serveUntilStopped(homePages, port))
+    return
+  }
   // The run's database holds only the Home, so the start page lists it alone.
   const pages = [
     { name: 'Homes', path: '/', status: 200 },
@@ -268,7 +244,7 @@ const screenshotCode = async (root: string): Promise<void> => {
     { name: 'Page not found', path: '/homes/no-such-home', status: 404 }
   ].filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
-  await serveAndScreenshot(root, pages)
+  await serve(root, port => screenshotPages(pages, port))
 }
 
 mkdirSync(output, { recursive: true })

@@ -11,7 +11,6 @@ const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 const MOBILE_QUERY = '(max-width: 767px)'
-const isMobileScreen = () => window.matchMedia(MOBILE_QUERY).matches
 
 const subscribeToScreen = (onChange: () => void): (() => void) => {
   const mql = window.matchMedia(MOBILE_QUERY)
@@ -34,7 +33,9 @@ const SidebarContext = React.createContext<Partial<Record<SidebarSide, SidebarCo
 
 function useSidebar(side: SidebarSide = 'left') {
   const context = React.useContext(SidebarContext)[side]
-  if (!context) throw new Error(`useSidebar must be used within a SidebarProvider of the ${side} side.`)
+  if (!context) {
+    throw new Error(`useSidebar must be used within a SidebarProvider of the ${side} side.`)
+  }
   return context
 }
 
@@ -47,7 +48,11 @@ interface SidebarProviderProps extends React.ComponentProps<'div'> {
 function SidebarProvider({ defaultOpen = true, side = 'left', className, children, ...props }: SidebarProviderProps) {
   const outerSidebars = React.useContext(SidebarContext)
   // The server renders a wide screen.
-  const isMobile = React.useSyncExternalStore(subscribeToScreen, isMobileScreen, () => false)
+  const isMobile = React.useSyncExternalStore(
+    subscribeToScreen,
+    () => window.matchMedia(MOBILE_QUERY).matches,
+    () => false
+  )
   const [isOpenMobile, setOpenMobile] = React.useState(false)
   const [isOpen, setOpen] = React.useState(defaultOpen)
 
@@ -58,8 +63,9 @@ function SidebarProvider({ defaultOpen = true, side = 'left', className, childre
       return
     }
     setOpen(!isOpen)
-    if (side === 'left')
+    if (side === 'left') {
       document.cookie = `${SIDEBAR_COOKIE_NAME}=${!isOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+    }
   }, [isMobile, isOpen, side])
 
   React.useEffect(() => {
@@ -96,7 +102,7 @@ interface SideProps {
 }
 
 /** Collapses offcanvas on a wide screen and is a sheet on a narrow one: there is no icon rail. */
-function Sidebar({ side = 'left', className, children, ...props }: React.ComponentProps<'div'> & SideProps) {
+function Sidebar({ side = 'left', children, ...props }: React.ComponentProps<'div'> & SideProps) {
   const { isMobile, isOpen, isOpenMobile, setOpenMobile } = useSidebar(side)
 
   if (isMobile) {
@@ -132,10 +138,7 @@ function Sidebar({ side = 'left', className, children, ...props }: React.Compone
       />
       <div
         data-slot="sidebar-container"
-        className={cn(
-          'fixed inset-y-0 z-10 hidden h-svh w-64 transition-[left,right] duration-200 ease-linear group-data-[side=left]:left-0 group-data-[side=left]:border-r group-data-[side=left]:group-data-[collapsible=offcanvas]:-left-64 group-data-[side=right]:right-0 group-data-[side=right]:border-l group-data-[side=right]:group-data-[collapsible=offcanvas]:-right-64 md:flex',
-          className
-        )}
+        className="fixed inset-y-0 z-10 hidden h-svh w-64 transition-[left,right] duration-200 ease-linear group-data-[side=left]:left-0 group-data-[side=left]:border-r group-data-[side=left]:group-data-[collapsible=offcanvas]:-left-64 group-data-[side=right]:right-0 group-data-[side=right]:border-l group-data-[side=right]:group-data-[collapsible=offcanvas]:-right-64 md:flex"
         {...props}
       >
         <div data-sidebar="sidebar" data-slot="sidebar-inner" className="flex size-full flex-col bg-sidebar">
@@ -185,48 +188,34 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
+function SidebarContent(props: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="sidebar-content"
       data-sidebar="content"
-      className={cn('no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto', className)}
+      className="no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto"
       {...props}
     />
   )
 }
 
-function SidebarGroup({ className, ...props }: React.ComponentProps<'div'>) {
+function SidebarGroup(props: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="sidebar-group"
       data-sidebar="group"
-      className={cn('relative flex w-full min-w-0 flex-col p-2', className)}
+      className="relative flex w-full min-w-0 flex-col p-2"
       {...props}
     />
   )
 }
 
-function SidebarMenu({ className, ...props }: React.ComponentProps<'ul'>) {
-  return (
-    <ul
-      data-slot="sidebar-menu"
-      data-sidebar="menu"
-      className={cn('flex w-full min-w-0 flex-col gap-0', className)}
-      {...props}
-    />
-  )
+function SidebarMenu(props: React.ComponentProps<'ul'>) {
+  return <ul data-slot="sidebar-menu" data-sidebar="menu" className="flex w-full min-w-0 flex-col gap-0" {...props} />
 }
 
-function SidebarMenuItem({ className, ...props }: React.ComponentProps<'li'>) {
-  return (
-    <li
-      data-slot="sidebar-menu-item"
-      data-sidebar="menu-item"
-      className={cn('group/menu-item relative', className)}
-      {...props}
-    />
-  )
+function SidebarMenuItem(props: React.ComponentProps<'li'>) {
+  return <li data-slot="sidebar-menu-item" data-sidebar="menu-item" className="group/menu-item relative" {...props} />
 }
 
 /** Marks a link to the current page, as the router gives it `aria-current`. */
@@ -247,30 +236,25 @@ function SidebarMenuButton({ render, className, ...props }: useRender.ComponentP
   })
 }
 
-function SidebarMenuSub({ className, ...props }: React.ComponentProps<'ul'>) {
+function SidebarMenuSub(props: React.ComponentProps<'ul'>) {
   return (
     <ul
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
-      className={cn(
-        'mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5',
-        className
-      )}
+      className="mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5"
       {...props}
     />
   )
 }
 
 /** Marks a link to the current page, as the router gives it `aria-current`. */
-function SidebarMenuSubButton({ render, className, ...props }: useRender.ComponentProps<'a'>) {
+function SidebarMenuSubButton({ render, ...props }: useRender.ComponentProps<'a'>) {
   return useRender({
     defaultTagName: 'a',
     props: mergeProps<'a'>(
       {
-        className: cn(
-          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground',
-          className
-        )
+        className:
+          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground'
       },
       props
     ),

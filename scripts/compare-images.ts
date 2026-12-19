@@ -4,8 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-
-export const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+import { chrome } from './chrome.ts'
 
 /** The names of the images in each group, sorted. */
 export interface Comparison {
