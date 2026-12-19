@@ -45,7 +45,8 @@ export const PlacePage = ({ home, storey, room, switches, children, view, detail
       )
     })
   return (
-    // Open on a wide screen each time the page opens, as the right sidebar's provider writes no cookie.
+    // Open on a wide screen each time the page mounts, as the right sidebar's provider writes no cookie: a Room page
+    // mounts anew for each Room, and keeps its state as its Furnishings switch.
     <SidebarProvider side="right" className="min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <PageHeader

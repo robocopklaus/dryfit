@@ -112,7 +112,7 @@ const HomeTree = ({ home }: HomeTreeProps) => (
 
 interface HomeSwitcherProps {
   readonly home: Home
-  readonly homes: Omit<Home, 'products' | 'storeys'>[]
+  readonly homes: Awaited<ReturnType<typeof loadHomes>>
 }
 
 /** The Home's Name, opening a menu of every Home by Name, each linking to its page, and of the link to the Homes. */
@@ -160,7 +160,11 @@ const AppSidebar = () => {
     // Following a link closes the sheet on a narrow screen, which would otherwise cover the page the link opens.
     <Sidebar onClick={({ target }) => target instanceof Element && target.closest('a') && setOpenMobile(false)}>
       <SidebarHeader className="h-12 justify-center border-b">
-        {home ? <HomeSwitcher home={home} homes={homes} /> : <span className="px-2 font-semibold">{m.appName()}</span>}
+        {home ? (
+          <HomeSwitcher home={home} homes={homes} />
+        ) : (
+          <span className="px-2 text-sm font-semibold">{m.appName()}</span>
+        )}
       </SidebarHeader>
       <SidebarContent>
         {home ? (

@@ -45,7 +45,7 @@ interface SidebarProviderProps extends React.ComponentProps<'div'> {
 }
 
 function SidebarProvider({ defaultOpen = true, side = 'left', className, children, ...props }: SidebarProviderProps) {
-  const sidebars = React.useContext(SidebarContext)
+  const outerSidebars = React.useContext(SidebarContext)
   // The server renders a wide screen.
   const isMobile = React.useSyncExternalStore(subscribeToScreen, isMobileScreen, () => false)
   const [isOpenMobile, setOpenMobile] = React.useState(false)
@@ -74,8 +74,8 @@ function SidebarProvider({ defaultOpen = true, side = 'left', className, childre
   }, [side, toggleSidebar])
 
   const contextValue = React.useMemo(
-    () => ({ ...sidebars, [side]: { isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar } }),
-    [sidebars, side, isOpen, isMobile, isOpenMobile, toggleSidebar]
+    () => ({ ...outerSidebars, [side]: { isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar } }),
+    [outerSidebars, side, isOpen, isMobile, isOpenMobile, toggleSidebar]
   )
 
   return (
@@ -156,8 +156,7 @@ function SidebarTrigger({ side = 'left', ...props }: React.ComponentProps<typeof
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      {...props}
-      onClick={toggleSidebar}
+      {...mergeProps<typeof Button>({ onClick: toggleSidebar }, props)}
     >
       {side === 'left' ? <PanelLeftIcon /> : <PanelRightIcon />}
       <span className="sr-only">{side === 'left' ? m.toggleSidebar() : m.toggleDetails()}</span>
