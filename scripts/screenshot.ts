@@ -4,13 +4,14 @@
 // its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was
 // killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
-// contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`, and
+// contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`,
 // `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
-// `<name>-<locale>-narrow.png`. Beside the Home's pages it takes the start page and the not-found page, and beside each
-// image it saves the page's HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`.
-// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images of two runs are identical,
-// which differ, which are new in <dir> and which are gone from it, counting only `*.png`, and writes each image that
-// differs into <dir>/compared/, before and after side by side.
+// `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of the light one, as
+// `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages it takes the start
+// page and the not-found page, and beside each image it saves the page's HTML as the server renders it, as
+// `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
+// prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
+// counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -60,6 +61,7 @@ const { values, positionals } = parseArgs({
     file: { type: 'string' },
     only: { type: 'string' },
     narrow: { type: 'boolean', default: false },
+    dark: { type: 'boolean', default: false },
     locale: { type: 'string' },
     compare: { type: 'string' }
   }
@@ -67,6 +69,8 @@ const { values, positionals } = parseArgs({
 const locale = z.enum(locales).optional().parse(values.locale)
 /** Follows the page's name in its image's name, before the screen's suffix. */
 const localeSuffix = locale === undefined ? '' : `-${locale}`
+/** Follows the locale's suffix in a dark image's name. */
+const colourSchemeSuffix = values.dark ? '-dark' : ''
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
 if (values.compare !== undefined) {
   const comparison = compareImages(resolve(values.compare), resolve(directory))
@@ -168,6 +172,8 @@ const screenshotPage = (url: string, size: string, file: string): void => {
         '--use-angle=swiftshader',
         '--enable-unsafe-swiftshader',
         '--hide-scrollbars',
+        // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
+        `--blink-settings=preferredColorScheme=${values.dark ? 0 : 1}`,
         // The app picks the locale the browser prefers, as it sets no cookie of its own, so the base locale is asked for
         // too, whatever language the machine prefers.
         `--accept-lang=${locale ?? baseLocale}`,
@@ -206,7 +212,7 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
     if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
     writeFileSync(join(output, `${slugOf(page.name)}${localeSuffix}.html`), html)
     for (const { suffix, size } of screens) {
-      const file = join(output, `${slugOf(page.name)}${localeSuffix}${suffix}.png`)
+      const file = join(output, `${slugOf(page.name)}${localeSuffix}${colourSchemeSuffix}${suffix}.png`)
       screenshotPage(url, size, file)
       console.log(file)
     }
