@@ -39,6 +39,8 @@ A link styled as a button is a `Link` with `buttonVariants`, so it stays a link 
 
 A search param's default has one URL, the one without the param: a link to the default drops it, and the route redirects any value that means the default or names nothing to that URL, so exactly one link of a switch is current. `src/router.tsx` parses every search param as a string, so `dryfit/string-search-param` reports a schema in `validateSearch`, or one it names, that accepts no string, such as `z.literal(true)` for `z.literal('true')`.
 
+A route's component stays mounted, its state with it, when its path params change. State a page starts afresh for each path, such as the Room page's right sidebar, open on each Room, comes from the route's `remountDeps` keyed by its path params; a change of search params, such as to another Furnishing, keeps it.
+
 Pass a value prop of an R3F element or a drei control, such as a position or a `target`, as a tuple or a number, not as a three object built while rendering: R3F compares an object prop by reference and copies each new one in, undoing what the user changed since, such as a pan.
 
 Measure a three object, such as its bounds with `Box3.setFromObject`, before R3F mounts it, in the `useMemo` that makes it: three measures in the world, so measuring a mounted object adds where it stands, once more on each render.
