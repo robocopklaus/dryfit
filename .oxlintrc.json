@@ -13,6 +13,7 @@
   "ignorePatterns": ["src/paraglide/**", "src/routeTree.gen.ts", ".claude/skills/shadcn/**"],
   "rules": {
     "dryfit/boolean-prefix": "error",
+    "dryfit/boolean-property-prefix": "error",
     "dryfit/link-styled-as-button": "error",
     "dryfit/colocated-import": "error",
     "dryfit/named-object-type": "error",
@@ -137,7 +138,14 @@
     {
       "files": ["src/components/ui/**"],
       "rules": {
-        "dryfit/link-styled-as-button": "off"
+        "dryfit/link-styled-as-button": "off",
+        "dryfit/boolean-property-prefix": "off"
+      }
+    },
+    {
+      "files": ["scripts/oxlint-ast.ts"],
+      "rules": {
+        "dryfit/boolean-property-prefix": "off"
       }
     },
     {

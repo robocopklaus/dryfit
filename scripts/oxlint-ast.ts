@@ -11,11 +11,14 @@ export interface TypeAnnotation {
 }
 
 /**
- * An initializer: a function carries its return type, a unary, binary or logical expression its operator, and a logical
- * expression its two sides.
+ * An initializer: a function carries its return type, a unary, binary or logical expression its operator, a logical
+ * expression its two sides, a literal its value and a call what it calls with which arguments.
  */
 export interface Initializer extends Node {
   returnType?: TypeAnnotation | null
+  value?: unknown
+  callee?: Callee
+  arguments?: Initializer[]
   operator?: string
   left?: Initializer
   right?: Initializer
@@ -111,6 +114,16 @@ export interface JsxOpeningElement extends Node {
 
 export interface DeclaratorVisitor {
   VariableDeclarator: (node: Declarator) => void
+}
+
+/** A property of an interface or a type literal, such as `isOpen?: boolean`. */
+export interface PropertySignature extends Node {
+  key: Identifier & Node
+  typeAnnotation?: TypeAnnotation | null
+}
+
+export interface PropertySignatureVisitor {
+  TSPropertySignature: (node: PropertySignature) => void
 }
 
 export interface TypeLiteralVisitor {
