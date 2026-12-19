@@ -98,6 +98,7 @@
   /* PROTOTYPE (prototype/group-b): the views' paper and the Plan's tokens, today's look. */
   --paper: #ffffff;
   --plan-room: oklch(0.97 0 0);
+  --plan-room-active: oklch(0.93 0 0);
   --plan-line: oklch(0.145 0 0);
   --plan-text: oklch(0.556 0 0);
   --plan-fixture-fill: none;
@@ -124,6 +125,8 @@
   --conflict: #e2401b;
   --paper: #f3f0e8;
   --plan-room: #fbfaf6;
+  /* A Room whose inside sizes show: neutral, as the one signal colour means only a Piece that does not fit. */
+  --plan-room-active: #ece7da;
   --plan-line: #2e2c29;
   --plan-text: #66615a;
   --plan-fixture-fill: #d9d4c7;

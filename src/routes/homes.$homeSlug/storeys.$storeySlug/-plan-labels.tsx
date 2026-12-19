@@ -71,6 +71,17 @@ export const Length = ({ bounds, segment, role, metreFormat, isUnmeasured }: Len
   )
 }
 
+/** Whether the point lies inside the polygon, by counting crossings of a ray. */
+export const isInsidePolygon = ([x, y]: Point, polygon: Point[]): boolean => {
+  let isIn = false
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [ax, ay] = polygon[i]!
+    const [bx, by] = polygon[j]!
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) isIn = !isIn
+  }
+  return isIn
+}
+
 const overlaps = (a: DOMRect, b: DOMRect, gap = 2): boolean =>
   a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap
 

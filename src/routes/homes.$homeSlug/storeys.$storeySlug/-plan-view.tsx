@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- PROTOTYPE: a Room picked by pointer only; the spec needs a keyboard way. */
 import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
@@ -19,7 +20,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { ViewControls } from '../-view-controls.tsx'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { ChainLabels, ChainLines } from './-plan-chains.tsx'
-import { Length, placedAt, useLabelCollisions } from './-plan-labels.tsx'
+import { isInsidePolygon, Length, placedAt, useLabelCollisions } from './-plan-labels.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -107,7 +108,21 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
   const pxPerMm = usePxPerMm(frame, width)
-  useLabelCollisions(frame, !isChains)
+  useLabelCollisions(frame, true)
+  // PROTOTYPE, variant 3: a Room's inside sizes show while the pointer is over it, or after a click or tap on it, which
+  // holds them until the next click outside it; the chains outside show the rest.
+  const [hoveredRoom, setHoveredRoom] = useState<string>()
+  const [pinnedRoom, setPinnedRoom] = useState<string>()
+  const activeRoom = pinnedRoom ?? hoveredRoom
+  const isShowingLengths = (roomId: string): boolean => !isChains || roomId === activeRoom
+  const roomAt = (event: React.PointerEvent | React.MouseEvent): string | undefined => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    const point: [number, number] = [
+      left + ((event.clientX - rect.left) / rect.width) * width,
+      top - ((event.clientY - rect.top) / rect.height) * height
+    ]
+    return storey.rooms.find(room => isInsidePolygon(point, room.footprint))?.id
+  }
   const stretchesByRoom = storey.rooms.map(stretchesOf)
   const unmeasuredByRoom = storey.rooms.map(unmeasuredSizesOf)
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -124,7 +139,18 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
             land where the SVG draws their Rooms and edges. */}
           <div
             ref={frame}
-            className="relative"
+            className={`relative ${isChains && hoveredRoom ? 'cursor-pointer' : ''}`}
+            onPointerMove={isChains ? event => setHoveredRoom(roomAt(event)) : undefined}
+            onPointerLeave={isChains ? () => setHoveredRoom(undefined) : undefined}
+            onClick={
+              isChains
+                ? event => {
+                    if (event.target instanceof Element && event.target.closest('a')) return
+                    const room = roomAt(event)
+                    setPinnedRoom(pinned => (pinned === room ? undefined : room))
+                  }
+                : undefined
+            }
             style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
           >
             {/* SVG counts y downward, the Plan upward, so y is negated to show the Storey from above, not mirrored. */}
@@ -138,7 +164,7 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
                 <polygon
                   key={room.id}
                   points={room.footprint.map(svgPoint).join(' ')}
-                  style={{ fill: 'var(--plan-room)' }}
+                  style={{ fill: room.id === activeRoom ? 'var(--plan-room-active)' : 'var(--plan-room)' }}
                 />
               ))}
               {storey.rooms.flatMap(room =>
@@ -186,65 +212,67 @@ export const PlanView = ({ homeSlug, storey, pieces, controls }: PlanViewProps) 
                   .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
               )}
             </svg>
-            {!isChains &&
-              storey.rooms.flatMap((room, roomIndex) =>
-                segmentsOf(room.footprint).flatMap((edge, i) => {
-                  const edgeKey = `${room.id}-${i}`
-                  const isBroken = room.openings.some(opening => 'edge' in opening && opening.edge === i)
-                  return [
-                    <Length
-                      key={edgeKey}
-                      bounds={bounds}
-                      segment={edge}
-                      role={isBroken ? { kind: 'whole', edge: edgeKey } : { kind: 'edge' }}
-                      metreFormat={metreFormat}
-                      isUnmeasured={unmeasuredByRoom[roomIndex]?.isEdgeLengthUnmeasured}
-                    />,
-                    ...room.openings.flatMap((opening, j) =>
-                      'edge' in opening && opening.edge === i
-                        ? [
-                            <Length
-                              key={`${edgeKey}-o${j}`}
-                              bounds={bounds}
-                              segment={[
-                                pointAlong(edge, opening.offset),
-                                pointAlong(edge, opening.offset + opening.width)
-                              ]}
-                              role={{ kind: 'part', edge: edgeKey }}
-                              metreFormat={metreFormat}
-                              isUnmeasured={unmeasuredByRoom[roomIndex]?.isOpeningWidthUnmeasured[j]}
-                            />
-                          ]
-                        : []
-                    ),
-                    ...(stretchesByRoom[roomIndex]?.[i] ?? []).map((stretch, j) => (
+            {storey.rooms.flatMap((room, roomIndex) =>
+              !isShowingLengths(room.id)
+                ? []
+                : segmentsOf(room.footprint).flatMap((edge, i) => {
+                    const edgeKey = `${room.id}-${i}`
+                    const isBroken = room.openings.some(opening => 'edge' in opening && opening.edge === i)
+                    return [
                       <Length
-                        key={`${edgeKey}-s${j}`}
+                        key={edgeKey}
                         bounds={bounds}
-                        segment={stretch}
-                        role={{ kind: 'part', edge: edgeKey }}
+                        segment={edge}
+                        role={isBroken ? { kind: 'whole', edge: edgeKey } : { kind: 'edge' }}
                         metreFormat={metreFormat}
-                        isUnmeasured={unmeasuredByRoom[roomIndex]?.isStretchLengthUnmeasured[i]?.[j]}
+                        isUnmeasured={unmeasuredByRoom[roomIndex]?.isEdgeLengthUnmeasured}
+                      />,
+                      ...room.openings.flatMap((opening, j) =>
+                        'edge' in opening && opening.edge === i
+                          ? [
+                              <Length
+                                key={`${edgeKey}-o${j}`}
+                                bounds={bounds}
+                                segment={[
+                                  pointAlong(edge, opening.offset),
+                                  pointAlong(edge, opening.offset + opening.width)
+                                ]}
+                                role={{ kind: 'part', edge: edgeKey }}
+                                metreFormat={metreFormat}
+                                isUnmeasured={unmeasuredByRoom[roomIndex]?.isOpeningWidthUnmeasured[j]}
+                              />
+                            ]
+                          : []
+                      ),
+                      ...(stretchesByRoom[roomIndex]?.[i] ?? []).map((stretch, j) => (
+                        <Length
+                          key={`${edgeKey}-s${j}`}
+                          bounds={bounds}
+                          segment={stretch}
+                          role={{ kind: 'part', edge: edgeKey }}
+                          metreFormat={metreFormat}
+                          isUnmeasured={unmeasuredByRoom[roomIndex]?.isStretchLengthUnmeasured[i]?.[j]}
+                        />
+                      ))
+                    ]
+                  })
+            )}
+            {storey.rooms.flatMap((room, roomIndex) =>
+              !isShowingLengths(room.id)
+                ? []
+                : fixtureEdgesShowingLength(room).flatMap((edges, i) =>
+                    edges.map((edge, j) => (
+                      <Length
+                        key={`${room.id}-f${i}-${j}`}
+                        bounds={bounds}
+                        segment={edge}
+                        role={{ kind: 'fixture' }}
+                        metreFormat={metreFormat}
+                        isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
                       />
                     ))
-                  ]
-                })
-              )}
-            {!isChains &&
-              storey.rooms.flatMap((room, roomIndex) =>
-                fixtureEdgesShowingLength(room).flatMap((edges, i) =>
-                  edges.map((edge, j) => (
-                    <Length
-                      key={`${room.id}-f${i}-${j}`}
-                      bounds={bounds}
-                      segment={edge}
-                      role={{ kind: 'fixture' }}
-                      metreFormat={metreFormat}
-                      isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
-                    />
-                  ))
-                )
-              )}
+                  )
+            )}
             {isChains && (
               <ChainLabels
                 storey={storey}
