@@ -6,11 +6,7 @@ import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { BoxesWithConflicts, PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
-
-/** The colour of a box whose Product has none of its own. */
-const neutralColour = '#737373'
-/** The colour marking a Piece that does not fit. */
-const conflictColour = '#dc2626'
+import { tokenColour } from '../-surfaces-view.tsx'
 
 interface PieceBoxMeshProps {
   readonly box: PieceBox
@@ -21,26 +17,29 @@ interface PieceBoxMeshProps {
 
 /**
  * A Piece's box, raised from its corners seen from above, in its Product's colour, one that does not fit glowing and
- * edged in red.
+ * edged in the colour of a conflict.
  */
-const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFilled }: PieceBoxMeshProps) => (
-  <mesh position={[0, 0, bottom]}>
-    <extrudeGeometry
-      args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
-    />
-    {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
-    <meshStandardMaterial
-      visible={isFilled}
-      color={product.colour ?? neutralColour}
-      emissive={isFitting ? '#000000' : conflictColour}
-      emissiveIntensity={0.5}
-      polygonOffset
-      polygonOffsetFactor={1}
-      polygonOffsetUnits={1}
-    />
-    <Edges color={isFitting ? '#262626' : conflictColour} lineWidth={isFitting ? 1 : 3} />
-  </mesh>
-)
+const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFilled }: PieceBoxMeshProps) => {
+  const conflictColour = tokenColour('conflict')
+  return (
+    <mesh position={[0, 0, bottom]}>
+      <extrudeGeometry
+        args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
+      />
+      {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
+      <meshStandardMaterial
+        visible={isFilled}
+        color={product.colour ?? tokenColour('neutral')}
+        emissive={conflictColour}
+        emissiveIntensity={isFitting ? 0 : 0.5}
+        polygonOffset
+        polygonOffsetFactor={1}
+        polygonOffsetUnits={1}
+      />
+      <Edges color={isFitting ? tokenColour('edge') : conflictColour} lineWidth={isFitting ? 1 : 3} />
+    </mesh>
+  )
+}
 
 /**
  * Decodes a model's Draco geometry with the decoder in the `three` package, which the page serves from its own origin,
@@ -93,7 +92,7 @@ interface PiecesProps extends Readonly<BoxesWithConflicts<SavedProduct>> {
 
 /**
  * Each Piece as its Product's model, its box showing while the model loads, or as its box for a Product without one.
- * One that does not fit is marked in red: its box glows, and a model's box shows its edges.
+ * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges.
  */
 export const Pieces = ({ homeSlug, boxes, conflicts }: PiecesProps) =>
   boxes.map((box, i) => {

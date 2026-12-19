@@ -81,6 +81,20 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  /* The 3D views' colours, in a format three reads, as it does not read oklch(). */
+  --floor: #bdbdbd;
+  --wall: #e5e5e5;
+  --ceiling: #d1d1d1;
+  --fixture: #a3a3a3;
+  --railing: #8a8a8a;
+  /* Cork, as an architect's model stands on: the one colour in the view, so the ground reads apart from the Home. */
+  --ground-level: #c9b79c;
+  /* The edges drawn on surfaces and on Pieces. */
+  --edge: #262626;
+  /* A Piece's box whose Product has no colour of its own. */
+  --neutral: #737373;
+  /* A Piece that does not fit. */
+  --conflict: #dc2626;
 }
 
 .dark {
