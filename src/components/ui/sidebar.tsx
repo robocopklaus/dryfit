@@ -3,14 +3,15 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { PanelLeftIcon } from 'lucide-react'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { PanelLeftIcon, PanelRightIcon } from 'lucide-react'
 import { m } from '@/paraglide/messages.js'
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
 const MOBILE_QUERY = '(max-width: 767px)'
+const isMobileScreen = () => window.matchMedia(MOBILE_QUERY).matches
 
 const subscribeToScreen = (onChange: () => void): (() => void) => {
   const mql = window.matchMedia(MOBILE_QUERY)
@@ -26,54 +27,55 @@ interface SidebarContextProps {
   toggleSidebar: () => void
 }
 
-const SidebarContext = React.createContext<SidebarContextProps | null>(null)
+type SidebarSide = 'left' | 'right'
 
-function useSidebar() {
-  const context = React.useContext(SidebarContext)
-  if (!context) {
-    throw new Error('useSidebar must be used within a SidebarProvider.')
-  }
+/** Each sidebar's state by its side, as a provider nested in another adds its own. */
+const SidebarContext = React.createContext<Partial<Record<SidebarSide, SidebarContextProps>>>({})
+
+function useSidebar(side: SidebarSide = 'left') {
+  const context = React.useContext(SidebarContext)[side]
+  if (!context) throw new Error(`useSidebar must be used within a SidebarProvider of the ${side} side.`)
   return context
 }
 
 interface SidebarProviderProps extends React.ComponentProps<'div'> {
   defaultOpen?: boolean
+  /** Only the left one keeps its state in the cookie and toggles on ⌘B, which a right one nested in it leaves alone. */
+  side?: SidebarSide
 }
 
-function SidebarProvider({ defaultOpen = true, className, children, ...props }: SidebarProviderProps) {
+function SidebarProvider({ defaultOpen = true, side = 'left', className, children, ...props }: SidebarProviderProps) {
+  const sidebars = React.useContext(SidebarContext)
   // The server renders a wide screen.
-  const isMobile = React.useSyncExternalStore(
-    subscribeToScreen,
-    () => window.matchMedia(MOBILE_QUERY).matches,
-    () => false
-  )
+  const isMobile = React.useSyncExternalStore(subscribeToScreen, isMobileScreen, () => false)
   const [isOpenMobile, setOpenMobile] = React.useState(false)
   const [isOpen, setOpen] = React.useState(defaultOpen)
 
-  // Toggles the sheet on a narrow screen, and on a wide one the sidebar, keeping its state in the cookie.
+  // Toggles the sheet on a narrow screen, and on a wide one the sidebar, keeping the left one's state in the cookie.
   const toggleSidebar = React.useCallback(() => {
     if (isMobile) {
       setOpenMobile(isOpenBefore => !isOpenBefore)
       return
     }
     setOpen(!isOpen)
-    document.cookie = `${SIDEBAR_COOKIE_NAME}=${!isOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-  }, [isMobile, isOpen])
+    if (side === 'left')
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${!isOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
+  }, [isMobile, isOpen, side])
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+      if (side === 'left' && event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
         event.preventDefault()
         toggleSidebar()
       }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [toggleSidebar])
+  }, [side, toggleSidebar])
 
-  const contextValue = React.useMemo<SidebarContextProps>(
-    () => ({ isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar }),
-    [isOpen, isMobile, isOpenMobile, toggleSidebar]
+  const contextValue = React.useMemo(
+    () => ({ ...sidebars, [side]: { isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar } }),
+    [sidebars, side, isOpen, isMobile, isOpenMobile, toggleSidebar]
   )
 
   return (
@@ -89,22 +91,25 @@ function SidebarProvider({ defaultOpen = true, className, children, ...props }: 
   )
 }
 
-/** On the left; collapses offcanvas on a wide screen and is a sheet on a narrow one: there is no icon rail. */
-function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>) {
-  const { isMobile, isOpen, isOpenMobile, setOpenMobile } = useSidebar()
+interface SideProps {
+  side?: SidebarSide
+}
+
+/** Collapses offcanvas on a wide screen and is a sheet on a narrow one: there is no icon rail. */
+function Sidebar({ side = 'left', className, children, ...props }: React.ComponentProps<'div'> & SideProps) {
+  const { isMobile, isOpen, isOpenMobile, setOpenMobile } = useSidebar(side)
 
   if (isMobile) {
     return (
       <Sheet open={isOpenMobile} onOpenChange={setOpenMobile}>
         <SheetContent
+          side={side}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
           className="w-72 bg-sidebar p-0 text-sidebar-foreground"
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{m.sidebar()}</SheetTitle>
-          </SheetHeader>
+          <SheetTitle className="sr-only">{side === 'left' ? m.sidebar() : m.details()}</SheetTitle>
           <div className="flex h-full w-full flex-col" {...props}>
             {children}
           </div>
@@ -118,6 +123,7 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>)
       className="group peer hidden text-sidebar-foreground md:block"
       data-state={isOpen ? 'expanded' : 'collapsed'}
       data-collapsible={isOpen ? '' : 'offcanvas'}
+      data-side={side}
       data-slot="sidebar"
     >
       <div
@@ -127,7 +133,7 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>)
       <div
         data-slot="sidebar-container"
         className={cn(
-          'fixed inset-y-0 left-0 z-10 hidden h-svh w-64 border-r transition-[left] duration-200 ease-linear group-data-[collapsible=offcanvas]:-left-64 md:flex',
+          'fixed inset-y-0 z-10 hidden h-svh w-64 transition-[left,right] duration-200 ease-linear group-data-[side=left]:left-0 group-data-[side=left]:border-r group-data-[side=left]:group-data-[collapsible=offcanvas]:-left-64 group-data-[side=right]:right-0 group-data-[side=right]:border-l group-data-[side=right]:group-data-[collapsible=offcanvas]:-right-64 md:flex',
           className
         )}
         {...props}
@@ -140,24 +146,21 @@ function Sidebar({ className, children, ...props }: React.ComponentProps<'div'>)
   )
 }
 
-function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+function SidebarTrigger({ side = 'left', ...props }: React.ComponentProps<typeof Button> & SideProps) {
+  const { toggleSidebar } = useSidebar(side)
 
   return (
     <Button
       data-sidebar="trigger"
+      data-side={side}
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
-      onClick={event => {
-        onClick?.(event)
-        toggleSidebar()
-      }}
       {...props}
+      onClick={toggleSidebar}
     >
-      <PanelLeftIcon />
-      <span className="sr-only">{m.toggleSidebar()}</span>
+      {side === 'left' ? <PanelLeftIcon /> : <PanelRightIcon />}
+      <span className="sr-only">{side === 'left' ? m.toggleSidebar() : m.toggleDetails()}</span>
     </Button>
   )
 }
