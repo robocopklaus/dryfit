@@ -24,25 +24,18 @@ interface FlatSurface {
   matrix: Matrix4
 }
 
-/** The stylesheet's tokens the 3D views draw with, beside a Product's own colour. */
-type ColourToken =
-  'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing' | 'ground-level' | 'edge' | 'neutral' | 'conflict'
+/** The stylesheet's tokens the 3D views draw with, beside a Product's own colour, each named in kebab case there. */
+type ColourToken = Surface['term'] | 'edge' | 'neutral' | 'conflict'
 
 /**
  * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
  * page's style, so only a component under the `Canvas`, which renders in the browser alone, calls it.
  */
 export const tokenColour = (token: ColourToken): string =>
-  getComputedStyle(document.documentElement).getPropertyValue(`--${token}`).trim()
+  getComputedStyle(document.documentElement)
+    .getPropertyValue(`--${token.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}`)
+    .trim()
 
-const surfaceTokens: Record<Surface['term'], ColourToken> = {
-  floor: 'floor',
-  wall: 'wall',
-  ceiling: 'ceiling',
-  fixture: 'fixture',
-  railing: 'railing',
-  groundLevel: 'ground-level'
-}
 /**
  * How far each surface is pushed back, so the edges on top of it do not flicker: the Floor further, so a Fixture's
  * outline on it does not either, and the ground further still, so a Floor at the Ground level shows over it.
@@ -94,7 +87,7 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
     <mesh matrix={matrix} matrixAutoUpdate={false}>
       <shapeGeometry args={[shapes]} />
       <meshStandardMaterial
-        color={tokenColour(surfaceTokens[surface.term])}
+        color={tokenColour(surface.term)}
         polygonOffset
         polygonOffsetFactor={offset}
         polygonOffsetUnits={offset}

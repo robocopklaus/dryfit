@@ -20,7 +20,7 @@ interface PieceBoxMeshProps {
  * edged in the colour of a conflict.
  */
 const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFilled }: PieceBoxMeshProps) => {
-  const conflict = tokenColour('conflict')
+  const conflictColour = tokenColour('conflict')
   return (
     <mesh position={[0, 0, bottom]}>
       <extrudeGeometry
@@ -30,13 +30,13 @@ const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFil
       <meshStandardMaterial
         visible={isFilled}
         color={product.colour ?? tokenColour('neutral')}
-        emissive={conflict}
+        emissive={conflictColour}
         emissiveIntensity={isFitting ? 0 : 0.5}
         polygonOffset
         polygonOffsetFactor={1}
         polygonOffsetUnits={1}
       />
-      <Edges color={isFitting ? tokenColour('edge') : conflict} lineWidth={isFitting ? 1 : 3} />
+      <Edges color={isFitting ? tokenColour('edge') : conflictColour} lineWidth={isFitting ? 1 : 3} />
     </mesh>
   )
 }
