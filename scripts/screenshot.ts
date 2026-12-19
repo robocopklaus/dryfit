@@ -6,11 +6,14 @@
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
 // contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`, and
 // `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
-// `<name>-<locale>-narrow.png`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images
-// of two runs are identical, which differ, which are new in <dir> and which are gone from it, counting only `*.png`.
+// `<name>-<locale>-narrow.png`. Beside the Home's pages it takes the start page and the not-found page, and beside each
+// image it saves the page's HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`.
+// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images of two runs are identical,
+// which differ, which are new in <dir> and which are gone from it, counting only `*.png`, and writes each image that
+// differs into <dir>/compared/, before and after side by side.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -22,7 +25,7 @@ import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
-import { compareImages } from './compare-images.ts'
+import { chrome, compareImages, composeImages } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
@@ -66,12 +69,15 @@ const locale = z.enum(locales).optional().parse(values.locale)
 const localeSuffix = locale === undefined ? '' : `-${locale}`
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
 if (values.compare !== undefined) {
-  const groups = Object.entries(compareImages(resolve(values.compare), resolve(directory)))
+  const comparison = compareImages(resolve(values.compare), resolve(directory))
   console.log(
-    groups
+    Object.entries(comparison)
       .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
       .join('\n')
   )
+  const compared = join(resolve(directory), 'compared')
+  composeImages(resolve(values.compare), resolve(directory), comparison.different, compared)
+  if (comparison.different.length > 0) console.log(`Before and after side by side: ${compared}`)
   process.exit()
 }
 // Resolved here, as `pnpm seed` runs in the code's own directory.
@@ -81,7 +87,6 @@ const parts = values.only?.split(',')
 const firstFullSeed = 'a34e418'
 if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
   throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
-const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const output = resolve(directory)
 const log = join(output, 'vite.log')
 // Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
@@ -95,6 +100,13 @@ const env = { ...process.env, DATABASE_URL: databaseUrlNamed(`${databasePrefix}$
 interface Page {
   name: string
   path: string
+  /** The status the server answers the page with. */
+  status: number
+}
+
+interface RenderedPage {
+  status: number
+  html: string
 }
 
 interface Screen {
@@ -113,17 +125,20 @@ const screens: Screen[] = [
   ...(values.narrow ? [{ suffix: '-narrow', size: '500,844' }] : [])
 ]
 
-/** The status the page at the URL answers with once the dev server is up, after at most a minute. */
-const statusOnceUp = async (url: string): Promise<number> => {
-  let status = 0
-  for (let attempt = 0; attempt < 60 && status !== 200; attempt++) {
-    status = await fetch(url).then(
-      response => response.status,
-      () => 0
+/**
+ * The page at the URL as the server renders it in the run's locale, once it answers with the status, after at most a
+ * minute, as the dev server starts up.
+ */
+const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> => {
+  let rendered: RenderedPage = { status: 0, html: '' }
+  for (let attempt = 0; attempt < 60 && rendered.status !== status; attempt++) {
+    rendered = await fetch(url, { headers: { 'Accept-Language': locale ?? baseLocale } }).then(
+      async response => ({ status: response.status, html: await response.text() }),
+      () => ({ status: 0, html: '' })
     )
-    if (status !== 200) await sleep(1000)
+    if (rendered.status !== status) await sleep(1000)
   }
-  return status
+  return rendered
 }
 
 /**
@@ -187,8 +202,9 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   for (const page of pages) {
     const url = `http://localhost:${port}${page.path}`
     // The first answer also warms the server up.
-    const status = await statusOnceUp(url)
-    if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
+    const { status, html } = await renderOnceUp(url, page.status)
+    if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
+    writeFileSync(join(output, `${slugOf(page.name)}${localeSuffix}.html`), html)
     for (const { suffix, size } of screens) {
       const file = join(output, `${slugOf(page.name)}${localeSuffix}${suffix}.png`)
       screenshotPage(url, size, file)
@@ -231,15 +247,20 @@ const screenshotCode = async (root: string): Promise<void> => {
   }
   // `pnpm seed` prints the path and name of each page, one `<path> <name>` per line.
   const seedOutput = execFileSync('pnpm', ['--silent', 'seed', ...seedArguments], { cwd: root, env, encoding: 'utf8' })
-  const pages = seedOutput
+  const homePages = seedOutput
     .trim()
     .split('\n')
-    .map(line => {
+    .map((line): Page => {
       const [, path, name] = /^(\/\S*) (.+)$/.exec(line) ?? []
       if (path === undefined || name === undefined) throw new Error(`\`pnpm seed\` printed no page: ${line}`)
-      return { name, path }
+      return { name, path, status: 200 }
     })
-    .filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
+  // The run's database holds only the Home, so the start page lists it alone.
+  const pages = [
+    { name: 'Homes', path: '/', status: 200 },
+    ...homePages,
+    { name: 'Page not found', path: '/homes/no-such-home', status: 404 }
+  ].filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
   await serveAndScreenshot(root, pages)
 }

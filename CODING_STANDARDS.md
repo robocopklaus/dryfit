@@ -26,14 +26,14 @@ Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`).
 
 - Build with functions, plain objects and factory functions. A class is the exception for cases that need one, such as a custom `Error` subclass.
 - Give every object shape a name: declare an `interface` and reference it, also in generic arguments, instead of writing an object type literal inline.
-- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`), also for functions that return a boolean (`isSimple`). Destructured booleans keep their source name, and so does a command-line flag's value (`values.replace` for `--replace`).
+- Prefix boolean names with `is`, `has`, `should`, `can`, `will` or `did` (`isOpen`, `hasError`), also for functions that return a boolean (`isSimple`). Destructured booleans keep their source name, and so does a command-line flag's value (`values.replace` for `--replace`), and an interface that mirrors a shape from outside, such as Oxlint's AST in `scripts/oxlint-ast.ts` or the props a component in `src/components/ui/` passes to its primitive (`defaultOpen`).
 - Name type parameters `T` or `T` plus a PascalCase word (`TItem`, `TResult`).
 
 ## UI and text
 
 Render user-facing text via `m.<key>()` (Paraglide), with the key added to every `messages/{locale}.json` (base locale `en`). `pnpm check` enforces matching camelCase keys. Format a number shown to the user in the page's locale with `Intl.NumberFormat`; a unit it lacks, such as m², comes from a message key that takes the formatted number, such as `"{area} m²"`. A size in millimetres groups its digits only from five digits on (`useGrouping: 'min2'`), so a 1200 mm size reads `1200` in every locale.
 
-Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt.
+Build UI from shadcn/ui components: add them with `pnpm dlx shadcn@latest add <component>` instead of hand-writing primitives. The generated files in `src/components/ui/` are ours to adapt: each keeps only the components, props and variants the app uses, its text as message keys, so it passes the lint and `max-lines`; one that needs a removed part again gets it from the CLI.
 
 A link styled as a button is a `Link` with `buttonVariants`, so it stays a link to assistive technology; `dryfit/link-styled-as-button` reports a `Button` that renders one.
 

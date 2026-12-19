@@ -15,6 +15,7 @@ import type {
   JsxAttribute,
   JsxOpeningElement,
   DeclaratorVisitor,
+  PropertySignatureVisitor,
   TypeLiteralVisitor,
   CallVisitor,
   SearchSchemaVisitor,
@@ -28,10 +29,11 @@ const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
 const comparisons = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof'])
 
 /**
- * Whether an initializer is a boolean without type information: a comparison, a negation, or a logical expression
- * between two such booleans.
+ * Whether an initializer is a boolean without type information: `true` or `false`, a comparison, a negation, or a
+ * logical expression between two such booleans.
  */
 const isEvidentlyBoolean = (node: Initializer | null | undefined): boolean => {
+  if (typeof node?.value === 'boolean') return true
   if (node?.type === 'LogicalExpression') return isEvidentlyBoolean(node.left) && isEvidentlyBoolean(node.right)
   if (node?.type === 'UnaryExpression') return node.operator === '!'
   return node?.type === 'BinaryExpression' && comparisons.has(node.operator ?? '')
@@ -139,9 +141,17 @@ export default {
             id.type === 'ArrayPattern' &&
             init?.type === 'ArrayExpression' &&
             !init.elements?.some(element => element?.type === 'SpreadElement')
+          // `useState` gives its state first, starting from its first argument; the setter keeps its `set`.
+          const callee = init?.callee?.type === 'MemberExpression' ? init.callee.property : init?.callee
+          const isState = id.type === 'ArrayPattern' && callee?.name === 'useState'
+          const [state] = id.elements ?? []
           const declarators: Declarator[] = isPairing
             ? (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
-            : [{ id, init }]
+            : isState
+              ? state
+                ? [{ id: state, init: init?.arguments?.[0] }]
+                : []
+              : [{ id, init }]
           for (const { id: declared, init: value } of declarators) {
             const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
             const isBooleanValue = isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value)
@@ -151,6 +161,17 @@ export default {
                 message: `Boolean '${declared.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
               })
           }
+        }
+      })
+    },
+    'boolean-property-prefix': {
+      create: (context: RuleContext): PropertySignatureVisitor => ({
+        TSPropertySignature: ({ key, typeAnnotation }) => {
+          if (key.name && isBoolean(typeAnnotation) && !hasBooleanPrefix(key.name))
+            context.report({
+              node: key,
+              message: `Boolean '${key.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+            })
         }
       })
     },

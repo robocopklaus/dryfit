@@ -58,6 +58,42 @@ test('a name taken from an array of booleans written out starts with a boolean p
   )
 })
 
+const stateBooleanLines = [
+  'const shown = false',
+  'const [open, setOpen] = useState(false)',
+  'const [openMobile, setOpenMobile] = React.useState(true)',
+  'const isHidden = true',
+  'const [isExpanded, setExpanded] = useState(false)',
+  'const [count, setCount] = useState(0)',
+  'const [visible, setVisible] = useState(defaultVisible)'
+]
+
+test('a boolean literal, also as the state useState starts from, is named with a boolean prefix', () => {
+  // The setter keeps the `set` its hook gives it.
+  assert.deepEqual(
+    reportedLines('src/components/ui/probe.tsx', booleanPrefixRule, stateBooleanLines),
+    stateBooleanLines.slice(0, 3)
+  )
+})
+
+const booleanPropertyRule = 'dryfit(boolean-property-prefix)'
+const propertyLines = [
+  'interface Props { vertical?: boolean }',
+  'interface Props { readonly openMobile: boolean }',
+  'interface Props { isVertical?: boolean }',
+  'interface Props { label: string }',
+  'interface Props { onOpenChange: (open: boolean) => void }'
+]
+
+test('a boolean property of an interface starts with a boolean prefix, outside the props shadcn components keep', () => {
+  assert.deepEqual(
+    reportedLines('src/components/probe.tsx', booleanPropertyRule, propertyLines),
+    propertyLines.slice(0, 2)
+  )
+  // Generated components keep the names of the props their primitives take, such as `defaultOpen`.
+  assert.deepEqual(reportedLines('src/components/ui/probe.tsx', booleanPropertyRule, propertyLines), [])
+})
+
 const namedObjectTypeRule = 'dryfit(named-object-type)'
 const objectTypeLines = [
   'const annotated: { width: number } = f()',
