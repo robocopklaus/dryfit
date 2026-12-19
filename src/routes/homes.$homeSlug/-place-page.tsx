@@ -9,6 +9,8 @@ interface PlacePageProps {
   readonly storey?: Storey
   /** Only with its Storey; the page shows the lowest of the three it is given. */
   readonly room?: SavedRoom
+  /** The switches of the view, in the header. */
+  readonly switches?: ReactNode
   /** Shown in the top left corner, over the view. */
   readonly children?: ReactNode
   /**
@@ -21,7 +23,7 @@ interface PlacePageProps {
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
-export const PlacePage = ({ home, storey, room, children, view, below }: PlacePageProps) => {
+export const PlacePage = ({ home, storey, room, switches, children, view, below }: PlacePageProps) => {
   const above: Crumb[] = [homesCrumb()]
   if (storey)
     above.push({
@@ -41,9 +43,9 @@ export const PlacePage = ({ home, storey, room, children, view, below }: PlacePa
     })
   return (
     <>
-      <PageHeader above={above} current={(room ?? storey ?? home).name} />
+      <PageHeader above={above} current={(room ?? storey ?? home).name} switches={switches} />
       <div className="relative flex min-h-0 flex-1 flex-col items-start md:flex-row">
-        <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>
+        {children && <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>}
         {view}
       </div>
       {/* At most half the page, so the view keeps the rest. */}
