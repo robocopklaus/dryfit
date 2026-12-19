@@ -18,11 +18,17 @@ const outsideMessage =
 const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
 const outsideTestsMessage =
   'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
+const outsideGeometryTestsMessage =
+  'Geometry library tests import nothing from outside the geometry library (CODING_STANDARDS.md).'
 const throughIndexMessage = 'Import the domain layer through its index.ts (CODING_STANDARDS.md).'
 const throughGeometryIndexMessage = 'Import the geometry library through its index.ts (CODING_STANDARDS.md).'
 
 const issues = (message: string, ...specifiers: string[]): Issue[] =>
   specifiers.map(specifier => ({ specifier, message }))
+
+/** The specifier a file one directory deeper, in `tests/`, writes for the same file. */
+const deeper = (specifier: string): string =>
+  specifier.startsWith('./') ? `../${specifier.slice(2)}` : specifier.startsWith('../') ? `../${specifier}` : specifier
 
 const sorted = (list: Issue[]): Issue[] =>
   list.toSorted((a, b) => `${a.specifier} ${a.message}`.localeCompare(`${b.specifier} ${b.message}`))
@@ -80,17 +86,19 @@ test('domain code imports only itself, the geometry library and packages that ru
 })
 
 test('domain tests may also import Node built-ins and the test material in scripts/', () => {
-  assertIssues('src/domain/probe.test.ts', specifiers, [
-    ...issues(databaseMessage, ...serverOnly),
+  assertIssues('src/domain/tests/probe.test.ts', specifiers.map(deeper), [
+    ...issues(databaseMessage, ...serverOnly.map(deeper)),
     ...issues(
       outsideTestsMessage,
-      '../lib/db.server.ts',
-      '../lib/geometry/index.ts',
-      '@/lib/geometry/index.ts',
-      '../lib/geometry/plane.ts',
-      '@/lib/geometry/plane.ts',
-      '../lib/utils.ts',
-      '@/lib/utils.ts'
+      ...[
+        '../lib/db.server.ts',
+        '../lib/geometry/index.ts',
+        '@/lib/geometry/index.ts',
+        '../lib/geometry/plane.ts',
+        '@/lib/geometry/plane.ts',
+        '../lib/utils.ts',
+        '@/lib/utils.ts'
+      ].map(deeper)
     )
   ])
 })
@@ -110,28 +118,37 @@ const geometrySpecifiers = [
   '@/domain/index.ts'
 ]
 
-const geometryOutsideIssues = issues(
-  outsideMessage,
+const geometryOutside = [
   '../db.server.ts',
   '../utils.ts',
   '@/lib/utils.ts',
   '../../domain/index.ts',
   '@/domain/index.ts'
-)
+]
 
 test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
   assertIssues('src/lib/geometry/probe.ts', geometrySpecifiers, [
     ...issues(nodeBuiltinRule, 'node:fs', 'fs'),
     ...issues(browserMessage, ...geometryServerOnly),
-    ...geometryOutsideIssues
+    ...issues(outsideMessage, ...geometryOutside)
   ])
 })
 
 test('geometry library tests may also import Node built-ins', () => {
-  assertIssues('src/lib/geometry/probe.test.ts', geometrySpecifiers, [
-    ...issues(browserMessage, ...geometryServerOnly),
-    ...geometryOutsideIssues
-  ])
+  assertIssues(
+    'src/lib/geometry/tests/probe.test.ts',
+    ['../index.ts', ...geometrySpecifiers.map(deeper)],
+    [
+      ...issues(browserMessage, ...geometryServerOnly.map(deeper)),
+      ...issues(outsideGeometryTestsMessage, ...geometryOutside.map(deeper))
+    ]
+  )
+})
+
+test('a test beside the code of the domain layer or the geometry library is linted as that code, so it lies in tests/', () => {
+  for (const path of ['src/domain/probe.test.ts', 'src/lib/geometry/probe.test.ts']) {
+    assertIssues(path, ['node:test'], issues(nodeBuiltinRule, 'node:test'))
+  }
 })
 
 test('code outside the domain layer imports it and the geometry library through their index.ts', () => {

@@ -101,7 +101,7 @@
       }
     },
     {
-      "files": ["src/domain/**/*.test.ts"],
+      "files": ["src/domain/tests/*.test.ts"],
       "plugins": ["import"],
       "rules": {
         "import/no-nodejs-modules": "off",
@@ -121,7 +121,7 @@
                 "message": "Domain tests run without a database (CODING_STANDARDS.md)."
               },
               {
-                "regex": "^(@/|\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
+                "regex": "^(@/|\\.\\./\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
                 "message": "Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md)."
               }
             ]
@@ -155,10 +155,32 @@
       }
     },
     {
-      "files": ["src/lib/geometry/**/*.test.ts"],
+      "files": ["src/lib/geometry/tests/*.test.ts"],
       "plugins": ["import"],
       "rules": {
-        "import/no-nodejs-modules": "off"
+        "import/no-nodejs-modules": "off",
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": [
+                  "drizzle-orm",
+                  "drizzle-orm/*",
+                  "postgres",
+                  "@tanstack/*-start/server*",
+                  "**/*.server",
+                  "**/*.server.*"
+                ],
+                "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
+              },
+              {
+                "regex": "^(@/|\\.\\./\\.\\./)",
+                "message": "Geometry library tests import nothing from outside the geometry library (CODING_STANDARDS.md)."
+              }
+            ]
+          }
+        ]
       }
     },
     {
