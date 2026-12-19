@@ -96,14 +96,15 @@ const StoreyPage = () => {
           <EmptyMessage>{m.noRooms()}</EmptyMessage>
         )
       }
-    >
-      {hasRooms && (
-        <div className="flex flex-wrap gap-2">
-          <ViewSwitch />
-          {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
-        </div>
-      )}
-    </PlacePage>
+      switches={
+        hasRooms && (
+          <>
+            <ViewSwitch />
+            {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
+          </>
+        )
+      }
+    />
   )
 }
 

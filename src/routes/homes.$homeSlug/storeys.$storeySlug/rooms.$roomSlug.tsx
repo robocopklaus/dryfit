@@ -36,7 +36,7 @@ interface FurnishingSwitchProps {
 
 /** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page. */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
-  <SwitchTrack label={m.furnishing()} isVertical>
+  <SwitchTrack label={m.furnishing()}>
     {[{ slug: undefined, label: m.empty() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
       ({ slug, label }) => (
         <Link
@@ -45,7 +45,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           to="."
           search={{ furnishing: slug }}
           activeOptions={{ exact: true }}
-          className={buttonVariants({ variant: 'switch', size: 'sm', className: 'justify-start' })}
+          className={buttonVariants({ variant: 'switch', size: 'sm' })}
         >
           {label}
         </Link>
@@ -173,6 +173,7 @@ const RoomPage = () => {
           <Pieces homeSlug={home.slug} boxes={boxes} conflicts={conflicts} />
         </SurfacesView>
       }
+      switches={room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
       details={
         furnishing && (
           <>
@@ -192,9 +193,7 @@ const RoomPage = () => {
           </>
         )
       }
-    >
-      {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
-    </PlacePage>
+    />
   )
 }
 
