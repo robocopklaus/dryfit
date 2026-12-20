@@ -40,8 +40,9 @@ interface Page {
  * models and its Furnishings in place of any Home saved under its name and returns the path of every page it has: its
  * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
  * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
- * highest, lowest first, then each Storey's page in 3D, with its Plan and, when one of its Rooms has a Furnishing,
- * both furnished, followed by its Rooms', each empty and then with each of its Furnishings.
+ * highest, lowest first, and, when one of its Rooms has a Furnishing, the same furnished. Then come each Storey's page
+ * in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its Rooms', each empty
+ * and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -56,7 +57,10 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
     ...home.storeys
       .toSorted((a, b) => a.elevation - b.elevation)
       .slice(0, -1)
-      .map(({ name }) => ({ name: `${home.name} up to ${name}`, path: `${homePath}?upTo=${slugOf(name)}` }))
+      .map(({ name }) => ({ name: `${home.name} up to ${name}`, path: `${homePath}?upTo=${slugOf(name)}` })),
+    ...(hasFurnishing(home.storeys.flatMap(storey => storey.rooms))
+      ? [{ name: `${home.name} furnished`, path: `${homePath}?furnished=true` }]
+      : [])
   ]
   const saved = await loadHome(homeSlug)
   await db.transaction(async executor => {

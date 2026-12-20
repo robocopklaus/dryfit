@@ -4,8 +4,9 @@ import { EmptyMessage } from '@/components/empty-message.tsx'
 import { buttonVariants } from '@/components/ui/button.tsx'
 import { boxesOfFirstFurnishings, hasFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { Pieces } from './-pieces.tsx'
 import { PlanView } from './-plan-view.tsx'
+import { FurnishedSwitch } from '../-furnished-switch.tsx'
+import { Pieces } from '../-pieces.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
@@ -47,30 +48,6 @@ const ViewSwitch = () => (
 )
 
 /**
- * Links between the Storey empty and furnished, the one shown marked as the current page, each keeping `view`. A
- * `furnished` the page ignores never reaches it: the router redirects to the URL without it.
- */
-const FurnishedSwitch = () => (
-  <SwitchTrack label={m.furnishing()}>
-    {[
-      { furnished: undefined, label: m.empty() },
-      { furnished: 'true' as const, label: m.furnished() }
-    ].map(({ furnished, label }) => (
-      <Link
-        key={label}
-        from={Route.fullPath}
-        to="."
-        search={previous => ({ ...previous, furnished })}
-        activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'switch', size: 'sm' })}
-      >
-        {label}
-      </Link>
-    ))}
-  </SwitchTrack>
-)
-
-/**
  * The Storey's Rooms together, each in its place, as they share the Storey's frame: in 3D, or as its Plan, and empty, or
  * each with the Pieces of its first Furnishing.
  */
@@ -101,7 +78,7 @@ const StoreyPage = () => {
         hasRooms && (
           <>
             <ViewSwitch />
-            {hasFurnishing(storey.rooms) && <FurnishedSwitch />}
+            {hasFurnishing(storey.rooms) && <FurnishedSwitch from={Route.fullPath} />}
           </>
         )
       }

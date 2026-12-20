@@ -55,6 +55,17 @@ export const boxesOfFirstFurnishings = <TProduct extends Product>(
     return first ? boxesOf(room, first, products) : []
   })
 
+/**
+ * The boxes `boxesOfFirstFurnishings` gives for the Storey in the Home's frame, heights up from the Home's reference
+ * level: raised by its elevation, as `surfacesInHome` raises its surfaces, with the same conflicts.
+ */
+export const boxesInHome = <TProduct extends Product>(storey: Storey, products: TProduct[]): PieceBox<TProduct>[] =>
+  boxesOfFirstFurnishings(storey, products).map(box => ({
+    ...box,
+    bottom: box.bottom + storey.elevation,
+    top: box.top + storey.elevation
+  }))
+
 export const isList = ({ value }: z.core.ParsePayload): boolean => Array.isArray(value)
 
 /**

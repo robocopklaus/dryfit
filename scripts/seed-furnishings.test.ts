@@ -112,6 +112,25 @@ test('the seed command prints each Storey’s page and Plan furnished after its 
   )
 })
 
+test('the seed command prints the Home’s page furnished after it is cut away, for a Home with a furnished Room only', async () => {
+  const name = `Test home ${randomUUID()}`
+  const { status, stdout } = seed({ ...home, name })
+
+  assert.equal(status, 0)
+  assert.deepEqual(
+    stdout
+      .split('\n')
+      .filter(line => line !== '' && !line.includes('/storeys/'))
+      .map(line => line.replace(`/homes/${slugOf(name)}`, '').replace(name, 'Home')),
+    [
+      ' Home',
+      '?upTo=cellar Home up to Cellar',
+      '?upTo=ground-floor Home up to Ground floor',
+      '?furnished=true Home furnished'
+    ]
+  )
+})
+
 test('a Home whose model is missing is reported with its Product’s path, and nothing is saved', async () => {
   const name = `Test home ${randomUUID()}`
   const products = home.products?.map(product =>

@@ -6,7 +6,7 @@ import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
-import { tokenColour } from '../-surfaces-view.tsx'
+import { tokenColour } from './-surfaces-view.tsx'
 
 interface PieceBoxMeshProps {
   readonly box: PieceBox

@@ -20,6 +20,7 @@ export { slugOf } from './name.ts'
 export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
+  boxesInHome,
   boxesOfFirstFurnishings,
   counterpartOf,
   hasFurnishing,
