@@ -41,7 +41,7 @@ interface Page {
  * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
  * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
  * highest, lowest first, then each Storey's page in 3D, with its Plan and, when one of its Rooms has a Furnishing,
- * furnished, followed by its Rooms', each empty and then with each of its Furnishings.
+ * both furnished, followed by its Rooms', each empty and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -72,7 +72,11 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
         { name: storey.name, path: storeyPath },
         { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
       )
-      if (hasFurnishing(rooms)) pages.push({ name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` })
+      if (hasFurnishing(rooms))
+        pages.push(
+          { name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` },
+          { name: `${storey.name} plan furnished`, path: `${storeyPath}?view=plan&furnished=true` }
+        )
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
         const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
