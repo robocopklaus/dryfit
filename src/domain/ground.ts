@@ -1,5 +1,5 @@
 import type { Home } from './home.ts'
-import type { Surface } from './surfaces.ts'
+import type { Surface } from './surface.ts'
 
 /** How far the ground reaches beyond the Home's Rooms on every side, in millimetres. */
 const groundMargin = 3000
