@@ -44,10 +44,7 @@ const offsets: Partial<Record<Surface['term'], number>> = { floor: 2, groundLeve
 /** The vertical field of view, in degrees. */
 const fieldOfView = 50
 /** Half the vertical field of view, in radians. */
-const halfField = ((fieldOfView / 2) * Math.PI) / 180
-
-/** How far from the centre of a sphere the camera stands to fit it into a field of view twice the half angle. */
-const distanceToFit = (radius: number, halfAngle: number): number => radius / Math.sin(halfAngle)
+const halfFieldOfView = ((fieldOfView / 2) * Math.PI) / 180
 
 const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
 
@@ -104,10 +101,12 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
 }
 
 interface OrbitProps {
-  /** The centre of the framed surfaces in three's frame, in metres. */
+  /**
+   * The centre of the framed surfaces in three's frame, in metres. A tuple, not a Vector3: R3F compares an object prop
+   * by reference and copies it in whenever it changes, so each render's new Vector3 would pull the orbit target back
+   * after a pan; a tuple stays unchanged as long as its numbers do.
+   */
   readonly centre: Vector3Tuple
-  /** Half the diagonal of the framed surfaces' bounds, in metres: the radius of a sphere around them. */
-  readonly radius: number
 }
 
 /**
@@ -116,24 +115,25 @@ interface OrbitProps {
  * on a view taller than wide, whose horizontal one is the smaller, it moves away along its line to the orbit's target,
  * so a pan or orbit the user made stays, and back when the view turns wider again.
  */
-const Orbit = ({ centre, radius }: OrbitProps) => {
+const Orbit = ({ centre }: OrbitProps) => {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
   const camera = useThree(state => state.camera)
   const aspect = useThree(({ size }) => size.width / size.height)
-  const distance = distanceToFit(radius, Math.min(halfField, Math.atan(aspect * Math.tan(halfField))))
-  const fitted = useRef(distanceToFit(radius, halfField))
+  // Half the smaller field of view: the horizontal is the one the aspect ratio gives.
+  const halfAngle = Math.min(halfFieldOfView, Math.atan(aspect * Math.tan(halfFieldOfView)))
+  // Half the field of view the camera's distance fits the framed surfaces into.
+  const fittedAngle = useRef(halfFieldOfView)
   useLayoutEffect(() => {
     const target = controls.current?.target
     // Left alone when the fit stays, so a view wider than tall keeps the camera exactly where it starts.
-    if (!target || distance === fitted.current) return
+    if (!target || halfAngle === fittedAngle.current) return
+    // The distance that fits a sphere into a field of view goes as one over the sine of its half.
     camera.position
       .sub(target)
-      .multiplyScalar(distance / fitted.current)
+      .multiplyScalar(Math.sin(fittedAngle.current) / Math.sin(halfAngle))
       .add(target)
-    fitted.current = distance
-  }, [camera, distance])
-  // A tuple, not a Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so each
-  // render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as its numbers do.
+    fittedAngle.current = halfAngle
+  }, [camera, halfAngle])
   return <OrbitControls ref={controls} target={centre} makeDefault />
 }
 
@@ -150,7 +150,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const [x, y, z] = bounds.getCenter(new Vector3()).divideScalar(1000).toArray()
   const centre = new Vector3(x, z, -y)
   const radius = bounds.getSize(new Vector3()).length() / 2000
-  const distance = distanceToFit(radius, halfField)
+  const distance = radius / Math.sin(halfFieldOfView)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
     <div className="absolute inset-0">
@@ -164,7 +164,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
             ))}
             {children}
           </group>
-          <Orbit centre={centre.toArray()} radius={radius} />
+          <Orbit centre={centre.toArray()} />
         </Canvas>
       </ClientOnly>
     </div>
