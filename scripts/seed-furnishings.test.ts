@@ -88,7 +88,7 @@ test('the seed command prints each Room’s page with each of its Furnishings af
   )
 })
 
-test('the seed command prints each Storey’s page furnished after its Plan, for a Storey with a furnished Room only', async () => {
+test('the seed command prints each Storey’s page and Plan furnished after its Plan, for a Storey with a furnished Room only', async () => {
   const { status, stdout } = seed({ ...home, name: `Test home ${randomUUID()}` })
 
   assert.equal(status, 0)
@@ -103,9 +103,11 @@ test('the seed command prints each Storey’s page furnished after its Plan, for
       'ground-floor Ground floor',
       'ground-floor?view=plan Ground floor plan',
       'ground-floor?furnished=true Ground floor furnished',
+      'ground-floor?view=plan&furnished=true Ground floor plan furnished',
       'attic Attic',
       'attic?view=plan Attic plan',
-      'attic?furnished=true Attic furnished'
+      'attic?furnished=true Attic furnished',
+      'attic?view=plan&furnished=true Attic plan furnished'
     ]
   )
 })

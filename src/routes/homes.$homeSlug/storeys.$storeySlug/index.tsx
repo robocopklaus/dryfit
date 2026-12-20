@@ -72,7 +72,7 @@ const FurnishedSwitch = () => (
 
 /**
  * The Storey's Rooms together, each in its place, as they share the Storey's frame: in 3D, or as its Plan, and empty, or
- * in 3D each with the Pieces of its first Furnishing.
+ * each with the Pieces of its first Furnishing.
  */
 const StoreyPage = () => {
   const home = homeRoute.useLoaderData()
@@ -86,7 +86,11 @@ const StoreyPage = () => {
       view={
         hasRooms ? (
           view === 'plan' ? (
-            <PlanView homeSlug={home.slug} storey={storey} />
+            <PlanView
+              homeSlug={home.slug}
+              storey={storey}
+              pieces={furnished && boxesOfFirstFurnishings(storey, home.products)}
+            />
           ) : (
             <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)}>
               {furnished && <Pieces homeSlug={home.slug} boxes={boxesOfFirstFurnishings(storey, home.products)} />}

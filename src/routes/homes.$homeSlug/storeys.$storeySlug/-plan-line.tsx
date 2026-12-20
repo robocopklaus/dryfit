@@ -27,14 +27,16 @@ interface PlanOutlineProps {
   readonly corners: Point[]
   /** The outline of a part above the Plan, such as a roof Window or a Beam, is dashed. */
   readonly isDashed?: boolean
+  /** The outline of a Piece that does not fit is as heavy as a Wall's line, in the destructive colour. */
+  readonly isFitting?: boolean
 }
 
-/** A thin outline on the Plan, as wide on screen at any scale. */
-export const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => (
+/** A thin outline on the Plan, or a heavy one for a Piece that does not fit, as wide on screen at any scale. */
+export const PlanOutline = ({ corners, isDashed = false, isFitting = true }: PlanOutlineProps) => (
   <polygon
     points={corners.map(svgPoint).join(' ')}
     vectorEffect="non-scaling-stroke"
     strokeDasharray={isDashed ? '4 3' : undefined}
-    className="fill-none stroke-foreground stroke-1"
+    className={`fill-none ${isFitting ? 'stroke-foreground stroke-1' : 'stroke-destructive stroke-3'}`}
   />
 )
