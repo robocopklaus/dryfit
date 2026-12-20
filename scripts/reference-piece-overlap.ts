@@ -1,6 +1,6 @@
 // A brute-force reference for the criterion that a Piece does not overlap a Fixture of its Room or another Piece of its
 // Furnishing (ADR 0001), run with `node scripts/reference-piece-overlap.ts [count]` on `count` Rooms from
-// `generateRooms`, 20000 by default, which take about 5½ minutes. In each valid Room with a Fixture it places a
+// `generateRooms`, 20000 by default, which take about 6 minutes. In each valid Room with a Fixture it places a
 // generated box, turned by a random angle half the time, against a random Fixture, and a second box against the first.
 // Each box comes from a random direction until it touches what it is placed against, then moves on by a few
 // millimetres; or its height is set a few millimetres into the other's, and it moves on by a few millimetres or deeper.

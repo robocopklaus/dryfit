@@ -1,13 +1,12 @@
 // Compares `roomSchema` at a git ref with the working tree, or with a second ref, on the Rooms the newer one generates,
 // and `surfacesOf` on every Room whose shape the newer one accepts, whatever the criteria say, grouping the Rooms they
-// differ on, and `boxesOf` on a Furnishing it generates for each of those Rooms that both versions accept, with what
-// each box runs into: a Room rejected by both may have an edge no Piece can stand on. Each group of `roomSchema` also
+// differ on. It compares `boxesOf`, with what each box runs into, on a Furnishing it generates for each such Room both
+// accept, as it never returns on an edge of no length, which the Room schema rejects. Each group of `roomSchema` also
 // counts the messages both versions report, which tell why a Room rejected by both is rejected. Each group of
 // `surfacesOf` holds Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them;
-// it and each group of `boxesOf` tell how far their corners move at most. Both load them from
-// src/domain/index.ts, so a ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with
-// scripts/generate-rooms.ts, so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf`
-// when a ref's boxes carry nothing they run into, as before #308.
+// it and each group of `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a
+// ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
+// so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -57,7 +56,7 @@ const surfaceLinesOf = (surfaces: DomainModule['surfacesOf'], room: Room): strin
   linesOf(() => surfaces(room).map(({ term, ...shape }) => `${term}: ${JSON.stringify(shape)}`))
 
 /** A Furnishing generated for a Room, and the Products its Pieces name. */
-interface FurnishingInRoom {
+interface FurnishingWithProducts {
   furnishing: Furnishing
   products: Product[]
 }
@@ -68,8 +67,9 @@ const integer = (low: number, high: number): number => low + Math.floor(random()
 /**
  * Four Pieces of three generated Products at random places in the Room, so that some reach out of it or above its
  * Ceiling, or run into its Fixtures or into each other. About one in ten names no Product or no edge, and gets no box.
+ * Each Room whose shape the newer version accepts gets one, whatever the verdicts, so it gets the same one every run.
  */
-const furnishingFor = ({ footprint }: Room): FurnishingInRoom => {
+const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {
   const products = [1, 2, 3].map((n): Product => ({
     name: `Product ${n}`,
     width: integer(300, 2500),
@@ -97,12 +97,14 @@ const cornersAt = (corners: Point[], height: number): Point3[] => corners.map(([
  * The boxes as `box: corners` lines, each corner of the box at its bottom and its top, and what each box runs into as
  * `message: conflict` lines, or why computing them threw.
  */
-const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, { furnishing, products }: FurnishingInRoom): string[] =>
+const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, generated: FurnishingWithProducts): string[] =>
   linesOf(() =>
-    boxes(room, furnishing, products).flatMap(({ product: { name }, corners, bottom, top, conflicts }, box) => [
-      `box: ${JSON.stringify({ box, product: name, corners: [bottom, top].flatMap(at => cornersAt(corners, at)) })}`,
-      ...conflicts.map(({ message, ...conflict }) => `${message}: ${JSON.stringify({ box, ...conflict })}`)
-    ])
+    boxes(room, generated.furnishing, generated.products).flatMap(
+      ({ product: { name }, corners, bottom, top, conflicts }, box) => [
+        `box: ${JSON.stringify({ box, product: name, corners: [bottom, top].flatMap(at => cornersAt(corners, at)) })}`,
+        ...conflicts.map(({ message, ...conflict }) => `${message}: ${JSON.stringify({ box, ...conflict })}`)
+      ]
+    )
   )
 
 /** Whether the version's boxes carry what they run into, as they do from #308 on, tried on a box in the Room. */
@@ -126,7 +128,9 @@ const cornersOf = (lines: string[], term: string): Point3[] =>
   lines
     .filter(line => line.startsWith(`${term}: `))
     .flatMap(line => {
-      const { corners = [], holes = [] }: Partial<Omit<Surface, 'term'>> = JSON.parse(line.slice(term.length + 2))
+      const { corners = [], holes = [] }: Partial<Pick<Surface, 'corners' | 'holes'>> = JSON.parse(
+        line.slice(term.length + 2)
+      )
       return [...corners, ...holes.flat()]
     })
 
@@ -152,7 +156,7 @@ const largestMove = (oldLines: string[], newLines: string[]): number => {
   )
 }
 
-/** A Room and the lines one version has and the other lacks. */
+/** A Room, or a Room with its Furnishing, and the lines one version has and the other lacks. */
 interface Difference {
   removed: string[]
   added: string[]
@@ -160,8 +164,8 @@ interface Difference {
 }
 
 /**
- * Rooms that differ the same way, how many report each message in both versions, and how far their surfaces move at
- * most.
+ * Rooms that differ the same way, how many report each message in both versions, and how far their surfaces or boxes
+ * move at most.
  */
 interface Group {
   change: string
@@ -188,12 +192,9 @@ try {
   )
   const rooms = generateRooms(5000, 1)
   const probe = rooms.filter(hasValidShape).find(room => issuesOf(current.roomSchema, room).length === 0)
-  const skippedBy = (
-    [
-      [ref, old],
-      [newRef ?? 'working tree', current]
-    ] as const
-  ).find(([, domain]) => !probe || !isGivingConflicts(domain, probe))?.[0]
+  const skippedBy = [ref, newRef ?? 'working tree'].find(
+    (_, i) => !probe || !isGivingConflicts(i === 0 ? old : current, probe)
+  )
 
   const [schemaGroups, surfaceGroups, boxGroups] = [
     new Map<string, Group>(),
@@ -201,8 +202,8 @@ try {
     new Map<string, Group>()
   ]
   /**
-   * Adds the difference, the messages its Room keeps and how far its surfaces move to the group of Rooms that differ
-   * alike, which the key names.
+   * Adds the difference, the messages its Room keeps and how far its surfaces or boxes move to the group of Rooms that
+   * differ alike, which the key names.
    */
   const addTo = (
     groups: Map<string, Group>,
@@ -230,17 +231,17 @@ try {
       const subjects = subjectsOf([...removed, ...added]).join(', ')
       const change = `${verdicts}: ${subjects}`
       if (subjects) addTo(surfaceGroups, change, change, { removed, added, room }, [], largestMove(oldLines, newLines))
-      const furnishing = furnishingFor(room)
+      const generated = furnishingFor(room)
       if (!skippedBy && oldIssues.length === 0 && newIssues.length === 0) {
         furnishingCount++
-        pieceCount += furnishing.furnishing.pieces.length
+        pieceCount += generated.furnishing.pieces.length
         const [oldBoxes, newBoxes] = [
-          boxLinesOf(old.boxesOf, room, furnishing),
-          boxLinesOf(current.boxesOf, room, furnishing)
+          boxLinesOf(old.boxesOf, room, generated),
+          boxLinesOf(current.boxesOf, room, generated)
         ]
         const [boxesRemoved, boxesAdded] = [without(oldBoxes, newBoxes), without(newBoxes, oldBoxes)]
         const boxSubjects = subjectsOf([...boxesRemoved, ...boxesAdded]).join(', ')
-        const difference = { removed: boxesRemoved, added: boxesAdded, room: { room, ...furnishing } }
+        const difference = { removed: boxesRemoved, added: boxesAdded, room: { room, ...generated } }
         if (boxSubjects) addTo(boxGroups, boxSubjects, boxSubjects, difference, [], largestMove(oldBoxes, newBoxes))
       }
     }
@@ -266,7 +267,7 @@ try {
     const isSurfaces = name === 'surfacesOf'
     const isBoxes = name === 'boxesOf'
     if (isBoxes && skippedBy) {
-      console.log(`\nboxesOf: skipped, ${skippedBy} gives its boxes nothing they run into`)
+      console.log(`\nboxesOf: skipped, ${skippedBy} is from before #308`)
       continue
     }
     const shown = isSurfaces ? ', or by every Room where both versions accept them' : ''

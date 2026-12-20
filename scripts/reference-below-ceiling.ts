@@ -3,9 +3,9 @@
 // about 3 minutes. It samples each top every 0.5 mm, and around each point where a face comes within the Tolerance or
 // leaves it between two samples, and applies the criterion directly: a point of the top is too high when it lies within
 // the Tolerance of some face seen from above and no such face's plane, raised by the Tolerance, reaches it. It compares
-// that with `roomSchema` on Rooms from `generateRooms`: as generated, with every Window in a Wall resloped near the
-// Ceiling, and narrowed and resloped for steep tops. It counts where they agree, where the reference flips between 4
-// and 6 mm (within 1 mm of the boundary), and prints every other Opening they disagree on, with how long the stretch
+// that with `roomSchema` on those of them with a valid shape: as generated, with every Window in a Wall resloped near
+// the Ceiling, and narrowed and resloped for steep tops. It counts where they agree, where the reference flips between
+// 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening they disagree on, with how long the stretch
 // the reference finds too high is and the Room's other issues, so a reader can tell whether the Room is valid apart
 // from the disagreement. It ends with those disagreements counted by which side rejects and by kind, each with its
 // longest stretch too high.
