@@ -104,7 +104,7 @@ interface PlanViewProps {
   /** A Storey with at least one Room. */
   readonly storey: Storey
   /** The boxes of the Pieces of each Room's first Furnishing, given when the Plan shows its Rooms furnished. */
-  readonly pieces?: PieceBox[] | undefined
+  readonly boxes?: PieceBox[] | undefined
 }
 
 /**
@@ -133,7 +133,7 @@ const labelPrecision = 10
  * Furnishing, and without one for a Room that has none.
  * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner.
  */
-export const PlanView = ({ homeSlug, storey, pieces }: PlanViewProps) => {
+export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
   const points = storey.rooms.flatMap(room => [
     ...room.footprint,
@@ -170,7 +170,7 @@ export const PlanView = ({ homeSlug, storey, pieces }: PlanViewProps) => {
             {storey.rooms.map(room => (
               <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-muted" />
             ))}
-            {pieces?.map(({ corners, bottom, conflicts }, i) => (
+            {boxes?.map(({ corners, bottom, conflicts }, i) => (
               <PlanOutline key={i} corners={corners} isDashed={bottom > 0} isFitting={conflicts.length === 0} />
             ))}
             {storey.rooms.flatMap(room =>
@@ -269,7 +269,7 @@ export const PlanView = ({ homeSlug, storey, pieces }: PlanViewProps) => {
                 <Link
                   to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
                   params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
-                  search={{ furnishing: pieces ? room.furnishings[0]?.slug : undefined }}
+                  search={{ furnishing: boxes ? room.furnishings[0]?.slug : undefined }}
                   className="text-sm font-medium underline underline-offset-4"
                 >
                   {room.name}

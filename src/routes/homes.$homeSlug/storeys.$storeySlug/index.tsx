@@ -79,6 +79,7 @@ const StoreyPage = () => {
   const storey = storeyRoute.useLoaderData()
   const { view, furnished } = Route.useSearch()
   const hasRooms = storey.rooms.length > 0
+  const boxes = furnished && boxesOfFirstFurnishings(storey, home.products)
   return (
     <PlacePage
       home={home}
@@ -86,14 +87,10 @@ const StoreyPage = () => {
       view={
         hasRooms ? (
           view === 'plan' ? (
-            <PlanView
-              homeSlug={home.slug}
-              storey={storey}
-              pieces={furnished && boxesOfFirstFurnishings(storey, home.products)}
-            />
+            <PlanView homeSlug={home.slug} storey={storey} boxes={boxes} />
           ) : (
             <SurfacesView surfaces={storey.rooms.flatMap(surfacesOf)}>
-              {furnished && <Pieces homeSlug={home.slug} boxes={boxesOfFirstFurnishings(storey, home.products)} />}
+              {boxes && <Pieces homeSlug={home.slug} boxes={boxes} />}
             </SurfacesView>
           )
         ) : (

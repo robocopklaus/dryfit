@@ -25,7 +25,7 @@ export const PlanLine = ({ from: [ax, ay], to: [bx, by], isHeavy = false }: Plan
 
 interface PlanOutlineProps {
   readonly corners: Point[]
-  /** The outline of a part above the Plan, such as a roof Window or a Beam, is dashed. */
+  /** The outline of a part above the Plan, such as a roof Window, a Beam or a Piece hanging above the Floor, is dashed. */
   readonly isDashed?: boolean
   /** The outline of a Piece that does not fit is as heavy as a Wall's line, in the destructive colour. */
   readonly isFitting?: boolean
