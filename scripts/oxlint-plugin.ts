@@ -64,10 +64,10 @@ const isNonStringSchema = ({ callee, arguments: [first] }: ESTree.CallExpression
 }
 
 /** Each node Oxlint visits as an `Identifier`. */
-type Identifier = Parameters<NonNullable<Visitor['Identifier']>>[0]
+type VisitedIdentifier = Parameters<NonNullable<Visitor['Identifier']>>[0]
 
 /** Whether the identifier names a value, not a property, as `on` does in `{ on: f }` or `a.on`. */
-const isReference = ({ parent, range: [start] }: Identifier): boolean =>
+const isReference = ({ parent, range: [start] }: VisitedIdentifier): boolean =>
   ('shorthand' in parent && parent.shorthand) ||
   ('computed' in parent && parent.computed) ||
   !(('property' in parent && parent.property.range[0] === start) || ('key' in parent && parent.key.range[0] === start))
@@ -109,16 +109,14 @@ const importableWithin = (specifier: string, filename: string): string | undefin
   return index > 0 ? segments.slice(0, index).join(sep) : undefined
 }
 
+/** An import or export declaration, or a dynamic `import()`, which may name a module. */
+type ModuleReference =
+  ESTree.ImportDeclaration | ESTree.ImportExpression | ESTree.ExportNamedDeclaration | ESTree.ExportAllDeclaration
+
 /** Reports a reference to a `-` file from outside the directory that holds it. */
 const checkColocated =
   (context: Context) =>
-  ({
-    source
-  }:
-    | ESTree.ImportDeclaration
-    | ESTree.ImportExpression
-    | ESTree.ExportNamedDeclaration
-    | ESTree.ExportAllDeclaration): void => {
+  ({ source }: ModuleReference): void => {
     if (source?.type !== 'Literal' || typeof source.value !== 'string') return
     const scope = importableWithin(source.value, context.filename)
     if (scope && relative(scope, context.filename).startsWith(`..${sep}`))
@@ -151,7 +149,7 @@ interface Declared {
  * name with its element, unless a spread shifts them; one taken from `useState` names its state first, starting from the
  * call's first argument, and its setter keeps its `set`.
  */
-const declaratorsOf = ({ id, init }: ESTree.VariableDeclarator): Declared[] => {
+const declaredOf = ({ id, init }: ESTree.VariableDeclarator): Declared[] => {
   if (id.type !== 'ArrayPattern') return [{ id, init }]
   if (init?.type === 'ArrayExpression' && !init.elements.some(element => element?.type === 'SpreadElement'))
     return id.elements.flatMap((element, i) => (element ? [{ id: element, init: init.elements[i] }] : []))
@@ -168,7 +166,7 @@ export default definePlugin({
     'boolean-prefix': {
       create: context => ({
         VariableDeclarator: declarator => {
-          for (const { id: declared, init: value } of declaratorsOf(declarator)) {
+          for (const { id: declared, init: value } of declaredOf(declarator)) {
             const isFunction = value?.type === 'ArrowFunctionExpression' || value?.type === 'FunctionExpression'
             const isBooleanFunction = isFunction && isBoolean(value.returnType)
             if (isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value))
@@ -223,7 +221,7 @@ export default definePlugin({
       create: context => {
         const declared = new Map<string, ESTree.Node>()
         const validateSearchValues: ESTree.Node[] = []
-        const references: Identifier[] = []
+        const references: VisitedIdentifier[] = []
         const nonStringSchemaCalls: ESTree.CallExpression[] = []
         return {
           VariableDeclarator: ({ id, init }) => {
