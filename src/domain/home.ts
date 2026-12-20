@@ -95,6 +95,7 @@ const checkRoomsNotOverlappingInSpace = (
  * these checks reports, so one check's issue does not leave a Room unchecked by another.
  */
 const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
+  // A copy, so the issues the first check reports leave no Room unchecked by the second.
   const reading = readingOf([...context.issues])
   if (!storeys.every((_, k) => reading.isWhole(k, 'elevation'))) return
   checkStairsOnBothStoreys(storeys, reading, context)

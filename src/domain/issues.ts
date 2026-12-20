@@ -14,13 +14,14 @@ export interface Reading {
 
 const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean => prefix.every((key, i) => key === path[i])
 
-/** The shape issues among the issues: neither a criterion's nor an unknown key's, which leaves the rest intact. */
+/** The shape issues among the issues: those whose code is neither `custom`, a check's own, nor `unrecognized_keys`. */
 export const shapeIssuesOf = (issues: Issue[]): Issue[] =>
   issues.filter(({ code }) => code !== 'custom' && code !== 'unrecognized_keys')
 
 /**
- * Which values the issues leave to read. Over the shape issues, that is what a criterion may read; over every issue, a
- * value is whole while it has no issues of its own, criteria's included, as a check that leaves out such a value asks.
+ * Which values the issues leave to read. Over the shape issues, that is what a check may read. Over every issue, the
+ * checks' own included, a value is readable while no issue of any kind lies on it or above it, and whole while it has
+ * no issues of its own either, as a check asks that leaves out such a value.
  */
 export const readingOf = (issues: Issue[]): Reading => {
   const isReadable = (...path: PropertyKey[]): boolean => !issues.some(({ path: at = [] }) => isPrefix(at, path))

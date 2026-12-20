@@ -118,6 +118,7 @@ const checkCriteria = (
   issues: z.core.$ZodIssue[],
   report: (path: PropertyKey[], message: string) => void
 ): void => {
+  // An unknown key leaves the rest intact, as the criteria read the Room as it came.
   const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues))
 
   const isFootprintUsable =

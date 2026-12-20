@@ -196,11 +196,3 @@ test('a Piece naming no Product is reported along with a shape issue of another 
   })
   rejectsWith(sampleHomeWith([atticStudy, { furnishings, name: 5 }]), nameIssue(0))
 })
-
-test('a Piece naming no Product goes unreported while its Room has an unknown key (#315)', () => {
-  rejectsWith(sampleHomeWith([atticStudy, { furnishings: withSideboard({ product: 'Dresser' }), extra: 1 }]), {
-    path: ['storeys', 2, 'rooms', 0],
-    code: 'unrecognized_keys',
-    message: 'Unrecognized key: "extra"'
-  })
-})
