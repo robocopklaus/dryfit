@@ -53,10 +53,6 @@ const rejectsWith = (save: Promise<string>, ...issues: Issue[]) =>
     return true
   })
 
-/** Whether the error is the database refusing a parent id that matches no row. */
-const isUnknownParentError = (error: unknown): boolean =>
-  error instanceof Error && /foreign key/.test(String(error.cause))
-
 /** Whether the error is the database refusing a name its parent already holds. */
 const isTakenNameError = (error: unknown): boolean => error instanceof Error && /unique/.test(String(error.cause))
 
@@ -94,7 +90,7 @@ test('saving a Storey under an unknown Home is rejected and leaves it unchanged'
   const storey = { name: 'Ground floor', elevation: 0 }
   const id = await saveStorey(home.id, storey)
 
-  await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }), isUnknownParentError)
+  await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }), /no Storey/)
   assert.deepEqual(await loadHome(home.slug), {
     ...home,
     products: [],
@@ -106,8 +102,33 @@ test('saving a Room under an unknown Storey is rejected and leaves it unchanged'
   const testStorey = await saveTestStorey()
   const id = await saveRoom(testStorey.storeyId, kitchen)
 
-  await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }), isUnknownParentError)
+  await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }), /no Room/)
   assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
+})
+
+test('saving a Storey with its id under another Home is rejected and leaves it where and as it was', async () => {
+  const home = await saveTestHome()
+  const otherHome = await saveTestHome()
+  const storey = { name: 'Ground floor', elevation: 0 }
+  const id = await saveStorey(home.id, storey)
+
+  await assert.rejects(saveStorey(otherHome.id, { id, ...storey, name: 'Attic' }), /no Storey/)
+  assert.deepEqual(await loadHome(home.slug), {
+    ...home,
+    products: [],
+    storeys: [{ id, slug: 'ground-floor', ...storey, rooms: [] }]
+  })
+  assert.deepEqual((await loadHome(otherHome.slug))?.storeys, [])
+})
+
+test('saving a Room with its id under another Storey is rejected and leaves it where and as it was', async () => {
+  const testStorey = await saveTestStorey()
+  const otherStorey = await saveTestStorey()
+  const id = await saveRoom(testStorey.storeyId, kitchen)
+
+  await assert.rejects(saveRoom(otherStorey.storeyId, { id, ...kitchen, name: 'Pantry' }), /no Room/)
+  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
+  assert.deepEqual((await loadHome(otherStorey.home.slug))?.storeys[0]?.rooms, [])
 })
 
 test('a rejected save leaves the previous version unchanged', async () => {

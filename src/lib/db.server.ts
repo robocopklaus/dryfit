@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import { and, asc, eq, getTableColumns, inArray, sql, type SQL } from 'drizzle-orm'
 import type { AnyPgColumn, PgInsertValue, PgTable } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
@@ -46,22 +46,27 @@ interface TableWithId extends PgTable {
 }
 
 /**
- * Inserts a row into the table or, given an id, replaces the row with that id, rejecting an id no row has. Returns its
- * id.
+ * Inserts a row into the table or, given an id, replaces the row with that id under the parent `inParent` names,
+ * rejecting an id no row there has. Returns its id.
  */
 const saveRow = async <TTable extends TableWithId>(
   kind: string,
   table: TTable,
   id: string | undefined,
   values: PgInsertValue<TTable>,
-  executor: Executor
+  executor: Executor,
+  inParent?: SQL
 ): Promise<string> => {
   const returning = { id: table.id }
   return foundId(
     kind,
     id,
     id
-      ? await executor.update(table).set(values).where(eq(table.id, id)).returning(returning)
+      ? await executor
+          .update(table)
+          .set(values)
+          .where(and(eq(table.id, id), inParent))
+          .returning(returning)
       : await executor.insert(table).values(values).returning(returning)
   )
 }
@@ -74,15 +79,19 @@ export const saveHome = async (input: unknown, executor: Executor = db): Promise
   return saveRow('Home', home, id, values, executor)
 }
 
-/** Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries. Returns its id. */
+/**
+ * Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries, which must name one in
+ * that Home. Returns its id.
+ */
 export const saveStorey = async (homeId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = storeySchema.parse(input)
-  return saveRow('Storey', storey, id, { homeId, slug: slugOf(fields.name), ...fields }, executor)
+  const values = { homeId, slug: slugOf(fields.name), ...fields }
+  return saveRow('Storey', storey, id, values, executor, eq(storey.homeId, homeId))
 }
 
 /**
- * Creates a Product in the Home with the given id, or replaces the Product with the id it carries, with its model's
- * bytes, which the scripts read from the path it gives. Returns its id.
+ * Creates a Product in the Home with the given id, or replaces the Product with the id it carries, which must name one
+ * in that Home, with its model's bytes, which the scripts read from the path it gives. Returns its id.
  */
 export const saveProduct = async (
   homeId: string,
@@ -100,25 +109,28 @@ export const saveProduct = async (
     colour: fields.colour ?? null,
     model: modelBytes ?? null
   }
-  return saveRow('Product', product, id, values, executor)
+  return saveRow('Product', product, id, values, executor, eq(product.homeId, homeId))
 }
 
 /**
- * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries.
- * Returns its id. The Furnishings it lists are left out, as they are saved apart.
+ * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries, which
+ * must name one in that Storey. Returns its id. The Furnishings it lists are left out, as they are saved apart.
  */
 export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, name, furnishings, ...geometry } = roomSchema.parse(input)
-  return saveRow('Room', room, id, { storeyId, slug: slugOf(name), name, geometry }, executor)
+  const values = { storeyId, slug: slugOf(name), name, geometry }
+  return saveRow('Room', room, id, values, executor, eq(room.storeyId, storeyId))
 }
 
 /**
- * Creates a Furnishing in the Room with the given id, or replaces the Furnishing with the id it carries. Returns its
- * id. Whether its Pieces name Products of the Home and edges of the Room is checked with the whole Home.
+ * Creates a Furnishing in the Room with the given id, or replaces the Furnishing with the id it carries, which must name
+ * one in that Room. Returns its id. Whether its Pieces name Products of the Home and edges of the Room is checked with
+ * the whole Home.
  */
 export const saveFurnishing = async (roomId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = furnishingSchema.parse(input)
-  return saveRow('Furnishing', furnishing, id, { roomId, slug: slugOf(fields.name), ...fields }, executor)
+  const values = { roomId, slug: slugOf(fields.name), ...fields }
+  return saveRow('Furnishing', furnishing, id, values, executor, eq(furnishing.roomId, roomId))
 }
 
 /** A Product's columns but its model's bytes, which only `loadModel` loads, and whether it has a model. */
