@@ -1,11 +1,11 @@
 // A brute-force reference for the criterion that a Piece does not reach above its Room's Ceiling (ADR 0001), run with
-// `node scripts/reference-piece-below-ceiling.ts`. It places one generated Piece in each valid Room from
-// `generateRooms`, along a random edge, at a random distance, turned by a random angle half the time, its top near the
-// lowest Ceiling over its box. It samples the box's top every 1 mm and applies the criterion directly: a point of the
-// top is too high when it lies within the Tolerance of some face seen from above and no such face's plane, raised by the
-// Tolerance, reaches it. It compares that with what `boxesOf` reports, counts where they agree and where the reference
-// flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Piece they disagree on, with how far its
-// top reaches above the Ceiling at most.
+// `node scripts/reference-piece-below-ceiling.ts [count]` on `count` Rooms from `generateRooms`, 20000 by default,
+// which take about 3½ minutes. It places one generated Piece in each valid Room, along a random edge, at a random
+// distance, turned by a random angle half the time, its top near the lowest Ceiling over its box. It samples the box's
+// top every 1 mm and applies the criterion directly: a point of the top is too high when it lies within the Tolerance
+// of some face seen from above and no such face's plane, raised by the Tolerance, reaches it. It compares that with
+// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
+// boundary), and prints every other Piece they disagree on, with how far its top reaches above the Ceiling at most.
 import { boxesOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { centreOf, type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
@@ -61,7 +61,7 @@ const excessOf = (box: PieceBox, faces: Face[], tolerance: number): number =>
 const random = randomFrom(11)
 const integer = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
 
-const rooms = generateRooms(20000, 3)
+const rooms = generateRooms(Number(process.argv[2] ?? 20000), 3)
   .filter(hasValidShape)
   .filter(room => roomSchema.safeParse(room).success && room.ceiling.length > 0)
 const counts = { checked: 0, turned: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 }

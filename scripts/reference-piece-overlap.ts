@@ -1,15 +1,15 @@
 // A brute-force reference for the criterion that a Piece does not overlap a Fixture of its Room or another Piece of its
 // Furnishing (ADR 0001), run with `node scripts/reference-piece-overlap.ts [count]` on `count` Rooms from
-// `generateRooms`, 20000 by default. In each valid Room with a Fixture it places a generated box, turned by a random
-// angle half the time, against a random Fixture, and a second box against the first. Each box comes from a random
-// direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a few
-// millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a
-// Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first box's top. The reference applies the
-// criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
-// than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
-// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
-// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
-// boundary), and prints every other case they disagree on.
+// `generateRooms`, 20000 by default, which take about 5½ minutes. In each valid Room with a Fixture it places a
+// generated box, turned by a random angle half the time, against a random Fixture, and a second box against the first.
+// Each box comes from a random direction until it touches what it is placed against, then moves on by a few
+// millimetres; or its height is set a few millimetres into the other's, and it moves on by a few millimetres or deeper.
+// That height is a Beam's lower edge, a Plinth's upper edge, the Ceiling over a column, chimney or Stair, or the first
+// box's top. The reference applies the criterion directly: it looks for a disc wider than the Tolerance seen from above
+// over which the shared space is more than the Tolerance high all over, its centre every 0.5 mm across where the two
+// overlap seen from above, each one checked against both outlines and, under the Ceiling, against the space's height
+// around it. It compares that with what `boxesOf` reports, counts where they agree and where the reference flips
+// between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import {
