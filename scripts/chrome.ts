@@ -41,7 +41,7 @@ const pageArguments = ({ profile, isDark = false, locale = baseLocale }: PageOpt
   '--hide-scrollbars',
   // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
   `--blink-settings=preferredColorScheme=${isDark ? 0 : 1}`,
-  // The app picks the locale the browser prefers, as it sets no cookie of its own.
+  // The app picks the locale the browser prefers, as it sets no locale cookie of its own.
   `--accept-lang=${locale}`
 ]
 
