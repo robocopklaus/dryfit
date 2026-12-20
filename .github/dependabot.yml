@@ -8,6 +8,9 @@ updates:
       prefix: chore
       include: scope
     groups:
+      # Oxlint's plugin types describe the AST that the same version of Oxlint passes, so both update together.
+      oxlint:
+        patterns: [oxlint, '@oxlint/plugins']
       minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions

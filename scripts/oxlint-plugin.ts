@@ -1,29 +1,8 @@
 /** Oxlint rules for the coding standards no built-in rule covers. */
 import { dirname, join, relative, sep } from 'node:path'
-import type {
-  Node,
-  TypeAnnotation,
-  Initializer,
-  Declarator,
-  Expression,
-  IdentifierNode,
-  Call,
-  RuleContext,
-  FileRuleContext,
-  ModuleReference,
-  JsxExpression,
-  JsxAttribute,
-  JsxOpeningElement,
-  DeclaratorVisitor,
-  PropertySignatureVisitor,
-  TypeLiteralVisitor,
-  CallVisitor,
-  SearchSchemaVisitor,
-  ModuleReferenceVisitor,
-  JsxOpeningElementVisitor
-} from './oxlint-ast.ts'
+import { definePlugin, type Context, type ESTree, type Visitor } from '@oxlint/plugins'
 
-const isBoolean = (annotation: TypeAnnotation | null | undefined): boolean =>
+const isBoolean = (annotation: ESTree.TSTypeAnnotation | null | undefined): boolean =>
   annotation?.typeAnnotation.type === 'TSBooleanKeyword'
 
 const comparisons = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof'])
@@ -32,25 +11,32 @@ const comparisons = new Set(['===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in
  * Whether an initializer is a boolean without type information: `true` or `false`, a comparison, a negation, or a
  * logical expression between two such booleans.
  */
-const isEvidentlyBoolean = (node: Initializer | null | undefined): boolean => {
-  if (typeof node?.value === 'boolean') return true
+const isEvidentlyBoolean = (node: ESTree.Argument | null | undefined): boolean => {
+  if (node?.type === 'Literal') return typeof node.value === 'boolean'
   if (node?.type === 'LogicalExpression') return isEvidentlyBoolean(node.left) && isEvidentlyBoolean(node.right)
   if (node?.type === 'UnaryExpression') return node.operator === '!'
-  return node?.type === 'BinaryExpression' && comparisons.has(node.operator ?? '')
+  return node?.type === 'BinaryExpression' && comparisons.has(node.operator)
 }
+
+/** The name of the property a member expression reads, such as `refine` in `a.refine`. */
+const propertyName = (node: ESTree.Expression): string | undefined =>
+  node.type === 'MemberExpression' && node.property.type === 'Identifier' ? node.property.name : undefined
 
 /**
  * Whether the call raises a custom issue: `.refine(…)`, `z.custom(predicate)`, `.addIssue('key')`, or `.addIssue({…})`
  * with the code `custom` or, unless it spreads an issue that brings its own, with no code, which Zod reads as custom.
  */
-const isCustomIssue = ({ callee, arguments: [first] }: Call): boolean => {
-  const name = callee.type === 'MemberExpression' ? callee.property?.name : undefined
+const isCustomIssue = ({ callee, arguments: [first] }: ESTree.CallExpression): boolean => {
+  const name = propertyName(callee)
   if (name === 'refine' || (name === 'custom' && first)) return true
   if (name !== 'addIssue' || !first) return false
-  if (typeof first.value === 'string') return true
+  if (first.type === 'Literal' && typeof first.value === 'string') return true
   if (first.type !== 'ObjectExpression') return false
-  const code = first.properties?.find(({ key }) => key?.name === 'code')
-  return code ? code.value?.value === 'custom' : !first.properties?.some(({ type }) => type === 'SpreadElement')
+  const code = first.properties.find(
+    property => property.type === 'Property' && property.key.type === 'Identifier' && property.key.name === 'code'
+  )
+  if (code?.type === 'Property') return code.value.type === 'Literal' && code.value.value === 'custom'
+  return !first.properties.some(({ type }) => type === 'SpreadElement')
 }
 
 const nonStringSchemas = new Set([
@@ -69,32 +55,42 @@ const nonStringSchemas = new Set([
  * Whether the call makes a Zod schema that accepts no string: `z.literal` of another value, such as `true` or `-1`,
  * `z.number()` and the like.
  */
-const isNonStringSchema = ({ callee, arguments: [first] }: Call): boolean => {
-  if (callee.object?.name !== 'z') return false
-  const name = callee.property?.name ?? ''
+const isNonStringSchema = ({ callee, arguments: [first] }: ESTree.CallExpression): boolean => {
+  if (callee.type !== 'MemberExpression' || callee.object.type !== 'Identifier' || callee.object.name !== 'z')
+    return false
+  const name = propertyName(callee) ?? ''
   if (name !== 'literal') return nonStringSchemas.has(name)
   return first?.type === 'UnaryExpression' || (first?.type === 'Literal' && typeof first.value !== 'string')
 }
 
-/** Whether the identifier names a value, not a property, as `on` does in `{ on: f }` or `a.on`. */
-const isReference = ({ parent, range: [start] }: IdentifierNode): boolean =>
-  parent.shorthand === true ||
-  parent.computed === true ||
-  (parent.property?.range[0] !== start && parent.key?.range[0] !== start)
+/** Each node Oxlint visits as an `Identifier`. */
+type VisitedIdentifier = Parameters<NonNullable<Visitor['Identifier']>>[0]
 
-const isWithin = ({ range: [start, end] }: Node, { range: [outerStart, outerEnd] }: Node): boolean =>
+/** Whether the identifier names a value, not a property, as `on` does in `{ on: f }` or `a.on`. */
+const isReference = ({ parent, range: [start] }: VisitedIdentifier): boolean =>
+  ('shorthand' in parent && parent.shorthand) ||
+  ('computed' in parent && parent.computed) ||
+  !(('property' in parent && parent.property.range[0] === start) || ('key' in parent && parent.key.range[0] === start))
+
+const isWithin = ({ range: [start, end] }: ESTree.Span, { range: [outerStart, outerEnd] }: ESTree.Span): boolean =>
   outerStart <= start && end <= outerEnd
 
 /** The tag of the element an attribute's expression gives, directly or as what an arrow function returns. */
-const renderedTag = (expression: JsxExpression | undefined): string | undefined =>
-  expression?.openingElement?.name.name ?? (expression?.body && renderedTag(expression.body))
+const renderedTag = (node: ESTree.Node): string | undefined => {
+  if (node.type === 'ArrowFunctionExpression') return renderedTag(node.body)
+  const name = node.type === 'JSXElement' ? node.openingElement.name : undefined
+  return name?.type === 'JSXIdentifier' ? name.name : undefined
+}
 
 /** The `render` attribute of a shadcn `Button` that renders a link, which Base UI then marks as a button. */
-const renderOfButtonAsLink = ({ name, attributes }: JsxOpeningElement): JsxAttribute | undefined =>
-  name.name === 'Button'
+const renderOfButtonAsLink = ({ name, attributes }: ESTree.JSXOpeningElement): ESTree.JSXAttributeItem | undefined =>
+  name.type === 'JSXIdentifier' && name.name === 'Button'
     ? attributes.find(
-        ({ name: attribute, value }) =>
-          attribute?.name === 'render' && ['Link', 'a'].includes(renderedTag(value?.expression) ?? '')
+        attribute =>
+          attribute.type === 'JSXAttribute' &&
+          attribute.name.name === 'render' &&
+          attribute.value?.type === 'JSXExpressionContainer' &&
+          ['Link', 'a'].includes(renderedTag(attribute.value.expression) ?? '')
       )
     : undefined
 
@@ -113,13 +109,17 @@ const importableWithin = (specifier: string, filename: string): string | undefin
   return index > 0 ? segments.slice(0, index).join(sep) : undefined
 }
 
+/** An import or export declaration, or a dynamic `import()`, which may name a module. */
+type ModuleReference =
+  ESTree.ImportDeclaration | ESTree.ImportExpression | ESTree.ExportNamedDeclaration | ESTree.ExportAllDeclaration
+
 /** Reports a reference to a `-` file from outside the directory that holds it. */
 const checkColocated =
-  (context: FileRuleContext) =>
+  (context: Context) =>
   ({ source }: ModuleReference): void => {
-    const specifier = source?.value
-    const scope = typeof specifier === 'string' ? importableWithin(specifier, context.filename) : undefined
-    if (source && scope && relative(scope, context.filename).startsWith(`..${sep}`))
+    if (source?.type !== 'Literal' || typeof source.value !== 'string') return
+    const scope = importableWithin(source.value, context.filename)
+    if (scope && relative(scope, context.filename).startsWith(`..${sep}`))
       context.report({
         node: source,
         message:
@@ -130,12 +130,18 @@ const checkColocated =
 const hasBooleanPrefix = (name: string): boolean => /^(?:is|has|should|can|will|did)[A-Z]/.test(name)
 
 /** Reports a boolean's name that lacks a boolean prefix. */
-const reportUnprefixed = (context: RuleContext, node: Node, name: string | undefined): void => {
-  if (name && !hasBooleanPrefix(name))
+const reportUnprefixed = (context: Context, node: ESTree.Node): void => {
+  if (node.type === 'Identifier' && !hasBooleanPrefix(node.name))
     context.report({
       node,
-      message: `Boolean '${name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
+      message: `Boolean '${node.name}' must start with is, has, should, can, will or did (CODING_STANDARDS.md).`
     })
+}
+
+/** A name a declarator declares, or a pattern of names, with the value it takes. */
+interface Declared {
+  id: ESTree.BindingPattern | ESTree.BindingRestElement
+  init: ESTree.Argument | null | undefined
 }
 
 /**
@@ -143,39 +149,41 @@ const reportUnprefixed = (context: RuleContext, node: Node, name: string | undef
  * name with its element, unless a spread shifts them; one taken from `useState` names its state first, starting from the
  * call's first argument, and its setter keeps its `set`.
  */
-const declaratorsOf = ({ id, init }: Declarator): Declarator[] => {
+const declaredOf = ({ id, init }: ESTree.VariableDeclarator): Declared[] => {
   if (id.type !== 'ArrayPattern') return [{ id, init }]
-  if (init?.type === 'ArrayExpression' && !init.elements?.some(element => element?.type === 'SpreadElement'))
-    return (id.elements ?? []).flatMap((element, i) => (element ? [{ id: element, init: init.elements?.[i] }] : []))
-  const callee = init?.callee?.type === 'MemberExpression' ? init.callee.property : init?.callee
-  const [state] = id.elements ?? []
-  if (callee?.name === 'useState') return state ? [{ id: state, init: init?.arguments?.[0] }] : []
+  if (init?.type === 'ArrayExpression' && !init.elements.some(element => element?.type === 'SpreadElement'))
+    return id.elements.flatMap((element, i) => (element ? [{ id: element, init: init.elements[i] }] : []))
+  if (init?.type !== 'CallExpression') return [{ id, init }]
+  const name = init.callee.type === 'Identifier' ? init.callee.name : propertyName(init.callee)
+  const [state] = id.elements
+  if (name === 'useState') return state ? [{ id: state, init: init.arguments[0] }] : []
   return [{ id, init }]
 }
 
-export default {
+export default definePlugin({
   meta: { name: 'dryfit' },
   rules: {
     'boolean-prefix': {
-      create: (context: RuleContext): DeclaratorVisitor => ({
+      create: context => ({
         VariableDeclarator: declarator => {
-          for (const { id: declared, init: value } of declaratorsOf(declarator)) {
-            const isBooleanFunction = value?.type.endsWith('FunctionExpression') && isBoolean(value.returnType)
+          for (const { id: declared, init: value } of declaredOf(declarator)) {
+            const isFunction = value?.type === 'ArrowFunctionExpression' || value?.type === 'FunctionExpression'
+            const isBooleanFunction = isFunction && isBoolean(value.returnType)
             if (isBoolean(declared.typeAnnotation) || isBooleanFunction || isEvidentlyBoolean(value))
-              reportUnprefixed(context, declared, declared.name)
+              reportUnprefixed(context, declared)
           }
         }
       })
     },
     'boolean-property-prefix': {
-      create: (context: RuleContext): PropertySignatureVisitor => ({
+      create: context => ({
         TSPropertySignature: ({ key, typeAnnotation }) => {
-          if (isBoolean(typeAnnotation)) reportUnprefixed(context, key, key.name)
+          if (isBoolean(typeAnnotation)) reportUnprefixed(context, key)
         }
       })
     },
     'link-styled-as-button': {
-      create: (context: RuleContext): JsxOpeningElementVisitor => ({
+      create: context => ({
         JSXOpeningElement: node => {
           const render = renderOfButtonAsLink(node)
           if (render)
@@ -188,7 +196,7 @@ export default {
       })
     },
     'named-object-type': {
-      create: (context: RuleContext): TypeLiteralVisitor => ({
+      create: context => ({
         TSTypeLiteral: node => {
           context.report({
             node,
@@ -199,7 +207,7 @@ export default {
       })
     },
     'colocated-import': {
-      create: (context: FileRuleContext): ModuleReferenceVisitor => {
+      create: context => {
         const check = checkColocated(context)
         return {
           ImportDeclaration: check,
@@ -210,17 +218,17 @@ export default {
       }
     },
     'string-search-param': {
-      create: (context: RuleContext): SearchSchemaVisitor => {
-        const declared = new Map<string, Node>()
-        const validateSearchValues: Expression[] = []
-        const references: IdentifierNode[] = []
-        const nonStringSchemaCalls: Call[] = []
+      create: context => {
+        const declared = new Map<string, ESTree.Node>()
+        const validateSearchValues: ESTree.Node[] = []
+        const references: VisitedIdentifier[] = []
+        const nonStringSchemaCalls: ESTree.CallExpression[] = []
         return {
           VariableDeclarator: ({ id, init }) => {
-            if (id.name && init) declared.set(id.name, init)
+            if (id.type === 'Identifier' && init) declared.set(id.name, init)
           },
           Property: ({ key, value }) => {
-            if (key?.name === 'validateSearch' && value) validateSearchValues.push(value)
+            if (key.type === 'Identifier' && key.name === 'validateSearch') validateSearchValues.push(value)
           },
           Identifier: node => {
             if (isReference(node)) references.push(node)
@@ -232,10 +240,10 @@ export default {
           // to validateSearch adds what it is declared as, which can name more in turn. A schema imported from another
           // file stays unchecked.
           'Program:exit': () => {
-            const parts: Node[] = [...validateSearchValues]
+            const parts = [...validateSearchValues]
             for (const part of parts)
               for (const reference of references) {
-                const declaration = isWithin(reference, part) ? declared.get(reference.name ?? '') : undefined
+                const declaration = isWithin(reference, part) ? declared.get(reference.name) : undefined
                 if (declaration && !parts.includes(declaration)) parts.push(declaration)
               }
             for (const node of nonStringSchemaCalls)
@@ -250,7 +258,7 @@ export default {
       }
     },
     'custom-issue-from-criteria': {
-      create: (context: RuleContext): CallVisitor => ({
+      create: context => ({
         CallExpression: node => {
           if (isCustomIssue(node))
             context.report({
@@ -262,4 +270,4 @@ export default {
       })
     }
   }
-}
+})
