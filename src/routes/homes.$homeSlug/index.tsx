@@ -51,9 +51,9 @@ const CutAway = ({ storeys }: CutAwayProps) => (
 /**
  * The Home's Rooms together in 3D, each Storey raised to its elevation, cut away above the Storey `upTo` names, standing
  * in the ground at its Ground level, which every cut shows, and empty, or each Room with the Pieces of its first
- * Furnishing, which a Storey cut away takes with it. The camera frames the whole Home without the ground, so cutting it
- * away leaves the camera where it was, as do the Pieces, which lie inside their Rooms. A Home without Storeys, or whose
- * Storeys have no Rooms, says so in place of the view; with two Storeys or more it can be cut away all the same.
+ * Furnishing, which a Storey cut away takes with it. The camera frames the whole Home's surfaces alone, without the
+ * ground or the Pieces, so cutting it away or furnishing it leaves the camera where it was. A Home without Storeys, or
+ * whose Storeys have no Rooms, says so in place of the view; with two Storeys or more it can be cut away all the same.
  */
 const HomePage = () => {
   const home = homeRoute.useLoaderData()
@@ -94,12 +94,13 @@ export const Route = createFileRoute('/homes/$homeSlug/')({
   /**
    * Only a Storey below the highest cuts the Home away, so the page drops any other `upTo` from its URL, as it shows
    * every Storey then, and its link to the whole Home is marked as the current page. A Home whose Rooms have no
-   * Furnishing shows furnished as empty, so the page drops `furnished` from its URL too.
+   * Furnishing shows furnished as empty, so the page drops `furnished` from its URL too. A Home cut away above Storeys
+   * whose Rooms have none keeps it, so the choice stays while cutting the Home away, as its switch does.
    */
   loader: async ({ params, deps: { upTo, furnished }, parentMatchPromise }) => {
     const { loaderData: home } = await parentMatchPromise
     const isUpToKept = upTo === undefined || Boolean(home?.storeys.slice(0, -1).some(({ slug }) => slug === upTo))
-    const isFurnishedKept = !furnished || hasFurnishing(home?.storeys.flatMap(({ rooms }) => rooms) ?? [])
+    const isFurnishedKept = !furnished || hasFurnishing(home?.storeys.flatMap(storey => storey.rooms) ?? [])
     if (!isUpToKept || !isFurnishedKept)
       redirect({
         to: '/homes/$homeSlug',

@@ -58,7 +58,7 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
       .toSorted((a, b) => a.elevation - b.elevation)
       .slice(0, -1)
       .map(({ name }) => ({ name: `${home.name} up to ${name}`, path: `${homePath}?upTo=${slugOf(name)}` })),
-    ...(hasFurnishing(home.storeys.flatMap(({ rooms }) => rooms))
+    ...(hasFurnishing(home.storeys.flatMap(storey => storey.rooms))
       ? [{ name: `${home.name} furnished`, path: `${homePath}?furnished=true` }]
       : [])
   ]
