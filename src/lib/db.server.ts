@@ -46,7 +46,7 @@ interface TableWithId extends PgTable {
 }
 
 /**
- * Inserts a row into the table or, given an id, replaces the row with that id under the parent the condition names,
+ * Inserts a row into the table or, given an id, replaces the row with that id under the parent `inParent` names,
  * rejecting an id no row there has. Returns its id.
  */
 const saveRow = async <TTable extends TableWithId>(
@@ -55,7 +55,7 @@ const saveRow = async <TTable extends TableWithId>(
   id: string | undefined,
   values: PgInsertValue<TTable>,
   executor: Executor,
-  parent?: SQL
+  inParent?: SQL
 ): Promise<string> => {
   const returning = { id: table.id }
   return foundId(
@@ -65,7 +65,7 @@ const saveRow = async <TTable extends TableWithId>(
       ? await executor
           .update(table)
           .set(values)
-          .where(and(eq(table.id, id), parent))
+          .where(and(eq(table.id, id), inParent))
           .returning(returning)
       : await executor.insert(table).values(values).returning(returning)
   )

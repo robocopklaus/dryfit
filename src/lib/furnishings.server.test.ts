@@ -122,23 +122,23 @@ test('saving a Product or a Furnishing with an existing id replaces it', async (
 
 test('saving a Product with its id under another Home is rejected and leaves it where and as it was', async () => {
   const testRoom = await saveTestRoom()
-  const other = await saveTestRoom()
+  const otherHome = await saveTestRoom()
   const id = await saveProduct(testRoom.homeId, sideboard, model)
 
-  await assert.rejects(saveProduct(other.homeId, { id, ...dresser }), /no Product/)
+  await assert.rejects(saveProduct(otherHome.homeId, { id, ...dresser }), /no Product/)
   assert.deepEqual((await loadHome(testRoom.slug))?.products, [{ id, slug: 'sideboard', ...sideboard, hasModel: true }])
   assert.deepEqual(await loadModel(testRoom.slug, 'sideboard'), model)
-  assert.deepEqual((await loadHome(other.slug))?.products, [])
+  assert.deepEqual((await loadHome(otherHome.slug))?.products, [])
 })
 
 test('saving a Furnishing with its id under another Room is rejected and leaves it where and as it was', async () => {
   const testRoom = await saveTestRoom()
-  const other = await saveTestRoom()
+  const otherRoom = await saveTestRoom()
   const id = await saveFurnishing(testRoom.roomId, sideboards)
 
-  await assert.rejects(saveFurnishing(other.roomId, { id, ...pantry }), /no Furnishing/)
+  await assert.rejects(saveFurnishing(otherRoom.roomId, { id, ...pantry }), /no Furnishing/)
   assert.deepEqual(await furnishingsOf(testRoom), [{ id, slug: 'sideboards', ...sideboards }])
-  assert.deepEqual(await furnishingsOf(other), [])
+  assert.deepEqual(await furnishingsOf(otherRoom), [])
 })
 
 test("after deleting a Home, its Products and its Rooms' Furnishings are gone with it", async () => {

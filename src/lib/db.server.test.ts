@@ -108,17 +108,17 @@ test('saving a Room under an unknown Storey is rejected and leaves it unchanged'
 
 test('saving a Storey with its id under another Home is rejected and leaves it where and as it was', async () => {
   const home = await saveTestHome()
-  const other = await saveTestHome()
+  const otherHome = await saveTestHome()
   const storey = { name: 'Ground floor', elevation: 0 }
   const id = await saveStorey(home.id, storey)
 
-  await assert.rejects(saveStorey(other.id, { id, ...storey, name: 'Attic' }), /no Storey/)
+  await assert.rejects(saveStorey(otherHome.id, { id, ...storey, name: 'Attic' }), /no Storey/)
   assert.deepEqual(await loadHome(home.slug), {
     ...home,
     products: [],
     storeys: [{ id, slug: 'ground-floor', ...storey, rooms: [] }]
   })
-  assert.deepEqual((await loadHome(other.slug))?.storeys, [])
+  assert.deepEqual((await loadHome(otherHome.slug))?.storeys, [])
 })
 
 test('saving a Room with its id under another Storey is rejected and leaves it where and as it was', async () => {
