@@ -30,4 +30,4 @@ export {
 } from './storey.ts'
 export { stretchesOf } from './stretch.ts'
 export { surfacesOf, type Surface } from './surface.ts'
-export { unmeasuredSizesOf } from './unmeasured.ts'
+export { hasUnmeasuredSizeOnPlan, unmeasuredSizesOf } from './unmeasured.ts'

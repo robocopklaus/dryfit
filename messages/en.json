@@ -20,6 +20,7 @@
   "plan": "Plan",
   "floorArea": "{area} m²",
   "unmeasuredSize": "≈ {size}",
+  "unmeasuredLegend": "≈ Unmeasured",
   "showStoreysUpTo": "Show Storeys up to",
   "furnishing": "Furnishing",
   "empty": "Empty",

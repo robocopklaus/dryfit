@@ -5,6 +5,7 @@ import {
   type Fixture,
   fixtureEdgesShowingLength,
   floorAreaOf,
+  hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
   leavesFromAbove,
   type PieceBox,
@@ -131,7 +132,8 @@ const labelPrecision = 10
  * underside lies above the Floor, as a Beam is, and heavy in the destructive colour where it does not fit; it lies above
  * the Footprints, beneath everything else, and carries no label. Each Room's name then links to its page with its first
  * Furnishing, and without one for a Room that has none.
- * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner.
+ * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner, above a
+ * muted legend that says what ≈ means, shown only where a Room shows a size that reads ≈.
  */
 export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -152,8 +154,8 @@ export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
   // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
   const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return (
-    <div className="min-h-0 min-w-0 flex-1 self-stretch p-4">
-      <div className="[container-type:size] flex size-full items-center justify-center">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch p-4">
+      <div className="[container-type:size] flex min-h-0 w-full flex-1 items-center justify-center">
         {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
             land where the SVG draws their Rooms and edges. */}
         <div
@@ -284,6 +286,9 @@ export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
           })}
         </div>
       </div>
+      {storey.rooms.some(hasUnmeasuredSizeOnPlan) && (
+        <p className="text-center text-xs text-muted-foreground">{m.unmeasuredLegend()}</p>
+      )}
     </div>
   )
 }
