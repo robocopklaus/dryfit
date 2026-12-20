@@ -145,12 +145,6 @@
       }
     },
     {
-      "files": ["scripts/oxlint-ast.ts"],
-      "rules": {
-        "dryfit/boolean-property-prefix": "off"
-      }
-    },
-    {
       "files": ["src/domain/room.ts", "src/domain/home.ts", "src/domain/storey.ts"],
       "rules": {
         "dryfit/custom-issue-from-criteria": "off"
