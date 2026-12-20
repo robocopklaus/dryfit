@@ -1,8 +1,8 @@
 import { Edges, OrbitControls } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
-import { Box3, Matrix4, Path, Shape, Vector2, Vector3 } from 'three'
+import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react'
+import { Box3, Matrix4, Path, Shape, Vector2, Vector3, type Vector3Tuple } from 'three'
 import type { Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 
@@ -41,7 +41,13 @@ export const tokenColour = (token: ColourToken): string =>
  * outline on it does not either, and the ground further still, so a Floor at the Ground level shows over it.
  */
 const offsets: Partial<Record<Surface['term'], number>> = { floor: 2, groundLevel: 3 }
+/** The vertical field of view, in degrees. */
 const fieldOfView = 50
+/** Half the vertical field of view, in radians. */
+const halfField = ((fieldOfView / 2) * Math.PI) / 180
+
+/** How far from the centre of a sphere the camera stands to fit it into a field of view twice the half angle. */
+const distanceToFit = (radius: number, halfAngle: number): number => radius / Math.sin(halfAngle)
 
 const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new Vector2(x, y))
 
@@ -97,11 +103,45 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
   )
 }
 
+interface OrbitProps {
+  /** The centre of the framed surfaces in three's frame, in metres. */
+  readonly centre: Vector3Tuple
+  /** Half the diagonal of the framed surfaces' bounds, in metres: the radius of a sphere around them. */
+  readonly radius: number
+}
+
+/**
+ * Lets the user orbit, pan and zoom around the centre of the framed surfaces, and keeps them fitted into the smaller of
+ * the view's two fields of view as its size changes. The camera starts as far away as fits them into the vertical one;
+ * on a view taller than wide, whose horizontal one is the smaller, it moves away along its line to the orbit's target,
+ * so a pan or orbit the user made stays, and back when the view turns wider again.
+ */
+const Orbit = ({ centre, radius }: OrbitProps) => {
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null)
+  const camera = useThree(state => state.camera)
+  const aspect = useThree(({ size }) => size.width / size.height)
+  const distance = distanceToFit(radius, Math.min(halfField, Math.atan(aspect * Math.tan(halfField))))
+  const fitted = useRef(distanceToFit(radius, halfField))
+  useLayoutEffect(() => {
+    const target = controls.current?.target
+    // Left alone when the fit stays, so a view wider than tall keeps the camera exactly where it starts.
+    if (!target || distance === fitted.current) return
+    camera.position
+      .sub(target)
+      .multiplyScalar(distance / fitted.current)
+      .add(target)
+    fitted.current = distance
+  }, [camera, distance])
+  // A tuple, not a Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so each
+  // render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as its numbers do.
+  return <OrbitControls ref={controls} target={centre} makeDefault />
+}
+
 /**
  * Surfaces in 3D, such as a Room's or all of a Storey's or a Home's, each drawn from the inside of its Room only, so the
  * Walls and the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the
- * camera orbits the centre of the framed surfaces from a distance that fits them all. It fills the whole space below the
- * page's header, behind what the page shows in its top left corner.
+ * camera orbits the centre of the framed surfaces from a distance that fits them all into the view. It fills the whole
+ * space below the page's header, behind what the page shows in its top left corner.
  */
 export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
   const bounds = new Box3().setFromPoints(
@@ -110,7 +150,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const [x, y, z] = bounds.getCenter(new Vector3()).divideScalar(1000).toArray()
   const centre = new Vector3(x, z, -y)
   const radius = bounds.getSize(new Vector3()).length() / 2000
-  const distance = radius / Math.sin(((fieldOfView / 2) * Math.PI) / 180)
+  const distance = distanceToFit(radius, halfField)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
     <div className="absolute inset-0">
@@ -124,10 +164,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
             ))}
             {children}
           </group>
-          {/* A tuple, not the Vector3: R3F compares an object prop by reference and copies it in whenever it changes, so
-              each render's new Vector3 would pull the orbit target back after a pan; a tuple stays unchanged as long as
-              its numbers do. */}
-          <OrbitControls target={centre.toArray()} makeDefault />
+          <Orbit centre={centre.toArray()} radius={radius} />
         </Canvas>
       </ClientOnly>
     </div>
