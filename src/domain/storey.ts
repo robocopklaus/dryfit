@@ -10,11 +10,11 @@ import {
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { boxesOf, type PieceBox, type Product } from './furnishing.ts'
-import { readingOf } from './issues.ts'
+import { readingOf } from './issue.ts'
 import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
-import { type Surface, surfacesOf } from './surfaces.ts'
+import { type Surface, surfacesOf } from './surface.ts'
 import { tolerance } from './tolerance.ts'
 
 export const storeySchema = z.strictObject({

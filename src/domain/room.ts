@@ -12,7 +12,7 @@ import {
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
-import { readingOf, shapeIssuesOf } from './issues.ts'
+import { readingOf, shapeIssuesOf } from './issue.ts'
 import {
   canUseFootprint,
   type Corner,
