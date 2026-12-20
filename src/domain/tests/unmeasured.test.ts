@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../../scripts/sample-data.ts'
-import { roomSchema, unmeasuredSizesOf } from '../index.ts'
+import { type Fixture, hasUnmeasuredSizeOnPlan, roomSchema, unmeasuredSizesOf } from '../index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -135,4 +135,34 @@ test('a Room whose parts are all measured has no Unmeasured size', () => {
       ].some(Boolean)
     )
   }
+})
+
+test('a Room with an Unmeasured part shows a size on the Plan that reads ≈, and one whose parts are all measured none', () => {
+  assert.deepEqual([kitchenDiner, livingRoom, kitchen, coveredBalcony].map(hasUnmeasuredSizeOnPlan), [
+    true,
+    true,
+    false,
+    false
+  ])
+})
+
+test('an Unmeasured Beam shows no size on the Plan, as the Plan shows none of its edge lengths', () => {
+  const [beam] = kitchen.fixtures
+
+  assert.equal(hasUnmeasuredSizeOnPlan({ ...kitchen, fixtures: [{ ...beam, isMeasured: false }] }), false)
+})
+
+test('an Unmeasured Stair standing free shows its edge lengths on the Plan with ≈', () => {
+  const stair: Fixture = {
+    kind: 'stair',
+    outline: [
+      [6500, 500],
+      [7000, 500],
+      [7000, 1500],
+      [6500, 1500]
+    ],
+    isMeasured: false
+  }
+
+  assert.equal(hasUnmeasuredSizeOnPlan({ ...kitchen, fixtures: [...kitchen.fixtures, stair] }), true)
 })

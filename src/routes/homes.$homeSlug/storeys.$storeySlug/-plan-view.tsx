@@ -5,6 +5,7 @@ import {
   type Fixture,
   fixtureEdgesShowingLength,
   floorAreaOf,
+  hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
   leavesFromAbove,
   type PieceBox,
@@ -132,7 +133,7 @@ const labelPrecision = 10
  * the Footprints, beneath everything else, and carries no label. Each Room's name then links to its page with its first
  * Furnishing, and without one for a Room that has none.
  * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner, above a
- * muted legend that says what ≈ means, shown only where the Plan shows a size that reads ≈.
+ * muted legend that says what ≈ means, shown only where a Room shows a size that reads ≈.
  */
 export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
   // A Leaf swinging out of its Room may reach beyond every Footprint.
@@ -149,14 +150,6 @@ export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
   const bounds = { left, top, width, height }
   const stretchesByRoom = storey.rooms.map(stretchesOf)
   const unmeasuredByRoom = storey.rooms.map(unmeasuredSizesOf)
-  const fixtureEdgesByRoom = storey.rooms.map(fixtureEdgesShowingLength)
-  // An edge's or a Stretch's length reads ≈ only where the Floor area or an Opening's width does too.
-  const isShowingUnmeasured = unmeasuredByRoom.some(
-    ({ isFloorAreaUnmeasured, isOpeningWidthUnmeasured, isFixtureEdgeLengthUnmeasured }, roomIndex) =>
-      isFloorAreaUnmeasured ||
-      isOpeningWidthUnmeasured.includes(true) ||
-      isFixtureEdgeLengthUnmeasured.some((isUnmeasured, i) => isUnmeasured && fixtureEdgesByRoom[roomIndex]?.[i]?.[0])
-  )
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
   const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
@@ -250,7 +243,7 @@ export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
             )
           )}
           {storey.rooms.flatMap((room, roomIndex) =>
-            (fixtureEdgesByRoom[roomIndex] ?? []).flatMap((edges, i) =>
+            fixtureEdgesShowingLength(room).flatMap((edges, i) =>
               edges.map((edge, j) => (
                 <Length
                   key={`${room.id}-${i}-${j}`}
@@ -293,7 +286,9 @@ export const PlanView = ({ homeSlug, storey, boxes }: PlanViewProps) => {
           })}
         </div>
       </div>
-      {isShowingUnmeasured && <p className="text-center text-xs text-muted-foreground">{m.unmeasuredLegend()}</p>}
+      {storey.rooms.some(hasUnmeasuredSizeOnPlan) && (
+        <p className="text-center text-xs text-muted-foreground">{m.unmeasuredLegend()}</p>
+      )}
     </div>
   )
 }
