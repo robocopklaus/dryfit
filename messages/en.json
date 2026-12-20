@@ -5,6 +5,7 @@
   "noHomes": "There are no Homes yet.",
   "noStoreys": "This Home has no Storeys yet.",
   "noRooms": "This Storey has no Rooms yet.",
+  "noHomeRooms": "This Home has no Rooms yet.",
   "breadcrumb": "Breadcrumb",
   "appName": "DryFit",
   "pageTitle": "{page} – {appName}",
