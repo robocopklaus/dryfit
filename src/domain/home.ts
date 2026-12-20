@@ -104,9 +104,9 @@ const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementC
 
 /**
  * Reports each Piece naming no Product of its Home. It runs even on a Home with shape issues, so every issue is reported
- * at once, reading only what they leave readable: a Room with a shape issue is left out, as Zod leaves it without a
- * value, and while the Name of a Product is unusable, which Products the Home holds cannot be told, so nothing is
- * checked.
+ * at once, reading only what they leave readable: a Room with a shape issue on it or inside it is left out, though an
+ * unknown key leaves it whole, and while the Name of a Product is unusable, which Products the Home holds cannot be
+ * told, so nothing is checked.
  */
 const checkPiecesNameExistingProducts = (home: WholeHome, context: z.core.$RefinementCtx<WholeHome>): void => {
   const { isReadable, isWhole } = readingOf(shapeIssuesOf(context.issues))

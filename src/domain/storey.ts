@@ -83,14 +83,13 @@ export const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem): z.
 
 /**
  * No overlap: reports each Room of a Storey whose Footprint overlaps an earlier Room's by more than the Tolerance. It
- * skips a Room whose Footprint has issues of its own, and one a shape issue elsewhere left without a value.
+ * skips a Room whose Footprint has issues, on it, inside it or on the Room itself.
  */
 const checkFootprintsApart = (rooms: Room[], context: z.core.$RefinementCtx<Room[]>): void => {
   const { isWhole } = readingOf(context.issues)
   const earlierFootprints: Corner[][] = []
-  for (const [i, room] of rooms.entries()) {
-    const { footprint } = room as Partial<Room>
-    if (footprint === undefined || !isWhole(i, 'footprint')) continue
+  for (const [i, { footprint }] of rooms.entries()) {
+    if (!isWhole(i, 'footprint')) continue
     if (hasThickOverlapWith(footprint, earlierFootprints, tolerance))
       context.addIssue({ code: 'custom', path: [i, 'footprint'], message: 'footprintsMustNotOverlap' })
     earlierFootprints.push(footprint)

@@ -105,13 +105,43 @@ test('a Home without a Name or Storeys is rejected with both issues', () => {
   )
 })
 
-test('a Piece naming no Product goes unreported while its Room has an unknown key (#315)', () => {
+test('a Piece naming no Product is rejected while its Room has an unknown key (#315)', () => {
   const pieces = pantry.pieces.map((piece, j) => (j === 0 ? { ...piece, product: 'Dresser' } : piece))
 
-  rejectsWith(sampleHomeWith([kitchen, { extra: 1, furnishings: [{ ...pantry, pieces }] }]), {
-    path: ['storeys', 1, 'rooms', 0],
-    message: 'Unrecognized key: "extra"'
-  })
+  rejectsWith(
+    sampleHomeWith([kitchen, { extra: 1, furnishings: [{ ...pantry, pieces }] }]),
+    { path: ['storeys', 1, 'rooms', 0], message: 'Unrecognized key: "extra"' },
+    {
+      path: ['storeys', 1, 'rooms', 0, 'furnishings', 0, 'pieces', 0, 'product'],
+      message: 'piecesMustReferenceExistingProduct'
+    }
+  )
+})
+
+test('a Room with a shape issue is still rejected for a Name another Room of its Storey holds (#328)', () => {
+  const [[, y], ...rest] = coveredBalcony.footprint
+
+  rejectsWith(
+    sampleHomeWith([coveredBalcony, { name: 'Kitchen', footprint: [[0.5, y], ...rest] }]),
+    { path: ['storeys', 1, 'rooms', 1, 'footprint', 0, 0], message: 'Invalid input: expected int, received number' },
+    { path: ['storeys', 1, 'rooms', 1, 'name'], message: 'nameMustBeUnique' }
+  )
+})
+
+test('a Room with a shape issue outside its Footprint is still rejected for overlapping another Room (#328)', () => {
+  const copy = { ...kitchenDiner, name: 'Copy', fixtures: [{ kind: 'nope' }] }
+
+  rejectsWith(
+    {
+      ...sampleHome,
+      storeys: sampleHome.storeys.map((storey, k) => (k === 1 ? { ...storey, rooms: [...storey.rooms, copy] } : storey))
+    },
+    {
+      path: ['storeys', 1, 'rooms', 4, 'fixtures', 0, 'kind'],
+      message: "Invalid discriminator value. Expected 'chimney' | 'column' | 'stair' | 'beam' | 'plinth'"
+    },
+    { path: ['storeys', 1, 'rooms', 4, 'footprint'], message: 'footprintsMustNotOverlap' }
+  )
 })
 
 test('a Storey without Rooms is rejected with that issue', () => {
