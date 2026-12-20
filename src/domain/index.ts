@@ -23,11 +23,10 @@ export {
   boxesOfFirstFurnishings,
   counterpartOf,
   hasFurnishing,
-  type OpeningInWall,
   storeySchema,
   surfacesInHome,
   type Storey
 } from './storey.ts'
 export { stretchesOf } from './stretch.ts'
 export { surfacesOf, type Surface } from './surfaces.ts'
-export { unmeasuredSizesOf, type UnmeasuredSizes } from './unmeasured.ts'
+export { unmeasuredSizesOf } from './unmeasured.ts'

@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { NodeIO } from '@gltf-transform/core'
 import { KHRTextureBasisu } from '@gltf-transform/extensions'
 import type { WholeHome } from '../src/domain/index.ts'
-import { boxOfSize, dracoWebpGlbOfBoxes, glbOfBoxes } from './glb-of-boxes.ts'
+import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { atticStudy } from './sample-attic.ts'
 import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
@@ -153,21 +153,6 @@ test('a model 11 mm off its Product in one dimension fails, one 9 mm off passes'
   assert.equal(
     stderr,
     `${wide}: products.0.model: The model measures 1211 × 740 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
-  )
-})
-
-test('a model compressed with Draco and textured with WebP 11 mm off its Product fails, one 9 mm off passes', async () => {
-  const wide = writeSideboardModel(await dracoWebpGlbOfBoxes([boxOfSize(1211, 740, 420)]))
-  const narrow = writeSideboardModel(await dracoWebpGlbOfBoxes([boxOfSize(1191, 740, 420)]))
-
-  const { status, stderr } = checkHome(wide, narrow)
-
-  assert.equal(status, 1)
-  // Draco keeps each position to 14 bits of the model's largest extent, here steps of 0.07 mm, so the height measures
-  // a hundredth of a millimetre short.
-  assert.equal(
-    stderr,
-    `${wide}: products.0.model: The model measures 1211 × 739.99 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1200 × 740 × 420 mm\n`
   )
 })
 

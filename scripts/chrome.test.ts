@@ -11,13 +11,12 @@ import { test } from 'node:test'
 import { z } from 'zod'
 import { openChrome } from './chrome.ts'
 
-// Shows the last key pressed, with ⌘ if held, and sets a cookie, as a page of the app does with its sidebar's state.
+// Shows the last key pressed, with ⌘ if held.
 const page = `<!doctype html><title>Driven</title><output></output><script>
   addEventListener('keydown', event => { document.querySelector('output').textContent = (event.metaKey ? 'Meta+' : '') + event.key })
-  document.cookie = 'sidebar_state=false; path=/'
 </script>`
 
-test('opens a page at the size, colour scheme and locale asked for, presses keys and reads its cookies', async () => {
+test('opens a page at the size, colour scheme and locale asked for, presses keys', async () => {
   const server = createServer((_request, response) => response.end(page)).listen(0)
   const { port } = z.object({ port: z.int() }).parse(server.address())
   const directory = mkdtempSync(join(tmpdir(), 'chrome-test-'))
@@ -38,7 +37,6 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
     assert.equal(await browser.evaluate(`document.querySelector('output').textContent`), 'Tab')
     // A key it does not know would type its own name as text.
     await assert.rejects(browser.press('Backspace'), { message: 'press knows no key named Backspace.' })
-    assert.deepEqual(await browser.cookies(), { sidebar_state: 'false' })
     const file = join(directory, 'page.png')
     await browser.screenshot(file)
     const png = readFileSync(file)

@@ -35,7 +35,6 @@ Plan the runs before taking any:
 - Read `<dir>/vite.log`; a failure of Chrome prints what Chrome wrote to stderr instead.
 - A page whose Chrome ends on a signal, or whose 3D view has not drawn when Chrome takes the image, is tried once more, after a warning. When a 3D view has not drawn again, rerun `pnpm screenshot` once no other screenshot run is running: a busy machine can draw no frame within the virtual time budget.
 - A Chrome that ends on status 2 with its image saved is #227: rerun `pnpm screenshot`.
-- A ref from before #121 is refused, as its `pnpm seed` does not print every page: take before screenshots of such a ref with the script as it stood there, run from a worktree of that ref.
 
 ### Reading the images
 

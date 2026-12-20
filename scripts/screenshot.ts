@@ -15,7 +15,7 @@
 // `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
 // serves the Home's pages until stopped, printing their URLs, for a hand check such as with the driver in
 // `scripts/chrome.ts`.
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
@@ -97,10 +97,6 @@ if (values.compare !== undefined) {
 // Resolved here, as `scripts/seed.ts` runs in the code's own directory.
 const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
 const parts = values.only?.split(',')
-/** #121, the first commit whose `pnpm seed` prints every page of the sample Home. */
-const firstFullSeed = 'a34e418'
-if (ref && spawnSync('git', ['merge-base', '--is-ancestor', firstFullSeed, ref]).status === 1)
-  throw new Error(`${ref} predates #121: screenshot it with its own script, from a worktree of it.`)
 const output = resolve(directory)
 const log = join(output, 'vite.log')
 // Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named

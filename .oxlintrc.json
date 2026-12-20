@@ -139,7 +139,9 @@
       "files": ["src/components/ui/**"],
       "rules": {
         "dryfit/link-styled-as-button": "off",
-        "dryfit/boolean-property-prefix": "off"
+        "dryfit/boolean-property-prefix": "off",
+        "func-style": "off",
+        "typescript/consistent-type-definitions": "off"
       }
     },
     {
@@ -187,13 +189,6 @@
       "files": ["**/*.tsx"],
       "rules": {
         "typescript/explicit-module-boundary-types": "off"
-      }
-    },
-    {
-      "files": ["src/components/ui/**"],
-      "rules": {
-        "func-style": "off",
-        "typescript/consistent-type-definitions": "off"
       }
     }
   ]

@@ -111,8 +111,6 @@ export interface Browser {
   settle: () => Promise<void>
   /** The value of a JavaScript expression in the page, awaited if it is a promise. */
   evaluate: (expression: string) => Promise<unknown>
-  /** The page's cookies, each value by its name. */
-  cookies: () => Promise<Record<string, string>>
   /** Saves an image of the page's window as a PNG. */
   screenshot: (file: string) => Promise<void>
   close: () => Promise<void>
@@ -246,12 +244,6 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
       )
     },
     evaluate,
-    cookies: async () => {
-      const { cookies } = z
-        .object({ cookies: z.array(z.object({ name: z.string(), value: z.string() })) })
-        .parse(await send('Network.getCookies'))
-      return Object.fromEntries(cookies.map(({ name, value }) => [name, value]))
-    },
     screenshot: async file => {
       const { data } = z.object({ data: z.base64() }).parse(await send('Page.captureScreenshot', { format: 'png' }))
       writeFileSync(file, Buffer.from(data, 'base64'))
