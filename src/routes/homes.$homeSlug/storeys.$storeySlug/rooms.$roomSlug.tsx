@@ -20,7 +20,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
-import { Pieces } from './-pieces.tsx'
+import { Pieces } from '../-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')

@@ -13,6 +13,7 @@ import {
   stoveShelf
 } from '../../../scripts/sample-furnishings.ts'
 import {
+  boxesInHome,
   boxesOf,
   boxesOfFirstFurnishings,
   type Furnishing,
@@ -55,6 +56,26 @@ test('a Storey gives the boxes of each Room’s first Furnishing, up from its Fl
     boxes.map(({ conflicts }) => conflicts.length > 0),
     [false, false, true, true, true]
   )
+})
+
+test('a Storey gives the same boxes in the Home’s frame, each raised by its elevation, with the same conflicts', () => {
+  const attic = storeyOf('Attic', 2800, saved(atticBedroom, sideTables), saved(atticStudy, readingCorner, sideboards))
+
+  const boxes = boxesInHome(attic, sampleProducts)
+
+  assert.deepEqual(
+    boxes,
+    boxesOfFirstFurnishings(attic, sampleProducts).map(box => ({
+      ...box,
+      bottom: box.bottom + 2800,
+      top: box.top + 2800
+    }))
+  )
+  // The Study's Sideboard hangs 200 mm up from the Floor, so from 3000 up in the Home's frame, and is 740 mm high.
+  const sideboard = boxes.find(({ product }) => product.name === 'Sideboard')
+  assert.equal(sideboard?.bottom, 3000)
+  assert.equal(sideboard?.top, 3740)
+  assert.deepEqual(sideboard?.conflicts, [{ message: 'pieceReachesAboveCeiling' }])
 })
 
 test('a Room without a Furnishing gives no boxes', () => {

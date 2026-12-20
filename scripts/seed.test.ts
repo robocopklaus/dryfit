@@ -112,7 +112,7 @@ test('the seed command saves the Home in a file and prints the path and name of 
   assert.deepEqual(await roomNamesOf(slug), [['Kitchen']])
 })
 
-test('the seed command prints the Home cut away above each Storey but the highest, lowest first', async () => {
+test('the seed command prints the Home cut away above each Storey but the highest, lowest first, and not furnished without a Furnishing', async () => {
   const { name, slug } = testHome()
 
   const { status, stdout } = seed({
@@ -125,11 +125,15 @@ test('the seed command prints the Home cut away above each Storey but the highes
   })
 
   assert.equal(status, 0)
-  assert.deepEqual(stdout.split('\n').slice(0, 3), [
-    `/homes/${slug} ${name}`,
-    `/homes/${slug}?upTo=ground-floor ${name} up to Ground floor`,
-    `/homes/${slug}?upTo=first-floor ${name} up to First floor`
-  ])
+  // Without a Furnishing, the Home has no page furnished.
+  assert.deepEqual(
+    stdout.split('\n').filter(line => line !== '' && !line.includes('/storeys/')),
+    [
+      `/homes/${slug} ${name}`,
+      `/homes/${slug}?upTo=ground-floor ${name} up to Ground floor`,
+      `/homes/${slug}?upTo=first-floor ${name} up to First floor`
+    ]
+  )
 })
 
 test('seeding a Home again with --replace replaces the one saved before, whatever it holds', async () => {
