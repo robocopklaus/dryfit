@@ -5,6 +5,7 @@ import { sampleHome } from '../../../scripts/sample-home.ts'
 import { sampleHomeWith } from '../../../scripts/sample-home-with.ts'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { clockwiseFootprint, coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
+import { pantry } from '../../../scripts/sample-furnishings.ts'
 import { type WholeHome, wholeHomeSchema } from '../index.ts'
 
 interface Issue {
@@ -102,6 +103,15 @@ test('a Home without a Name or Storeys is rejected with both issues', () => {
     { path: ['name'], message: 'Invalid input: expected string, received undefined' },
     { path: ['storeys'], message: 'Invalid input: expected array, received undefined' }
   )
+})
+
+test('a Piece naming no Product goes unreported while its Room has an unknown key (#315)', () => {
+  const pieces = pantry.pieces.map((piece, j) => (j === 0 ? { ...piece, product: 'Dresser' } : piece))
+
+  rejectsWith(sampleHomeWith([kitchen, { extra: 1, furnishings: [{ ...pantry, pieces }] }]), {
+    path: ['storeys', 1, 'rooms', 0],
+    message: 'Unrecognized key: "extra"'
+  })
 })
 
 test('a Storey without Rooms is rejected with that issue', () => {

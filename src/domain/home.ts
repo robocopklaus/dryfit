@@ -3,7 +3,8 @@ import { isReachingInto } from '../lib/geometry/index.ts'
 import { isCoinciding } from './fixture.ts'
 import { productSchema, type SavedProduct } from './furnishing.ts'
 import { nameSchema, slugOf } from './name.ts'
-import { isPrefix, type Room } from './room.ts'
+import { type Reading, readingOf, shapeIssuesOf } from './issues.ts'
+import type { Room } from './room.ts'
 import { isList, type Storey, type WholeStorey, wholeStoreySchema, withUniqueNames } from './storey.ts'
 import { tolerance } from './tolerance.ts'
 
@@ -22,9 +23,6 @@ export interface Home extends z.infer<typeof homeSchema> {
   storeys: Storey[]
 }
 
-/** For each Storey, the index of each Room with issues of its own, undefined for its Rooms as a whole. */
-type RoomsWithIssues = unknown[][]
-
 /**
  * Reports each Stair without a counterpart on a neighbouring Storey: one at the nearest elevation above or below its
  * own, as ADR 0001 defines it. A Room with issues of its own is left out, and a Stair is left unchecked while a Room
@@ -32,7 +30,7 @@ type RoomsWithIssues = unknown[][]
  */
 const checkStairsOnBothStoreys = (
   storeys: WholeStorey[],
-  roomsWithIssues: RoomsWithIssues,
+  { isReadable, isWhole }: Reading,
   context: z.core.$RefinementCtx<WholeStorey[]>
 ): void => {
   const elevations = storeys.map(({ elevation }) => elevation)
@@ -42,12 +40,11 @@ const checkStairsOnBothStoreys = (
       Math.min(...elevations.filter(other => other > elevation))
     ]
     const neighbours = [...storeys.entries()].filter(([, other]) => nearestElevations.includes(other.elevation))
-    if (neighbours.some(([neighbour]) => (roomsWithIssues[neighbour] ?? []).length > 0)) continue
+    if (neighbours.some(([neighbour]) => !isWhole(neighbour, 'rooms'))) continue
     const counterparts = neighbours.flatMap(([, other]) => other.rooms.flatMap(({ fixtures }) => fixtures))
-    const ownRoomsWithIssues = roomsWithIssues[k] ?? []
-    if (ownRoomsWithIssues.includes(undefined)) continue
+    if (!isReadable(k, 'rooms')) continue
     for (const [i, { fixtures }] of rooms.entries()) {
-      if (ownRoomsWithIssues.includes(i)) continue
+      if (!isWhole(k, 'rooms', i)) continue
       for (const [j, { kind, outline }] of fixtures.entries())
         if (
           kind === 'stair' &&
@@ -69,14 +66,13 @@ const checkStairsOnBothStoreys = (
  */
 const checkRoomsNotOverlappingInSpace = (
   storeys: WholeStorey[],
-  roomsWithIssues: RoomsWithIssues,
+  { isReadable, isWhole }: Reading,
   context: z.core.$RefinementCtx<WholeStorey[]>
 ): void => {
   // For each Storey, its Rooms without issues of their own with their indices.
-  const checkedRooms = storeys.map(({ rooms }, k): [number, Room][] => {
-    const withIssues = roomsWithIssues[k] ?? []
-    return withIssues.includes(undefined) ? [] : [...rooms.entries()].filter(([i]) => !withIssues.includes(i))
-  })
+  const checkedRooms = storeys.map(({ rooms }, k): [number, Room][] =>
+    isReadable(k, 'rooms') ? [...rooms.entries()].filter(([i]) => isWhole(k, 'rooms', i)) : []
+  )
   for (const [k, { elevation }] of storeys.entries()) {
     const above = [...storeys.entries()].filter(
       ([m, other]) => other.elevation > elevation || (other.elevation === elevation && m < k)
@@ -99,14 +95,11 @@ const checkRoomsNotOverlappingInSpace = (
  * these checks reports, so one check's issue does not leave a Room unchecked by another.
  */
 const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementCtx<WholeStorey[]>): void => {
-  const isElevationUsable = (k: number): boolean =>
-    !context.issues.some(({ path: [at, field] = [] }) => at === k && (field === undefined || field === 'elevation'))
-  if (!storeys.every((_, k) => isElevationUsable(k))) return
-  const roomsWithIssues = storeys.map((_, k) =>
-    context.issues.flatMap(({ path = [] }): unknown[] => (path[0] === k && path[1] === 'rooms' ? [path[2]] : []))
-  )
-  checkStairsOnBothStoreys(storeys, roomsWithIssues, context)
-  checkRoomsNotOverlappingInSpace(storeys, roomsWithIssues, context)
+  // A copy, so the issues the first check reports leave no Room unchecked by the second.
+  const reading = readingOf([...context.issues])
+  if (!storeys.every((_, k) => reading.isWhole(k, 'elevation'))) return
+  checkStairsOnBothStoreys(storeys, reading, context)
+  checkRoomsNotOverlappingInSpace(storeys, reading, context)
 }
 
 /**
@@ -116,12 +109,7 @@ const checkAcrossStoreys = (storeys: WholeStorey[], context: z.core.$RefinementC
  * checked.
  */
 const checkPiecesNameExistingProducts = (home: WholeHome, context: z.core.$RefinementCtx<WholeHome>): void => {
-  const shapeIssues = context.issues.filter(({ code }) => code !== 'custom' && code !== 'unrecognized_keys')
-  /** Whether no shape issue lies on the value at the path, or on one containing it. */
-  const isReadable = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at = [] }) => isPrefix(at, path))
-  /** Whether no shape issue lies inside the value at the path either. */
-  const isWhole = (...path: PropertyKey[]): boolean =>
-    isReadable(...path) && !shapeIssues.some(({ path: at = [] }) => isPrefix(path, at))
+  const { isReadable, isWhole } = readingOf(shapeIssuesOf(context.issues))
   const products = isReadable('products') ? (home.products ?? []) : undefined
   if (!products?.every((_, i) => isReadable('products', i, 'name'))) return
   const slugs = new Set(products.map(({ name }) => slugOf(name)))
