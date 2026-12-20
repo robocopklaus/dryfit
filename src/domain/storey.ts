@@ -10,6 +10,7 @@ import {
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
 import { boxesOf, type PieceBox, type Product } from './furnishing.ts'
+import { readingOf } from './issues.ts'
 import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
@@ -74,12 +75,11 @@ export const withUniqueNames = <TItem extends z.ZodType<Named>>(item: TItem): z.
  * skips a Room whose Footprint has issues of its own, and one a shape issue elsewhere left without a value.
  */
 const checkFootprintsApart = (rooms: Room[], context: z.core.$RefinementCtx<Room[]>): void => {
-  const hasFootprintIssues = (i: number): boolean =>
-    context.issues.some(({ path: [at, field] = [] }) => at === i && (field === undefined || field === 'footprint'))
+  const { isWhole } = readingOf(context.issues)
   const earlierFootprints: Corner[][] = []
   for (const [i, room] of rooms.entries()) {
     const { footprint } = room as Partial<Room>
-    if (footprint === undefined || hasFootprintIssues(i)) continue
+    if (footprint === undefined || !isWhole(i, 'footprint')) continue
     if (hasThickOverlapWith(footprint, earlierFootprints, tolerance))
       context.addIssue({ code: 'custom', path: [i, 'footprint'], message: 'footprintsMustNotOverlap' })
     earlierFootprints.push(footprint)
@@ -183,7 +183,8 @@ export const counterpartOf = (rooms: Room[], room: Room, opening: Opening): Open
  * lie within it or has no counterpart there. A Room with issues of its own is left out, as if it were not yet measured.
  */
 const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<Room[]>): void => {
-  const checked = [...rooms.entries()].filter(([i]) => !context.issues.some(({ path: [at] = [] }) => at === i))
+  const { isWhole } = readingOf(context.issues)
+  const checked = [...rooms.entries()].filter(([i]) => isWhole(i))
   const checkedRooms = checked.map(([, room]) => room)
   for (const [i, room] of checked) {
     const walls = segmentsOf(room.footprint)

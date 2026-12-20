@@ -12,6 +12,7 @@ import {
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
+import { readingOf, shapeIssuesOf } from './issues.ts'
 import {
   canUseFootprint,
   type Corner,
@@ -88,9 +89,6 @@ const fixtureIssue = (
   return undefined
 }
 
-export const isPrefix = (prefix: PropertyKey[], path: PropertyKey[]): boolean =>
-  prefix.every((key, i) => key === path[i])
-
 const geometryShape = z.strictObject({
   footprint: footprintSchema,
   isFootprintMeasured: unmeasured,
@@ -120,30 +118,25 @@ const checkCriteria = (
   issues: z.core.$ZodIssue[],
   report: (path: PropertyKey[], message: string) => void
 ): void => {
-  // An unknown key leaves the rest intact.
-  const shapeIssues = issues.filter(({ code }) => code !== 'unrecognized_keys')
-  const isShaped = (...path: PropertyKey[]): boolean =>
-    !shapeIssues.some(({ path: at }) => isPrefix(at, path) || isPrefix(path, at))
-  /** Whether the list at the path is shaped as a whole, though some of its items may not be. */
-  const isListShaped = (...path: PropertyKey[]): boolean => !shapeIssues.some(({ path: at }) => isPrefix(at, path))
+  const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues))
 
   const isFootprintUsable =
-    isShaped('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))
+    isWhole('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))
 
   const usableFaces: [number, CeilingCorner[]][] = []
-  if (isListShaped('ceiling'))
+  if (isReadable('ceiling'))
     for (const [i, face] of ceiling.entries())
-      if (isShaped('ceiling', i) && canUseFace(face, message => report(['ceiling', i], message)))
+      if (isWhole('ceiling', i) && canUseFace(face, message => report(['ceiling', i], message)))
         usableFaces.push([i, face])
-  const isCeilingUsable = isShaped('ceiling') && usableFaces.length === ceiling.length
+  const isCeilingUsable = isWhole('ceiling') && usableFaces.length === ceiling.length
   // The edges are read along the Footprint's corners.
-  const canUseEdges = isFootprintUsable && isShaped('edges')
+  const canUseEdges = isFootprintUsable && isWhole('edges')
 
   // A Fixture's outline issues leave it usable, so it is still checked against the Footprint. An unknown kind matches
   // no shape, so its outline is not read; Zod reports it on the kind.
-  if (isListShaped('fixtures'))
+  if (isReadable('fixtures'))
     for (const [i, fixture] of fixtures.entries()) {
-      if (!isShaped('fixtures', i, 'kind') || !isShaped('fixtures', i, 'outline')) continue
+      if (!isWhole('fixtures', i, 'kind') || !isWhole('fixtures', i, 'outline')) continue
       checkFixtureOutline(fixture.outline, message => report(['fixtures', i, 'outline'], message))
     }
 
@@ -169,12 +162,12 @@ const checkCriteria = (
   // Checks against the Ceiling as a whole skip while any face is unusable.
   const usableCeiling = isCeilingUsable ? ceiling : undefined
 
-  if (isListShaped('openings'))
+  if (isReadable('openings'))
     for (const [i, opening] of openings.entries()) {
-      if (!isShaped('openings', i)) continue
+      if (!isWhole('openings', i)) continue
       const message =
         'face' in opening
-          ? isListShaped('ceiling') &&
+          ? isReadable('ceiling') &&
             roofWindowIssue(
               opening,
               ceiling,
@@ -188,22 +181,22 @@ const checkCriteria = (
       if (message) report(['openings', i], message)
     }
 
-  if (isListShaped('fixtures') && isFootprintUsable)
+  if (isReadable('fixtures') && isFootprintUsable)
     for (const [i, fixture] of fixtures.entries()) {
-      const message = isShaped('fixtures', i) && fixtureIssue(fixture, footprint, usableCeiling)
+      const message = isWhole('fixtures', i) && fixtureIssue(fixture, footprint, usableCeiling)
       if (message) report(['fixtures', i], message)
     }
 
   // Unique Names are checked even among Furnishings with issues of their own, so every issue is reported at once.
-  if (isListShaped('furnishings'))
+  if (isReadable('furnishings'))
     for (const i of indicesOfRepeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
 
   // A Piece's edge counts along the Footprint's corners, whether or not the Footprint is usable.
-  if (isListShaped('furnishings') && isShaped('footprint'))
+  if (isReadable('furnishings') && isWhole('footprint'))
     for (const [i, furnishing] of furnishings.entries())
-      if (isListShaped('furnishings', i, 'pieces'))
+      if (isReadable('furnishings', i, 'pieces'))
         for (const [j, piece] of furnishing.pieces.entries())
-          if (isShaped('furnishings', i, 'pieces', j, 'edge') && footprint[piece.edge] === undefined)
+          if (isWhole('furnishings', i, 'pieces', j, 'edge') && footprint[piece.edge] === undefined)
             report(['furnishings', i, 'pieces', j, 'edge'], 'piecesMustReferenceExistingEdge')
 }
 
