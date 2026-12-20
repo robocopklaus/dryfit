@@ -42,7 +42,8 @@ const CutAway = ({ storeys }: CutAwayProps) => (
 /**
  * The Home's Rooms together in 3D, each Storey raised to its elevation, cut away above the Storey `upTo` names, standing
  * in the ground at its Ground level, which every cut shows. The camera frames the whole Home without the ground, so
- * cutting it away leaves the camera where it was.
+ * cutting it away leaves the camera where it was. A Home without Storeys, or whose Storeys have no Rooms, says so in
+ * place of the view; with two Storeys or more it can be cut away all the same.
  */
 const HomePage = () => {
   const home = homeRoute.useLoaderData()
@@ -57,17 +58,17 @@ const HomePage = () => {
       view={
         home.storeys.length === 0 ? (
           <EmptyMessage>{m.noStoreys()}</EmptyMessage>
+        ) : hasRooms ? (
+          <SurfacesView
+            surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
+            framed={home.storeys.flatMap(surfacesInHome)}
+          />
         ) : (
-          hasRooms && (
-            <SurfacesView
-              surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
-              framed={home.storeys.flatMap(surfacesInHome)}
-            />
-          )
+          <EmptyMessage>{m.noHomeRooms()}</EmptyMessage>
         )
       }
     >
-      {hasRooms && home.storeys.length > 1 && <CutAway storeys={home.storeys.toReversed()} />}
+      {home.storeys.length > 1 && <CutAway storeys={home.storeys.toReversed()} />}
     </PlacePage>
   )
 }
