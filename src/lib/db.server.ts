@@ -1,4 +1,5 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
+import type { AnyPgColumn, PgInsertValue, PgTable } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 import {
@@ -33,33 +34,50 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
   return found.id
 }
 
+/** What a table's id column holds: a string, never null. */
+interface IdConfig {
+  data: string
+  notNull: true
+}
+
+/** A table whose rows carry an id. */
+interface TableWithId extends PgTable {
+  id: AnyPgColumn<IdConfig>
+}
+
+/**
+ * Inserts a row into the table or, given an id, replaces the row with that id, rejecting an id no row has. Returns its
+ * id.
+ */
+const saveRow = async <TTable extends TableWithId>(
+  kind: string,
+  table: TTable,
+  id: string | undefined,
+  values: PgInsertValue<TTable>,
+  executor: Executor
+): Promise<string> => {
+  const returning = { id: table.id }
+  return foundId(
+    kind,
+    id,
+    id
+      ? await executor.update(table).set(values).where(eq(table.id, id)).returning(returning)
+      : await executor.insert(table).values(values).returning(returning)
+  )
+}
+
 /** Creates a Home, or replaces the one with the given id. Returns its id. */
 export const saveHome = async (input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = homeSchema.parse(input)
   // Null, not left out, so a Home saved again without a Ground level loses the one it had.
   const values = { slug: slugOf(fields.name), ...fields, groundLevel: fields.groundLevel ?? null }
-  const returning = { id: home.id }
-  return foundId(
-    'Home',
-    id,
-    id
-      ? await executor.update(home).set(values).where(eq(home.id, id)).returning(returning)
-      : await executor.insert(home).values(values).returning(returning)
-  )
+  return saveRow('Home', home, id, values, executor)
 }
 
 /** Creates a Storey in the Home with the given id, or replaces the Storey with the id it carries. Returns its id. */
 export const saveStorey = async (homeId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = storeySchema.parse(input)
-  const values = { homeId, slug: slugOf(fields.name), ...fields }
-  const returning = { id: storey.id }
-  return foundId(
-    'Storey',
-    id,
-    id
-      ? await executor.update(storey).set(values).where(eq(storey.id, id)).returning(returning)
-      : await executor.insert(storey).values(values).returning(returning)
-  )
+  return saveRow('Storey', storey, id, { homeId, slug: slugOf(fields.name), ...fields }, executor)
 }
 
 /**
@@ -82,14 +100,7 @@ export const saveProduct = async (
     colour: fields.colour ?? null,
     model: modelBytes ?? null
   }
-  const returning = { id: product.id }
-  return foundId(
-    'Product',
-    id,
-    id
-      ? await executor.update(product).set(values).where(eq(product.id, id)).returning(returning)
-      : await executor.insert(product).values(values).returning(returning)
-  )
+  return saveRow('Product', product, id, values, executor)
 }
 
 /**
@@ -98,15 +109,7 @@ export const saveProduct = async (
  */
 export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, name, furnishings, ...geometry } = roomSchema.parse(input)
-  const values = { storeyId, slug: slugOf(name), name, geometry }
-  const returning = { id: room.id }
-  return foundId(
-    'Room',
-    id,
-    id
-      ? await executor.update(room).set(values).where(eq(room.id, id)).returning(returning)
-      : await executor.insert(room).values(values).returning(returning)
-  )
+  return saveRow('Room', room, id, { storeyId, slug: slugOf(name), name, geometry }, executor)
 }
 
 /**
@@ -115,15 +118,7 @@ export const saveRoom = async (storeyId: string, input: unknown, executor: Execu
  */
 export const saveFurnishing = async (roomId: string, input: unknown, executor: Executor = db): Promise<string> => {
   const { id, ...fields } = furnishingSchema.parse(input)
-  const values = { roomId, slug: slugOf(fields.name), ...fields }
-  const returning = { id: furnishing.id }
-  return foundId(
-    'Furnishing',
-    id,
-    id
-      ? await executor.update(furnishing).set(values).where(eq(furnishing.id, id)).returning(returning)
-      : await executor.insert(furnishing).values(values).returning(returning)
-  )
+  return saveRow('Furnishing', furnishing, id, { roomId, slug: slugOf(fields.name), ...fields }, executor)
 }
 
 /** A Product's columns but its model's bytes, which only `loadModel` loads, and whether it has a model. */
