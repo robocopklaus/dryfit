@@ -6,11 +6,10 @@ import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sid
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
   boxesOf,
-  type BoxesWithConflicts,
   type Conflict,
-  conflictsOf,
   type Fixture,
   type FurnishingProduct,
+  type PieceBox,
   productsOf,
   type SavedFurnishing,
   type SavedProduct,
@@ -86,16 +85,20 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
   }
 }
 
+interface ConflictListProps {
+  readonly boxes: PieceBox<SavedProduct>[]
+}
+
 /** Each Piece that does not fit, by its Product's Name, with what it runs into. */
-const ConflictList = ({ boxes, conflicts }: Readonly<BoxesWithConflicts<SavedProduct>>) => {
+const ConflictList = ({ boxes }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
     <Alert variant="destructive">
       <AlertTitle>{m.doesNotFit()}</AlertTitle>
       <AlertDescription>
         <ul>
-          {boxes.flatMap(({ product }, i) =>
-            (conflicts[i] ?? []).map((conflict, j) => (
+          {boxes.flatMap(({ product, conflicts }, i) =>
+            conflicts.map((conflict, j) => (
               <li key={`${i}-${j}`}>{describeConflict(product.name, conflict, numberFormat)}</li>
             ))
           )}
@@ -161,7 +164,6 @@ const RoomPage = () => {
   const { furnishing: slug } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
-  const conflicts = furnishing ? conflictsOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
   return (
     <PlacePage
@@ -170,7 +172,7 @@ const RoomPage = () => {
       room={room}
       view={
         <SurfacesView surfaces={surfacesOf(room)}>
-          <Pieces homeSlug={home.slug} boxes={boxes} conflicts={conflicts} />
+          <Pieces homeSlug={home.slug} boxes={boxes} />
         </SurfacesView>
       }
       switches={room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
@@ -181,9 +183,9 @@ const RoomPage = () => {
               {furnishing.name}
             </SidebarHeader>
             <SidebarContent>
-              {conflicts.some(pieceConflicts => pieceConflicts.length > 0) && (
+              {boxes.some(({ conflicts }) => conflicts.length > 0) && (
                 <SidebarGroup>
-                  <ConflictList boxes={boxes} conflicts={conflicts} />
+                  <ConflictList boxes={boxes} />
                 </SidebarGroup>
               )}
               {products.length > 0 && (

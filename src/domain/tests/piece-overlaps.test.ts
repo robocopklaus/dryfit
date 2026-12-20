@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { kitchen, livingRoom } from '../../../scripts/sample-data.ts'
 import { pantry, sampleProducts, stoveShelf } from '../../../scripts/sample-furnishings.ts'
-import { type Conflict, conflictsOf, type Piece, type Room } from '../index.ts'
+import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
 
 /** What each of the Pieces runs into in the Room. */
 const conflictsOfPieces = (room: Room, ...pieces: Piece[]): Conflict[][] =>
-  conflictsOf(room, { name: 'Test', pieces }, sampleProducts)
+  boxesOf(room, { name: 'Test', pieces }, sampleProducts).map(({ conflicts }) => conflicts)
 
 const [tallCabinet] = pantry.pieces
 const [shelf] = stoveShelf.pieces

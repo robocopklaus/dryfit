@@ -8,7 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { type Conflict, conflictsOf, wholeHomeSchema } from '../src/domain/index.ts'
+import { boxesOf, type Conflict, wholeHomeSchema } from '../src/domain/index.ts'
 import { readModels } from './product-models.ts'
 
 const { positionals } = parseArgs({ allowPositionals: true })
@@ -40,13 +40,13 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
   const { data: home, error } = wholeHomeSchema.safeParse(json)
   const issues = home ? (await readModels(home.products ?? [], dirname(file))).issues : (error?.issues ?? [])
   if (!home || issues.length > 0) return issues.map(({ path, message }) => ({ isWarning: false, path, message }))
-  // Every Piece of a valid Home has a box, so the boxes `conflictsOf` follows come in the order of the Pieces.
+  // Every Piece of a valid Home has a box, so the boxes `boxesOf` gives come in the order of the Pieces.
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
       (room.furnishings ?? []).flatMap((furnishing, k) => {
         const roomPath = ['storeys', i, 'rooms', j]
         const piecesPath = [...roomPath, 'furnishings', k, 'pieces']
-        return conflictsOf(room, furnishing, home.products ?? []).flatMap((conflicts, l) =>
+        return boxesOf(room, furnishing, home.products ?? []).flatMap(({ conflicts }, l) =>
           conflicts.map(conflict => ({
             isWarning: true,
             path: [...piecesPath, l],

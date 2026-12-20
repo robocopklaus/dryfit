@@ -3,10 +3,10 @@
 // `generateRooms`, along a random edge, at a random distance, turned by a random angle half the time, its top near the
 // lowest Ceiling over its box. It samples the box's top every 1 mm and applies the criterion directly: a point of the
 // top is too high when it lies within the Tolerance of some face seen from above and no such face's plane, raised by the
-// Tolerance, reaches it. It compares that with `conflictsOf`, counts where they agree and where the reference flips
-// between 4 and 6 mm (within 1 mm of the boundary), and prints every other Piece they disagree on, with how far its top
-// reaches above the Ceiling at most.
-import { boxesOf, conflictsOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
+// Tolerance, reaches it. It compares that with what `boxesOf` reports, counts where they agree and where the reference
+// flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other Piece they disagree on, with how far its
+// top reaches above the Ceiling at most.
+import { boxesOf, type Furnishing, type PieceBox, type Product, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { centreOf, type Point, type Point3, distanceToRegion, planeOf, toPoint } from './reference-geometry.ts'
 
@@ -86,9 +86,7 @@ for (const room of rooms) {
   const products = [{ ...product, height }]
   const [box] = boxesOf(room, placed, products)
   if (!box) continue
-  const isDomainBelow = !conflictsOf(room, placed, products)[0]?.some(
-    ({ message }) => message === 'pieceReachesAboveCeiling'
-  )
+  const isDomainBelow = !box.conflicts.some(({ message }) => message === 'pieceReachesAboveCeiling')
   const excess = excessOf(box, faces, 5)
   const isReferenceBelow = excess <= 0
   counts.checked++

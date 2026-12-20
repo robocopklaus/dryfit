@@ -9,7 +9,7 @@ import {
   stretchWithin
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
-import { boxesOf, type Conflict, conflictsOf, type PieceBox, type Product } from './furnishing.ts'
+import { boxesOf, type PieceBox, type Product } from './furnishing.ts'
 import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
 import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
@@ -37,33 +37,22 @@ export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
     .map(surface => ({ ...surface, corners: raise(surface.corners), holes: surface.holes.map(raise) }))
 }
 
-/** Boxes of Pieces, with what each runs into in the same order, as `conflictsOf` gives it. */
-export interface BoxesWithConflicts<TProduct extends Product = Product> {
-  boxes: PieceBox<TProduct>[]
-  conflicts: Conflict[][]
-}
-
 /** Whether one of the Rooms has a Furnishing, so they show furnished otherwise than empty. */
 export const hasFurnishing = (rooms: Room[]): boolean => rooms.some(({ furnishings = [] }) => furnishings.length > 0)
 
 /**
- * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor as `boxesOf` gives it, with
- * what it runs into as `conflictsOf` gives it; none for a Room without a Furnishing. Loading orders a Room's
- * Furnishings by Name, so its first is the one first by Name.
+ * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor and with what it runs into,
+ * as `boxesOf` gives it; none for a Room without a Furnishing. Loading orders a Room's Furnishings by Name, so its first
+ * is the one first by Name.
  */
 export const boxesOfFirstFurnishings = <TProduct extends Product>(
   { rooms }: Storey,
   products: TProduct[]
-): BoxesWithConflicts<TProduct> => {
-  const furnished = rooms.flatMap(room => {
+): PieceBox<TProduct>[] =>
+  rooms.flatMap(room => {
     const [first] = room.furnishings
-    return first ? [{ room, furnishing: first }] : []
+    return first ? boxesOf(room, first, products) : []
   })
-  return {
-    boxes: furnished.flatMap(({ room, furnishing }) => boxesOf(room, furnishing, products)),
-    conflicts: furnished.flatMap(({ room, furnishing }) => conflictsOf(room, furnishing, products))
-  }
-}
 
 export const isList = ({ value }: z.core.ParsePayload): boolean => Array.isArray(value)
 
