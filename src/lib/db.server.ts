@@ -1,5 +1,5 @@
 import { and, asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm'
-import { type AnyPgColumn, type PgInsertValue, type PgTable, type PgUpdateSetSource } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn, PgInsertValue, PgTable } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 import {
@@ -34,26 +34,26 @@ const foundId = (kind: string, id: string | undefined, [found]: Found[]): string
   return found.id
 }
 
-/** The column a table's id lies in. */
-interface IdColumn {
+/** What a table's id column holds: a string, never null. */
+interface IdConfig {
   data: string
   notNull: true
 }
 
 /** A table whose rows carry an id. */
 interface TableWithId extends PgTable {
-  id: AnyPgColumn<IdColumn>
+  id: AnyPgColumn<IdConfig>
 }
 
 /**
- * Replaces the row of the table with the given id, or inserts one when there is none. Returns its id, and rejects an
- * id no row has.
+ * Inserts a row into the table or, given an id, replaces the row with that id, rejecting an id no row has. Returns its
+ * id.
  */
 const saveRow = async <TTable extends TableWithId>(
   kind: string,
   table: TTable,
   id: string | undefined,
-  values: PgInsertValue<TTable> & PgUpdateSetSource<TTable>,
+  values: PgInsertValue<TTable>,
   executor: Executor
 ): Promise<string> => {
   const returning = { id: table.id }
