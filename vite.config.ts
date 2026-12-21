@@ -3,8 +3,9 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import viteReact from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { paraglideVitePlugin } from '@inlang/paraglide-js'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   server: {
     port: 3000
   },
@@ -17,6 +18,8 @@ export default defineConfig({
     viteReact(),
     tailwindcss(),
     // Its options live in project.inlang/paraglide.config.ts.
-    paraglideVitePlugin({ project: './project.inlang' })
+    paraglideVitePlugin({ project: './project.inlang' }),
+    // `pnpm dev:xr` serves over HTTPS with a self-signed certificate, as WebXR needs a secure context on the headset.
+    ...(mode === 'xr' ? [basicSsl()] : [])
   ]
-})
+}))

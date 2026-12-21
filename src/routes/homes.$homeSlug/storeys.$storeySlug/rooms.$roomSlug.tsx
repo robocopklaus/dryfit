@@ -21,12 +21,16 @@ import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
 import { Pieces } from '../-pieces.tsx'
+import { XrPrototype, variants } from './-xr-prototype.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
 /** The slug of the Furnishing shown; without it the page shows the Room empty. */
-const searchSchema = z.object({ furnishing: z.string().optional() })
+const searchSchema = z.object({
+  furnishing: z.string().optional(),
+  variant: z.enum(variants).optional().catch(undefined)
+})
 
 interface FurnishingSwitchProps {
   /** At least one. */
@@ -161,7 +165,7 @@ const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
-  const { furnishing: slug } = Route.useSearch()
+  const { furnishing: slug, variant = 'A' } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
@@ -197,7 +201,26 @@ const RoomPage = () => {
           </>
         )
       }
-    />
+    >
+      {/* PROTOTYPE, throw away: the mixed reality prototype, in development only. */}
+      {import.meta.env.DEV && (
+        <XrPrototype
+          variant={variant}
+          homeSlug={home.slug}
+          footprint={room.footprint}
+          isFootprintMeasured={room.isFootprintMeasured !== false}
+          furnishings={[
+            { slug: undefined, name: 'Leer', boxes: [] },
+            ...room.furnishings.map(other => ({
+              slug: other.slug,
+              name: other.name,
+              boxes: boxesOf(room, other, home.products)
+            }))
+          ]}
+          initialIndex={furnishing ? room.furnishings.indexOf(furnishing) + 1 : 0}
+        />
+      )}
+    </PlacePage>
   )
 }
 
