@@ -128,3 +128,9 @@ _Avoid_: Margin, slack, snapping
 **Unmeasured**:
 Said of a **Footprint**, an **Opening** in a **Wall** or a **Fixture** that was not measured in the **Home**, such as one read off a drawing, taken from a maker's data or assumed. A **Footprint** measured only in part stays **Unmeasured**. So is every size an **Unmeasured** one enters, such as the **Floor area** of a **Room** whose **Footprint** is **Unmeasured**.
 _Avoid_: Estimated, assumed, approximate, placeholder
+
+## Mixed reality
+
+**Alignment**:
+How a headset lays one **Room** over the real one, from two corners of its **Footprint** touched there, the lower of them on its **Floor**: it moves and turns the **Room**, never scales it. It belongs to that headset and that **Room**, never to the **Home**, so each **Room** is aligned on its own.
+_Avoid_: Calibration, registration, anchoring
