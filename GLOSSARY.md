@@ -56,6 +56,10 @@ An edge of a **Footprint** without a **Wall**, such as the front of a loggia or 
 A barrier of a given height along an **Open edge**.
 _Avoid_: Balustrade, parapet
 
+**Finish**:
+How a **Room**'s **Floor**, one of its **Walls** or its **Ceiling** looks once built, such as oak parquet or white paint: a colour, and what it is called, if anything. It belongs to the **Room**, the same in all its **Furnishings**, as only building work changes it.
+_Avoid_: Material, covering, surface, coating
+
 ## Openings
 
 **Opening**:
