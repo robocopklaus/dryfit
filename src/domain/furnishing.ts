@@ -7,6 +7,7 @@ import {
   isReachingInto,
   type Point,
   type Point3,
+  segmentLength,
   segmentsOf
 } from '../lib/geometry/index.ts'
 import type { Fixture } from './fixture.ts'
@@ -118,16 +119,22 @@ interface BoxInPlace<TProduct extends Product = Product> {
   top: number
 }
 
+/** A box in place, with the index of its Piece among the Pieces of its Furnishing, as a Piece may have no box. */
+interface BoxOfPiece<TProduct extends Product> {
+  piece: number
+  box: BoxInPlace<TProduct>
+}
+
 /** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without what it runs into. */
 const boxesInPlaceOf = <TProduct extends Product>(
   { footprint }: RoomGeometry,
   { pieces }: Furnishing,
   products: TProduct[]
-): BoxInPlace<TProduct>[] =>
-  pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }) => {
+): BoxOfPiece<TProduct>[] =>
+  pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }, piece) => {
     const product = productNamed(products, name)
     const segment = segmentsOf(footprint)[edge]
-    if (!product || !segment) return []
+    if (!product || !segment || segmentLength(segment) === 0) return []
     const { width, depth, height } = product
     // In the edge's frame, how far along it and how far to its right.
     const toPlan = fromFrameOf(segment)
@@ -147,7 +154,7 @@ const boxesInPlaceOf = <TProduct extends Product>(
       cx + (x - cx) * cos - (y - cy) * sin,
       cy + (x - cx) * sin + (y - cy) * cos
     ])
-    return [{ product, corners, bottom: elevation, top: elevation + height }]
+    return [{ piece, box: { product, corners, bottom: elevation, top: elevation + height } }]
   })
 
 /** A Piece reaching out of its Room, as the message key a UI renders. */
@@ -203,8 +210,8 @@ const isRunningIntoBox = (box: BoxInPlace, other: BoxInPlace): boolean =>
 /**
  * The box of each Piece of the Furnishing in its Room, with what it runs into, none for one that fits (ADR 0004).
  * Unturned, its width runs along its edge and its depth away from it, its back towards the edge, on the side the Room
- * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, which its Home's
- * schema rejects, has none. Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint
+ * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, or one on an edge of
+ * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint
  * seen from above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is
  * open to the sky, nothing lies above it. No overlap: the space it shares with a Fixture of its Room, or with another
  * Piece of its Furnishing, is nowhere more than the Tolerance high all over a region thicker than the Tolerance seen
@@ -216,7 +223,7 @@ export const boxesOf = <TProduct extends Product>(
   products: TProduct[]
 ): PieceBox<TProduct>[] => {
   const boxes = boxesInPlaceOf(room, furnishing, products)
-  return boxes.map((box, i): PieceBox<TProduct> => ({
+  return boxes.map(({ piece, box }): PieceBox<TProduct> => ({
     ...box,
     conflicts: [
       ...(isInside(box.corners, [room.footprint], tolerance)
@@ -234,9 +241,9 @@ export const boxesOf = <TProduct extends Product>(
           ? [{ message: 'pieceRunsIntoFixture', kind: fixture.kind, fixture: j } as const]
           : []
       ),
-      ...boxes.flatMap((other, j) =>
-        j !== i && isRunningIntoBox(box, other)
-          ? [{ message: 'pieceRunsIntoPiece', product: other.product.name, piece: j } as const]
+      ...boxes.flatMap(other =>
+        other.piece !== piece && isRunningIntoBox(box, other.box)
+          ? [{ message: 'pieceRunsIntoPiece', product: other.box.product.name, piece: other.piece } as const]
           : []
       )
     ]
