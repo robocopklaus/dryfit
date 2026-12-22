@@ -4,11 +4,9 @@
 
 Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key; its `oxlint` run shows early, through `max-lines`, whether a file must split. After adding, moving or deleting a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
 
-Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does.
+Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 10 s: `home.test.ts` checks every value the sample Home holds.
 
 Keep the contents of `local/`, a developer's own Homes and notes, out of commits, issues, PRs and their comments; show a problem on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
-
-In a git worktree without `.env`, copy the main checkout's: `cp "$(git rev-parse --path-format=absolute --git-common-dir)/../.env" .env`.
 
 In a git worktree without `node_modules`, run `pnpm install --frozen-lockfile --offline`: otherwise `node --test` finds the main checkout's.
 
