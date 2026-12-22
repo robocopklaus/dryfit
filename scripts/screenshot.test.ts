@@ -39,7 +39,7 @@ test('serves the sample Home from a database of its own until stopped, then drop
       [['/homes/sample-home', 'Sample home']]
     )
     await t.test('a page it serves takes a click in Chrome once opened, after another page', async () => {
-      const browser = await openChrome({ width: 500, height: 844 })
+      const browser = await openChrome({ width: 390, height: 844 })
       try {
         await browser.open(`${url}/homes/sample-home`)
         await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study?furnishing=reading-corner`)
@@ -51,6 +51,31 @@ test('serves the sample Home from a database of its own until stopped, then drop
             document.getAnimations().filter(animation => animation.playState === 'running').length
           ]`),
           [['Details'], 0]
+        )
+      } finally {
+        await browser.close()
+      }
+    })
+    await t.test('a 3D view is busy from the server on, until its canvas shows', async () => {
+      const room = await fetch(`${url}/homes/sample-home/storeys/attic/rooms/study`)
+      assert.match(await room.text(), /<div aria-busy="true"><\/div>/)
+    })
+    await t.test('a 3D view is busy while a Piece shows its box in place of its model', async () => {
+      const browser = await openChrome({ width: 1280, height: 800 })
+      try {
+        await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study`)
+        // Each value `aria-busy` takes once the Sideboards show, until it goes or 10 s have passed.
+        assert.deepEqual(
+          await browser.evaluate(`new Promise(resolve => {
+            const values = []
+            setTimeout(() => resolve(values), 10_000)
+            new MutationObserver(([{ target }]) => {
+              values.push(target.getAttribute('aria-busy'))
+              if (values.at(-1) === null) resolve(values)
+            }).observe(document, { subtree: true, attributeFilter: ['aria-busy'] })
+            document.querySelector('a[href$="furnishing=sideboards"]').click()
+          })`),
+          ['true', null]
         )
       } finally {
         await browser.close()

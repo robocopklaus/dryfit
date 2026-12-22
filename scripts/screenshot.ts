@@ -29,7 +29,7 @@ import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
-import { screenshotPage } from './chrome.ts'
+import { type Browser, openChrome } from './chrome.ts'
 import { compareImages, composeImages } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
@@ -122,17 +122,14 @@ interface RenderedPage {
 interface Screen {
   /** Follows the page's name in its image's name. */
   suffix: string
-  size: string
+  width: number
+  height: number
 }
 
-// Headless Chrome lays a page out at least 500 px wide and only crops the image to a narrower window, so the narrow
-// screen is as narrow as a page gets laid out: a phone's 390 px would show a layout 500 px wide. Neither framing a page
-// in a narrower iframe (its 3D view stays blank below about 400 px) nor emulating a narrower viewport over the DevTools
-// protocol (the scene misses the virtual time budget, so images come out blank and differ between runs) gives a
-// narrower screen that renders reliably.
 const screens: Screen[] = [
-  { suffix: '', size: '1280,800' },
-  ...(values.narrow ? [{ suffix: '-narrow', size: '500,844' }] : [])
+  { suffix: '', width: 1280, height: 800 },
+  // A phone's.
+  ...(values.narrow ? [{ suffix: '-narrow', width: 390, height: 844 }] : [])
 ]
 
 /**
@@ -151,19 +148,29 @@ const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> 
   return rendered
 }
 
-/** Screenshots each page from the dev server on the port, on each screen. */
+/** Screenshots each page from the dev server on the port, on each screen in a Chrome of its own. */
 const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
-  for (const page of pages) {
-    const url = `http://localhost:${port}${page.path}`
-    // The first answer also warms the server up.
-    const { status, html } = await renderOnceUp(url, page.status)
-    if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
-    writeFileSync(join(output, `${slugOf(page.name)}${localeSuffix}.html`), html)
-    for (const { suffix, size } of screens) {
-      const file = join(output, `${slugOf(page.name)}${localeSuffix}${colourSchemeSuffix}${suffix}.png`)
-      screenshotPage(url, size, file, { profile: join(runDirectory, 'chrome'), isDark: values.dark, locale })
-      console.log(file)
+  const browsers = new Map<Screen, Browser>()
+  try {
+    for (const screen of screens) browsers.set(screen, await openChrome({ ...screen, isDark: values.dark, locale }))
+    for (const page of pages) {
+      const url = `http://localhost:${port}${page.path}`
+      // The first answer also warms the server up.
+      const { status, html } = await renderOnceUp(url, page.status)
+      if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
+      const name = `${slugOf(page.name)}${localeSuffix}`
+      writeFileSync(join(output, `${name}.html`), html)
+      for (const [{ suffix }, browser] of browsers) {
+        const file = join(output, `${name}${colourSchemeSuffix}${suffix}.png`)
+        // An image from an earlier run must not stand in for one this run fails to take.
+        rmSync(file, { force: true })
+        await browser.open(url)
+        await browser.screenshot(file)
+        console.log(file)
+      }
     }
+  } finally {
+    for (const browser of browsers.values()) await browser.close()
   }
 }
 
