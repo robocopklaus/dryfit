@@ -154,7 +154,8 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
     <div className="absolute inset-0">
-      <ClientOnly>
+      {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
+      <ClientOnly fallback={<div aria-busy="true" />}>
         <Canvas camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
           <ambientLight intensity={0.9} />
           <directionalLight position={[4, 10, 7]} intensity={2.5} />

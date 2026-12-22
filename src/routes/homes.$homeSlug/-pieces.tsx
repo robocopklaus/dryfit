@@ -1,6 +1,6 @@
 import { Edges } from '@react-three/drei'
-import { useLoader } from '@react-three/fiber'
-import { Suspense, useMemo } from 'react'
+import { useLoader, useThree } from '@react-three/fiber'
+import { type ReactNode, Suspense, useLayoutEffect, useMemo, useReducer } from 'react'
 import { Box3, Shape, Vector2 } from 'three'
 import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -85,6 +85,22 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   )
 }
 
+interface LoadingPieceProps {
+  /** Adds to how many Pieces' models are loading. */
+  readonly addLoading: (change: number) => void
+  /** Shows in the model's place. */
+  readonly children: ReactNode
+}
+
+/** What shows in place of a Piece's model, counted while it does. */
+const LoadingPiece = ({ addLoading, children }: LoadingPieceProps) => {
+  useLayoutEffect(() => {
+    addLoading(1)
+    return () => addLoading(-1)
+  }, [addLoading])
+  return children
+}
+
 interface PiecesProps {
   /** The slug of the Home whose Products the Pieces are. */
   readonly homeSlug: string
@@ -93,19 +109,28 @@ interface PiecesProps {
 
 /**
  * Each Piece as its Product's model, its box showing while the model loads, or as its box for a Product without one.
- * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges.
+ * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges. The 3D
+ * view is `aria-busy` until the last model shows, which `openChrome` in `scripts/chrome.ts` waits for.
  */
-export const Pieces = ({ homeSlug, boxes }: PiecesProps) =>
-  boxes.map((box, i) => {
+export const Pieces = ({ homeSlug, boxes }: PiecesProps) => {
+  const canvas = useThree(({ gl }) => gl.domElement)
+  const [loadingCount, addLoading] = useReducer((count: number, change: number) => count + change, 0)
+  const isLoading = loadingCount > 0
+  useLayoutEffect(() => {
+    if (isLoading) canvas.setAttribute('aria-busy', 'true')
+    return () => canvas.removeAttribute('aria-busy')
+  }, [canvas, isLoading])
+  return boxes.map((box, i) => {
     const isFitting = box.conflicts.length === 0
     const filledBox = <PieceBoxMesh key={i} box={box} isFitting={isFitting} isFilled />
     if (!box.product.hasModel) return filledBox
     return (
       <group key={i}>
-        <Suspense fallback={filledBox}>
+        <Suspense fallback={<LoadingPiece addLoading={addLoading}>{filledBox}</LoadingPiece>}>
           <PieceModel url={`/homes/${homeSlug}/products/${box.product.slug}/model`} box={box} />
         </Suspense>
         {!isFitting && <PieceBoxMesh box={box} isFitting={false} isFilled={false} />}
       </group>
     )
   })
+}

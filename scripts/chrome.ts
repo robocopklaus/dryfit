@@ -1,18 +1,17 @@
 /**
- * Starts headless Chrome on a page of the app: `screenshotPage` once for each image `pnpm screenshot` takes, and
- * `openChrome` to drive the page over the DevTools protocol for a hand check, such as on the pages
- * `pnpm screenshot <dir> --serve` serves:
+ * Starts headless Chrome on the pages of the app and drives them over the DevTools protocol, in real time: for each image
+ * `pnpm screenshot` takes, and for a hand check, such as on the pages `pnpm screenshot <dir> --serve` serves:
  *
- *   const browser = await openChrome({ width: 500, height: 844 })
+ *   const browser = await openChrome({ width: 390, height: 844 })
  *   await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study`)
  *   await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger][data-side=right]').click()`)
  *   await browser.settle()
  *   await browser.screenshot('study.png')
  *   await browser.close()
  */
-import { spawn, spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -23,84 +22,19 @@ import { baseLocale } from '../src/paraglide/runtime.js'
 export const chromePath =
   process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'
 
-export interface PageOptions {
-  /** Chrome's profile, which keeps the page's cookies. */
-  profile: string
+export interface ChromeOptions {
+  width: number
+  height: number
   isDark?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
   locale?: string
 }
 
-/** Chrome's arguments for a page of the app as `pnpm screenshot` lays it out, in a window of a size given apart. */
-const pageArguments = ({ profile, isDark = false, locale = baseLocale }: PageOptions): string[] => [
-  '--headless=new',
-  `--user-data-dir=${profile}`,
-  // Headless Chrome draws WebGL only through SwiftShader.
-  '--use-angle=swiftshader',
-  '--enable-unsafe-swiftshader',
-  '--hide-scrollbars',
-  // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
-  `--blink-settings=preferredColorScheme=${isDark ? 0 : 1}`,
-  // The app picks the locale the browser prefers, as it sets no locale cookie of its own.
-  `--accept-lang=${locale}`
-]
-
-/**
- * Whether the page Chrome dumped holds a 3D view that has not drawn: its canvas has no `width` until the renderer is
- * created, which waits for a frame to report the size the canvas fills. Virtual time runs on without a frame, so a busy
- * machine, such as one running several screenshot runs at once, can spend the whole budget before the first (#225).
- * Every blank 3D view seen so far had no `width`; one that has a `width` but drew nothing would pass.
- */
-const hasUndrawnCanvas = (dom: string): boolean => /<canvas(?![^>]*\swidth=)/.test(dom)
-
-/**
- * Screenshots the page at the URL on a screen of the size into the file, a second time if Chrome ends on a signal or the
- * page's 3D view has not drawn, and throws if it still saves no image, with what Chrome wrote to stderr, or one whose 3D
- * view has not drawn. Chrome can abort at launch, before it loads the page, when macOS refuses its own copy of itself
- * (#168).
- */
-export const screenshotPage = (url: string, size: string, file: string, options: PageOptions): void => {
-  // Chrome can end without an image and without an error, so an image from an earlier run must not stand in for one.
-  rmSync(file, { force: true })
-  // The virtual time budget lets the scene render first.
-  const run = () =>
-    spawnSync(
-      chromePath,
-      [
-        ...pageArguments(options),
-        `--window-size=${size}`,
-        '--virtual-time-budget=20000',
-        '--dump-dom',
-        `--screenshot=${file}`,
-        url
-      ],
-      // The DOM of a large Home's page may outgrow the default buffer of 1 MiB, which would kill Chrome.
-      { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', maxBuffer: Infinity }
-    )
-  let result = run()
-  if (result.signal !== null) {
-    console.warn(`Chrome ended on ${result.signal} on ${url} at ${size}, trying again:\n${result.stderr}`)
-    result = run()
-  } else if (hasUndrawnCanvas(result.stdout)) {
-    console.warn(`The 3D view of ${url} at ${size} had not drawn, trying again.`)
-    result = run()
-  }
-  if (result.error) throw result.error
-  if (result.status !== 0 || !existsSync(file))
-    throw new Error(
-      `Chrome saved no image of ${url} at ${size}, ending on ${result.signal ?? `status ${result.status}`}:\n${result.stderr}`
-    )
-  if (hasUndrawnCanvas(result.stdout))
-    throw new Error(`The 3D view of ${url} at ${size} had not drawn, twice: ${file} shows a blank canvas.`)
-}
-
-export interface ChromeOptions extends Omit<PageOptions, 'profile'> {
-  width: number
-  height: number
-}
-
 export interface Browser {
-  /** Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn. */
+  /**
+   * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn
+   * every Piece as its Product's model. Throws when that takes more than 30 s.
+   */
   open: (url: string) => Promise<void>
   /**
    * Presses a key by its name in a `KeyboardEvent`: a character, such as `b`, or one of `namedKeys`, such as `Tab`, with
@@ -147,24 +81,49 @@ const evaluationSchema = z.object({
 })
 
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
-export const openChrome = async ({ width, height, ...options }: ChromeOptions): Promise<Browser> => {
+export const openChrome = async ({
+  width,
+  height,
+  isDark = false,
+  locale = baseLocale
+}: ChromeOptions): Promise<Browser> => {
   const profile = mkdtempSync(join(tmpdir(), 'dryfit-chrome-'))
-  const chromeProcess = spawn(chromePath, [
-    ...pageArguments({ profile, ...options }),
-    // Port 0 lets Chrome pick a free port, which it writes to stderr.
-    '--remote-debugging-port=0',
-    'about:blank'
-  ])
+  const chromeProcess = spawn(
+    chromePath,
+    [
+      '--headless=new',
+      `--user-data-dir=${profile}`,
+      // Headless Chrome draws WebGL only through SwiftShader.
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--hide-scrollbars',
+      // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
+      `--blink-settings=preferredColorScheme=${isDark ? 0 : 1}`,
+      // The app picks the locale the browser prefers, as it sets no locale cookie of its own.
+      `--accept-lang=${locale}`,
+      // Port 0 lets Chrome pick a free port, which it writes to stderr.
+      '--remote-debugging-port=0',
+      'about:blank'
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] }
+  )
   let stderr = ''
   chromeProcess.stderr.setEncoding('utf8')
-  const [, port] = await new Promise<RegExpExecArray>((resolve, reject) => {
+  // Rejects once Chrome ends, as when macOS refuses its own copy of itself at launch (#168): what waits for its answer
+  // would wait for good.
+  const ended = new Promise<never>((_resolve, reject) => {
+    chromeProcess.on('exit', () => reject(new Error(`Chrome ended:\n${stderr}`)))
+  })
+  // `close` ends Chrome while nothing waits for it.
+  ended.catch(() => undefined)
+  const listening = new Promise<RegExpExecArray>(resolve => {
     chromeProcess.stderr.on('data', (chunk: string) => {
       stderr += chunk
-      const listening = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(stderr)
-      if (listening) resolve(listening)
+      const line = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(stderr)
+      if (line) resolve(line)
     })
-    chromeProcess.on('exit', () => reject(new Error(`Chrome ended before it listened:\n${stderr}`)))
   })
+  const [, port] = await Promise.race([ended, listening])
   const targets = z
     .array(z.object({ type: z.string(), webSocketDebuggerUrl: z.string() }))
     .parse(await (await fetch(`http://127.0.0.1:${port}/json/list`)).json())
@@ -179,8 +138,8 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
   })
   let lastId = 0
   /** Sends the DevTools protocol's command and resolves to its result. */
-  const send = (method: string, params: object = {}): Promise<unknown> =>
-    new Promise((resolve, reject) => {
+  const send = (method: string, params: object = {}): Promise<unknown> => {
+    const answered = new Promise((resolve, reject) => {
       const id = ++lastId
       pending.set(id, ({ result, error }) => {
         pending.delete(id)
@@ -189,6 +148,8 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
       })
       socket.send(JSON.stringify({ id, method, params }))
     })
+    return Promise.race([ended, answered])
+  }
   const evaluate = async (expression: string): Promise<unknown> => {
     const { result, exceptionDetails } = evaluationSchema.parse(
       await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
@@ -200,25 +161,31 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
   const waitUntil = async (expression: string, message: string): Promise<void> => {
     for (let attempt = 0; attempt < 300; attempt++) {
       // A page still loading may have no context to evaluate in.
-      if ((await evaluate(expression).catch(() => false)) === true) return
+      if ((await Promise.race([ended, evaluate(expression).catch(() => false)])) === true) return
       await sleep(100)
     }
     throw new Error(`${message} after 30 s.`)
   }
+  /** Waits until the page has drawn a frame begun after the call. */
+  const nextFrame = () =>
+    evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
   // Set over the protocol, as a window's size counts a frame headless Chrome draws nothing of: its page would come out
   // shorter.
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   return {
     open: async url => {
       await send('Page.navigate', { url })
-      // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view mounts on
-      // the next frame, and its canvas has a `width` once the view has drawn.
+      // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
+      // several frames later, and is `aria-busy` as the server renders it until it does.
       await waitUntil(`document.readyState === 'complete' && !('$_TSR' in window)`, `${url} had not hydrated`)
-      await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+      await nextFrame()
+      // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model is still loading.
       await waitUntil(
-        `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width'))`,
-        `The 3D view of ${url} had not drawn`
+        `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width')) &&
+          document.querySelector('[aria-busy=true]') === null`,
+        `The 3D view of ${url} had not drawn or was still loading a model`
       )
+      await nextFrame()
     },
     press: async (key, modifier) => {
       const named = namedKeys[key]
@@ -237,7 +204,7 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
     },
     settle: async () => {
       // An animation a click starts begins on the next frame.
-      await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+      await nextFrame()
       await waitUntil(
         `document.getAnimations().every(animation => animation.playState !== 'running')`,
         'The page had not settled'
@@ -250,9 +217,11 @@ export const openChrome = async ({ width, height, ...options }: ChromeOptions): 
     },
     close: async () => {
       socket.close()
-      const exited = once(chromeProcess, 'exit')
       chromeProcess.kill()
-      await exited
+      await ended.catch(() => undefined)
+      // Google's updater, which Chrome starts after a few seconds, outlives it and holds its stderr open, which would keep
+      // this process from ending.
+      chromeProcess.stderr.destroy()
       rmSync(profile, { recursive: true, force: true })
     }
   }
