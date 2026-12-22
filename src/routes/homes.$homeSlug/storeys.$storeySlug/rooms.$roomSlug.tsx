@@ -154,8 +154,9 @@ const ProductList = ({ products }: ProductListProps) => {
 }
 
 /**
- * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them, and
- * beside the 3D view, while it shows a Furnishing, the Furnishing's Name over the Pieces that do not fit and its Products.
+ * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them, over it
+ * what its Floor's Finish is called, and beside it, while it shows a Furnishing, the Furnishing's Name over the Pieces
+ * that do not fit and its Products.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
@@ -197,7 +198,11 @@ const RoomPage = () => {
           </>
         )
       }
-    />
+    >
+      {room.floorFinish?.description !== undefined && (
+        <p className="text-sm">{m.floorFinish({ description: room.floorFinish.description })}</p>
+      )}
+    </PlacePage>
   )
 }
 

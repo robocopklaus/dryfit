@@ -11,7 +11,7 @@ A file that may only run on the server carries `.server.` in its name. TanStack 
 
 ## Entities and value objects
 
-**Home**, **Storey**, **Room**, **Furnishing** and **Product** are entities: each has an optional id, which the database assigns when it is first saved and which a later save uses to say what it replaces. The parts of a **Room** (its **Footprint**, **Ceiling** faces, **Openings** and **Fixtures**) are value objects without ids: they have no identity outside their **Room**. A **Piece** is likewise a value object of its **Furnishing**, naming its **Product** by **Name**.
+**Home**, **Storey**, **Room**, **Furnishing** and **Product** are entities: each has an optional id, which the database assigns when it is first saved and which a later save uses to say what it replaces. The parts of a **Room** (its **Footprint**, **Ceiling** faces, **Openings** and **Fixtures**, and its **Floor**'s **Finish**) are value objects without ids: they have no identity outside their **Room**. A **Piece** is likewise a value object of its **Furnishing**, naming its **Product** by **Name**.
 
 ## Validation on save only
 

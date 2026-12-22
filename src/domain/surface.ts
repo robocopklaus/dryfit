@@ -22,6 +22,8 @@ import { tolerance } from './tolerance.ts'
 export interface Surface {
   /** The Glossary term the surface shows. */
   term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing' | 'groundLevel'
+  /** The colour of the surface's Finish, if it has one. */
+  colour?: string
   /**
    * Corners in millimetres, x and y as in the Footprint, z up from the Floor or, in the Home's frame, from the Home's
    * reference level, counterclockwise seen from inside the Room, or the ground from above.
@@ -123,7 +125,7 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
  * (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd: an Opening
  * whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or Railing.
  */
-export const surfacesOf = ({ footprint, edges, ceiling, openings, fixtures }: Room): Surface[] => {
+export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, fixtures }: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
   const inward = (corners: Point3[]): Point3[] => (signedArea(footprint) > 0 ? corners : corners.toReversed())
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
@@ -147,7 +149,12 @@ export const surfacesOf = ({ footprint, edges, ceiling, openings, fixtures }: Ro
     return [{ term: 'railing', corners: inward(corners), holes: [] }]
   })
   return [
-    { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])), holes: [] },
+    {
+      term: 'floor',
+      ...(floorFinish && { colour: floorFinish.colour }),
+      corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])),
+      holes: []
+    },
     ...walls,
     ...railings,
     // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.

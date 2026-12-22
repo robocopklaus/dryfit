@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy } from '../../../scripts/sample-attic.ts'
+import { atticStudy, lightOak } from '../../../scripts/sample-attic.ts'
 import { clockwiseFootprint, coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../../scripts/sample-data.ts'
 import { generateRooms, hasValidShape } from '../../../scripts/generate-rooms.ts'
 import { type Room, type Surface, surfacesOf } from '../index.ts'
@@ -270,4 +270,11 @@ test("every Room with a valid shape shows surfaces with finite coordinates, each
       )
     }
   }
+})
+
+test("a Room's Floor alone shows its Finish's colour, and no surface has one in a Room without a Finish", () => {
+  const [floor, ...others] = surfacesOf({ ...atticStudy, floorFinish: lightOak })
+  assert.equal(floor?.term, 'floor')
+  assert.equal(floor.colour, lightOak.colour)
+  for (const surface of [...others, ...surfacesOf(atticStudy)]) assert.equal(surface.colour, undefined)
 })

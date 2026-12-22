@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
 import { z } from 'zod'
-import { atticStudy } from '../../scripts/sample-attic.ts'
+import { atticStudy, lightOak } from '../../scripts/sample-attic.ts'
 import { clockwiseFootprint, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
 import type { SavedRoom } from '../domain/index.ts'
 import { db, deleteHome, loadHome, loadHomes, saveHome, saveRoom, saveStorey } from './db.server.ts'
@@ -75,6 +75,15 @@ test('saving a Room with an existing id replaces it', async () => {
 
   assert.equal(await saveRoom(storeyId, pantry), id)
   assert.deepEqual(await loadRoomOf(testStorey, id), { ...pantry, slug: 'pantry', furnishings: [] })
+})
+
+test("a Room's Finish loads back, and is gone once the Room is saved again without it", async () => {
+  const testStorey = await saveTestStorey()
+  const id = await saveRoom(testStorey.storeyId, { ...kitchen, floorFinish: lightOak })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { ...savedKitchen(id), floorFinish: lightOak })
+
+  await saveRoom(testStorey.storeyId, { id, ...kitchen })
+  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
 })
 
 test('saving a Room with an unknown id is rejected and writes nothing', async () => {

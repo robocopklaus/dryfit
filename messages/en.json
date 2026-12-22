@@ -19,6 +19,7 @@
   "threeD": "3D",
   "plan": "Plan",
   "floorArea": "{area} m²",
+  "floorFinish": "Floor: {description}",
   "unmeasuredSize": "≈ {size}",
   "unmeasuredLegend": "≈ Unmeasured",
   "showStoreysUpTo": "Show Storeys up to",

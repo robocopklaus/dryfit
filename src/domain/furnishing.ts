@@ -10,6 +10,7 @@ import {
   segmentLength,
   segmentsOf
 } from '../lib/geometry/index.ts'
+import { colourSchema } from './colour.ts'
 import type { Fixture } from './fixture.ts'
 import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 import type { RoomGeometry } from './room.ts'
@@ -31,10 +32,7 @@ export const productSchema = z.strictObject({
   width: size,
   depth: size,
   height: size,
-  colour: z
-    .string()
-    .regex(/^#[\da-f]{6}$/i, 'colourMustBeHexTriplet')
-    .optional(),
+  colour: colourSchema.optional(),
   model: z.string().optional()
 })
 

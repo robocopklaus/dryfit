@@ -1,5 +1,8 @@
-import type { Room } from '../src/domain/index.ts'
+import type { Finish, Room } from '../src/domain/index.ts'
 import { wall } from './sample-data.ts'
+
+/** The Finish of the Study's Floor in the sample Home, apart from the Study, so the Rooms generated from it have none. */
+export const lightOak: Finish = { colour: '#d8b98a', description: 'Light oak parquet' }
 
 /** An attic Room: knee walls, two slopes and a flat collar-beam ceiling between them, with a roof Window in the south slope and a column. */
 export const atticStudy: Room = {

@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { customType, integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
-import type { Piece, RoomGeometry } from '../domain/index.ts'
+import type { Finish, Piece, RoomGeometry } from '../domain/index.ts'
 
 // Apart from db.server.ts, as drizzle-kit loads this file with a CommonJS loader that cannot open a connection.
 
@@ -46,7 +46,8 @@ export const room = pgTable(
       .references(() => storey.id, { onDelete: 'cascade' }),
     slug: text().notNull(),
     name: text().notNull(),
-    geometry: jsonb().$type<RoomGeometry>().notNull()
+    geometry: jsonb().$type<RoomGeometry>().notNull(),
+    floorFinish: jsonb('floor_finish').$type<Finish>()
   },
   ({ storeyId, slug }) => [unique().on(storeyId, slug)]
 )

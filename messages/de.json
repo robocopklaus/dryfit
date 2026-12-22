@@ -19,6 +19,7 @@
   "threeD": "3D",
   "plan": "Grundriss",
   "floorArea": "{area} m²",
+  "floorFinish": "Boden: {description}",
   "unmeasuredSize": "≈ {size}",
   "unmeasuredLegend": "≈ Nicht gemessen",
   "showStoreysUpTo": "Geschosse zeigen bis",

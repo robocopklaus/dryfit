@@ -24,7 +24,7 @@ interface FlatSurface {
   matrix: Matrix4
 }
 
-/** The stylesheet's tokens the 3D views draw with, beside a Product's own colour, each named in kebab case there. */
+/** The stylesheet's tokens the 3D views draw with, beside a Product's or a Finish's own colour, each named in kebab case there. */
 type ColourToken = Surface['term'] | 'edge' | 'neutral' | 'conflict'
 
 /**
@@ -90,7 +90,7 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
     <mesh matrix={matrix} matrixAutoUpdate={false}>
       <shapeGeometry args={[shapes]} />
       <meshStandardMaterial
-        color={tokenColour(surface.term)}
+        color={surface.colour ?? tokenColour(surface.term)}
         polygonOffset
         polygonOffsetFactor={offset}
         polygonOffsetUnits={offset}
