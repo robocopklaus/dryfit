@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
 import { openChrome } from './chrome.ts'
-import { newDirectory } from './test-directory.ts'
+import { newDirectory } from './new-directory.ts'
 
 /** Serves the page on a port of its own and gives its URL to the function, until that is done with it. */
 const servePage = async (html: string, visit: (url: string) => Promise<void>): Promise<void> => {

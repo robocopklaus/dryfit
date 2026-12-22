@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import type { Room } from '../src/domain/index.ts'
 import { db, loadHome, saveHome, saveRoom, saveStorey } from '../src/lib/db.server.ts'
+import { newDirectory } from './new-directory.ts'
 import { clockwiseFootprint, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
 import { sampleHome } from './sample-home.ts'
-import { newDirectory } from './test-directory.ts'
 
 after(() => db.$client.end())
 

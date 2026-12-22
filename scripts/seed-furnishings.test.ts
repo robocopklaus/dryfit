@@ -7,8 +7,8 @@ import { after, test } from 'node:test'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
 import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
+import { newDirectory } from './new-directory.ts'
 import { sampleHome } from './sample-home.ts'
-import { newDirectory } from './test-directory.ts'
 
 after(() => db.$client.end())
 

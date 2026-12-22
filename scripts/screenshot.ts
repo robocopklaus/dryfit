@@ -4,7 +4,7 @@
 // its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was
 // killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
-// contains one of the parts, `--narrow` each page a second time on a narrow screen, as `<name>-narrow.png`,
+// contains one of the parts, `--narrow` each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`,
 // `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
 // `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of the light one, as
 // `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages it takes the start

@@ -34,7 +34,6 @@ Plan the runs before taking any:
 - It takes the pages `pnpm seed` prints (step 2), so a page a PR must show, such as one a new search param opens, enters `seedHome` first.
 - `--only floor-plan,attic-plan` takes the Ground floor's and the Attic's Plans alone. A part that starts with `-` is joined to the option by `=`, such as `--only=-with-`.
 - A message key change shows its German with `--locale de`, a change to the page's colours its dark images with `--dark`.
-- The markup a PR quotes, such as a sidebar's `aria-current` or a hidden `h1`, comes from the HTML saved beside each image.
 - A page that renders the same gives the same bytes, so `--compare` is the differential run of a refactor that leaves the pages alone, and a PR quotes its counts. The exception is a page with a Draco-compressed model, which the sample Home has none of: its images may differ in their bytes while they look the same.
 
 ### When a run fails
@@ -48,7 +47,7 @@ Read each image. It passes when it shows:
 
 - **The start page:** the sample Home alone.
 - **The not-found page:** its breadcrumb's link to the Homes.
-- **A Home page:** every Storey's surfaces in place, one above the other, framed as the whole Home, standing in the cork-coloured ground at its Ground level, which hides its cellar and lies under its ground floor's Floors. Cut away above a Storey, it shows only that Storey and those below it, the cellar seen through its hole in the ground.
+- **A Home page:** every Storey's surfaces in place, one above the other, standing in the cork-coloured ground at its Ground level, which hides its cellar and lies under its ground floor's Floors. Cut away above a Storey, it shows only that Storey and those below it, still framed as the whole Home, the cellar seen through its hole in the ground.
 - **A Storey page:** all its Rooms' surfaces in place. Its Plan shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored.
 - **A Room page:** the Room's surfaces, not a blank canvas or an error page.
 - **A page with a Furnishing:** each of its Pieces in place, as its Product's model, and as a box only when its Product has none. A box where the Product has a model is a finding to check on `pnpm dev`, except at a ref from before #266, whose pages do not tell that their 3D view or a model in it is still loading: take a page that shows such a box, or no 3D view at all, again with `--only`.

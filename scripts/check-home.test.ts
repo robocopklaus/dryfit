@@ -7,11 +7,11 @@ import { NodeIO } from '@gltf-transform/core'
 import { KHRTextureBasisu } from '@gltf-transform/extensions'
 import type { WholeHome } from '../src/domain/index.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
+import { newDirectory } from './new-directory.ts'
 import { atticStudy } from './sample-attic.ts'
 import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
-import { newDirectory } from './test-directory.ts'
 
 /** Writes the Home into a JSON file of its own, beside the sample Sideboard's model, and returns its path. */
 const writeHomeFile = (home: unknown): string => {

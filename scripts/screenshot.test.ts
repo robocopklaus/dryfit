@@ -12,7 +12,7 @@ import { test } from 'node:test'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { openChrome } from './chrome.ts'
 import { databaseNames } from './database-server.ts'
-import { newDirectory } from './test-directory.ts'
+import { newDirectory } from './new-directory.ts'
 
 /** Asserts that the run of the process dropped its database. */
 const assertDropped = async (pid: number | undefined): Promise<void> => {
@@ -97,11 +97,11 @@ test('serves the sample Home from a database of its own until stopped, then drop
 
 test('screenshots a page asked for, beside its HTML, then ends and drops the database', async () => {
   const directory = newDirectory()
-  // A run that something keeps from ending would never return.
+  // A run that something keeps from ending would never return. The limit is longer than the run's own, so one that fails says why.
   const { pid, status, stdout, stderr } = spawnSync(
     process.execPath,
     ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards'],
-    { encoding: 'utf8', timeout: 60_000 }
+    { encoding: 'utf8', timeout: 150_000 }
   )
   assert.equal(status, 0, stderr)
   const file = join(directory, 'study-with-sideboards.png')
