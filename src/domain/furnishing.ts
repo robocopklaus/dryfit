@@ -124,7 +124,7 @@ interface IndexedBox<TProduct extends Product> {
   box: BoxInPlace<TProduct>
 }
 
-/** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without what it runs into. */
+/** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without what it runs into or blocks. */
 const boxesInPlaceOf = <TProduct extends Product>(
   { footprint }: RoomGeometry,
   { pieces }: Furnishing,

@@ -1,20 +1,21 @@
 // A brute-force reference for the criterion that a Piece does not overlap a Fixture of its Room, another Piece of its
-// Furnishing or the Clearance of a Door or a Passage of its Room (ADR 0001), run with
-// `node scripts/reference-piece-overlap.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which
-// take several minutes; runs with a seed each, 3 by default, share the work between them. In each valid Room with a
-// Fixture it places a generated box, turned by a random angle half the time, against a random Fixture, and a second box
-// against the first. Then, in each valid Room with a Door or a Passage, it places one against a random one's Clearance.
-// Each box comes from a random direction until it touches what it is placed against, then moves on by a few
-// millimetres; or its height is set a few millimetres into the other's, and it moves on by a few millimetres or deeper.
-// That height is a Beam's lower edge, a Plinth's upper edge, the Ceiling over a column, chimney or Stair, the first
-// box's top or the Opening's. The reference applies the criterion directly: it looks for a disc wider than the Tolerance seen from above
-// over which the shared space is more than the Tolerance high all over, its centre every 0.5 mm across where the two
-// overlap seen from above, each one checked against both outlines and, under the Ceiling, against the space's height
-// around it. It compares that with what `boxesOf` reports, counts where they agree and where the reference flips
-// between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree on.
+// Furnishing or the Clearance of a Door or a Passage of its Room (ADR 0001), run with `node
+// scripts/reference-piece-overlap.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which
+// take several minutes. `seed` is 3 by default; to split the work, start several runs with different seeds. In each
+// valid Room with a Fixture it places a generated box, turned by a random angle half the time, against a random
+// Fixture, and a second box against the first. Then, in each valid Room with a Door or a Passage, it replaces a random
+// one by a `variantOf` it and places a box against its Clearance. Each box comes from a random direction until it
+// touches what it is placed against, then moves on by a few millimetres; or its height is set a few millimetres into
+// the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
+// edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
+// criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
+// than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
+// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
+// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
+// boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { clearanceOutlineOf } from './reference-clearance.ts'
+import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
 import { ceilingAt, centreOf, distanceToBoundary, isInside, type Point } from './reference-geometry.ts'
 
 /** What a box is placed against: its outline seen from above, its bottom and its top over a point. */
@@ -149,12 +150,13 @@ const placedAgainst = (room: RoomGeometry, piece: Piece, product: Product, outli
 const rooms = generateRooms(Number(process.argv[2] ?? 20000), seed)
   .filter(hasValidShape)
   .filter(room => roomSchema.safeParse(room).success)
-const newCounts = () => ({ checked: 0, turned: 0, reported: 0, agree: 0, withinBoundary: 0, disagree: 0 })
-const [counts, clearanceCounts] = [newCounts(), newCounts()]
+type Tally = Record<'checked' | 'turned' | 'reported' | 'agree' | 'withinBoundary' | 'disagree', number>
+const newTally = (): Tally => ({ checked: 0, turned: 0, reported: 0, agree: 0, withinBoundary: 0, disagree: 0 })
+const [counts, clearanceCounts] = [newTally(), newTally()]
 
 /** Counts how the domain's verdict and the reference's compare, printing every case they disagree on. */
 const compare = (
-  tally: ReturnType<typeof newCounts>,
+  tally: Tally,
   isDomainOverlapping: boolean,
   box: PieceBox,
   solid: Solid,
@@ -257,8 +259,9 @@ for (const room of rooms) {
 
 for (const room of rooms) {
   const openings = room.openings.filter(({ kind }) => kind !== 'window')
-  const opening = openings[integer(0, openings.length - 1)]
-  if (!opening || 'face' in opening) continue
+  const picked = openings[integer(0, openings.length - 1)]
+  if (!picked || 'face' in picked) continue
+  const opening = variantOf(picked, integer)
   const product = randomProduct('Box')
   const turn = random() < 0.5 ? 0 : random() * 360
   const isHanging = random() < 0.5
@@ -271,13 +274,11 @@ for (const room of rooms) {
     outline,
     isHanging && random() < 0.5 ? integer(50, 400) : nearBoundary()
   )
-  const [box] = boxesOf(room, { name: 'Placed', pieces: [piece] }, [product])
+  const [box] = boxesOf({ ...room, openings: [opening] }, { name: 'Placed', pieces: [piece] }, [product])
   if (!box) continue
   compare(
     clearanceCounts,
-    box.conflicts.some(
-      conflict => conflict.message === 'pieceBlocksOpening' && room.openings[conflict.opening] === opening
-    ),
+    box.conflicts.some(({ message }) => message === 'pieceBlocksOpening'),
     box,
     { outline, bottom: 0, topAt: () => opening.height, isTopLevel: true },
     turn !== 0,

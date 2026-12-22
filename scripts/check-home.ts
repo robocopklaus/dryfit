@@ -50,7 +50,7 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
           conflicts.map(conflict => ({
             isWarning: true,
             path: [...piecesPath, l],
-            message: [conflict.message, ...pathOfWhatItMeets(conflict, roomPath, piecesPath)].join(': ')
+            message: [conflict.message, ...pathOfConflict(conflict, roomPath, piecesPath)].join(': ')
           }))
         )
       })
@@ -62,7 +62,7 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
  * The path of the Fixture or Piece the conflict's Piece runs into, or of the Opening it blocks, given the paths of its Room
  * and of its Furnishing's Pieces.
  */
-const pathOfWhatItMeets = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
+const pathOfConflict = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
   if (conflict.message === 'pieceRunsIntoFixture') return [[...roomPath, 'fixtures', conflict.fixture].join('.')]
   if (conflict.message === 'pieceRunsIntoPiece') return [[...piecesPath, conflict.piece].join('.')]
   if (conflict.message === 'pieceBlocksOpening') return [[...roomPath, 'openings', conflict.opening].join('.')]

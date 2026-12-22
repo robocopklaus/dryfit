@@ -5,7 +5,7 @@ import { kitchen } from '../../../scripts/sample-data.ts'
 import { readingCorner, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { boxesOf, type Furnishing, type Piece, type PieceBox, type Product, type Room } from '../index.ts'
 
-/** A Piece's box in place, leaving out what it runs into. */
+/** A Piece's box in place, leaving out what it runs into or blocks. */
 type BoxInPlace = Omit<PieceBox, 'conflicts'>
 
 const [sideboard, armchair, sideTable] = sampleProducts
@@ -14,8 +14,8 @@ const [, turnedArmchair, sideTableAtDistance] = readingCorner.pieces
 assert.ok(turnedArmchair && sideTableAtDistance)
 
 /**
- * The boxes of the Study's Furnishing without what they run into, their corners rounded to the micrometre, so a turned
- * one can be compared.
+ * The boxes of the Study's Furnishing without what they run into or block, their corners rounded to the micrometre, so a
+ * turned one can be compared.
  */
 const boxesInStudy = (furnishing: Furnishing): BoxInPlace[] =>
   boxesOf(atticStudy, furnishing, sampleProducts).map(({ conflicts: _conflicts, ...box }) => ({

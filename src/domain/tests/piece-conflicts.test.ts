@@ -10,7 +10,7 @@ const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
 assert.ok(sideboard && balconyBench)
 
-/** What the one Piece runs into in the Room. */
+/** What the one Piece runs into or blocks in the Room. */
 const conflictsOfPiece = (room: Room, piece: Piece): Conflict[] | undefined =>
   boxesOf(room, { name: 'Test', pieces: [piece] }, sampleProducts)[0]?.conflicts
 

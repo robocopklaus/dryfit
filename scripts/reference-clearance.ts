@@ -10,9 +10,12 @@ const depth = 600
 /** The longest side of the outline along an arc: on one of 600 mm or more, it runs less than 0.1 mm inside it. */
 const arcStep = 20
 
-/** The arc about the origin from straight ahead, `radius` deep, to where it is `depth` deep; none for a shorter Leaf. */
-const arcBeyondDepth = (radius: number): Point[] => {
-  if (radius <= depth) return []
+/**
+ * The deep side of the outline about a Leaf's hinge at the origin: its arc from straight ahead, `radius` deep, to where
+ * it is `depth` deep, or for a Leaf that reaches no deeper, or none, the corner at `depth`.
+ */
+const deepSideOf = (radius: number): Point[] => {
+  if (radius <= depth) return [[0, depth]]
   const angle = Math.acos(depth / radius)
   const count = Math.ceil((angle * radius) / arcStep)
   return Array.from({ length: count + 1 }, (_, i): Point => {
@@ -40,13 +43,27 @@ export const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpe
   const outline: Point[] = [
     [0, 0],
     [width, 0],
-    ...(far > depth
-      ? arcBeyondDepth(far).map(([along, into]): Point => [width - along, into])
-      : [[width, depth] as Point]),
-    ...(near > depth ? arcBeyondDepth(near).toReversed() : [[0, depth] as Point])
+    ...deepSideOf(far).map(([along, into]): Point => [width - along, into]),
+    ...deepSideOf(near).toReversed()
   ]
   return outline.map(([along, into]) => [
     ax + (offset + along) * ux - into * uy,
     ay + (offset + along) * uy + into * ux
   ])
+}
+
+/**
+ * The Opening as a Passage or as a Door with any kind of Leaf, up to 1500 mm wide, as the sample Rooms hold no Passage and
+ * no Door with one Leaf hinged on the right that swings in.
+ */
+export const variantOf = (opening: WallOpening, integer: (low: number, high: number) => number): WallOpening => {
+  const { edge, offset, height } = opening
+  const width = integer(300, 1500)
+  const swing = integer(0, 3) > 0 ? 'in' : 'out'
+  const place = { edge, offset, width, height }
+  const choice = integer(0, 4)
+  if (choice === 0) return { kind: 'passage', ...place }
+  if (choice === 1) return { kind: 'door', ...place, leaf: { kind: 'sliding' } }
+  if (choice === 2) return { kind: 'door', ...place, leaf: { kind: 'double', swing, split: integer(1, width - 1) } }
+  return { kind: 'door', ...place, leaf: { kind: 'hinged', hinge: choice === 3 ? 'left' : 'right', swing } }
 }

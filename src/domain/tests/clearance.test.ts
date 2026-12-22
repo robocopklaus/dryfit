@@ -16,6 +16,12 @@ const hingedDoor = (hinge: 'left' | 'right', swing: 'in' | 'out' = 'in'): WallOp
   ...place,
   leaf: { kind: 'hinged', hinge, swing }
 })
+/** Its two Leaves meeting `split` from its side at x = 3600. */
+const doubleDoor = (split: number): WallOpening => ({
+  kind: 'door',
+  ...place,
+  leaf: { kind: 'double', swing: 'in', split }
+})
 const slidingDoor: WallOpening = { kind: 'door', ...place, leaf: { kind: 'sliding' } }
 const passage: WallOpening = { kind: 'passage', ...place }
 const window: WallOpening = { kind: 'window', ...place, sill: 0, swing: 'in' }
@@ -30,7 +36,7 @@ const sideTable = (x: number, y: number, turn = 0): Piece => ({
   elevation: 0
 })
 
-/** What the one Piece runs into in the Living room with only these Openings. */
+/** What the one Piece blocks in the Living room with only these Openings. */
 const conflictsWith = (piece: Piece, ...openings: Opening[]): Conflict[] | undefined =>
   boxesOf({ ...livingRoom, openings }, { name: 'Test', pieces: [piece] }, sampleProducts)[0]?.conflicts
 
@@ -47,6 +53,14 @@ test("a Piece may reach the Tolerance past an open Leaf's line and blocks the Do
   assert.deepEqual(conflictsWith(sideTable(4494, 650), hingedDoor('left')), [blocksDoor])
   assert.deepEqual(conflictsWith(sideTable(3154, 650), hingedDoor('right')), [])
   assert.deepEqual(conflictsWith(sideTable(3156, 650), hingedDoor('right')), [blocksDoor])
+})
+
+test('a Piece may reach the Tolerance past the open line of either of the two Leaves of a Door and blocks it beyond', () => {
+  // The wide Leaf, 800 mm wide, turns at x = 3600 when it is the near one and at x = 4500 when it is the far one.
+  assert.deepEqual(conflictsWith(sideTable(3154, 650), doubleDoor(800)), [])
+  assert.deepEqual(conflictsWith(sideTable(3156, 650), doubleDoor(800)), [blocksDoor])
+  assert.deepEqual(conflictsWith(sideTable(4496, 650), doubleDoor(100)), [])
+  assert.deepEqual(conflictsWith(sideTable(4494, 650), doubleDoor(100)), [blocksDoor])
 })
 
 /**

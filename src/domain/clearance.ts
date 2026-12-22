@@ -1,9 +1,13 @@
 import { fromFrameOf, type Point, segmentLength, segmentsOf, signedArea } from '../lib/geometry/index.ts'
-import { type LeafFromAbove, leavesFromAbove, type RoofWindow, type WallOpening } from './opening.ts'
+import { type LeafFromAbove, leavesFromAbove, type WallOpening } from './opening.ts'
 import type { RoomGeometry } from './room.ts'
 
-/** An Opening that has a Clearance: a Door or a Passage, as no Window has one, in a Wall or in the Ceiling. */
-export type OpeningWithClearance = Exclude<WallOpening, Pick<RoofWindow, 'kind'>>
+interface OfKindWithClearance {
+  kind: 'door' | 'passage'
+}
+
+/** An Opening that has a Clearance: a Door or a Passage, as no Window has one. */
+export type OpeningWithClearance = Extract<WallOpening, OfKindWithClearance>
 
 /** How far a Clearance reaches into the Room in front of its Opening, a choice ADR 0001 gives the reason for. */
 const depthInFront = 600
