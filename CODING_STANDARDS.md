@@ -61,7 +61,7 @@ Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-g
 
 A property test over generated input asserts what its output owes to the input it came from, such as heights within the Tolerance of the Ceiling's, or that a counterpart whose corners lie within the Tolerance is accepted, not only that the output is finite or does not throw. A generator that only one domain test file uses lives in that file, and moves to `scripts/` once a second file uses it.
 
-Some changes show a run in their PR: a refactor that claims no behaviour change, and a change to `scripts/diff-run.ts`, to a geometric criterion or the items it is checked on, or to the geometry library. Before making or reviewing one, read `docs/agents/evidence-runs.md`, which says which run each shows.
+Some changes show a run in their PR: a refactor that claims no behaviour change, a change to `scripts/diff-run.ts` or the geometry library, and a new or changed geometric criterion or a change to the items one is checked on. Before making or reviewing one, read `docs/agents/evidence-runs.md`, which says which run each shows.
 
 ## Commits and PRs
 

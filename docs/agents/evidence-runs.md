@@ -4,11 +4,11 @@ The run each of these changes shows in its PR.
 
 ## A refactor that claims no behaviour change
 
-A refactor that claims no behaviour change shows a differential run in its PR: the old and the new code on generated inputs, with every difference explained. For the Room schema, its surfaces and a Furnishing's boxes, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte. A refactor of code only scripts use may show instead the tests that cover it passing, unedited, at both refs; where no test covers it, the PR adds one first.
+A differential run: the old and the new code on generated inputs, with every difference explained. For the Room schema, its surfaces and a Furnishing's boxes, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte. A refactor of code only scripts use may show instead the tests that cover it passing, unedited, at both refs; where no test covers it, the PR adds one first.
 
 ## A change to `diff-run`
 
-A change to `diff-run` shows in its PR the run that #113 explained, `pnpm diff-run 1668f1e^ 1668f1e`: 618 Rooms whose surfaces differ, 611 of them rejected and 7 accepted by both versions, with any change to that output explained.
+The run that #113 explained, `pnpm diff-run 1668f1e^ 1668f1e`: 618 Rooms whose surfaces differ, 611 of them rejected and 7 accepted by both versions, with any change to that output explained.
 
 ## A geometric criterion or the geometry library
 
