@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
+import { kitchen } from '../../../scripts/sample-data.ts'
 import { readingCorner, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
-import { boxesOf, type Furnishing, type Piece, type PieceBox, type Product } from '../index.ts'
+import { boxesOf, type Furnishing, type Piece, type PieceBox, type Product, type Room } from '../index.ts'
 
 /** A Piece's box in place, leaving out what it runs into. */
 type BoxInPlace = Omit<PieceBox, 'conflicts'>
@@ -62,4 +63,20 @@ test('a Piece along an edge running north lies along it, its depth reaching west
     boxInStudy({ product: 'Sideboard', edge: 1, offset: 1000, distance: 100, turn: 0, elevation: 0 }),
     standing(sideboard, [4100, 1000], [4100, 2200], [3680, 2200], [3680, 1000])
   )
+})
+
+test('a Piece along an edge of no length has no box', () => {
+  // The Kitchen with its south-east corner listed twice, so its edge 1 runs from that corner to itself.
+  const room: Room = {
+    ...kitchen,
+    footprint: [
+      [6000, 0],
+      [9200, 0],
+      [9200, 0],
+      [9200, 2800],
+      [6000, 2800]
+    ]
+  }
+  const piece: Piece = { product: 'Side table', edge: 1, offset: 0, distance: 0, turn: 0, elevation: 0 }
+  assert.deepEqual(boxesOf(room, { name: 'Test', pieces: [piece] }, sampleProducts), [])
 })

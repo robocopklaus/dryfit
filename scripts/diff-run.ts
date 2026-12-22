@@ -1,8 +1,8 @@
 // Compares `roomSchema` at a git ref with the working tree, or with a second ref, on the Rooms the newer one generates,
-// and `surfacesOf` on every Room whose shape the newer one accepts, whatever the criteria say, grouping the Rooms they
-// differ on. It compares `boxesOf`, with what each box runs into, on a Furnishing it generates for each such Room both
-// accept, as it never returns on an edge of no length, which the Room schema rejects. Each group of `roomSchema` also
-// counts the messages both versions report, which tell why a Room rejected by both is rejected. Each group of
+// and `surfacesOf` on every Room whose shape the newer one accepts, grouping the Rooms they differ on. It compares
+// `boxesOf`, with what each box runs into, on a Furnishing generated for each such Room, unless either version rejects
+// it with `footprintEdgesTooShort`: before #310 it never returns on an edge of no length. Each group of `roomSchema`
+// also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each group of
 // `surfacesOf` holds Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them;
 // it and each group of `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a
 // ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
@@ -95,7 +95,7 @@ const cornersAt = (corners: Point[], height: number): Point3[] => corners.map(([
 
 /**
  * The boxes as `box: corners` lines, each corner of the box at its bottom and its top, and what each box runs into as
- * `message: conflict` lines, or why computing them threw.
+ * `message: conflict` lines, `box` counting the boxes and `piece` the Pieces, or why computing them threw.
  */
 const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, generated: FurnishingWithProducts): string[] =>
   linesOf(() =>
@@ -232,7 +232,7 @@ try {
       const change = `${verdicts}: ${subjects}`
       if (subjects) addTo(surfaceGroups, change, change, { removed, added, room }, [], largestMove(oldLines, newLines))
       const generated = furnishingFor(room)
-      if (!skippedBy && oldIssues.length === 0 && newIssues.length === 0) {
+      if (!skippedBy && ![...oldIssues, ...newIssues].includes('footprint: footprintEdgesTooShort')) {
         furnishingCount++
         pieceCount += generated.furnishing.pieces.length
         const [oldBoxes, newBoxes] = [

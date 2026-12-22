@@ -72,3 +72,11 @@ test('two turned Pieces may share the Tolerance and run into each other beyond, 
     [{ message: 'pieceRunsIntoPiece', product: 'Side table', piece: 0 }]
   ])
 })
+
+test('Pieces that run into each other name each other by their index among the Pieces, after one with no box', () => {
+  const noProduct: Piece = { ...sideTable(0, 0), product: 'No product' }
+  assert.deepEqual(conflictsOfPieces(atticStudy, noProduct, sideTable(1000, 0), sideTable(1100, 0)), [
+    [{ message: 'pieceRunsIntoPiece', product: 'Side table', piece: 2 }],
+    [{ message: 'pieceRunsIntoPiece', product: 'Side table', piece: 1 }]
+  ])
+})
