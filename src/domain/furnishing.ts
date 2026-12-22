@@ -120,7 +120,7 @@ interface BoxInPlace<TProduct extends Product = Product> {
 }
 
 /** A box in place, with the index of its Piece among the Pieces of its Furnishing, as a Piece may have no box. */
-interface BoxOfPiece<TProduct extends Product> {
+interface IndexedBox<TProduct extends Product> {
   piece: number
   box: BoxInPlace<TProduct>
 }
@@ -130,7 +130,7 @@ const boxesInPlaceOf = <TProduct extends Product>(
   { footprint }: RoomGeometry,
   { pieces }: Furnishing,
   products: TProduct[]
-): BoxOfPiece<TProduct>[] =>
+): IndexedBox<TProduct>[] =>
   pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }, piece) => {
     const product = productNamed(products, name)
     const segment = segmentsOf(footprint)[edge]
@@ -211,11 +211,11 @@ const isRunningIntoBox = (box: BoxInPlace, other: BoxInPlace): boolean =>
  * The box of each Piece of the Furnishing in its Room, with what it runs into, none for one that fits (ADR 0004).
  * Unturned, its width runs along its edge and its depth away from it, its back towards the edge, on the side the Room
  * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, or one on an edge of
- * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the Tolerance outside the Footprint
- * seen from above, or above the Ceiling over it, which its top shows, as its sides are upright; where the Footprint is
- * open to the sky, nothing lies above it. No overlap: the space it shares with a Fixture of its Room, or with another
- * Piece of its Furnishing, is nowhere more than the Tolerance high all over a region thicker than the Tolerance seen
- * from above; a pair of Pieces is reported for each of the two.
+ * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the
+ * Tolerance outside the Footprint seen from above, or above the Ceiling over it, which its top shows, as its sides are
+ * upright; where the Footprint is open to the sky, nothing lies above it. No overlap: the space it shares with a
+ * Fixture of its Room, or with another Piece of its Furnishing, is nowhere more than the Tolerance high all over a
+ * region thicker than the Tolerance seen from above; a pair of Pieces is reported for each of the two.
  */
 export const boxesOf = <TProduct extends Product>(
   room: RoomGeometry,
