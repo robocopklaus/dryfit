@@ -228,7 +228,8 @@ export const openChrome = async ({
       // Google's updater, which Chrome starts after a few seconds, outlives it and holds its stderr open, which would keep
       // this process from ending.
       chromeProcess.stderr.destroy()
-      rmSync(profile, { recursive: true, force: true })
+      // Chrome's helper processes may still write to the profile for a moment.
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
     }
   }
 }

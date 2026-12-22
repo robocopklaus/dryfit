@@ -3,13 +3,13 @@
  * hydrate after they load.
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
 import { openChrome } from './chrome.ts'
+import { newDirectory } from './new-directory.ts'
 
 /** Serves the page on a port of its own and gives its URL to the function, until that is done with it. */
 const servePage = async (html: string, visit: (url: string) => Promise<void>): Promise<void> => {
@@ -29,7 +29,7 @@ const page = `<!doctype html><title>Driven</title><output></output><script>
 
 test('opens a page at the size, colour scheme and locale asked for, presses keys', () =>
   servePage(page, async url => {
-    const directory = mkdtempSync(join(tmpdir(), 'chrome-test-'))
+    const directory = newDirectory()
     const browser = await openChrome({ width: 390, height: 700, isDark: true, locale: 'de' })
     try {
       await browser.open(url)
@@ -53,7 +53,6 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
       assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [390, 700])
     } finally {
       await browser.close()
-      rmSync(directory, { recursive: true })
     }
   }))
 

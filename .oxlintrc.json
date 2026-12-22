@@ -72,6 +72,33 @@
       }
     },
     {
+      "files": ["scripts/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "node:fs",
+                "importNames": ["mkdtempSync"],
+                "message": "Take a directory from scripts/new-directory.ts, which deletes it once the tests are done."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/domain/*", "!**/domain/index.ts"],
+                "message": "Import the domain layer through its index.ts (CODING_STANDARDS.md)."
+              },
+              {
+                "group": ["**/geometry/*", "!**/geometry/index.ts"],
+                "message": "Import the geometry library through its index.ts (CODING_STANDARDS.md)."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/domain/**", "src/lib/geometry/**"],
       "plugins": ["import"],
       "rules": {
