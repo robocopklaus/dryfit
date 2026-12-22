@@ -65,8 +65,9 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
 }
 
 /**
- * The Storey's Plan, or that of one of its Rooms alone, fitted into the space the page leaves it. Lines and lettering
- * keep their size on screen at any scale, like those of a drawing. A size that an Unmeasured part enters reads ≈.
+ * The Storey's Plan, or that of one of its Rooms alone, fitted into the space the page leaves it. Lines keep their width
+ * and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured part enters reads ≈; its
+ * lines stay as they are.
  */
 export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) => {
   const rooms = roomAlone ? [roomAlone] : storey.rooms
@@ -92,9 +93,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
     return unmeasuredByRoom[i]?.isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
   })
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan)
-  // The lengths of the edges and their parts lie inside each Room on the Storey's Plan, the parts a line further in. The
-  // Room alone has no neighbour, so there they stand outside, clear of its Pieces, as in a building drawing: the parts
-  // next to the edge, its whole length a line further out.
+  // The lengths of the edges and their parts lie inside each Room on the Storey's Plan, the parts a line further in.
+  // Around the Room alone no neighbour is shown, so there they stand outside, clear of its Pieces, as in a building
+  // drawing: the parts next to the edge and its whole length a line further out, or next to it where no Opening breaks it.
   const isOutside = roomAlone !== undefined
   const partLinesAway = isOutside ? 0 : 1
   return (
@@ -120,7 +121,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
             aria-label={m.plan()}
           >
             {/* Every Footprint comes first, so a neighbour's hides no line of a Room, and the Beams last, above all else.
-                The Pieces are furniture beneath the cut, so they lie under every line but the Footprints. */}
+                The Pieces are furniture beneath the cut, so they lie above the Footprints and under every line. */}
             {rooms.map(room => (
               <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-muted" />
             ))}
@@ -232,9 +233,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
               ))}
         </div>
       </div>
-      {/* The Room's Floor area stands here, not in its middle, clear of its Pieces. */}
       {(roomAlone || hasLegend) && (
         <p className="flex flex-wrap justify-center gap-x-4 text-center text-xs text-muted-foreground">
+          {/* Here, not in the Room's middle, clear of its Pieces. */}
           {roomAlone && <span className="tabular-nums">{floorAreas[0]}</span>}
           {roomAlone?.floorFinish?.description !== undefined && (
             <span>{m.floorFinish({ description: roomAlone.floorFinish.description })}</span>

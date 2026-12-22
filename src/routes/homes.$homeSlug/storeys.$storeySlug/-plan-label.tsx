@@ -31,15 +31,16 @@ interface SegmentLabelProps {
 }
 
 /**
- * A label midway along a segment and parallel to it, hidden from assistive technology, which cannot see what it labels.
- * Its box is as long as the segment on screen, and a label too long for it wraps past an empty first item onto a second
- * line its box cuts off, so it shows only while it fits along its segment.
+ * A label midway along a segment and parallel to it. Its box is as long as the segment on screen, and a label too long
+ * for it wraps past an empty first item onto a second line its box cuts off, so it shows only while it fits along its
+ * segment.
  */
 const SegmentLabel = ({ bounds, segment, distance, className, children }: SegmentLabelProps) => {
   const length = segmentLength(segment)
   const { angle, isReversed } = readingOf(segment)
   return (
     <span
+      // Assistive technology cannot see what a length measures, and the page lists the Products a name would tell.
       aria-hidden
       className={cn(
         "pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs before:h-full before:content-['']",
