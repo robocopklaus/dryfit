@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy } from '../../../scripts/sample-attic.ts'
+import { atticStudy, lightOak } from '../../../scripts/sample-attic.ts'
 import { generateRooms, hasValidShape } from '../../../scripts/generate-rooms.ts'
 import { type SavedRoom, type Storey, type Surface, storeySchema, surfacesInHome, surfacesOf } from '../index.ts'
 
@@ -51,8 +51,8 @@ test("a Storey's Rooms show in their Home's frame with every corner and hole exa
 })
 
 test("a Room's Floor keeps its Finish's colour in the Home's frame", () => {
-  const study: SavedRoom = { id: '', slug: 'study', ...atticStudy, floorFinish: { colour: '#d8b98a' }, furnishings: [] }
+  const study: SavedRoom = { id: '', slug: 'study', ...atticStudy, floorFinish: lightOak, furnishings: [] }
   const [floor] = surfacesInHome({ id: '', slug: 'attic', name: 'Attic', elevation: 2800, rooms: [study] })
   assert.equal(floor?.term, 'floor')
-  assert.equal(floor.colour, '#d8b98a')
+  assert.equal(floor.colour, lightOak.colour)
 })

@@ -1,5 +1,5 @@
 import type { WholeHome } from '../src/domain/index.ts'
-import { atticBedroom, atticStudy } from './sample-attic.ts'
+import { atticBedroom, atticStudy, lightOak } from './sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
 import { storageRoom } from './sample-cellar.ts'
 import {
@@ -39,7 +39,7 @@ export const sampleHome: WholeHome = {
       rooms: [
         {
           ...atticStudy,
-          floorFinish: { colour: '#d8b98a', description: 'Light oak parquet' },
+          floorFinish: lightOak,
           furnishings: [sideboards, readingCorner]
         },
         { ...atticBedroom, furnishings: [sideTables] }
