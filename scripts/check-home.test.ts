@@ -9,7 +9,8 @@ import type { WholeHome } from '../src/domain/index.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
 import { atticStudy } from './sample-attic.ts'
-import { sideboards } from './sample-furnishings.ts'
+import { livingRoom } from './sample-data.ts'
+import { sideboards, stoveShelf } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
 
@@ -22,8 +23,11 @@ const writeHomeFile = (home: unknown): string => {
   return file
 }
 
-/** The sample Home without the Study's Reading corner, so all its Pieces fit. */
-const fittingHome = sampleHomeWith([atticStudy, { furnishings: [sideboards] }])
+/** The sample Home without the Study's Reading corner and the Living room's Summer seating, so all its Pieces fit. */
+const fittingHome = sampleHomeWith(
+  [atticStudy, { furnishings: [sideboards] }],
+  [livingRoom, { furnishings: [stoveShelf] }]
+)
 
 const checkHome = (...files: string[]) =>
   spawnSync(process.execPath, ['scripts/check-home.ts', ...files], { encoding: 'utf8' })
@@ -35,17 +39,20 @@ test('a valid Home whose Pieces all fit passes in silence', () => {
   assert.equal(stdout + stderr, '')
 })
 
-test('a Piece that does not fit is reported as a warning with its path and what it runs into, and passes', () => {
+test('a Piece that does not fit is reported as a warning with its path and what it runs into or blocks, and passes', () => {
   const file = writeHomeFile(sampleHome)
 
   const { status, stdout, stderr } = checkHome(file)
 
   assert.equal(status, 0)
   assert.equal(stdout, '')
+  const seating = `${file}: warning: storeys.1.rooms.2.furnishings.1.pieces`
   const pieces = `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces`
   assert.equal(
     stderr,
     [
+      `${seating}.0: pieceBlocksOpening: storeys.1.rooms.2.openings.0`,
+      `${seating}.1: pieceBlocksOpening: storeys.1.rooms.2.openings.1`,
       `${pieces}.0: pieceReachesAboveCeiling`,
       `${pieces}.1: pieceRunsIntoFixture: storeys.2.rooms.0.fixtures.0`,
       `${pieces}.1: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.2`,

@@ -71,6 +71,19 @@ export const stoveShelf: Furnishing = {
   pieces: [{ product: 'Shelf', edge: 0, offset: 1850, distance: 2400, turn: 0, elevation: 1400 }]
 }
 
+/**
+ * In the Living room, the Armchair standing in the swing of the Door to the Balcony, beyond the 600 mm in front of it,
+ * and the Side table in front of the Door with two Leaves, clear of their swing. Its Name sorts after the Stove shelf's,
+ * so the Storey's and the Home's pages, which show each Room's first Furnishing by Name, keep showing that one.
+ */
+export const summerSeating: Furnishing = {
+  name: 'Summer seating',
+  pieces: [
+    { product: 'Armchair', edge: 0, offset: 3700, distance: 650, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 4, offset: 1250, distance: 450, turn: 0, elevation: 0 }
+  ]
+}
+
 /** On the Balcony, the Bench against the Railing of its south Open edge, under open sky. */
 export const bench: Furnishing = {
   name: 'Bench',

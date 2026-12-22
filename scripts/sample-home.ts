@@ -9,7 +9,8 @@ import {
   sampleProducts,
   sideboards,
   sideTables,
-  stoveShelf
+  stoveShelf,
+  summerSeating
 } from './sample-furnishings.ts'
 
 /**
@@ -29,7 +30,7 @@ export const sampleHome: WholeHome = {
       rooms: [
         { ...kitchen, furnishings: [pantry] },
         { ...coveredBalcony, furnishings: [bench] },
-        { ...livingRoom, furnishings: [stoveShelf] },
+        { ...livingRoom, furnishings: [stoveShelf, summerSeating] },
         kitchenDiner
       ]
     },

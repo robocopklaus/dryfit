@@ -50,3 +50,9 @@ export const planeOf = (face: Point3[]): ((point: Point) => number) => {
   if (nz === 0) return () => cz ?? 0
   return ([x, y]) => (cz ?? 0) - (nx * (x - (cx ?? 0)) + ny * (y - (cy ?? 0))) / nz
 }
+
+/** The highest Ceiling face above the point among those covering it, or undefined where it is open to the sky. */
+export const ceilingAt = (point: Point, faces: Point3[][]): number | undefined => {
+  const heights = faces.filter(face => isInside(point, face.map(toPoint))).map(face => planeOf(face)(point))
+  return heights.length > 0 ? Math.max(...heights) : undefined
+}

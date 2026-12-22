@@ -10,6 +10,7 @@ import {
   segmentLength,
   segmentsOf
 } from '../lib/geometry/index.ts'
+import { clearanceOf, type OpeningWithClearance } from './clearance.ts'
 import { colourSchema } from './colour.ts'
 import type { Fixture } from './fixture.ts'
 import { letterOrDigit, nameSchema, slugOf } from './name.ts'
@@ -174,10 +175,17 @@ interface PieceConflict {
   piece: number
 }
 
-/** What a Piece runs into, with the message key a UI renders. */
-export type Conflict = ReachConflict | FixtureConflict | PieceConflict
+/** A Piece reaching into the Clearance of an Opening of its Room, named by its kind and its index among the Room's Openings. */
+interface OpeningConflict {
+  message: 'pieceBlocksOpening'
+  kind: OpeningWithClearance['kind']
+  opening: number
+}
 
-/** A Piece's box in place, with the Product it is and what it runs into: nothing for one that fits (ADR 0004). */
+/** What a Piece runs into or blocks, with the message key a UI renders. */
+export type Conflict = ReachConflict | FixtureConflict | PieceConflict | OpeningConflict
+
+/** A Piece's box in place, with the Product it is and what it runs into or blocks: nothing for one that fits (ADR 0004). */
 export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
   conflicts: Conflict[]
 }
@@ -205,15 +213,20 @@ const isRunningIntoFixture = (box: BoxInPlace, fixture: Fixture, { ceiling }: Ro
 const isRunningIntoBox = (box: BoxInPlace, other: BoxInPlace): boolean =>
   isSharingHeight(box, other.bottom, other.top) && hasThickOverlapWith(box.corners, [other.corners], tolerance)
 
+/** No overlap: whether the space the box shares with the Opening's Clearance is thicker than the Tolerance. */
+const isBlocking = (box: BoxInPlace, opening: OpeningWithClearance, room: RoomGeometry): boolean =>
+  isSharingHeight(box, 0, opening.height) && hasThickOverlapWith(box.corners, clearanceOf(room, opening), tolerance)
+
 /**
- * The box of each Piece of the Furnishing in its Room, with what it runs into, none for one that fits (ADR 0004).
+ * The box of each Piece of the Furnishing in its Room, with what it runs into or blocks, none for one that fits (ADR 0004).
  * Unturned, its width runs along its edge and its depth away from it, its back towards the edge, on the side the Room
  * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, or one on an edge of
  * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the
  * Tolerance outside the Footprint seen from above, or above the Ceiling over it, which its top shows, as its sides are
  * upright; where the Footprint is open to the sky, nothing lies above it. No overlap: the space it shares with a
- * Fixture of its Room, or with another Piece of its Furnishing, is nowhere more than the Tolerance high all over a
- * region thicker than the Tolerance seen from above; a pair of Pieces is reported for each of the two.
+ * Fixture of its Room, with another Piece of its Furnishing or with the Clearance of a Door or a Passage of its Room, is
+ * nowhere more than the Tolerance high all over a region thicker than the Tolerance seen from above; a pair of Pieces is
+ * reported for each of the two.
  */
 export const boxesOf = <TProduct extends Product>(
   room: RoomGeometry,
@@ -242,6 +255,11 @@ export const boxesOf = <TProduct extends Product>(
       ...boxes.flatMap(other =>
         other.piece !== piece && isRunningIntoBox(box, other.box)
           ? [{ message: 'pieceRunsIntoPiece', product: other.box.product.name, piece: other.piece } as const]
+          : []
+      ),
+      ...room.openings.flatMap((opening, j) =>
+        opening.kind !== 'window' && isBlocking(box, opening, room)
+          ? [{ message: 'pieceBlocksOpening', kind: opening.kind, opening: j } as const]
           : []
       )
     ]

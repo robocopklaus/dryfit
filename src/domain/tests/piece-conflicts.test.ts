@@ -52,7 +52,7 @@ test('a Piece under open sky reaches no Ceiling however high it hangs', () => {
   assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, elevation: 5000 }), [])
 })
 
-test("of the sample Home's Pieces, only the Reading corner's do not fit, each overlap reported once per Piece", () => {
+test("of the sample Home's Pieces, only the Reading corner's and the Summer seating's do not fit, each overlap reported once per Piece", () => {
   const conflicts = sampleHome.storeys.flatMap(({ rooms }) =>
     rooms.flatMap(room =>
       (room.furnishings ?? []).map(furnishing => [
@@ -67,6 +67,14 @@ test("of the sample Home's Pieces, only the Reading corner's do not fit, each ov
     ['Kitchen', 'Pantry', [[]]],
     ['Balcony', 'Bench', [[]]],
     ['Living room', 'Stove shelf', [[]]],
+    [
+      'Living room',
+      'Summer seating',
+      [
+        [{ message: 'pieceBlocksOpening', kind: 'door', opening: 0 }],
+        [{ message: 'pieceBlocksOpening', kind: 'door', opening: 1 }]
+      ]
+    ],
     ['Study', 'Sideboards', [[]]],
     [
       'Study',
