@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { openChrome } from './chrome.ts'
 
 /** Serves the page on a port of its own and gives its URL to the function, until that is done with it. */
-const whileServing = async (html: string, visit: (url: string) => Promise<void>): Promise<void> => {
+const servePage = async (html: string, visit: (url: string) => Promise<void>): Promise<void> => {
   const server = createServer((_request, response) => response.end(html)).listen(0)
   const { port } = z.object({ port: z.int() }).parse(server.address())
   try {
@@ -28,7 +28,7 @@ const page = `<!doctype html><title>Driven</title><output></output><script>
 </script>`
 
 test('opens a page at the size, colour scheme and locale asked for, presses keys', () =>
-  whileServing(page, async url => {
+  servePage(page, async url => {
     const directory = mkdtempSync(join(tmpdir(), 'chrome-test-'))
     const browser = await openChrome({ width: 390, height: 700, isDark: true, locale: 'de' })
     try {
@@ -58,7 +58,7 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
   }))
 
 test('opens a page only once nothing in it is busy, such as a 3D view loading a model', () =>
-  whileServing(
+  servePage(
     `<!doctype html><title>Busy</title><main aria-busy="true"></main><script>
       setTimeout(() => document.querySelector('main').removeAttribute('aria-busy'), 1000)
     </script>`,

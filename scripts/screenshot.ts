@@ -162,6 +162,8 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       writeFileSync(join(output, `${name}.html`), html)
       for (const [{ suffix }, browser] of browsers) {
         const file = join(output, `${name}${colourSchemeSuffix}${suffix}.png`)
+        // An image from an earlier run must not stand in for one this run fails to take.
+        rmSync(file, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
         console.log(file)

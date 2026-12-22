@@ -32,8 +32,8 @@ export interface ChromeOptions {
 
 export interface Browser {
   /**
-   * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn
-   * every Piece as its Product's model. Throws when that takes more than 30 s.
+   * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
+   * each Piece whose Product has a model as that model. Throws when either takes more than 30 s.
    */
   open: (url: string) => Promise<void>
   /**
@@ -113,14 +113,16 @@ export const openChrome = async ({
   // would wait for good.
   const ended = new Promise<never>((_resolve, reject) => {
     chromeProcess.on('exit', () => reject(new Error(`Chrome ended:\n${stderr}`)))
+    // Without Chrome installed it never starts, so it never exits either.
+    chromeProcess.on('error', reject)
   })
   // `close` ends Chrome while nothing waits for it.
   ended.catch(() => undefined)
   const listening = new Promise<RegExpExecArray>(resolve => {
     chromeProcess.stderr.on('data', (chunk: string) => {
       stderr += chunk
-      const line = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(stderr)
-      if (line) resolve(line)
+      const match = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(stderr)
+      if (match) resolve(match)
     })
   })
   const [, port] = await Promise.race([ended, listening])
@@ -137,7 +139,7 @@ export const openChrome = async ({
     if (message.id !== undefined) pending.get(message.id)?.(message)
   })
   let lastId = 0
-  /** Sends the DevTools protocol's command and resolves to its result. */
+  /** Sends the DevTools protocol's command and resolves to its result, or throws without one after 30 s. */
   const send = (method: string, params: object = {}): Promise<unknown> => {
     const answered = new Promise((resolve, reject) => {
       const id = ++lastId
@@ -148,7 +150,10 @@ export const openChrome = async ({
       })
       socket.send(JSON.stringify({ id, method, params }))
     })
-    return Promise.race([ended, answered])
+    const timedOut = sleep(30_000, undefined, { ref: false }).then(() => {
+      throw new Error(`${method} got no answer after 30 s.`)
+    })
+    return Promise.race([ended, answered, timedOut])
   }
   const evaluate = async (expression: string): Promise<unknown> => {
     const { result, exceptionDetails } = evaluationSchema.parse(
@@ -159,7 +164,8 @@ export const openChrome = async ({
   }
   /** Waits until the expression is true in the page, for 30 s at most, and throws the message then. */
   const waitUntil = async (expression: string, message: string): Promise<void> => {
-    for (let attempt = 0; attempt < 300; attempt++) {
+    const deadline = Date.now() + 30_000
+    while (Date.now() < deadline) {
       // A page still loading may have no context to evaluate in.
       if ((await Promise.race([ended, evaluate(expression).catch(() => false)])) === true) return
       await sleep(100)
