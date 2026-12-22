@@ -14,7 +14,8 @@ import {
 
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
- * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings.
+ * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
+ * Study's Finish.
  */
 export const sampleHome: WholeHome = {
   name: 'Sample home',
@@ -36,7 +37,11 @@ export const sampleHome: WholeHome = {
       name: 'Attic',
       elevation: 2800,
       rooms: [
-        { ...atticStudy, furnishings: [sideboards, readingCorner] },
+        {
+          ...atticStudy,
+          floorFinish: { colour: '#d8b98a', description: 'Light oak parquet' },
+          furnishings: [sideboards, readingCorner]
+        },
         { ...atticBedroom, furnishings: [sideTables] }
       ]
     }

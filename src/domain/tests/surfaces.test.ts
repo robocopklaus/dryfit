@@ -271,3 +271,10 @@ test("every Room with a valid shape shows surfaces with finite coordinates, each
     }
   }
 })
+
+test("a Room's Floor alone shows its Finish's colour, and no surface has one in a Room without a Finish", () => {
+  const [floor, ...others] = surfacesOf({ ...atticStudy, floorFinish: { colour: '#d8b98a' } })
+  assert.equal(floor?.term, 'floor')
+  assert.equal(floor.colour, '#d8b98a')
+  for (const surface of [...others, ...surfacesOf(atticStudy)]) assert.equal(surface.colour, undefined)
+})

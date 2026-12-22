@@ -43,6 +43,13 @@
       "when": 1797600615496,
       "tag": "0005_product_brands",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797964468964,
+      "tag": "0006_floor_finish",
+      "breakpoints": true
     }
   ]
 }

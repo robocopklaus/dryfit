@@ -100,3 +100,29 @@ test('a clockwise Footprint is checked further and reports every problem at once
     aboveCeilingIssue
   )
 })
+
+test('a Room whose Floor has a Finish passes, whether or not it says what the Finish is called', () => {
+  for (const floorFinish of [{ colour: '#d8b98a' }, { colour: '#d8b98a', description: 'Light oak parquet' }])
+    assert.deepEqual(roomSchema.parse({ ...atticStudy, floorFinish }), { ...atticStudy, floorFinish })
+})
+
+test('a Finish without a colour is rejected', () => {
+  rejectsWith(
+    { ...atticStudy, floorFinish: { description: 'Light oak parquet' } },
+    { path: ['floorFinish', 'colour'], message: 'Invalid input: expected string, received undefined' }
+  )
+})
+
+test('a Finish whose colour is other than #rrggbb is rejected with a message key', () => {
+  rejectsWith(
+    { ...atticStudy, floorFinish: { colour: 'oak' } },
+    { path: ['floorFinish', 'colour'], message: 'colourMustBeHexTriplet' }
+  )
+})
+
+test('a Finish whose description holds no letter or digit is rejected with a message key', () => {
+  rejectsWith(
+    { ...atticStudy, floorFinish: { colour: '#d8b98a', description: ' – ' } },
+    { path: ['floorFinish', 'description'], message: 'descriptionMustContainLetterOrDigit' }
+  )
+})

@@ -77,6 +77,16 @@ test('saving a Room with an existing id replaces it', async () => {
   assert.deepEqual(await loadRoomOf(testStorey, id), { ...pantry, slug: 'pantry', furnishings: [] })
 })
 
+test("a Room's Finish loads back, and is gone once the Room is saved again without it", async () => {
+  const testStorey = await saveTestStorey()
+  const floorFinish = { colour: '#d8b98a', description: 'Light oak parquet' }
+  const id = await saveRoom(testStorey.storeyId, { ...kitchen, floorFinish })
+  assert.deepEqual(await loadRoomOf(testStorey, id), { ...savedKitchen(id), floorFinish })
+
+  await saveRoom(testStorey.storeyId, { id, ...kitchen })
+  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
+})
+
 test('saving a Room with an unknown id is rejected and writes nothing', async () => {
   const testStorey = await saveTestStorey()
   const id = randomUUID()

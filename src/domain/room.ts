@@ -10,6 +10,7 @@ import {
   segmentsOf
 } from '../lib/geometry/index.ts'
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
+import { finishSchema } from './finish.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
 import { readingOf, shapeIssuesOf } from './issue.ts'
@@ -103,6 +104,7 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   name: nameSchema,
+  floorFinish: finishSchema.optional(),
   // Optional, so a Home file from before Furnishings stays valid.
   furnishings: z.array(furnishingSchema).optional()
 })
