@@ -4,6 +4,8 @@
 
 Less code is better than more code. Prefer deleting over adding, the simplest solution that works over a general one, and the standard library or an existing dependency over new code. Don't add abstractions, options or layers for needs that don't exist yet.
 
+A doc comment says what the code does not show, such as why it is so or what a caller must know, and stands at the part it describes: a rule of one line of markup beside that line, not at the component. A comment that retells the code goes stale with the next change, which rarely touches it.
+
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
 Name code, tests and comments as `docs/agents/domain.md` says under **Use the glossary's vocabulary**.

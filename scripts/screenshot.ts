@@ -13,8 +13,8 @@
 // prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
 // counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
 // `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
-// serves the Home's pages until stopped, printing their URLs, for a hand check such as with the driver in
-// `scripts/chrome.ts`.
+// serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand
+// check such as with the driver in `scripts/chrome.ts`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -189,7 +189,7 @@ const serveUntilStopped = async (pages: Page[], port: number): Promise<void> => 
   if (status !== 200) throw new Error(`${url} answers ${status}: see ${log}`)
   console.log(
     [
-      `Serving the Home at ${url}, its pages:`,
+      url,
       ...pages.map(({ path, name }) => `${url}${path} ${name}`),
       `Stop it with \`kill ${process.pid}\`, which drops its database.`
     ].join('\n')
