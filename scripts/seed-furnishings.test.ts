@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
 import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { sampleHome } from './sample-home.ts'
+import { newDirectory } from './test-directory.ts'
 
 after(() => db.$client.end())
 
-const directory = mkdtempSync(join(tmpdir(), 'dryfit-seed-'))
+const directory = newDirectory()
 // Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
 copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
 

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { copyFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { NodeIO } from '@gltf-transform/core'
@@ -12,10 +11,11 @@ import { atticStudy } from './sample-attic.ts'
 import { sideboards } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
+import { newDirectory } from './test-directory.ts'
 
 /** Writes the Home into a JSON file of its own, beside the sample Sideboard's model, and returns its path. */
 const writeHomeFile = (home: unknown): string => {
-  const directory = mkdtempSync(join(tmpdir(), 'check-home-'))
+  const directory = newDirectory()
   copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
   const file = join(directory, 'home.json')
   writeFileSync(file, JSON.stringify(home))
@@ -66,7 +66,7 @@ test('an invalid Home is reported with its file and every issue, and fails', () 
 })
 
 test('a file that is no JSON is reported, and the files after it are still checked', () => {
-  const broken = join(mkdtempSync(join(tmpdir(), 'check-home-')), 'broken.json')
+  const broken = join(newDirectory(), 'broken.json')
   writeFileSync(broken, '{')
   const invalid = writeHomeFile({ ...sampleHome, name: '' })
 

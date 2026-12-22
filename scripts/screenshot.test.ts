@@ -1,21 +1,27 @@
 /**
- * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, and that it drops its database
- * once stopped.
+ * Pins what `pnpm screenshot <dir>` saves and what it serves with `--serve`, that `openChrome` drives its pages, and that
+ * it drops its database once done or stopped.
  */
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { test } from 'node:test'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { openChrome } from './chrome.ts'
 import { databaseNames } from './database-server.ts'
+import { newDirectory } from './test-directory.ts'
+
+/** Asserts that the run of the process dropped its database. */
+const assertDropped = async (pid: number | undefined): Promise<void> => {
+  const database = `dryfit_screenshot_${pid}`
+  assert.ok(!(await databaseNames(databaseUrl, database)).includes(database), `${database} is left`)
+}
 
 test('serves the sample Home from a database of its own until stopped, then drops the database', async t => {
-  const directory = mkdtempSync(join(tmpdir(), 'dryfit-serve-'))
+  const directory = newDirectory()
   const server = spawn(process.execPath, ['scripts/screenshot.ts', directory, '--serve'], {
     stdio: ['ignore', 'pipe', 'inherit']
   })
@@ -85,10 +91,29 @@ test('serves the sample Home from a database of its own until stopped, then drop
     server.kill()
     const [code] = await exited
     assert.equal(code, 0)
-    rmSync(directory, { recursive: true })
   }
-  const database = `dryfit_screenshot_${server.pid}`
-  assert.ok(!(await databaseNames(databaseUrl, database)).includes(database), `${database} is left`)
+  await assertDropped(server.pid)
+})
+
+test('screenshots a page asked for, beside its HTML, then ends and drops the database', async () => {
+  const directory = newDirectory()
+  // A run that something keeps from ending would never return.
+  const { pid, status, stdout, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards'],
+    { encoding: 'utf8', timeout: 60_000 }
+  )
+  assert.equal(status, 0, stderr)
+  const file = join(directory, 'study-with-sideboards.png')
+  assert.equal(stdout, `${file}\n`)
+  const png = readFileSync(file)
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 800])
+  assert.deepEqual(readdirSync(directory).toSorted(), [
+    'study-with-sideboards.html',
+    'study-with-sideboards.png',
+    'vite.log'
+  ])
+  await assertDropped(pid)
 })
 
 test('--serve takes none of the options that pick which pages to screenshot and how', () => {

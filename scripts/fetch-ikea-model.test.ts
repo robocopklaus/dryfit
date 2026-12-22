@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { productSchema } from '../src/domain/index.ts'
 import { fetchIkeaModel } from './fetch-ikea-model.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { readModels } from './product-models.ts'
+import { newDirectory } from './test-directory.ts'
 
 /** A model as IKEA's 3D viewer loads one: compressed with Draco and textured with WebP, 800 × 870 × 450 mm. */
 const model = new Uint8Array(await dracoWebpGlbOfBoxes([boxOfSize(800, 870, 450)]))
@@ -28,8 +28,6 @@ const fakeFetch = (response: () => Response = () => new Response(model)): FakeFe
     }
   }
 }
-
-const newDirectory = (): string => mkdtempSync(join(tmpdir(), 'fetch-ikea-model-'))
 
 test('a plain number fetches the model IKEA’s 3D viewer loads and saves it as the number, proposing the Brand IKEA and no Name', async () => {
   const directory = newDirectory()
