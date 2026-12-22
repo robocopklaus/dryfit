@@ -32,8 +32,8 @@ test('serves the sample Home from a database of its own until stopped, then drop
       lines.push(line)
       if (line.startsWith('Stop it with')) break
     }
-    const [url] = /http:\/\/localhost:\d+/.exec(lines[0] ?? '') ?? []
-    assert.ok(url, lines.join('\n'))
+    const [url] = lines
+    assert.ok(url && /^http:\/\/localhost:\d+$/.test(url), lines.join('\n'))
     assert.equal(lines.at(-1), `Stop it with \`kill ${server.pid}\`, which drops its database.`)
     assert.ok(lines.includes(`${url}/homes/sample-home/storeys/attic/rooms/study Study`), lines.join('\n'))
     const start = await fetch(url)

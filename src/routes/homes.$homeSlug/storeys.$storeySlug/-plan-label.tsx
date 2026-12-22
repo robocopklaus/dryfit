@@ -3,6 +3,7 @@ import type { PieceBox } from '@/domain/index.ts'
 import { cn } from 'cn'
 import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { readingOf } from './-reading-angle.ts'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
 interface PlanBounds {
@@ -30,21 +31,16 @@ interface SegmentLabelProps {
 }
 
 /**
- * A label midway along a segment and parallel to it, hidden from assistive technology. It reads left to right or bottom
- * to top, never upside down, and keeps its size on screen. Its box is as long as the segment on screen, and a label too
- * long for it wraps past an empty first item onto a second line its box cuts off, so it shows only while it fits along
- * its segment.
+ * A label midway along a segment and parallel to it. Its box is as long as the segment on screen, and a label too long
+ * for it wraps past an empty first item onto a second line its box cuts off, so it shows only while it fits along its
+ * segment.
  */
 const SegmentLabel = ({ bounds, segment, distance, className, children }: SegmentLabelProps) => {
   const length = segmentLength(segment)
-  const [[ax, ay], [bx, by]] = segment
-  // Clockwise on screen, as SVG counts y downward, and rounded, so the rounding error of a turned Piece's corners does
-  // not decide which way a vertical label reads.
-  const angle = Math.round((Math.atan2(ay - by, bx - ax) * 180_000) / Math.PI) / 1000
-  const isReversed = angle >= 90 || angle < -90
-  const readingAngle = isReversed ? angle - Math.sign(angle) * 180 : angle
+  const { angle, isReversed } = readingOf(segment)
   return (
     <span
+      // Assistive technology cannot see what a length measures, and the page lists the Products a name would tell.
       aria-hidden
       className={cn(
         "pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs before:h-full before:content-['']",
@@ -53,7 +49,7 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
       style={{
         ...placedAt(bounds, midwayBetween(...segment)),
         width: `${(length / bounds.width) * 100}%`,
-        transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(calc(${isReversed ? 1 : -1} * ${distance}))`
+        transform: `translate(-50%, -50%) rotate(${angle}deg) translateY(calc(${isReversed ? 1 : -1} * ${distance}))`
       }}
     >
       {children}

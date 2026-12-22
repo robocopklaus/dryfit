@@ -56,7 +56,8 @@ interface PlanViewProps {
 
 /**
  * Where a Room's name lies: the point of its Footprint farthest from its edges and its chimneys, columns and Plinths, to
- * 10 mm.
+ * 10 mm, so inside even an L-shaped Room and beside a column in its middle. A Stair or a Beam does not push it aside, so
+ * a stairwell a Stair fills still shows its name.
  */
 const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
   const [x, y] = polylabel([footprint, ...fixtures.filter(isCoveringFloor).map(({ outline }) => outline)], 10)
@@ -64,35 +65,9 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
 }
 
 /**
- * The Storey's Plan, or that of one of its Rooms alone: the Footprint of each Room it shows and its Fixtures in place,
- * seen from above, each Wall a heavy line broken by its Openings and each Open edge a thin one, all as wide on screen at
- * any scale, with each Opening's and each Fixture's symbol. Every Room's lines lie above every Footprint, so a
- * neighbour's Footprint hides none of them, and every Beam above all else.
- *
- * Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its Wall line,
- * and every Opening in a Wall its whole width and every Stretch its length, in each Room of a pair; and every edge of a
- * chimney, a column, a Stair or a Plinth that stands free its length, outside it; all muted, and hidden from assistive
- * technology, which cannot see what they measure. On the Storey's Plan the lengths of the edges and their parts lie
- * inside the Room, the whole length next to its edge and the parts a line further in. On the Room's, where no neighbour
- * lies, they stand outside it, clear of its Pieces, as in a building drawing: the parts next to their edge and its whole
- * length a line further out, or next to the edge where no Opening breaks it. A length or a Floor area that an Unmeasured
- * part enters reads ≈ before its number; lines and outlines stay alike.
- *
- * Each Piece shown is the outline of its box seen from above, as furniture beneath the cut: thin, dashed where its
- * underside lies above the Floor, as a Beam is, and heavy in the destructive colour where it does not fit; it lies above
- * the Footprints, beneath everything else. On the Room's Plan it carries its Product's Name where that fits its
- * width, hidden from assistive technology, as the page lists the Products; on the Storey's it carries no label.
- *
- * On the Storey's Plan each Room's name links to the Room's Plan, with its first Furnishing when the Plan shows its Rooms
- * furnished. It keeps its size on screen like the lettering on a plan, and sits at the point of the Footprint farthest
- * from its edges and its chimneys, columns and Plinths, so inside even an L-shaped Room and beside a column in its
- * middle; a Stair or a Beam does not push it aside, so a stairwell a Stair fills still shows its name. A muted line under
- * the name, centred like it but not part of its link, so a screen reader does not read it as the link's name, shows the
- * Room's Floor area to 0.1 m². The Room's Plan shows the Floor area below it instead, clear of its Pieces, with what its
- * Floor's Finish is called.
- *
- * The Plan, every Leaf included, fits the space beside or below what the page shows in its top left corner, above a
- * muted line that ends with what ≈ means where a Room shows a size that reads ≈.
+ * The Storey's Plan, or that of one of its Rooms alone, fitted into the space the page leaves it. Lines keep their width
+ * and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured part enters reads ≈; its
+ * lines stay as they are.
  */
 export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) => {
   const rooms = roomAlone ? [roomAlone] : storey.rooms
@@ -118,7 +93,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
     return unmeasuredByRoom[i]?.isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
   })
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan)
-  // Where the lengths of the edges and their parts lie: outside the Room alone, the parts next to its edge.
+  // The lengths of the edges and their parts lie inside each Room on the Storey's Plan, the parts a line further in.
+  // Around the Room alone no neighbour is shown, so there they stand outside, clear of its Pieces, as in a building
+  // drawing: the parts next to the edge and its whole length a line further out, or next to it where no Opening breaks it.
   const isOutside = roomAlone !== undefined
   const partLinesAway = isOutside ? 0 : 1
   return (
@@ -143,6 +120,8 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
             role="img"
             aria-label={m.plan()}
           >
+            {/* Every Footprint comes first, so a neighbour's hides no line of a Room, and the Beams last, above all else.
+                The Pieces are furniture beneath the cut, so they lie above the Footprints and under every line. */}
             {rooms.map(room => (
               <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-muted" />
             ))}
@@ -248,6 +227,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                   >
                     {room.name}
                   </Link>
+                  {/* Outside the link, so a screen reader does not read it as part of the link's name. */}
                   <span className="text-xs text-muted-foreground tabular-nums">{floorAreas[i]}</span>
                 </div>
               ))}
@@ -255,6 +235,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
       </div>
       {(roomAlone || hasLegend) && (
         <p className="flex flex-wrap justify-center gap-x-4 text-center text-xs text-muted-foreground">
+          {/* Here, not in the Room's middle, clear of its Pieces. */}
           {roomAlone && <span className="tabular-nums">{floorAreas[0]}</span>}
           {roomAlone?.floorFinish?.description !== undefined && (
             <span>{m.floorFinish({ description: roomAlone.floorFinish.description })}</span>

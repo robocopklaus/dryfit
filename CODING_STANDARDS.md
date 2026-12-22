@@ -4,6 +4,8 @@
 
 Less code is better than more code. Prefer deleting over adding, the simplest solution that works over a general one, and the standard library or an existing dependency over new code. Don't add abstractions, options or layers for needs that don't exist yet.
 
+A doc comment says what the code does not show, such as why it is so or what a caller must know, and stands at the part it describes: a rule of one line of markup beside that line, not at the component. A comment that retells the code goes stale with the next change, which rarely touches it.
+
 Write everything in English: code, identifiers, comments, docs, commits, PRs and issues.
 
 Name code, tests and comments as `docs/agents/domain.md` says under **Use the glossary's vocabulary**.
@@ -20,7 +22,7 @@ Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` te
 
 ## Colocation
 
-Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second file uses it, or the route file splits as `max-lines` demands, it moves into a file beside the route whose name starts with `-`, in the nearest directory of the route tree that holds every file using it now, and it moves up or down as they come and go; its tests move with it and never count. Where that directory is `src/routes/`, it lives in `src/components/`, and a component there counts as `src/routes/` for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports a reference to a `-` file from outside its directory, and `scripts/colocation.test.ts` a file that lies higher than the files using it need, or that nothing uses. `src/components/ui/` stays where shadcn's CLI writes it.
+Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`). It starts in the route file that uses it. When a second file uses it, the route file splits as `max-lines` demands, or a test needs its logic apart from JSX, which Node cannot load, it moves into a file beside the route whose name starts with `-`, in the nearest directory of the route tree that holds every file using it now, and it moves up or down as they come and go; its tests move with it and never count. Where that directory is `src/routes/`, it lives in `src/components/`, and a component there counts as `src/routes/` for what it uses. A route stays a dotted file until something lives beside it, then becomes a directory. `dryfit/colocated-import` reports a reference to a `-` file from outside its directory, and `scripts/colocation.test.ts` a file that lies higher than the files using it need, or that nothing uses. `src/components/ui/` stays where shadcn's CLI writes it.
 
 ## TypeScript
 
