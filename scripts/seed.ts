@@ -27,9 +27,9 @@ import { sampleHome } from './sample-home.ts'
 
 interface Page {
   /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's name on its Plan and ` furnished`
-   * when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts away the
-   * Storeys above that one, and ` with ` and a Furnishing's name after the Room's when the page shows that Furnishing.
+   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
+   * ` furnished` when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts away the
+   * Storeys above that one, and ` with ` and a Furnishing's name at the end when a Room's page shows that Furnishing.
    */
   name: string
   path: string
@@ -41,8 +41,8 @@ interface Page {
  * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
  * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
  * highest, lowest first, and, when one of its Rooms has a Furnishing, the same furnished. Then come each Storey's page
- * in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its Rooms', each empty
- * and then with each of its Furnishings.
+ * in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its Rooms', each in 3D
+ * and with its Plan, both empty and then with each of its Furnishings.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -84,13 +84,17 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
       for (const room of rooms) {
         const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
         const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
-        pages.push({ name: room.name, path: roomPath })
+        pages.push({ name: room.name, path: roomPath }, { name: `${room.name} plan`, path: `${roomPath}?view=plan` })
         for (const furnishing of room.furnishings ?? []) {
           await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
-          pages.push({
-            name: `${room.name} with ${furnishing.name}`,
-            path: `${roomPath}?furnishing=${slugOf(furnishing.name)}`
-          })
+          const furnishingSlug = slugOf(furnishing.name)
+          pages.push(
+            { name: `${room.name} with ${furnishing.name}`, path: `${roomPath}?furnishing=${furnishingSlug}` },
+            {
+              name: `${room.name} plan with ${furnishing.name}`,
+              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}`
+            }
+          )
         }
       }
     }

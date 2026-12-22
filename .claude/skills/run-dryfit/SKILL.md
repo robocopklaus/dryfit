@@ -49,8 +49,8 @@ Read each image. It passes when it shows:
 - **The not-found page:** its breadcrumb's link to the Homes.
 - **A Home page:** every Storey's surfaces in place, one above the other, standing in the cork-coloured ground at its Ground level, which hides its cellar and lies under its ground floor's Floors. Cut away above a Storey, it shows only that Storey and those below it, still framed as the whole Home, the cellar seen through its hole in the ground.
 - **A Storey page:** all its Rooms' surfaces in place. Its Plan shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored.
-- **A Room page:** the Room's surfaces, not a blank canvas or an error page.
-- **A page with a Furnishing:** each of its Pieces in place, as its Product's model, and as a box only when its Product has none. A box where the Product has a model is a finding to check on `pnpm dev`, except at a ref from before #266, whose pages do not tell that their 3D view or a model in it is still loading: take a page that shows such a box, or no 3D view at all, again with `--only`.
+- **A Room page:** the Room's surfaces, not a blank canvas or an error page. Its Plan shows the Room alone, its lengths outside its Footprint, clear of the page's edges and of the line below it, which gives its Floor area.
+- **A page with a Furnishing:** each of its Pieces in place, as its Product's model, and as a box only when its Product has none; on a Plan, as an outline, which on a Room's Plan carries its Product's Name where it fits the outline's width. A box where the Product has a model is a finding to check on `pnpm dev`, except at a ref from before #266, whose pages do not tell that their 3D view or a model in it is still loading: take a page that shows such a box, or no 3D view at all, again with `--only`.
 
 Compare a Plan's before and after images label by label: a length or area the before image shows and the after image lacks is a finding to put to the user, unless the change means to hide it.
 

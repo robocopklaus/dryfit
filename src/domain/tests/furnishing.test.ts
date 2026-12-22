@@ -167,7 +167,10 @@ test("a Furnishing's Products are listed in the order they first appear among it
 })
 
 test('a Product that several Pieces of a Furnishing are is listed once, with how many they are', () => {
-  assert.deepEqual(productsOf(sideTables, sampleProducts), [{ product: sampleProduct('Side table'), count: 2 }])
+  assert.deepEqual(productsOf(sideTables, sampleProducts), [
+    { product: sampleProduct('Side table'), count: 2 },
+    { product: sampleProduct('Shelf'), count: 1 }
+  ])
 })
 
 test('a Piece naming its Product in another case counts for that Product', () => {

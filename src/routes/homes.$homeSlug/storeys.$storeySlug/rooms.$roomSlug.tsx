@@ -17,6 +17,8 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { PlanView } from './-plan-view.tsx'
+import { ViewSwitch } from './-view-switch.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 import { SwitchTrack } from '../-switch-track.tsx'
@@ -25,15 +27,21 @@ import { Pieces } from '../-pieces.tsx'
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
-/** The slug of the Furnishing shown; without it the page shows the Room empty. */
-const searchSchema = z.object({ furnishing: z.string().optional() })
+/**
+ * `view` `plan` shows the Room's Plan; without it, or with any other value, the page shows the Room in 3D.
+ * `furnishing` is the slug of the Furnishing shown; without it the page shows the Room empty.
+ */
+const searchSchema = z.object({
+  view: z.literal('plan').optional().catch(undefined),
+  furnishing: z.string().optional()
+})
 
 interface FurnishingSwitchProps {
   /** At least one. */
   readonly furnishings: SavedFurnishing[]
 }
 
-/** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page. */
+/** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page, keeping `view`. */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   <SwitchTrack label={m.furnishing()}>
     {[{ slug: undefined, label: m.empty() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
@@ -42,7 +50,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           key={slug ?? ''}
           from={Route.fullPath}
           to="."
-          search={{ furnishing: slug }}
+          search={previous => ({ ...previous, furnishing: slug })}
           activeOptions={{ exact: true }}
           className={buttonVariants({ variant: 'switch', size: 'sm' })}
         >
@@ -154,15 +162,15 @@ const ProductList = ({ products }: ProductListProps) => {
 }
 
 /**
- * The Room in 3D, empty or holding the Pieces of the Furnishing `furnishing` names, with a switch between them, over it
- * what its Floor's Finish is called, and beside it, while it shows a Furnishing, the Furnishing's Name over the Pieces
- * that do not fit and its Products.
+ * The Room in 3D, over it what its Floor's Finish is called, or as its Plan, which says that itself, and empty or holding
+ * the Pieces of the Furnishing `furnishing` names, with a switch for each choice; and beside it, while it shows a
+ * Furnishing, the Furnishing's Name over the Pieces that do not fit and its Products.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
-  const { furnishing: slug } = Route.useSearch()
+  const { view, furnishing: slug } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
@@ -172,11 +180,20 @@ const RoomPage = () => {
       storey={storey}
       room={room}
       view={
-        <SurfacesView surfaces={surfacesOf(room)}>
-          <Pieces homeSlug={home.slug} boxes={boxes} />
-        </SurfacesView>
+        view === 'plan' ? (
+          <PlanView homeSlug={home.slug} storey={storey} roomAlone={room} boxes={boxes} />
+        ) : (
+          <SurfacesView surfaces={surfacesOf(room)}>
+            <Pieces homeSlug={home.slug} boxes={boxes} />
+          </SurfacesView>
+        )
       }
-      switches={room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
+      switches={
+        <>
+          <ViewSwitch from={Route.fullPath} />
+          {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
+        </>
+      }
       details={
         furnishing && (
           <>
@@ -199,7 +216,7 @@ const RoomPage = () => {
         )
       }
     >
-      {room.floorFinish?.description !== undefined && (
+      {view !== 'plan' && room.floorFinish?.description !== undefined && (
         <p className="text-sm">{m.floorFinish({ description: room.floorFinish.description })}</p>
       )}
     </PlacePage>
@@ -210,7 +227,10 @@ const RoomPage = () => {
 export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug')({
   validateSearch: searchSchema,
   loaderDeps: ({ search: { furnishing } }) => ({ furnishing }),
-  /** Each Room mounts its page anew, so its right sidebar opens again; a switch of its Furnishings leaves it alone. */
+  /**
+   * Each Room mounts its page anew, so its right sidebar opens again; a switch of its view or its
+   * Furnishings leaves it alone.
+   */
   remountDeps: ({ params }) => params,
   /**
    * A `furnishing` naming no Furnishing of the Room is dropped from the URL, as the page shows the Room empty then, and
@@ -221,7 +241,12 @@ export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms
     const room = storey?.rooms.find(({ slug }) => slug === params.roomSlug)
     if (!room) throw notFound()
     if (furnishing !== undefined && !room.furnishings.some(({ slug }) => slug === furnishing))
-      redirect({ to: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug', params, throw: true })
+      redirect({
+        to: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug',
+        params,
+        search: previous => ({ ...previous, furnishing: undefined }),
+        throw: true
+      })
     return room
   },
   component: RoomPage
