@@ -44,13 +44,15 @@ export const readingCorner: Furnishing = {
 
 /**
  * In the Bedroom, two Side tables against the 1000 mm knee wall along its south edge, from x 4600 to 5050 and from
- * x 6550 to 7000, under the slope rising 1 mm per mm away from it.
+ * x 6550 to 7000, under the slope rising 1 mm per mm away from it, and the Shelf standing against its west Wall, its
+ * middle at the middle of the Stretch beside the Window: so shallow that its Name would lie on a length inside the Room.
  */
 export const sideTables: Furnishing = {
   name: 'Side tables',
   pieces: [
     { product: 'Side table', edge: 0, offset: 400, distance: 0, turn: 0, elevation: 0 },
-    { product: 'Side table', edge: 0, offset: 2350, distance: 0, turn: 0, elevation: 0 }
+    { product: 'Side table', edge: 0, offset: 2350, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Shelf', edge: 3, offset: 300, distance: 0, turn: 0, elevation: 0 }
   ]
 }
 

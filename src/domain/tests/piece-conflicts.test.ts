@@ -80,6 +80,6 @@ test("of the sample Home's Pieces, only the Reading corner's do not fit, each ov
         [{ message: 'pieceRunsIntoPiece', product: 'Armchair', piece: 1 }]
       ]
     ],
-    ['Bedroom', 'Side tables', [[], []]]
+    ['Bedroom', 'Side tables', [[], [], []]]
   ])
 })

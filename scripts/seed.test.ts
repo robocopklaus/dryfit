@@ -106,6 +106,7 @@ test('the seed command saves the Home in a file and prints the path and name of 
       `/homes/${slug}/storeys/ground-floor Ground floor`,
       `/homes/${slug}/storeys/ground-floor?view=plan Ground floor plan`,
       `/homes/${slug}/storeys/ground-floor/rooms/kitchen Kitchen`,
+      `/homes/${slug}/storeys/ground-floor/rooms/kitchen?view=plan Kitchen plan`,
       ''
     ].join('\n')
   )

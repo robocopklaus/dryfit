@@ -47,8 +47,9 @@ interface PageHeaderProps {
 /**
  * Heads the space beside the sidebars: the left sidebar's trigger, the breadcrumb, the places above the current one each
  * linking to its page, the switches of the view, and at the far right the right sidebar's trigger when the page has one.
- * On a narrow screen the places above hide behind an ellipsis that opens them as a menu, and the switches move to a
- * second row. The page's one heading names the current place for assistive technology alone, as the breadcrumb shows it.
+ * Switches that do not fit beside each other wrap one below the other. On a narrow screen the places above hide behind
+ * an ellipsis that opens them as a menu, and the switches move to a second row. The page's one heading names the current
+ * place for assistive technology alone, as the breadcrumb shows it.
  */
 export const PageHeader = ({ above, current, switches, hasDetails }: PageHeaderProps) => (
   <header className="flex shrink-0 flex-wrap items-center gap-x-4 border-b px-4">
@@ -93,9 +94,12 @@ export const PageHeader = ({ above, current, switches, hasDetails }: PageHeaderP
         </BreadcrumbList>
       </Breadcrumb>
     </div>
-    {/* On a narrow screen last, so whatever follows them in the header keeps to the first row. */}
+    {/* So whatever follows them in the header keeps to the first row, they take only the space it has left, as long as
+        the widest of them fits there, and on a narrow screen come last. */}
     {switches && (
-      <div className="flex flex-wrap items-center gap-2 max-md:order-last max-md:w-full max-md:pb-2">{switches}</div>
+      <div className="flex flex-wrap items-center gap-2 max-md:order-last max-md:w-full max-md:pb-2 md:flex-1 md:py-1">
+        {switches}
+      </div>
     )}
     <h1 className="sr-only">{current}</h1>
     {hasDetails && <SidebarTrigger side="right" className="-mr-1 ml-auto" />}

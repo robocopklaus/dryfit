@@ -1,15 +1,14 @@
-import { Link, createFileRoute, getRouteApi, redirect } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { EmptyMessage } from '@/components/empty-message.tsx'
-import { buttonVariants } from '@/components/ui/button.tsx'
 import { boxesOfFirstFurnishings, hasFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { PlanView } from './-plan-view.tsx'
+import { ViewSwitch } from './-view-switch.tsx'
 import { FurnishedSwitch } from '../-furnished-switch.tsx'
 import { Pieces } from '../-pieces.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
-import { SwitchTrack } from '../-switch-track.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
@@ -22,30 +21,6 @@ const searchSchema = z.object({
   view: z.literal('plan').optional().catch(undefined),
   furnished: z.literal('true').optional().catch(undefined)
 })
-
-/**
- * Links between the Storey in 3D and its Plan, the one shown marked as the current page, each keeping `furnished`. A
- * `view` the page ignores never reaches it: the router redirects to the URL without it.
- */
-const ViewSwitch = () => (
-  <SwitchTrack label={m.view()}>
-    {[
-      { view: undefined, label: m.threeD() },
-      { view: 'plan' as const, label: m.plan() }
-    ].map(({ view, label }) => (
-      <Link
-        key={label}
-        from={Route.fullPath}
-        to="."
-        search={previous => ({ ...previous, view })}
-        activeOptions={{ exact: true }}
-        className={buttonVariants({ variant: 'switch', size: 'sm' })}
-      >
-        {label}
-      </Link>
-    ))}
-  </SwitchTrack>
-)
 
 /**
  * The Storey's Rooms together, each in its place, as they share the Storey's frame: in 3D, or as its Plan, and empty, or
@@ -77,7 +52,7 @@ const StoreyPage = () => {
       switches={
         hasRooms && (
           <>
-            <ViewSwitch />
+            <ViewSwitch from={Route.fullPath} />
             {hasFurnishing(storey.rooms) && <FurnishedSwitch from={Route.fullPath} />}
           </>
         )

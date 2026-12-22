@@ -28,7 +28,7 @@ const symbolDepth = 100
 const leafOverhang = 50
 
 interface OpeningSymbolProps {
-  /** The Rooms of the Storey. */
+  /** The Rooms the Plan shows. */
   readonly rooms: Room[]
   readonly room: Room
   readonly opening: Opening
@@ -39,7 +39,8 @@ interface OpeningSymbolProps {
  * Passage nothing but its break. A hinged Door's Leaves stand open on its own Wall line, drawn by the copy whose
  * Leaves swing into its own Room. A Window shows two thin lines and a sliding Door's Leaf one, overhanging its break: of a
  * pair midway between the two Wall lines, drawn by the copy in the Room listed first; otherwise a Window's on its Wall
- * line and a sliding Door's Leaf inside its Room.
+ * line and a sliding Door's Leaf inside its Room. An Opening whose counterpart's Room the Plan does not show is drawn as
+ * one without a counterpart.
  */
 export const OpeningSymbol = ({ rooms, room, opening }: OpeningSymbolProps) => {
   if ('face' in opening) return <PlanOutline corners={opening.corners} isDashed />

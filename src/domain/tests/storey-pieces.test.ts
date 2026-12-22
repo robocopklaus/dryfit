@@ -45,16 +45,16 @@ test('a Storey gives the boxes of each Room’s first Furnishing, up from its Fl
 
   const boxes = boxesOfFirstFurnishings(attic, sampleProducts)
 
-  const sideTableBoxes = boxesOf(atticBedroom, sideTables, sampleProducts)
+  const sideTablesBoxes = boxesOf(atticBedroom, sideTables, sampleProducts)
   const readingCornerBoxes = boxesOf(atticStudy, readingCorner, sampleProducts)
-  assert.equal(sideTableBoxes.length, 2)
+  assert.equal(sideTablesBoxes.length, 3)
   assert.equal(readingCornerBoxes.length, 3)
-  assert.deepEqual(boxes, [...sideTableBoxes, ...readingCornerBoxes])
+  assert.deepEqual(boxes, [...sideTablesBoxes, ...readingCornerBoxes])
   // Each Piece of Reading corner runs into something: the hanging Sideboard reaches above the Ceiling, the Armchair
   // runs into the column and the Side table into the Armchair.
   assert.deepEqual(
     boxes.map(({ conflicts }) => conflicts.length > 0),
-    [false, false, true, true, true]
+    [false, false, false, true, true, true]
   )
 })
 
