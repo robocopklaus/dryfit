@@ -12,7 +12,7 @@ import type { Corner } from './footprint.ts'
 import { boxesOf, type PieceBox, type Product } from './furnishing.ts'
 import { readingOf } from './issue.ts'
 import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
-import { isCounterpart, type Opening, type WallOpening } from './opening.ts'
+import { isCounterpart, isInWall, type Opening, type WallOpening } from './opening.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
 import { type Surface, surfacesOf } from './surface.ts'
 import { tolerance } from './tolerance.ts'
@@ -144,8 +144,7 @@ const counterpartIn = (
   wall: Segment
 ): WallOpening | undefined =>
   room.openings.find(
-    (other): other is WallOpening =>
-      'edge' in other && other.edge === edge && isCounterpart(opening, wall, other, segment)
+    (other): other is WallOpening => isInWall(other, edge) && isCounterpart(opening, wall, other, segment)
   )
 
 /**

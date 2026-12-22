@@ -5,7 +5,7 @@ import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geome
 import { m } from '@/paraglide/messages.js'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
-export interface PlanBounds {
+interface PlanBounds {
   readonly left: number
   readonly top: number
   readonly width: number
@@ -17,6 +17,8 @@ export const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point
   left: `${((x - left) / width) * 100}%`,
   top: `${((top - y) / height) * 100}%`
 })
+
+const midwayBetween = (from: Point, to: Point): Point => pointAlong([from, to], segmentLength([from, to]) / 2)
 
 interface SegmentLabelProps {
   readonly bounds: PlanBounds
@@ -49,7 +51,7 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
         className
       )}
       style={{
-        ...placedAt(bounds, pointAlong(segment, length / 2)),
+        ...placedAt(bounds, midwayBetween(...segment)),
         width: `${(length / bounds.width) * 100}%`,
         transform: `translate(-50%, -50%) rotate(${readingAngle}deg) translateY(calc(${isReversed ? 1 : -1} * ${distance}))`
       }}
@@ -98,15 +100,13 @@ export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isU
   )
 }
 
-const midwayBetween = (from: Point, to: Point): Point => pointAlong([from, to], segmentLength([from, to]) / 2)
-
-interface PieceNameProps {
+interface ProductNameProps {
   readonly bounds: PlanBounds
   readonly box: PieceBox
 }
 
 /** The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. */
-export const PieceName = ({ bounds, box: { corners, product } }: PieceNameProps) => {
+export const ProductName = ({ bounds, box: { corners, product } }: ProductNameProps) => {
   const [backStart, backEnd, frontEnd, frontStart] = corners
   if (!backStart || !backEnd || !frontEnd || !frontStart) return null
   return (

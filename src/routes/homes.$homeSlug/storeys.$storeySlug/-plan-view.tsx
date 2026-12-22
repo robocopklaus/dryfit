@@ -7,6 +7,7 @@ import {
   floorAreaOf,
   hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
+  isInWall,
   leavesFromAbove,
   type PieceBox,
   type SavedRoom,
@@ -18,7 +19,7 @@ import { type Point, pointAlong, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
-import { Length, PieceName, placedAt } from './-plan-label.tsx'
+import { Length, ProductName, placedAt } from './-plan-label.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -38,8 +39,7 @@ const FixtureSymbol = (fixture: Fixture) =>
   )
 
 /** Whether an Opening breaks the Room's edge with the index. */
-const isBroken = ({ openings }: SavedRoom, edge: number): boolean =>
-  openings.some(opening => 'edge' in opening && opening.edge === edge)
+const isBroken = ({ openings }: SavedRoom, edge: number): boolean => openings.some(opening => isInWall(opening, edge))
 
 interface PlanViewProps {
   readonly homeSlug: string
@@ -72,15 +72,16 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
  * Every edge of every Footprint, Open edges included, shows its whole length, even where Openings break its Wall line,
  * and every Opening in a Wall its whole width and every Stretch its length, in each Room of a pair; and every edge of a
  * chimney, a column, a Stair or a Plinth that stands free its length, outside it; all muted, and hidden from assistive
- * technology, which cannot see what they measure. On the Storey's Plan they lie inside the Room, the whole length next
- * to its edge and the others a line further in. On the Room's, where no neighbour lies, they stand outside it, clear of
- * its Pieces, as in a building drawing: the parts of an edge next to it and its whole length a line further out. A
- * length or a Floor area that an Unmeasured part enters reads ≈ before its number; lines and outlines stay alike.
+ * technology, which cannot see what they measure. On the Storey's Plan the lengths of the edges and their parts lie
+ * inside the Room, the whole length next to its edge and the parts a line further in. On the Room's, where no neighbour
+ * lies, they stand outside it, clear of its Pieces, as in a building drawing: the parts next to their edge and its whole
+ * length a line further out, or next to the edge where no Opening breaks it. A length or a Floor area that an Unmeasured
+ * part enters reads ≈ before its number; lines and outlines stay alike.
  *
  * Each Piece shown is the outline of its box seen from above, as furniture beneath the cut: thin, dashed where its
  * underside lies above the Floor, as a Beam is, and heavy in the destructive colour where it does not fit; it lies above
- * the Footprints, beneath everything else. On the Room's Plan it carries its Product's Name, hidden from assistive
- * technology, as the page lists the Products; on the Storey's it carries no label.
+ * the Footprints, beneath everything else. On the Room's Plan it carries its Product's Name where that fits its
+ * width, hidden from assistive technology, as the page lists the Products; on the Storey's it carries no label.
  *
  * On the Storey's Plan each Room's name links to the Room's Plan, with its first Furnishing when the Plan shows its Rooms
  * furnished. It keeps its size on screen like the lettering on a plan, and sits at the point of the Footprint farthest
@@ -117,14 +118,16 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
     return unmeasuredByRoom[i]?.isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
   })
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan)
+  // Where the lengths of the edges and their parts lie: outside the Room alone, the parts next to its edge.
   const isOutside = roomAlone !== undefined
+  const partLinesAway = isOutside ? 0 : 1
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch p-4">
       {/* The Room's Plan keeps a margin as wide as the two lines of lengths outside the Room. */}
       <div
         className={cn(
           '[container-type:size] flex min-h-0 w-full flex-1 items-center justify-center',
-          roomAlone && 'p-7'
+          roomAlone && 'p-9'
         )}
       >
         {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
@@ -155,11 +158,11 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
               const stretches = stretchesByRoom[roomIndex] ?? []
               return (
                 <g key={room.id}>
-                  {segmentsOf(room.footprint).flatMap((edge, i) => {
-                    return (isBroken(room, i) ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
+                  {segmentsOf(room.footprint).flatMap((edge, i) =>
+                    (isBroken(room, i) ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
                       <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={room.edges[i]?.kind !== 'open'} />
                     ))
-                  })}
+                  )}
                   {room.openings.map((opening, i) => (
                     <OpeningSymbol key={i} rooms={rooms} room={room} opening={opening} />
                   ))}
@@ -179,19 +182,19 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                 bounds={bounds}
                 segment={edge}
                 isOutside={isOutside}
-                linesAway={roomAlone && isBroken(room, i) ? 1 : 0}
+                linesAway={isOutside && isBroken(room, i) ? 1 : 0}
                 metreFormat={metreFormat}
                 isUnmeasured={unmeasuredByRoom[roomIndex]?.isEdgeLengthUnmeasured}
               />,
               ...room.openings.flatMap((opening, j) =>
-                'edge' in opening && opening.edge === i
+                isInWall(opening, i)
                   ? [
                       <Length
                         key={`${room.id}-${i}-${j}`}
                         bounds={bounds}
                         segment={[pointAlong(edge, opening.offset), pointAlong(edge, opening.offset + opening.width)]}
                         isOutside={isOutside}
-                        linesAway={roomAlone ? 0 : 1}
+                        linesAway={partLinesAway}
                         metreFormat={metreFormat}
                         isUnmeasured={unmeasuredByRoom[roomIndex]?.isOpeningWidthUnmeasured[j]}
                       />
@@ -208,7 +211,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                   bounds={bounds}
                   segment={stretch}
                   isOutside={isOutside}
-                  linesAway={roomAlone ? 0 : 1}
+                  linesAway={partLinesAway}
                   metreFormat={metreFormat}
                   isUnmeasured={unmeasuredByRoom[roomIndex]?.isStretchLengthUnmeasured[i]?.[j]}
                 />
@@ -230,7 +233,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
             )
           )}
           {roomAlone
-            ? boxes?.map((box, i) => <PieceName key={i} bounds={bounds} box={box} />)
+            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} />)
             : rooms.map((room, i) => (
                 <div
                   key={room.id}

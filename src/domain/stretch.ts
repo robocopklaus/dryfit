@@ -1,5 +1,5 @@
 import { pointAlong, type Segment, segmentLength, segmentsOf } from '../lib/geometry/index.ts'
-import type { WallOpening } from './opening.ts'
+import { isInWall, type WallOpening } from './opening.ts'
 import type { RoomGeometry } from './room.ts'
 import { tolerance } from './tolerance.ts'
 
@@ -12,7 +12,7 @@ export interface BoundedStretch {
 /** {@link stretchesOf}, each Stretch with the Openings bounding it. */
 export const boundedStretchesOf = ({ footprint, openings }: RoomGeometry): BoundedStretch[][] =>
   segmentsOf(footprint).map((edge, i) => {
-    const openingsInWall = openings.filter((opening): opening is WallOpening => 'edge' in opening && opening.edge === i)
+    const openingsInWall = openings.filter(opening => isInWall(opening, i))
     if (openingsInWall.length === 0) return []
     const stretches: BoundedStretch[] = []
     let from = 0

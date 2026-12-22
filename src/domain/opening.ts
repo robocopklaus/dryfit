@@ -56,6 +56,10 @@ export type WallOpening = z.infer<typeof wallOpening>
 export type RoofWindow = z.infer<typeof roofWindow>
 export type Opening = WallOpening | RoofWindow
 
+/** Whether the Opening lies in the Wall along the edge with the index, so breaks its line on the Plan. */
+export const isInWall = (opening: Opening, edge: number): opening is WallOpening =>
+  'edge' in opening && opening.edge === edge
+
 /**
  * An Opening with a face sits in the Ceiling, where only a Window may; every Opening is checked against the shape its
  * place calls for. The shape is picked by hand, since a union would hide the issues of the shape that fits behind a

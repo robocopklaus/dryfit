@@ -18,7 +18,7 @@ export {
 export { groundOf } from './ground.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'
-export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
+export { isInWall, leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
   boxesInHome,
