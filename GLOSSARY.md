@@ -119,6 +119,10 @@ _Avoid_: Manufacturer, maker, shop, vendor
 A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it.
 _Avoid_: Furniture item, object, asset
 
+**Clearance**:
+The space a **Door** or a **Passage** needs free of **Pieces** in its **Room**, from the **Floor** up to its height: across its width and 600 mm deep in front of it, and wherever a **Leaf** of it swings into the **Room**, opening to 90°. A **Window** has none.
+_Avoid_: Free space, swing area, walkway
+
 ## Measuring
 
 **Tolerance**:
