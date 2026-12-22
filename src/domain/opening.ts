@@ -11,7 +11,7 @@ import {
   segmentsOf
 } from '../lib/geometry/index.ts'
 import { footprintCorner } from './footprint.ts'
-import type { Room } from './room.ts'
+import type { RoomGeometry } from './room.ts'
 import { length, millimetres, tolerance, unmeasured } from './tolerance.ts'
 
 /** Into the Room or out of it. */
@@ -157,7 +157,7 @@ export interface LeafFromAbove {
  * The Room lies to the left of its Walls, as its Footprint runs counterclockwise, so seen from inside, facing the Door,
  * the left hand points along the Wall: a Leaf hinged on the left turns on the Door's far side.
  */
-export const leavesFromAbove = ({ footprint }: Room, opening: Opening): LeafFromAbove[] => {
+export const leavesFromAbove = ({ footprint }: RoomGeometry, opening: Opening): LeafFromAbove[] => {
   if (opening.kind !== 'door' || opening.leaf.kind === 'sliding') return []
   const wall = segmentsOf(footprint)[opening.edge]
   if (!wall) return []

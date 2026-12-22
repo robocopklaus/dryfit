@@ -42,9 +42,9 @@ export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
 export const hasFurnishing = (rooms: Room[]): boolean => rooms.some(({ furnishings = [] }) => furnishings.length > 0)
 
 /**
- * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor and with what it runs into,
- * as `boxesOf` gives it; none for a Room without a Furnishing. Loading orders a Room's Furnishings by Name, so its first
- * is the one first by Name.
+ * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor and with what it runs into or
+ * blocks, as `boxesOf` gives it; none for a Room without a Furnishing. Loading orders a Room's Furnishings by Name, so
+ * its first is the one first by Name.
  */
 export const boxesOfFirstFurnishings = <TProduct extends Product>(
   { rooms }: Storey,

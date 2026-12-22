@@ -44,7 +44,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Bench'],
     ['Pantry'],
     [],
-    ['Stove shelf'],
+    ['Stove shelf', 'Summer seating'],
     ['Side tables'],
     ['Reading corner', 'Sideboards']
   ])
@@ -65,7 +65,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Bench'],
     [],
     [],
-    ['Stove shelf'],
+    ['Stove shelf', 'Summer seating'],
     ['Side tables'],
     ['Reading corner', 'Sideboards']
   ])

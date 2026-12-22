@@ -8,13 +8,7 @@
 // reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
 import { type Room, roomSchema, wholeHomeSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { type Point, type Point3, toPoint, isInside, planeOf } from './reference-geometry.ts'
-
-/** The highest Ceiling face above the point among those covering it, or undefined where it is open to the sky. */
-const ceilingAt = (point: Point, faces: Point3[][]): number | undefined => {
-  const heights = faces.filter(face => isInside(point, face.map(toPoint))).map(face => planeOf(face)(point))
-  return heights.length > 0 ? Math.max(...heights) : undefined
-}
+import { ceilingAt, isInside, type Point, type Point3 } from './reference-geometry.ts'
 
 const step = 0.5
 

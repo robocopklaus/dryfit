@@ -70,9 +70,12 @@ const fixtureKindNames: Record<Fixture['kind'], () => string> = {
   plinth: m.plinth
 }
 
+/** The name of each kind of Opening a Piece can block, as a conflict names it. */
+const openingKindNames = { door: m.door, passage: m.passage }
+
 /**
- * What the Piece of the Product runs into, a Fixture by its kind and a Piece by its Product's Name, each with its number
- * counted from 1 among the Room's Fixtures or the Furnishing's Pieces.
+ * What the Piece of the Product runs into or blocks, a Fixture or an Opening by its kind and a Piece by its Product's
+ * Name, each with its number counted from 1 among the Room's Fixtures or Openings or the Furnishing's Pieces.
  */
 const describeConflict = (product: string, conflict: Conflict, numberFormat: Intl.NumberFormat): string => {
   switch (conflict.message) {
@@ -88,6 +91,12 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
         other: conflict.product,
         number: numberFormat.format(conflict.piece + 1)
       })
+    case 'pieceBlocksOpening':
+      return m.pieceBlocksOpening({
+        product,
+        opening: openingKindNames[conflict.kind](),
+        number: numberFormat.format(conflict.opening + 1)
+      })
     default:
       return m[conflict.message]({ product })
   }
@@ -97,7 +106,7 @@ interface ConflictListProps {
   readonly boxes: PieceBox<SavedProduct>[]
 }
 
-/** Each Piece that does not fit, by its Product's Name, with what it runs into. */
+/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks. */
 const ConflictList = ({ boxes }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
