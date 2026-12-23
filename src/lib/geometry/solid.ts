@@ -1,5 +1,5 @@
 /** What stands under faces in space, for display: heights along a segment, regions lifted onto the faces and solids. */
-import { ClipType, difference, FillRule, intersect, JoinType, type Paths64 } from 'clipper2-ts'
+import { ClipType, difference, EndType, FillRule, inflatePaths, intersect, JoinType, type Paths64 } from 'clipper2-ts'
 import {
   clipPolygons,
   distanceToRegion,
@@ -161,14 +161,28 @@ export const sidesUnder = (polygon: Point[], bottom: number, faces: Point3[][], 
     return [[[...a, bottom], [...b, bottom], ...heightsAlong(edge, faces, tolerance).toReversed()]]
   })
 
-/** How far clipping may move a point, as it rounds to hundredths, and with it a height on a face. */
+/** How thick a sliver that rounding leaves may be, and how far it may move a height on a face. */
 const rounding = 0.05
 
-/** The scaled region's polygons, but those no thicker than the tolerance, such as a sliver that rounding leaves. */
+/** How many times the distance a sharp corner may move, so one down to about 6° stays sharp. */
+const miterLimit = 20
+
+/**
+ * The scaled region shrunk and grown again, so what rounding leaves along a slanted edge vanishes, also a spike that
+ * hangs on a larger part.
+ */
+const withoutSlivers = (region: Paths64): Paths64 =>
+  [-rounding / 2, rounding / 2].reduce(
+    (paths, distance) =>
+      inflatePaths(paths, unitsPerCoordinate * distance, JoinType.Miter, EndType.Polygon, miterLimit),
+    region
+  )
+
+/** The scaled region's polygons, but those no thicker than the tolerance. */
 const thickPolygonsOf = (region: Paths64, tolerance: number): PolygonWithHoles[] =>
   clipPolygons(
     ClipType.Union,
-    region.map(path => path.map(({ x, y }): Point => [x / unitsPerCoordinate, y / unitsPerCoordinate])),
+    withoutSlivers(region).map(path => path.map(({ x, y }): Point => [x / unitsPerCoordinate, y / unitsPerCoordinate])),
     []
   ).filter(polygon => isThick(pathsOf([polygon]).map(toScaledPath), tolerance))
 
@@ -188,7 +202,7 @@ interface Cut {
 const cutBy = (outline: Point[], bottom: number, top: number, faces: Point3[][], tolerance: number): Cut => {
   const regions = faces.map(face => [toScaledPath(seenFromAbove(face))])
   const whole = [toScaledPath(outline)]
-  // What no face before counts over, what the faces leave nothing of, and what they leave whole or cut.
+  // What no face before counts over, what the faces leave nothing of, and what they leave uncut.
   let [open, gone, level]: Paths64[] = [whole, [], whole]
   const slopes: PolygonWithHoles<Point3>[] = []
   for (const [i, face] of faces.entries()) {
@@ -232,19 +246,20 @@ export const solidUnder = (
   tolerance: number
 ): PolygonWithHoles<Point3>[] => {
   const { bases, tops } = cutBy(outline, bottom, top, faces, tolerance)
+  // The tops lie side by side to within rounding, so the sides and the steps close every step between them.
   const topOutlines = tops.map(({ outline: corners }) => corners)
   const undersideOf = (ring: Point[]): Point3[] => ring.map(([x, y]): Point3 => [x, y, bottom]).toReversed()
   const upright = [
     // Along the line where a face crosses the bottom, a side has no height.
     ...pathsOf(bases)
-      .flatMap(ring => sidesUnder(ring, bottom, topOutlines, tolerance))
+      .flatMap(ring => sidesUnder(ring, bottom, topOutlines, rounding))
       .filter(corners => corners.some(([, , height]) => height - bottom > rounding)),
     // A top fills the hole in another, or lies beside it.
     ...topOutlines
       .flatMap((corners, i) =>
         tops
           .flatMap(({ outline: other, holes }, j) => [...(j > i ? [other] : []), ...(j === i ? [] : holes)])
-          .flatMap(border => stepsBetween(corners, border, tolerance))
+          .flatMap(border => stepsBetween(corners, border, rounding))
       )
       // They face the higher top's side, which here is the inside.
       .map(corners => corners.toReversed())

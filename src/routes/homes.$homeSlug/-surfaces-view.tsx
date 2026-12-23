@@ -20,7 +20,7 @@ interface SurfacesViewProps {
 interface FlatShape {
   /** The polygon in its own plane, its holes cut out. */
   shapes: Shape[]
-  /** Places the shape's plane in space, its front facing where its outline runs counterclockwise seen from. */
+  /** Places the shape's plane in space. */
   matrix: Matrix4
 }
 
@@ -64,7 +64,7 @@ const toFlat = ({ outline, holes }: PolygonWithHoles<Point3>): FlatShape => {
   const normal = new Vector3(...normalOf(outline)).normalize()
   // The plane's axes u and v, with u × v = normal.
   const u = new Vector3(0, 0, 1).cross(normal)
-  // A level surface has no horizontal line across its normal, so any horizontal axis will do.
+  // A level polygon has no horizontal line across its normal, so any horizontal axis will do.
   if (u.lengthSq() < 1e-9) u.set(1, 0, 0)
   u.normalize()
   const v = new Vector3().crossVectors(normal, u)
@@ -72,8 +72,8 @@ const toFlat = ({ outline, holes }: PolygonWithHoles<Point3>): FlatShape => {
   const inPlane = (polygon: Point3[]): Point[] =>
     polygon.map(corner => new Vector3(...corner)).map((point): Point => [point.dot(u), point.dot(v)])
   return {
-    // Cutting the holes out first turns one that reaches beyond the surface, as the Tolerance allows, into a notch:
-    // three triangulates such a hole wrongly. A surface without area, whose plane is unknown, is left out.
+    // Cutting the holes out first turns one that reaches beyond the outline, as the Tolerance allows, into a notch:
+    // three triangulates such a hole wrongly. A polygon without area, whose plane is unknown, is left out.
     shapes: cutHoles(inPlane(outline), holes.map(inPlane)).map(toShape),
     matrix: new Matrix4().makeBasis(u, v, normal).setPosition(normal.clone().multiplyScalar(offset))
   }
@@ -85,7 +85,7 @@ interface FlatMeshProps {
   readonly children: ReactNode
 }
 
-/** A flat polygon in space, drawn from the side its outline runs counterclockwise seen from. */
+/** A flat polygon in space, drawn from its front alone. */
 export const FlatMesh = ({ polygon, children }: FlatMeshProps) => {
   const { shapes, matrix } = toFlat(polygon)
   return (

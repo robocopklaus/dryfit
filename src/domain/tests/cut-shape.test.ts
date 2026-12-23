@@ -45,7 +45,7 @@ const volumeTo = ([first, ...others]: Corner[]): number =>
 /**
  * The volume the faces enclose, in litres: the one the shape has only if they close it, each facing outwards.
  */
-const litresOf = ({ cutFaces = [] }: PieceBox): number =>
+const litresOf = ({ cutFaces = [] }: Pick<PieceBox, 'cutFaces'>): number =>
   Math.round(
     cutFaces.flatMap(({ outline, holes }) => [outline, ...holes]).reduce((sum, ring) => sum + volumeTo(ring), 0) / 1e6
   )
@@ -106,6 +106,30 @@ test('a cut Piece turned by an angle slopes with the Ceiling over where it stand
   assert.equal(litresOf(box), 840)
 })
 
+/** The height of the Study's Ceiling over a point inside it: 800 at both knee walls, rising to 2400 between its slopes. */
+const studyCeilingAt = (y: number): number => 800 + Math.min(y, 1600, 3600 - y)
+
+test('a cut Piece turned by any angle fills the space under the Ceiling and its height, and rises above neither', () => {
+  const [height, cells] = [2000, 100]
+  for (let turn = 0; turn < 360; turn += 7)
+    for (const cy of [700, 1300, 1900, 2700]) {
+      // Its centre in the middle between the Study's gables, so no corner lies outside the Footprint.
+      const { corners, cutFaces = [] } = cutBox(atticStudy, height, { offset: 1600, distance: cy - 300, turn })
+      const placed = `turned by ${turn}° about y ${cy}`
+      for (const [, y, z] of cutFaces.flatMap(({ outline, holes }) => [outline, ...holes].flat()))
+        assert.ok(z <= Math.min(studyCeilingAt(y), height) + 0.1, `${placed}: ${z} high at y ${y}`)
+      const [a = [0, 0], b = [0, 0], , d = [0, 0]] = corners
+      const middles = Array.from({ length: cells }, (_, i) => (i + 0.5) / cells)
+      const meanHeight =
+        middles
+          .flatMap(s => middles.map(t => a[1] + s * (b[1] - a[1]) + t * (d[1] - a[1])))
+          .reduce((sum, y) => sum + Math.min(studyCeilingAt(y), height), 0) /
+        cells ** 2
+      const litres = litresOf({ cutFaces })
+      assert.ok(Math.abs(litres - 0.6 * meanHeight) < 1, `${placed}: ${litres} litres, not ${0.6 * meanHeight}`)
+    }
+})
+
 test('a cut Piece stays uncut where the Footprint is open to the sky', () => {
   // The Balcony's Ceiling, 2500 mm high, ends at y −600 and counts up to the Tolerance beyond.
   const box = cutBox(coveredBalcony, 3000, { edge: 3, offset: 500, distance: 200 })
@@ -123,6 +147,7 @@ test('a cut Piece under a ridge whose two slopes were measured apart within the 
     ['6700 1300 2300', '6700 1802 2802', '7300 1300 2300', '7300 1802 2802'],
     ['6700 1802 2798', '6700 2300 2300', '7300 1802 2798', '7300 2300 2300']
   ])
+  assert.equal(litresOf(box), Math.round(0.6 * (502 * 2.551 + 498 * 2.549)))
 })
 
 test('a cut Piece against a Wall its Ceiling was measured short of within the Tolerance shows no sliver along it', () => {

@@ -56,14 +56,14 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
   const outward = (corners: Point3[]): Point3[] => (signedArea(outline) > 0 ? corners : corners.toReversed())
   if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
   const bottom = fixture.kind === 'beam' ? fixture.lowerEdge : 0
-  const top = fixture.kind === 'plinth' ? [outlineAt(fixture.upperEdge)] : ceiling
+  const facesAbove = fixture.kind === 'plinth' ? [outlineAt(fixture.upperEdge)] : ceiling
   const tops =
     fixture.kind === 'plinth'
       ? [{ outline: outward(outlineAt(fixture.upperEdge)), holes: [] }]
       : liftedOntoFaces(outline, ceiling, tolerance)
   return [
     { term: 'fixture', corners: outward(outlineAt(bottom).toReversed()), holes: [] },
-    ...sidesUnder(outline, bottom, top, tolerance).map((corners): Surface => ({
+    ...sidesUnder(outline, bottom, facesAbove, tolerance).map((corners): Surface => ({
       term: 'fixture',
       corners: outward(corners),
       holes: []

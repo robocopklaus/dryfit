@@ -21,7 +21,6 @@ export {
   type Segment,
   segmentLength,
   segmentsOf,
-  sharedBorders,
   signedArea,
   stretchWithin
 } from './plane.ts'

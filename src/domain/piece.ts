@@ -45,8 +45,8 @@ export interface BoxInPlace<TProduct extends Product = Product> {
   top: number
   /**
    * For a Product cut to the Ceiling, the faces of what the Ceiling leaves of the box, heights up from the Floor, each
-   * running counterclockwise seen from outside and its holes the other way. Where the Footprint is open to the sky, and
-   * outside it, nothing cuts the box, up to the Tolerance past the Ceiling's border.
+   * running counterclockwise seen from outside and its holes the other way. The Ceiling cuts the box
+   * up to the Tolerance past its border, and nothing cuts it beyond, under open sky or outside the Footprint.
    */
   cutFaces?: PolygonWithHoles<Point3>[]
 }

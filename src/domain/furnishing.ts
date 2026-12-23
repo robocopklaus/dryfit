@@ -104,7 +104,7 @@ export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace
   conflicts: Conflict[]
 }
 
-/** The space of what a box may run into or block: outlines seen from above, all running the same way, over a span of heights. */
+/** The space a box takes up, or what it may run into or block does: outlines seen from above, all running the same way, over a span of heights. */
 interface Solid {
   outlines: Point[][]
   bottom: number
@@ -143,20 +143,16 @@ const solidOfClearance = (room: RoomGeometry, opening: OpeningWithClearance): So
 })
 
 /**
- * No overlap: whether the space the box shares with the solid is thicker than the Tolerance. Where either ends at the
- * Ceiling, as a box cut to it does, the shared space counts where the Ceiling lies more than the Tolerance above its
+ * No overlap: whether the space the box shares with the other solid is thicker than the Tolerance. Where either ends at
+ * the Ceiling, the shared space counts where the Ceiling lies more than the Tolerance above its
  * bottom, or where the Footprint is open to the sky.
  */
-const isRunningInto = (
-  { product, ...box }: BoxInPlace,
-  { outlines, isUnderCeiling, ...solid }: Solid,
-  { ceiling }: RoomGeometry
-): boolean => {
-  const bottom = Math.max(box.bottom, solid.bottom)
-  if (Math.min(box.top, solid.top) - bottom <= tolerance) return false
-  return product.isCutToCeiling || isUnderCeiling
-    ? isReachingInto(box.corners, ceiling, bottom, outlines, tolerance)
-    : hasThickOverlapWith(box.corners, outlines, tolerance)
+const isRunningInto = (box: BoxInPlace, other: Solid, { ceiling }: RoomGeometry): boolean => {
+  const bottom = Math.max(box.bottom, other.bottom)
+  if (Math.min(box.top, other.top) - bottom <= tolerance) return false
+  return solidOfBox(box).isUnderCeiling || other.isUnderCeiling
+    ? isReachingInto(box.corners, ceiling, bottom, other.outlines, tolerance)
+    : hasThickOverlapWith(box.corners, other.outlines, tolerance)
 }
 
 /**
@@ -176,7 +172,7 @@ const isBelowCeiling = (
       tolerance
     )
   return product.isCutToCeiling
-    ? isLevelBelow(bottom) && isBelowFacesSomewhere(corners, top, ceiling, footprint, tolerance)
+    ? isLevelBelow(bottom) && isBelowFacesSomewhere(corners, ceiling, top, footprint, tolerance)
     : isLevelBelow(top)
 }
 

@@ -178,8 +178,8 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
  */
 export const isBelowFacesSomewhere = (
   outline: Point[],
-  height: number,
   faces: Point3[][],
+  height: number,
   region: Point[],
   tolerance: number
 ): boolean => {

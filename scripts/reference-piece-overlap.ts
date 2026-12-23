@@ -5,10 +5,10 @@
 // valid Room with a Fixture it places a generated box, turned by a random angle half the time, against a random
 // Fixture, and a second box against the first. Then, in each valid Room with a Door or a Passage, it replaces a random
 // one by a `variantOf` it and places a box against its Clearance. Last, in each valid Room with a Ceiling it places a box
-// of a Product cut to the Ceiling, its bottom a few millimetres below the Ceiling, against a random Clearance, a random
-// Plinth or another box, half the time cut as well. Each box comes from a random direction until it
-// touches what it is placed against, then moves on by a few millimetres; or its height is set a few millimetres into
-// the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
+// of a Product cut to the Ceiling against a random Clearance, a random Plinth or another box, half the time cut as well,
+// its bottom a few millimetres below the Ceiling there or below the other's top, whichever is lower. Each box comes from a
+// random direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a
+// few millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
 // edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
