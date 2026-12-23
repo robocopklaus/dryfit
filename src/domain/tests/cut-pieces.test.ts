@@ -100,6 +100,33 @@ test('a Piece above the Ceiling runs into no cut Piece, whose box is cut away th
   ])
 })
 
+/** What a tall cabinet cut to the slope and a shelf above it run into, both ending past the Bedroom's east Wall at x 7400. */
+const conflictsPastGable = (past: number): Conflict[][] =>
+  boxesOf(
+    atticBedroom,
+    {
+      name: 'Test',
+      pieces: [
+        cutPiece({ product: 'Tall', offset: 2200 + past }),
+        cutPiece({ product: 'Shelf', offset: 2800 + past, distance: 100, elevation: 2200 })
+      ]
+    },
+    [
+      { name: 'Tall', width: 1000, depth: 2000, height: 2700, isCutToCeiling: true },
+      { name: 'Shelf', width: 400, depth: 200, height: 300 }
+    ]
+  ).map(({ conflicts }) => conflicts)
+
+test('a cut Piece runs into one above the slope only where both reach more than twice the Tolerance past the Ceiling', () => {
+  // The Ceiling ends at x 7397 and counts up to x 7402, so the strip left open is 2 mm wide, then 6 mm.
+  const outOfFootprint: Conflict = { message: 'pieceReachesOutOfFootprint' }
+  assert.deepEqual(conflictsPastGable(4), [[], [aboveCeiling]])
+  assert.deepEqual(conflictsPastGable(8), [
+    [outOfFootprint, { message: 'pieceRunsIntoPiece', product: 'Shelf', piece: 1 }],
+    [outOfFootprint, aboveCeiling, { message: 'pieceRunsIntoPiece', product: 'Tall', piece: 0 }]
+  ])
+})
+
 test('a cut Piece that runs into a column is reported, as nothing but the Ceiling cuts it', () => {
   // The Study's column runs from x 2800 to 2920 and from y 1700 to 1860, the cabinet from y 1500 to 2100.
   assert.deepEqual(conflictsOfCut(atticStudy, 2000, cutPiece({ offset: 2400, distance: 1500 })), [

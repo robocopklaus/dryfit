@@ -59,3 +59,18 @@ export const ceilingOver = (faces: Point3[][]): ((point: Point) => number) => {
     return heights.length > 0 ? Math.max(...heights) : Infinity
   }
 }
+
+/**
+ * The height of the Ceiling over a point as No overlap counts it (ADR 0001): of the highest face covering the point or,
+ * where none does, of the highest within the tolerance of it, infinite where there is none either.
+ */
+export const countedCeilingOver = (faces: Point3[][]): ((point: Point, tolerance: number) => number) => {
+  const coveredHeightAt = ceilingOver(faces)
+  const planes = faces.map(face => ({ region: face.map(toPoint), heightAt: planeOf(face) }))
+  return (point, tolerance) => {
+    const height = coveredHeightAt(point)
+    if (Number.isFinite(height)) return height
+    const near = planes.filter(({ region }) => distanceToBoundary(point, region) <= tolerance)
+    return near.length > 0 ? Math.max(...near.map(({ heightAt }) => heightAt(point))) : Infinity
+  }
+}

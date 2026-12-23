@@ -6,7 +6,8 @@ import { distanceToBoundary, isInside, type Point } from './reference-geometry.t
 export interface Solid {
   outline: Point[]
   bottom: number
-  topAt: (point: Point) => number
+  /** Where the Ceiling ends it, a face counts up to the tolerance past its border, as `countedCeilingOver` sets out. */
+  topAt: (point: Point, tolerance: number) => number
   /** Whether its top is level, so the shared space's height needs checking only once. */
   isTopLevel: boolean
 }
@@ -51,7 +52,7 @@ const discAround = ([x, y]: Point, radius: number): Point[] => [
 export const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
   const radius = tolerance / 2
   const bottom = Math.max(box.bottom, solid.bottom)
-  const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
+  const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point, tolerance))
   const isHighEnough = (centre: Point): boolean =>
     discAround(centre, radius).every(point => topAt(point) - bottom > tolerance)
   if (box.top - bottom <= tolerance) return false

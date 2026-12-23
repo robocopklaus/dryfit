@@ -195,8 +195,9 @@ export const isBelowFacesSomewhere = (
 
 /**
  * No overlap: whether, within the outline, the part where the faces lie more than the tolerance above the height, or
- * that no face covers, overlaps the regions by more than the tolerance. Each face counts over its own region seen from
- * above, on its plane. Regions that overlap must run the same way.
+ * that no face covers, overlaps the regions by more than the tolerance. Each face counts on its plane over its own region
+ * seen from above and, where no other face lies, up to the tolerance beyond it, as ADR 0001 sets out: of two faces
+ * reaching into the same gap, the higher one counts. Regions that overlap must run the same way.
  */
 export const isReachingInto = (
   outline: Point[],
@@ -206,12 +207,17 @@ export const isReachingInto = (
   tolerance: number
 ): boolean => {
   const covers = faces.map(face => union([toScaledPath(seenFromAbove(face))], FillRule.NonZero))
+  const reaches = covers.map((cover, i) => {
+    // Without what lies over the face itself, as two faces may overlap by up to the tolerance.
+    const others = difference(covers.filter((_, j) => j !== i).flat(), cover, FillRule.NonZero)
+    return difference(growBy(cover, tolerance), others, FillRule.NonZero)
+  })
   const above = faces.flatMap((face, i) => {
     const faceHeightAt = heightOnPlane(face)
-    return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
+    return splitAlong(reaches[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
   })
   const outlinePath = [toScaledPath(outline)]
-  const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
+  const uncovered = difference(outlinePath, reaches.flat(), FillRule.NonZero)
   const within = intersect(outlinePath, regions.map(toScaledPath), FillRule.NonZero)
   return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
 }

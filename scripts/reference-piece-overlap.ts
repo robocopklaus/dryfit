@@ -18,7 +18,7 @@
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
-import { ceilingOver, centreOf, isInside, type Point } from './reference-geometry.ts'
+import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
 import { isSharingThickly, type Solid } from './reference-shared-space.ts'
 
 /** Which way the path from p through q turns at r: 1 left, −1 right, 0 straight on. */
@@ -146,7 +146,7 @@ for (const room of rooms) {
       : {
           outline: fixture.outline,
           bottom: fixture.kind === 'beam' ? fixture.lowerEdge : 0,
-          topAt: ceilingHeight,
+          topAt: countedCeilingOver(room.ceiling),
           isTopLevel: false
         }
   compare(counts, isDomainOverlapping, box, fixtureSolid, turn !== 0, { fixture, ceiling: room.ceiling })
@@ -269,7 +269,7 @@ for (const room of rooms) {
   if (height === undefined) continue
   const product: Product = { ...randomProduct('Box'), isCutToCeiling: true }
   const turn = random() < 0.5 ? 0 : random() * 360
-  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0])) - nearBoundary())
+  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0], 5)) - nearBoundary())
   const piece = placedAgainst(
     room,
     { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },
@@ -282,9 +282,10 @@ for (const room of rooms) {
   const isDomainOverlapping = box.conflicts.some(({ message }) =>
     ['pieceRunsIntoPiece', 'pieceRunsIntoFixture', 'pieceBlocksOpening'].includes(message)
   )
+  const countedCeilingHeight = countedCeilingOver(room.ceiling)
   const underCeiling: Solid = {
     ...solid,
-    topAt: point => Math.min(solid.topAt(point), ceilingHeight(point)),
+    topAt: (point, tolerance) => Math.min(solid.topAt(point, tolerance), countedCeilingHeight(point, tolerance)),
     isTopLevel: false
   }
   compare(cutCounts, isDomainOverlapping, box, underCeiling, turn !== 0, { solid, ceiling: room.ceiling })
