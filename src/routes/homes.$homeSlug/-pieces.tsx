@@ -6,7 +6,7 @@ import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
-import { tokenColour } from './-surfaces-view.tsx'
+import { FlatMesh, tokenColour } from './-surfaces-view.tsx'
 
 interface PieceBoxMeshProps {
   readonly box: PieceBox
@@ -16,16 +16,13 @@ interface PieceBoxMeshProps {
 }
 
 /**
- * A Piece's box, raised from its corners seen from above, in its Product's colour, one that does not fit glowing and
- * edged in the colour of a conflict.
+ * A Piece's box, raised from its corners seen from above, or what the Ceiling leaves of it for a Product cut to it, in
+ * its Product's colour, one that does not fit glowing and edged in the colour of a conflict.
  */
-const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFilled }: PieceBoxMeshProps) => {
+const PieceBoxMesh = ({ box: { product, corners, bottom, top, cutFaces }, isFitting, isFilled }: PieceBoxMeshProps) => {
   const conflictColour = tokenColour('conflict')
-  return (
-    <mesh position={[0, 0, bottom]}>
-      <extrudeGeometry
-        args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
-      />
+  const look = (
+    <>
       {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
       <meshStandardMaterial
         visible={isFilled}
@@ -37,6 +34,20 @@ const PieceBoxMesh = ({ box: { product, corners, bottom, top }, isFitting, isFil
         polygonOffsetUnits={1}
       />
       <Edges color={isFitting ? tokenColour('edge') : conflictColour} lineWidth={isFitting ? 1 : 3} />
+    </>
+  )
+  if (cutFaces)
+    return cutFaces.map((face, i) => (
+      <FlatMesh key={i} polygon={face}>
+        {look}
+      </FlatMesh>
+    ))
+  return (
+    <mesh position={[0, 0, bottom]}>
+      <extrudeGeometry
+        args={[new Shape(corners.map(([x, y]) => new Vector2(x, y))), { depth: top - bottom, bevelEnabled: false }]}
+      />
+      {look}
     </mesh>
   )
 }

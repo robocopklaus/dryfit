@@ -1,0 +1,1 @@
+ALTER TABLE "product" ADD COLUMN "is_cut_to_ceiling" boolean DEFAULT false NOT NULL;

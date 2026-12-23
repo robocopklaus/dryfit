@@ -81,7 +81,7 @@ const checkRoomsNotOverlappingInSpace = (
       if (
         above.some(([m, other]) =>
           (checkedRooms[m] ?? []).some(([, upper]) =>
-            isReachingInto(footprint, ceiling, other.elevation - elevation, upper.footprint, tolerance)
+            isReachingInto(footprint, ceiling, other.elevation - elevation, [upper.footprint], tolerance)
           )
         )
       )

@@ -88,6 +88,18 @@ test('a Product saved again without a model loses the one it had', async () => {
   assert.equal(await loadModel(testRoom.slug, 'sideboard'), undefined)
 })
 
+test('a Product cut to the Ceiling loads saying so, and saved again without it loads without', async () => {
+  const testRoom = await saveTestRoom()
+  const id = await saveProduct(testRoom.homeId, { ...armchair, isCutToCeiling: true })
+  assert.deepEqual((await loadHome(testRoom.slug))?.products, [
+    { id, slug: 'armchair', ...armchair, isCutToCeiling: true, hasModel: false }
+  ])
+
+  await saveProduct(testRoom.homeId, { id, ...armchair })
+
+  assert.deepEqual((await loadHome(testRoom.slug))?.products, [{ id, slug: 'armchair', ...armchair, hasModel: false }])
+})
+
 test('a Room loads with its Furnishings ordered by Name, each with its slug and Pieces', async () => {
   const testRoom = await saveTestRoom()
   const sideboardsId = await saveFurnishing(testRoom.roomId, sideboards)

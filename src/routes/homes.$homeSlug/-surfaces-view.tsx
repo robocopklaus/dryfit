@@ -17,10 +17,10 @@ interface SurfacesViewProps {
   readonly children?: ReactNode
 }
 
-interface FlatSurface {
-  /** The surface in its own plane, its holes cut out. */
+interface FlatShape {
+  /** The polygon in its own plane, its holes cut out. */
   shapes: Shape[]
-  /** Places the shape's plane in space, its front facing the inside of the surface's Room. */
+  /** Places the shape's plane in space, its front facing where its outline runs counterclockwise seen from. */
   matrix: Matrix4
 }
 
@@ -56,12 +56,12 @@ const toShape = ({ outline, holes }: PolygonWithHoles): Shape => {
 }
 
 /**
- * The surface flattened onto its plane. The plane's axes are chosen so its normal points the way the corners run
+ * The polygon in space flattened onto its plane. The plane's axes are chosen so its normal points the way the corners run
  * counterclockwise, which is the side three draws as the front.
  */
-const toFlat = ({ corners, holes }: Surface): FlatSurface => {
-  const points = corners.map(corner => new Vector3(...corner))
-  const normal = new Vector3(...normalOf(corners)).normalize()
+const toFlat = ({ outline, holes }: PolygonWithHoles<Point3>): FlatShape => {
+  const points = outline.map(corner => new Vector3(...corner))
+  const normal = new Vector3(...normalOf(outline)).normalize()
   // The plane's axes u and v, with u × v = normal.
   const u = new Vector3(0, 0, 1).cross(normal)
   // A level surface has no horizontal line across its normal, so any horizontal axis will do.
@@ -74,9 +74,26 @@ const toFlat = ({ corners, holes }: Surface): FlatSurface => {
   return {
     // Cutting the holes out first turns one that reaches beyond the surface, as the Tolerance allows, into a notch:
     // three triangulates such a hole wrongly. A surface without area, whose plane is unknown, is left out.
-    shapes: cutHoles(inPlane(corners), holes.map(inPlane)).map(toShape),
+    shapes: cutHoles(inPlane(outline), holes.map(inPlane)).map(toShape),
     matrix: new Matrix4().makeBasis(u, v, normal).setPosition(normal.clone().multiplyScalar(offset))
   }
+}
+
+interface FlatMeshProps {
+  readonly polygon: PolygonWithHoles<Point3>
+  /** Its material and what is drawn along it, such as its edges. */
+  readonly children: ReactNode
+}
+
+/** A flat polygon in space, drawn from the side its outline runs counterclockwise seen from. */
+export const FlatMesh = ({ polygon, children }: FlatMeshProps) => {
+  const { shapes, matrix } = toFlat(polygon)
+  return (
+    <mesh matrix={matrix} matrixAutoUpdate={false}>
+      <shapeGeometry args={[shapes]} />
+      {children}
+    </mesh>
+  )
 }
 
 interface SurfaceMeshProps {
@@ -84,11 +101,9 @@ interface SurfaceMeshProps {
 }
 
 const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
-  const { shapes, matrix } = toFlat(surface)
   const offset = offsets[surface.term] ?? 1
   return (
-    <mesh matrix={matrix} matrixAutoUpdate={false}>
-      <shapeGeometry args={[shapes]} />
+    <FlatMesh polygon={{ outline: surface.corners, holes: surface.holes }}>
       <meshStandardMaterial
         color={surface.colour ?? tokenColour(surface.term)}
         polygonOffset
@@ -96,7 +111,7 @@ const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
         polygonOffsetUnits={offset}
       />
       <Edges color={tokenColour('edge')} />
-    </mesh>
+    </FlatMesh>
   )
 }
 

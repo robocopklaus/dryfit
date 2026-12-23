@@ -23,7 +23,7 @@ const writeHomeFile = (home: unknown): string => {
   return file
 }
 
-/** The sample Home without the Study's Reading corner and the Living room's Summer seating, so all its Pieces fit. */
+/** The sample Home without the Study's Reading corner and Wardrobes and the Living room's Summer seating, so all its Pieces fit. */
 const fittingHome = sampleHomeWith(
   [atticStudy, { furnishings: [sideboards] }],
   [livingRoom, { furnishings: [stoveShelf] }]
@@ -48,6 +48,7 @@ test('a Piece that does not fit is reported as a warning with its path and what 
   assert.equal(stdout, '')
   const seating = `${file}: warning: storeys.1.rooms.2.furnishings.1.pieces`
   const pieces = `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces`
+  const wardrobePieces = `${file}: warning: storeys.2.rooms.0.furnishings.2.pieces`
   assert.equal(
     stderr,
     [
@@ -57,6 +58,7 @@ test('a Piece that does not fit is reported as a warning with its path and what 
       `${pieces}.1: pieceRunsIntoFixture: storeys.2.rooms.0.fixtures.0`,
       `${pieces}.1: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.2`,
       `${pieces}.2: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.1`,
+      `${wardrobePieces}.1: pieceReachesAboveCeiling`,
       ''
     ].join('\n')
   )

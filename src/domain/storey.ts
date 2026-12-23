@@ -31,13 +31,17 @@ export interface Storey extends z.infer<typeof storeySchema> {
   rooms: SavedRoom[]
 }
 
+/** The points raised by the elevation. */
+const raised = (points: Point3[], elevation: number): Point3[] =>
+  points.map(([x, y, height]): Point3 => [x, y, height + elevation])
+
 /** The surfaces of the Storey's Rooms in the Home's frame, z up from the Home's reference level: raised by its elevation. */
-export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] => {
-  const raise = (points: Point3[]): Point3[] => points.map(([x, y, height]): Point3 => [x, y, height + elevation])
-  return rooms
-    .flatMap(surfacesOf)
-    .map(surface => ({ ...surface, corners: raise(surface.corners), holes: surface.holes.map(raise) }))
-}
+export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] =>
+  rooms.flatMap(surfacesOf).map(surface => ({
+    ...surface,
+    corners: raised(surface.corners, elevation),
+    holes: surface.holes.map(hole => raised(hole, elevation))
+  }))
 
 /** Whether one of the Rooms has a Furnishing, so they show furnished otherwise than empty. */
 export const hasFurnishing = (rooms: Room[]): boolean => rooms.some(({ furnishings = [] }) => furnishings.length > 0)
@@ -60,12 +64,20 @@ export const boxesOfFirstFurnishings = <TProduct extends Product>(
  * The boxes `boxesOfFirstFurnishings` gives for the Storey in the Home's frame, heights up from the Home's reference
  * level: raised by its elevation, as `surfacesInHome` raises its surfaces, with the same conflicts.
  */
-export const boxesInHome = <TProduct extends Product>(storey: Storey, products: TProduct[]): PieceBox<TProduct>[] =>
-  boxesOfFirstFurnishings(storey, products).map(box => ({
+export const boxesInHome = <TProduct extends Product>(storey: Storey, products: TProduct[]): PieceBox<TProduct>[] => {
+  const { elevation } = storey
+  return boxesOfFirstFurnishings(storey, products).map(({ cutFaces, ...box }) => ({
     ...box,
-    bottom: box.bottom + storey.elevation,
-    top: box.top + storey.elevation
+    bottom: box.bottom + elevation,
+    top: box.top + elevation,
+    ...(cutFaces && {
+      cutFaces: cutFaces.map(({ outline, holes }) => ({
+        outline: raised(outline, elevation),
+        holes: holes.map(hole => raised(hole, elevation))
+      }))
+    })
   }))
+}
 
 export const isList = ({ value }: z.core.ParsePayload): boolean => Array.isArray(value)
 

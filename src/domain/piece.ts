@@ -1,9 +1,17 @@
 import { z } from 'zod'
-import { fromFrameOf, type Point, segmentLength, segmentsOf } from '../lib/geometry/index.ts'
+import {
+  fromFrameOf,
+  type Point,
+  type Point3,
+  type PolygonWithHoles,
+  segmentLength,
+  segmentsOf,
+  solidUnder
+} from '../lib/geometry/index.ts'
 import { nameSchema } from './name.ts'
 import type { Product } from './product.ts'
 import type { RoomGeometry } from './room.ts'
-import { millimetres } from './tolerance.ts'
+import { millimetres, tolerance } from './tolerance.ts'
 
 const notNegative = millimetres.nonnegative()
 
@@ -35,11 +43,17 @@ export interface BoxInPlace<TProduct extends Product = Product> {
   bottom: number
   /** Its top, up from the Floor. */
   top: number
+  /**
+   * For a Product cut to the Ceiling, the faces of what the Ceiling leaves of the box, heights up from the Floor, each
+   * running counterclockwise seen from outside and its holes the other way. Where the Footprint is open to the sky, and
+   * outside it, nothing cuts the box, up to the Tolerance past the Ceiling's border.
+   */
+  cutFaces?: PolygonWithHoles<Point3>[]
 }
 
 /** The box of the Piece of the Product in its Room, or undefined on an edge its Footprint lacks or one of no length. */
 export const boxInPlaceOf = <TProduct extends Product>(
-  { footprint }: RoomGeometry,
+  { footprint, ceiling }: RoomGeometry,
   { edge, offset, distance, turn, elevation }: Piece,
   product: TProduct
 ): BoxInPlace<TProduct> | undefined => {
@@ -64,5 +78,12 @@ export const boxInPlaceOf = <TProduct extends Product>(
     cx + (x - cx) * cos - (y - cy) * sin,
     cy + (x - cx) * sin + (y - cy) * cos
   ])
-  return { product, corners, bottom: elevation, top: elevation + height }
+  const [bottom, top] = [elevation, elevation + height]
+  return {
+    product,
+    corners,
+    bottom,
+    top,
+    ...(product.isCutToCeiling && { cutFaces: solidUnder(corners, bottom, top, ceiling, tolerance) })
+  }
 }

@@ -36,7 +36,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
   assert.equal(seed(home).status, 0)
   assert.deepEqual(
     (await loadHome(slug))?.products.map(({ name }) => name),
-    ['Armchair', 'Bench', 'Shelf', 'Side table', 'Sideboard', 'Tall cabinet']
+    ['Armchair', 'Bench', 'Shelf', 'Side table', 'Sideboard', 'Tall cabinet', 'Wardrobe']
   )
   assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
   assert.deepEqual(await furnishingNames(), [
@@ -46,7 +46,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     [],
     ['Stove shelf', 'Summer seating'],
     ['Side tables'],
-    ['Reading corner', 'Sideboards']
+    ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 
   const withoutPantry = home.storeys.map(storey => ({
@@ -67,7 +67,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     [],
     ['Stove shelf', 'Summer seating'],
     ['Side tables'],
-    ['Reading corner', 'Sideboards']
+    ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 })
 
@@ -86,7 +86,9 @@ test('the seed command prints each Room’s page and Plan, empty and then with e
       'study?furnishing=sideboards Study with Sideboards',
       'study?view=plan&furnishing=sideboards Study plan with Sideboards',
       'study?furnishing=reading-corner Study with Reading corner',
-      'study?view=plan&furnishing=reading-corner Study plan with Reading corner'
+      'study?view=plan&furnishing=reading-corner Study plan with Reading corner',
+      'study?furnishing=wardrobes Study with Wardrobes',
+      'study?view=plan&furnishing=wardrobes Study plan with Wardrobes'
     ]
   )
 })

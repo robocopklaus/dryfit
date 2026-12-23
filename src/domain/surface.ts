@@ -2,16 +2,14 @@ import {
   heightOnFace,
   heightsAlong,
   liftedOntoFaces,
-  type Point,
-  type Point3,
-  pointAlong,
-  type Segment,
   seenFromAbove,
   segmentLength,
   segmentsOf,
-  sharedBorders,
+  sidesUnder,
   signedArea,
-  stretchWithin
+  stepsBetween,
+  type Point3,
+  type Segment
 } from '../lib/geometry/index.ts'
 import type { Fixture } from './fixture.ts'
 import { bottomOf, topOf, type WallOpening } from './opening.ts'
@@ -37,40 +35,6 @@ export interface Surface {
 }
 
 /**
- * Where two Ceiling faces meet at different heights, the vertical surfaces closing the step between them: from the
- * lower face's border up to the higher face's, wherever the heights there differ by more than the Tolerance.
- */
-const stepsBetween = (face: Point3[], other: Point3[]): Surface[] => {
-  const [heightOfFace, heightOfOther] = [heightOnFace(face, tolerance), heightOnFace(other, tolerance)]
-  // The face lies to the left of its border where it runs counterclockwise seen from above.
-  const isFaceLeft = signedArea(seenFromAbove(face)) > 0
-  // How far the other face lies above this one.
-  const riseAt = (point: Point): number => heightOfOther(point) - heightOfFace(point)
-  return sharedBorders(seenFromAbove(face), seenFromAbove(other), tolerance).flatMap(border => {
-    const [start, end] = border
-    const [riseAtStart, riseAtEnd] = [riseAt(start), riseAt(end)]
-    const pointAt = (fraction: number): Point => pointAlong(border, fraction * segmentLength(border))
-    const stretches = [
-      { isOtherHigher: true, stretch: stretchWithin(riseAtStart, riseAtEnd, tolerance, Infinity) },
-      { isOtherHigher: false, stretch: stretchWithin(riseAtStart, riseAtEnd, -Infinity, -tolerance) }
-    ]
-    return stretches.flatMap(({ isOtherHigher, stretch }): Surface[] => {
-      if (!stretch) return []
-      const [lower, higher] = isOtherHigher ? [heightOfFace, heightOfOther] : [heightOfOther, heightOfFace]
-      const [from, to] = [pointAt(stretch[0]), pointAt(stretch[1])]
-      const corners: Point3[] = [
-        [...to, lower(to)],
-        [...from, lower(from)],
-        [...from, higher(from)],
-        [...to, higher(to)]
-      ]
-      // These corners face left of the border; the step faces the higher face's side, where the Room lies beside it.
-      return [{ term: 'ceiling', corners: isFaceLeft !== isOtherHigher ? corners : corners.toReversed(), holes: [] }]
-    })
-  })
-}
-
-/**
  * The hole an Opening leaves in the Wall above the edge, its top sloping where a Window's does, running the other way
  * round from the Wall's corners.
  */
@@ -92,26 +56,18 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
   const outward = (corners: Point3[]): Point3[] => (signedArea(outline) > 0 ? corners : corners.toReversed())
   if (ceiling.length === 0) return [{ term: 'fixture', corners: outward(outlineAt(0)), holes: [] }]
   const bottom = fixture.kind === 'beam' ? fixture.lowerEdge : 0
-  /** The top edge of the side above the edge, from its end back to its start. */
-  const topAlong = ([a, b]: Segment): Point3[] =>
-    fixture.kind === 'plinth'
-      ? [
-          [...b, fixture.upperEdge],
-          [...a, fixture.upperEdge]
-        ]
-      : heightsAlong([a, b], ceiling, tolerance).toReversed()
-  const sides = segmentsOf(outline).flatMap((edge): Surface[] => {
-    if (segmentLength(edge) === 0) return []
-    const [a, b] = edge
-    return [{ term: 'fixture', corners: outward([[...a, bottom], [...b, bottom], ...topAlong(edge)]), holes: [] }]
-  })
+  const top = fixture.kind === 'plinth' ? [outlineAt(fixture.upperEdge)] : ceiling
   const tops =
     fixture.kind === 'plinth'
       ? [{ outline: outward(outlineAt(fixture.upperEdge)), holes: [] }]
       : liftedOntoFaces(outline, ceiling, tolerance)
   return [
     { term: 'fixture', corners: outward(outlineAt(bottom).toReversed()), holes: [] },
-    ...sides,
+    ...sidesUnder(outline, bottom, top, tolerance).map((corners): Surface => ({
+      term: 'fixture',
+      corners: outward(corners),
+      holes: []
+    })),
     ...tops.map(({ outline: corners, holes }): Surface => ({ term: 'fixture', corners, holes }))
   ]
 }
@@ -171,7 +127,13 @@ export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, f
         holes
       }
     }),
-    ...ceiling.flatMap((face, i) => ceiling.slice(i + 1).flatMap(other => stepsBetween(face, other))),
+    ...ceiling.flatMap((face, i) =>
+      ceiling
+        .slice(i + 1)
+        .flatMap(other =>
+          stepsBetween(face, other, tolerance).map((corners): Surface => ({ term: 'ceiling', corners, holes: [] }))
+        )
+    ),
     ...fixtures.flatMap(fixture => fixtureSurfaces(fixture, ceiling))
   ]
 }

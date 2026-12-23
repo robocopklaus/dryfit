@@ -6,9 +6,9 @@ import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 const size = z.int32().positive()
 
 /**
- * A Product of a Home: its optional Brand, its box in millimetres, an optional colour as `#rrggbb` and an optional
- * model, the path of a GLB file relative to the Home's file. The scripts read the file, as the domain layer sees only
- * its path.
+ * A Product of a Home: its optional Brand, its box in millimetres, whether it is cut to the Ceiling, which one that
+ * leaves it out is not, an optional colour as `#rrggbb` and an optional model, the path of a GLB file relative to the
+ * Home's file. The scripts read the file, as the domain layer sees only its path.
  */
 export const productSchema = z.strictObject({
   id: z.uuid().optional(),
@@ -18,6 +18,7 @@ export const productSchema = z.strictObject({
   width: size,
   depth: size,
   height: size,
+  isCutToCeiling: z.boolean().optional(),
   colour: colourSchema.optional(),
   model: z.string().optional()
 })

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { customType, integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, customType, integer, jsonb, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core'
 import type { Finish, Piece, RoomGeometry } from '../domain/index.ts'
 
 // Apart from db.server.ts, as drizzle-kit loads this file with a CommonJS loader that cannot open a connection.
@@ -65,6 +65,7 @@ export const product = pgTable(
     width: integer().notNull(),
     depth: integer().notNull(),
     height: integer().notNull(),
+    isCutToCeiling: boolean('is_cut_to_ceiling').notNull().default(false),
     colour: text(),
     model: bytea()
   },
