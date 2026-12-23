@@ -195,8 +195,9 @@ export const isBelowFacesSomewhere = (
 
 /**
  * No overlap: whether, within the outline, the part where the faces lie more than the tolerance above the height, or
- * that no face covers, overlaps the regions by more than the tolerance. Each face counts over its own region seen from
- * above, on its plane. Regions that overlap must run the same way.
+ * that no face covers, overlaps the regions by more than the tolerance. Each face counts on its plane over its own region
+ * seen from above and, where no other face lies, up to the tolerance beyond it, as ADR 0001 sets out: of two faces
+ * reaching into the same gap, the higher one counts. Regions that overlap must run the same way.
  */
 export const isReachingInto = (
   outline: Point[],
@@ -206,12 +207,21 @@ export const isReachingInto = (
   tolerance: number
 ): boolean => {
   const covers = faces.map(face => union([toScaledPath(seenFromAbove(face))], FillRule.NonZero))
-  const above = faces.flatMap((face, i) => {
+  const parts = faces.map((face, i) => {
+    const cover = covers[i] ?? []
+    // Without what lies over the face itself, as two faces may overlap by up to the tolerance.
+    const others = difference(covers.filter((_, j) => j !== i).flat(), cover, FillRule.NonZero)
+    const counted = difference(growBy(cover, tolerance), others, FillRule.NonZero)
     const faceHeightAt = heightOnPlane(face)
-    return splitAlong(covers[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
+    return splitAlong(counted, point => faceHeightAt(point) - height - tolerance)
   })
-  const outlinePath = [toScaledPath(outline)]
-  const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
-  const within = intersect(outlinePath, regions.map(toScaledPath), FillRule.NonZero)
-  return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
+  // What is low is taken away instead of joining what is high to what is open: rounding leaves a hairline between two
+  // such regions along a slanted border, which would split a thick one into two thin ones.
+  const low = difference(
+    parts.flatMap(({ belowZero }) => belowZero),
+    parts.flatMap(({ atLeastZero }) => atLeastZero),
+    FillRule.NonZero
+  )
+  const within = intersect([toScaledPath(outline)], regions.map(toScaledPath), FillRule.NonZero)
+  return isThick(difference(within, low, FillRule.NonZero), tolerance)
 }

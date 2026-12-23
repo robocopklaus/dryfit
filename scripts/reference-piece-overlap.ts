@@ -12,13 +12,13 @@
 // edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
-// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
-// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
-// boundary), and prints every other case they disagree on.
+// checked against both outlines and, under the Ceiling as `countedCeilingOver` gives it, against the space's height
+// around it. It compares that with what `boxesOf` reports, counts where they agree and where the reference flips
+// between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
-import { ceilingOver, centreOf, isInside, type Point } from './reference-geometry.ts'
+import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
 import { isSharingThickly, type Solid } from './reference-shared-space.ts'
 
 /** Which way the path from p through q turns at r: 1 left, −1 right, 0 straight on. */
@@ -146,7 +146,7 @@ for (const room of rooms) {
       : {
           outline: fixture.outline,
           bottom: fixture.kind === 'beam' ? fixture.lowerEdge : 0,
-          topAt: ceilingHeight,
+          topAt: countedCeilingOver(room.ceiling),
           isTopLevel: false
         }
   compare(counts, isDomainOverlapping, box, fixtureSolid, turn !== 0, { fixture, ceiling: room.ceiling })
@@ -282,9 +282,10 @@ for (const room of rooms) {
   const isDomainOverlapping = box.conflicts.some(({ message }) =>
     ['pieceRunsIntoPiece', 'pieceRunsIntoFixture', 'pieceBlocksOpening'].includes(message)
   )
+  const countedHeight = countedCeilingOver(room.ceiling)
   const underCeiling: Solid = {
     ...solid,
-    topAt: point => Math.min(solid.topAt(point), ceilingHeight(point)),
+    topAt: point => Math.min(solid.topAt(point), countedHeight(point)),
     isTopLevel: false
   }
   compare(cutCounts, isDomainOverlapping, box, underCeiling, turn !== 0, { solid, ceiling: room.ceiling })

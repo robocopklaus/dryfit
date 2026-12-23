@@ -2,13 +2,13 @@
 // with `node scripts/reference-above-floor.ts`, which takes about a minute. It places a Room from `generateRooms` on a
 // Storey at elevation 0 and another on a Storey above, moved so their Footprints overlap by a strip up to 20 mm wide,
 // at an elevation near the lower Ceiling's height there. It samples the strip every 0.5 mm and applies the criterion
-// directly: a point reaches into the upper Room when it lies in both Footprints and either no Ceiling face covers it or
-// one that does lies more than the Tolerance above the upper Floor; the Room is rejected when a circle as wide as the
-// Tolerance fits among such points. It compares that with `wholeHomeSchema`, counts where they agree and where the
+// directly: a point reaches into the upper Room when it lies in both Footprints and the Ceiling, as `countedCeilingOver`
+// gives it, lies more than the Tolerance above the upper Floor or is open to the sky; the Room is rejected when a circle as
+// wide as the Tolerance fits among such points. It compares that with `wholeHomeSchema`, counts where they agree and where the
 // reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
 import { type Room, roomSchema, wholeHomeSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { ceilingOver, isInside, type Point, type Point3 } from './reference-geometry.ts'
+import { ceilingOver, countedCeilingOver, isInside, type Point, type Point3 } from './reference-geometry.ts'
 
 const step = 0.5
 
@@ -25,7 +25,7 @@ const isReaching = (lower: Room, upper: Room, elevation: number, tolerance: numb
   ]
   if (left >= right || front >= back) return false
   const [columns, rows] = [Math.ceil((right - left) / step), Math.ceil((back - front) / step)]
-  const ceilingHeight = ceilingOver(lower.ceiling)
+  const ceilingHeight = countedCeilingOver(lower.ceiling)
   const reaching = new Uint8Array(columns * rows)
   for (let i = 0; i < columns; i++)
     for (let j = 0; j < rows; j++) {
