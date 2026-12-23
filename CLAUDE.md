@@ -28,7 +28,7 @@ Open a PR only after `mattpocock-skills:code-review` has run on its branch; open
 
 Before opening a PR for a sub-issue, read **Close a spec** in `docs/agents/issue-tracker.md`.
 
-A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff.
+A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the screenshots it shows once the review's fixes are committed: a fix to the code they cover asks for them again.
 
 ### Domain docs
 

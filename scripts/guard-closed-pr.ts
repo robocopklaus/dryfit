@@ -86,9 +86,12 @@ const stateOf = (selector: string[]): string | undefined => {
   }
 }
 
+/** The Bash command Claude Code is about to run, as it hands it to a PreToolUse hook on stdin. */
+export const commandFromStdin = (): string =>
+  hookInputSchema.safeParse(JSON.parse(readFileSync(0, 'utf8'))).data?.tool_input.command ?? ''
+
 if (import.meta.main) {
-  const { data } = hookInputSchema.safeParse(JSON.parse(readFileSync(0, 'utf8')))
-  for (const selector of pullRequestsChangedBy(data?.tool_input.command ?? '')) {
+  for (const selector of pullRequestsChangedBy(commandFromStdin())) {
     const state = stateOf(selector)
     if (state !== undefined && state !== 'OPEN') {
       const name = selector.length > 0 ? selector.join(' ') : 'of this branch'

@@ -6,16 +6,17 @@
 // `surfacesOf` holds Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them;
 // it and each group of `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a
 // ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
-// so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308.
+// so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308, and
+// one from before #246 cuts no Piece to the Ceiling, so every cut one differs.
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import type { Furnishing, Piece, Product, Room, Surface } from '../src/domain/index.ts'
+import type { Piece, Product, Room, Surface } from '../src/domain/index.ts'
 import type { Point, Point3 } from '../src/lib/geometry/index.ts'
-import { randomFrom } from './generate-rooms.ts'
+import { furnishingFor, type FurnishingWithProducts } from './generate-furnishings.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
 type GeneratorModule = typeof import('./generate-rooms.ts')
@@ -55,53 +56,22 @@ const linesOf = (compute: () => string[]): string[] => {
 const surfaceLinesOf = (surfaces: DomainModule['surfacesOf'], room: Room): string[] =>
   linesOf(() => surfaces(room).map(({ term, ...shape }) => `${term}: ${JSON.stringify(shape)}`))
 
-/** A Furnishing generated for a Room, and the Products its Pieces name. */
-interface FurnishingWithProducts {
-  furnishing: Furnishing
-  products: Product[]
-}
-
-const random = randomFrom(2)
-const integer = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
-
-/**
- * Four Pieces of three generated Products at random places in the Room, so that some reach out of it or above its
- * Ceiling, run into its Fixtures or each other or block its Doors. About one in ten names no Product or no edge, and gets
- * no box. Each Room whose shape the newer version accepts gets one, whatever the verdicts, the same one every run.
- */
-const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {
-  const products = [1, 2, 3].map((n): Product => ({
-    name: `Product ${n}`,
-    width: integer(300, 2500),
-    depth: integer(300, 1200),
-    height: integer(400, 3000)
-  }))
-  const pieces = Array.from({ length: 4 }, (): Piece => {
-    const lack = random()
-    return {
-      product: lack < 0.05 ? 'No product' : `Product ${integer(1, 3)}`,
-      edge: lack >= 0.05 && lack < 0.1 ? footprint.length : integer(0, footprint.length - 1),
-      offset: integer(0, 5000),
-      distance: integer(0, 2000),
-      turn: random() < 0.5 ? 0 : integer(0, 359),
-      elevation: random() < 0.8 ? 0 : integer(0, 2500)
-    }
-  })
-  return { furnishing: { name: 'Generated', pieces }, products }
-}
-
 /** The corners seen from above, at the height. */
 const cornersAt = (corners: Point[], height: number): Point3[] => corners.map(([x, y]) => [x, y, height])
 
 /**
- * The boxes as `box: corners` lines, each corner of the box at its bottom and its top, and each box's conflicts as
- * `message: conflict` lines, `box` counting the boxes and `piece` the Pieces, or why computing them threw.
+ * The boxes as `box: corners` lines, each corner of the box at its bottom and its top, each face of a cut box as a
+ * `cut face: corners and holes` line, and each box's conflicts as `message: conflict` lines, `box` counting the boxes and
+ * `piece` the Pieces, or why computing them threw.
  */
 const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, generated: FurnishingWithProducts): string[] =>
   linesOf(() =>
     boxes(room, generated.furnishing, generated.products).flatMap(
-      ({ product: { name }, corners, bottom, top, conflicts }, box) => [
+      ({ product: { name }, corners, bottom, top, cutFaces, conflicts }, box) => [
         `box: ${JSON.stringify({ box, product: name, corners: [bottom, top].flatMap(at => cornersAt(corners, at)) })}`,
+        ...(cutFaces ?? []).map(
+          ({ outline, holes }) => `cut face: ${JSON.stringify({ box, corners: outline, holes })}`
+        ),
         ...conflicts.map(({ message, ...conflict }) => `${message}: ${JSON.stringify({ box, ...conflict })}`)
       ]
     )

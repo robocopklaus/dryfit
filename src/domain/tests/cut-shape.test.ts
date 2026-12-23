@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
 import { sampleProducts, sideboards, wardrobes } from '../../../scripts/sample-furnishings.ts'
+import { sampleHome } from '../../../scripts/sample-home.ts'
 import { boxesInHome, boxesOf, type Piece, type PieceBox, type Room } from '../index.ts'
 
 type CutFace = NonNullable<PieceBox['cutFaces']>[number]
@@ -128,6 +129,32 @@ test('a cut Piece turned by any angle fills the space under the Ceiling and its 
       const litres = litresOf({ cutFaces })
       assert.ok(Math.abs(litres - 0.6 * meanHeight) < 1, `${placed}: ${litres} litres, not ${0.6 * meanHeight}`)
     }
+})
+
+/** The area the faces leave open, in mm²: each one's area as a vector along its normal, which cancel out where they close a shape. */
+const openAreaOf = ({ cutFaces = [] }: PieceBox): number => {
+  const [x, y, z] = [
+    [1, 2],
+    [2, 0],
+    [0, 1]
+  ].map(([u = 0, v = 0]) =>
+    cutFaces
+      .flatMap(({ outline, holes }) => [outline, ...holes])
+      .reduce((sum, ring) => sum + areaFromAbove(ring.map(corner => [corner[u] ?? 0, corner[v] ?? 0, 0])) / 2, 0)
+  )
+  return Math.hypot(x ?? 0, y ?? 0, z ?? 0)
+}
+
+test('the faces of a cut Piece close its shape in every sample Room, wherever it stands and however it is turned', () => {
+  const rooms: Room[] = sampleHome.storeys.flatMap(storey => storey.rooms)
+  for (const room of rooms)
+    for (const edge of room.footprint.keys())
+      for (const distance of [0, 700, 1500])
+        for (let turn = 0; turn < 360; turn += 11) {
+          const piece = { edge, offset: 400, distance, turn }
+          const open = openAreaOf(cutBox(room, 2700, piece))
+          assert.ok(open < 1000, `${open} mm² open in the ${room.name} at ${JSON.stringify(piece)}`)
+        }
 })
 
 test('a cut Piece stays uncut where the Footprint is open to the sky', () => {
