@@ -49,7 +49,7 @@ test('a Room may reach into a Room above by a region at most as thick as the Tol
   rejectsWith(sampleHomeWith([kitchen, kitchenCeilingAt(3000)], [atticBedroom, bedroomEndingAt(6006)]), kitchenIssue)
 })
 
-/** A Ceiling face over the Kitchen from x to x, at the height at each of the two. */
+/** A Ceiling face over the Kitchen between two x, with its height at each. */
 const kitchenFace = (from: number, to: number, fromHeight: number, toHeight = fromHeight): number[][] => [
   [from, 0, fromHeight],
   [to, 0, toHeight],
@@ -61,12 +61,12 @@ const kitchenFace = (from: number, to: number, fromHeight: number, toHeight = fr
 const withKitchenCeiling = (faces: number[][][], bedroomEnd = 7400): unknown =>
   sampleHomeWith([kitchen, { ceiling: faces }], [atticBedroom, bedroomEndingAt(bedroomEnd)])
 
-test('a gap between two Ceiling faces that both count up to its middle does not reach into a Room above', () => {
+test('a gap between two Ceiling faces that together count over all of it does not reach into a Room above', () => {
   assert.ok(isAccepted(withKitchenCeiling([kitchenFace(6000, 6700, 2450), kitchenFace(6708, 9200, 2450)])))
 })
 
 test('in a gap between two Ceiling faces the higher one counts', () => {
-  // The higher face ends at x 7400 and counts from x 7395 on.
+  // The higher face begins at x 7400 and counts from x 7395 on.
   const faces = [kitchenFace(6000, 7394, 2450), kitchenFace(7400, 9200, 3000)]
   assert.ok(isAccepted(withKitchenCeiling(faces, 7399)))
   rejectsWith(withKitchenCeiling(faces, 7401), kitchenIssue)
@@ -133,27 +133,33 @@ test('a part of a Footprint open to the sky reaches into any Room above it', () 
   )
 })
 
-/** The sample Home with the upper balcony over the Balcony, whose Ceiling is one level face from its Wall out to y. */
-const withBalconyCeilingEndingAt = (y: number): unknown => {
-  const face = [
-    [2500, y, 2500],
-    [5500, y, 2500],
-    [5500, 0, 2500],
-    [2500, 0, 2500]
-  ]
-  const home = sampleHomeWith([coveredBalcony, { ceiling: [face] }])
+/** The sample Home with the upper balcony over the Balcony, whose Ceiling is a level face for each pair of y it lies between. */
+const withBalconyCeiling = (...spans: [number, number][]): unknown => {
+  const ceiling = spans.map(([from, to]) => [
+    [2500, from, 2500],
+    [5500, from, 2500],
+    [5500, to, 2500],
+    [2500, to, 2500]
+  ])
+  const home = sampleHomeWith([coveredBalcony, { ceiling }])
   const [cellar, groundFloor, attic] = home.storeys
   assert.ok(cellar && groundFloor && attic)
   return { ...home, storeys: [cellar, groundFloor, { ...attic, rooms: [...attic.rooms, upperBalcony] }] }
 }
 
+/** The issue of the Balcony, under the upper balcony. */
+const balconyIssue: Issue = { path: ['storeys', 1, 'rooms', 1, 'ceiling'], message: 'ceilingMustLieBelowRoomsAbove' }
+
 test('a Ceiling may end twice the Tolerance short of an Open edge under a Room above and reaches into it beyond', () => {
   // The face ends 9 mm, then 11 mm, short of the Balcony's Open edge at y -1500.
-  assert.ok(isAccepted(withBalconyCeilingEndingAt(-1491)))
-  rejectsWith(withBalconyCeilingEndingAt(-1489), {
-    path: ['storeys', 1, 'rooms', 1, 'ceiling'],
-    message: 'ceilingMustLieBelowRoomsAbove'
-  })
+  assert.ok(isAccepted(withBalconyCeiling([-1491, 0])))
+  rejectsWith(withBalconyCeiling([-1489, 0]), balconyIssue)
+})
+
+test('a gap between two Ceiling faces may be three times the Tolerance wide under a Room above and reaches into it beyond', () => {
+  // Each face counts 5 mm into the gap, 14 mm wide, then 16 mm, so 4 mm, then 6 mm, are left open.
+  assert.ok(isAccepted(withBalconyCeiling([-1500, -814], [-800, 0])))
+  rejectsWith(withBalconyCeiling([-1500, -816], [-800, 0]), balconyIssue)
 })
 
 test('of two Storeys at the same elevation, a Room of the later one reaches into a Room of the earlier one over it', () => {

@@ -12,9 +12,9 @@
 // edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
-// checked against both outlines and, under the Ceiling, against the space's height around it. It compares that with
-// what `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
-// boundary), and prints every other case they disagree on.
+// checked against both outlines and, under the Ceiling as `countedCeilingOver` gives it, against the space's height
+// around it. It compares that with what `boxesOf` reports, counts where they agree and where the reference flips
+// between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
@@ -269,7 +269,7 @@ for (const room of rooms) {
   if (height === undefined) continue
   const product: Product = { ...randomProduct('Box'), isCutToCeiling: true }
   const turn = random() < 0.5 ? 0 : random() * 360
-  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0], 5)) - nearBoundary())
+  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0])) - nearBoundary())
   const piece = placedAgainst(
     room,
     { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },
@@ -282,10 +282,10 @@ for (const room of rooms) {
   const isDomainOverlapping = box.conflicts.some(({ message }) =>
     ['pieceRunsIntoPiece', 'pieceRunsIntoFixture', 'pieceBlocksOpening'].includes(message)
   )
-  const countedCeilingHeight = countedCeilingOver(room.ceiling)
+  const countedHeight = countedCeilingOver(room.ceiling)
   const underCeiling: Solid = {
     ...solid,
-    topAt: (point, tolerance) => Math.min(solid.topAt(point, tolerance), countedCeilingHeight(point, tolerance)),
+    topAt: point => Math.min(solid.topAt(point), countedHeight(point)),
     isTopLevel: false
   }
   compare(cutCounts, isDomainOverlapping, box, underCeiling, turn !== 0, { solid, ceiling: room.ceiling })

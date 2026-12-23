@@ -207,17 +207,21 @@ export const isReachingInto = (
   tolerance: number
 ): boolean => {
   const covers = faces.map(face => union([toScaledPath(seenFromAbove(face))], FillRule.NonZero))
-  const reaches = covers.map((cover, i) => {
+  const parts = faces.map((face, i) => {
+    const cover = covers[i] ?? []
     // Without what lies over the face itself, as two faces may overlap by up to the tolerance.
     const others = difference(covers.filter((_, j) => j !== i).flat(), cover, FillRule.NonZero)
-    return difference(growBy(cover, tolerance), others, FillRule.NonZero)
-  })
-  const above = faces.flatMap((face, i) => {
+    const counted = difference(growBy(cover, tolerance), others, FillRule.NonZero)
     const faceHeightAt = heightOnPlane(face)
-    return splitAlong(reaches[i] ?? [], point => faceHeightAt(point) - height - tolerance).atLeastZero
+    return splitAlong(counted, point => faceHeightAt(point) - height - tolerance)
   })
-  const outlinePath = [toScaledPath(outline)]
-  const uncovered = difference(outlinePath, reaches.flat(), FillRule.NonZero)
-  const within = intersect(outlinePath, regions.map(toScaledPath), FillRule.NonZero)
-  return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
+  // What is low is taken away instead of joining what is high to what is open: rounding leaves a hairline between two
+  // such regions along a slanted border, which would split a thick one into two thin ones.
+  const low = difference(
+    parts.flatMap(({ belowZero }) => belowZero),
+    parts.flatMap(({ atLeastZero }) => atLeastZero),
+    FillRule.NonZero
+  )
+  const within = intersect([toScaledPath(outline)], regions.map(toScaledPath), FillRule.NonZero)
+  return isThick(difference(within, low, FillRule.NonZero), tolerance)
 }

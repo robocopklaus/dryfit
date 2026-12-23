@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
-import { coveredBalcony, kitchenDiner } from '../../../scripts/sample-data.ts'
+import { coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
 import { boxesOf, type Conflict, type Piece, type Product, type Room } from '../index.ts'
 
 /** The Product, 1000 mm wide and 600 mm deep, cut to the Ceiling. */
@@ -124,6 +124,42 @@ test('a cut Piece runs into one above the slope only where both reach more than 
   assert.deepEqual(conflictsPastGable(8), [
     [outOfFootprint, { message: 'pieceRunsIntoPiece', product: 'Shelf', piece: 1 }],
     [outOfFootprint, aboveCeiling, { message: 'pieceRunsIntoPiece', product: 'Tall', piece: 0 }]
+  ])
+})
+
+test('two cut Pieces that share a strip across the slanted border of a Ceiling face run into each other', () => {
+  // They share x 6908 to 6915. The west face counts up to a slanted line at about x 6910, where rounding must not split the
+  // shared space into two strips, each within the Tolerance.
+  const room: Room = {
+    ...kitchen,
+    fixtures: [],
+    ceiling: [
+      [
+        [6000, 0, 2782],
+        [6906, 0, 2782],
+        [6905, 2800, 2782],
+        [6000, 2800, 2782]
+      ],
+      [
+        [6916, 0, 2669],
+        [9200, 0, 2669],
+        [9200, 906, 2669],
+        [6916, 906, 2669]
+      ],
+      [
+        [6916, 906, 2779],
+        [9200, 906, 2779],
+        [9200, 2800, 2779],
+        [6915, 2800, 2779]
+      ]
+    ]
+  }
+  const product: Product = { name: 'Wardrobe', width: 600, depth: 2700, height: 3000, isCutToCeiling: true }
+  const pieces = [315, 908].map(offset => cutPiece({ product: 'Wardrobe', offset, distance: 20 }))
+  const conflicts = boxesOf(room, { name: 'Test', pieces }, [product]).map(box => box.conflicts)
+  assert.deepEqual(conflicts, [
+    [{ message: 'pieceRunsIntoPiece', product: 'Wardrobe', piece: 1 }],
+    [{ message: 'pieceRunsIntoPiece', product: 'Wardrobe', piece: 0 }]
   ])
 })
 

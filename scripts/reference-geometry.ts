@@ -51,26 +51,31 @@ export const planeOf = (face: Point3[]): ((point: Point) => number) => {
   return ([x, y]) => (cz ?? 0) - (nx * (x - (cx ?? 0)) + ny * (y - (cy ?? 0))) / nz
 }
 
-/** The height of the highest Ceiling face covering a point, infinite where it is open to the sky. */
-export const ceilingOver = (faces: Point3[][]): ((point: Point) => number) => {
+/** The height of the highest of the faces counting over a point, infinite where none does. */
+const highestOf = (
+  faces: Point3[][],
+  isCounting: (point: Point, region: Point[]) => boolean
+): ((point: Point) => number) => {
   const planes = faces.map(face => ({ region: face.map(toPoint), heightAt: planeOf(face) }))
   return point => {
-    const heights = planes.filter(({ region }) => isInside(point, region)).map(({ heightAt }) => heightAt(point))
+    const heights = planes.filter(({ region }) => isCounting(point, region)).map(({ heightAt }) => heightAt(point))
     return heights.length > 0 ? Math.max(...heights) : Infinity
   }
 }
 
+/** The height of the highest Ceiling face covering a point, infinite where it is open to the sky. */
+export const ceilingOver = (faces: Point3[][]): ((point: Point) => number) => highestOf(faces, isInside)
+
 /**
  * The height of the Ceiling over a point as No overlap counts it (ADR 0001): of the highest face covering the point or,
- * where none does, of the highest within the tolerance of it, infinite where there is none either.
+ * where none does, of the highest within the Tolerance of it, infinite where there is none either. Its reach stays the
+ * Tolerance while a reference probes either side of the boundary, as a wider one would hide a fault in it as lying there.
  */
-export const countedCeilingOver = (faces: Point3[][]): ((point: Point, tolerance: number) => number) => {
+export const countedCeilingOver = (faces: Point3[][]): ((point: Point) => number) => {
   const coveredHeightAt = ceilingOver(faces)
-  const planes = faces.map(face => ({ region: face.map(toPoint), heightAt: planeOf(face) }))
-  return (point, tolerance) => {
+  const nearHeightAt = highestOf(faces, (point, region) => distanceToBoundary(point, region) <= 5)
+  return point => {
     const height = coveredHeightAt(point)
-    if (Number.isFinite(height)) return height
-    const near = planes.filter(({ region }) => distanceToBoundary(point, region) <= tolerance)
-    return near.length > 0 ? Math.max(...near.map(({ heightAt }) => heightAt(point))) : Infinity
+    return Number.isFinite(height) ? height : nearHeightAt(point)
   }
 }
