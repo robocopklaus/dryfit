@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { ceilingOver } from '../../../scripts/reference-geometry.ts'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
 import { sampleProducts, sideboards, wardrobes } from '../../../scripts/sample-furnishings.ts'
+import { sampleHome } from '../../../scripts/sample-home.ts'
 import { boxesInHome, boxesOf, type Piece, type PieceBox, type Room } from '../index.ts'
 
 type CutFace = NonNullable<PieceBox['cutFaces']>[number]
@@ -128,6 +130,51 @@ test('a cut Piece turned by any angle fills the space under the Ceiling and its 
       const litres = litresOf({ cutFaces })
       assert.ok(Math.abs(litres - 0.6 * meanHeight) < 1, `${placed}: ${litres} litres, not ${0.6 * meanHeight}`)
     }
+})
+
+/**
+ * How far the faces are from closing a shape, in mm²: the length of the sum of their areas as vectors along their
+ * normals, which cancel out where they close one.
+ */
+const openingOf = ({ cutFaces = [] }: PieceBox): number => {
+  const rings = cutFaces.flatMap(({ outline, holes }) => [outline, ...holes])
+  const sums = [
+    rings.map(ring => ring.map(([x, y]): Corner => [x, y, 0])),
+    rings.map(ring => ring.map(([, y, z]): Corner => [y, z, 0])),
+    rings.map(ring => ring.map(([x, , z]): Corner => [z, x, 0]))
+  ].map(seen => seen.reduce((sum, ring) => sum + areaFromAbove(ring) / 2, 0))
+  return Math.hypot(...sums)
+}
+
+test('a cut Piece fills the space under the Ceiling in every sample Room, wherever it stands and however it is turned', () => {
+  const [height, cells] = [2700, 20]
+  const middles = Array.from({ length: cells }, (_, i) => (i + 0.5) / cells)
+  const rooms: Room[] = sampleHome.storeys.flatMap(storey => storey.rooms)
+  for (const room of rooms) {
+    const ceilingAt = ceilingOver(room.ceiling)
+    for (const edge of room.footprint.keys())
+      for (const distance of [0, 700, 1500])
+        for (let turn = 0; turn < 360; turn += 7) {
+          const piece = { edge, offset: 400, distance, turn }
+          const placed = `in the ${room.name} at ${JSON.stringify(piece)}`
+          const box = cutBox(room, height, piece)
+          // A strip within the Tolerance along a side may be left out: 5 mm by at most the box's diagonal of 1166 mm.
+          const opening = openingOf(box)
+          assert.ok(opening < 5 * 1166, `${opening} mm² open ${placed}`)
+          const [a = [0, 0], b = [0, 0], , d = [0, 0]] = box.corners
+          const heights = middles.flatMap(s =>
+            middles.map(t => {
+              const [x, y] = [0, 1].map(
+                i => (a[i] ?? 0) + s * ((b[i] ?? 0) - (a[i] ?? 0)) + t * ((d[i] ?? 0) - (a[i] ?? 0))
+              )
+              return Math.min(ceilingAt([x ?? 0, y ?? 0]), height)
+            })
+          )
+          const litres = (0.6 * heights.reduce((sum, z) => sum + z, 0)) / heights.length
+          // Where the Ceiling steps or ends, the cells along it are counted whole.
+          assert.ok(Math.abs(litresOf(box) - litres) < 40, `${litresOf(box)} litres, not ${litres} ${placed}`)
+        }
+  }
 })
 
 test('a cut Piece stays uncut where the Footprint is open to the sky', () => {
