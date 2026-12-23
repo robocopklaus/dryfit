@@ -94,7 +94,7 @@ A **Fixture** hanging below the **Ceiling**, leaving the space beneath it free.
 _Avoid_: Joist, girder
 
 **Plinth**:
-A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leaving the space above it free, such as a tiled stove, a fireplace surround or a boxed-in pipe run or cistern.
+A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leaving the space above it free, such as a tiled stove, a fireplace surround or the boxing around a pipe run or a cistern.
 _Avoid_: Pedestal, block, stove, low fixture
 
 **Stair**:
