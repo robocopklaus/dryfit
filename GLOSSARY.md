@@ -108,7 +108,7 @@ One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has an
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**.
+Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**. A **Product** made to fit under a sloping **Ceiling**, such as a fitted wardrobe, is cut to the **Ceiling**: its box ends at the **Ceiling** wherever that lies below the box's top.
 _Avoid_: Model, article, catalogue item
 
 **Brand**:
