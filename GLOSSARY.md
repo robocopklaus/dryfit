@@ -86,7 +86,7 @@ _Avoid_: Pier, section, segment
 ## Fixtures
 
 **Fixture**:
-A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture and appliances, including a fitted kitchen, a heat pump or a free-standing stove, are never **Fixtures**: placed in a **Furnishing**, each is a **Piece**.
+A fixed part of the building inside a **Room**, under its **Ceiling**, that only building work could remove: a chimney, a column, a **Stair**, a **Beam** or a **Plinth**. A chimney, a column and a **Stair** take up the space from the **Floor** up to the **Ceiling**. Furniture, appliances and sanitary ware, including a fitted kitchen, a heat pump, a free-standing stove or a tiled-in bathtub, are never **Fixtures**: placed in a **Furnishing**, each is a **Piece**.
 _Avoid_: Obstacle, built-in
 
 **Beam**:
@@ -94,7 +94,7 @@ A **Fixture** hanging below the **Ceiling**, leaving the space beneath it free.
 _Avoid_: Joist, girder
 
 **Plinth**:
-A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leaving the space above it free, such as a tiled stove, a fireplace surround or a boxed-in pipe run.
+A **Fixture** standing on the **Floor** and ending below the **Ceiling**, leaving the space above it free, such as a tiled stove, a fireplace surround or the boxing around a pipe run or a cistern.
 _Avoid_: Pedestal, block, stove, low fixture
 
 **Stair**:
@@ -108,7 +108,7 @@ One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has an
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-Furniture or an appliance a **Home** may hold, such as a sideboard, an armchair or a table: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**.
+Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**.
 _Avoid_: Model, article, catalogue item
 
 **Brand**:
