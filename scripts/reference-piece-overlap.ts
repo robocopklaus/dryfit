@@ -4,9 +4,11 @@
 // take several minutes. `seed` is 3 by default; to split the work, start several runs with different seeds. In each
 // valid Room with a Fixture it places a generated box, turned by a random angle half the time, against a random
 // Fixture, and a second box against the first. Then, in each valid Room with a Door or a Passage, it replaces a random
-// one by a `variantOf` it and places a box against its Clearance. Each box comes from a random direction until it
-// touches what it is placed against, then moves on by a few millimetres; or its height is set a few millimetres into
-// the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
+// one by a `variantOf` it and places a box against its Clearance. Last, in each valid Room with a Ceiling it places a box
+// of a Product cut to the Ceiling against a random Clearance, a random Plinth or another box, half the time cut as well,
+// its bottom a few millimetres below the Ceiling there or below the other's top, whichever is lower. Each box comes from a
+// random direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a
+// few millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
 // edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
 // criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
 // than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
@@ -16,80 +18,8 @@
 import { boxesOf, type Piece, type PieceBox, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
-import { ceilingAt, centreOf, distanceToBoundary, isInside, type Point } from './reference-geometry.ts'
-
-/** What a box is placed against: its outline seen from above, its bottom and its top over a point. */
-interface Solid {
-  outline: Point[]
-  bottom: number
-  topAt: (point: Point) => number
-  /** Whether its top is level, so the shared space's height needs checking only once. */
-  isTopLevel: boolean
-}
-
-/** The polygon clipped to the inside of the convex one, by Sutherland and Hodgman. */
-const clipped = (polygon: Point[], convex: Point[]): Point[] => {
-  const area = convex.reduce((sum, [x, y], i) => {
-    const [nextX, nextY] = convex[(i + 1) % convex.length] ?? [x, y]
-    return sum + x * nextY - nextX * y
-  }, 0)
-  const side = ([ax, ay]: Point, [bx, by]: Point, [x, y]: Point): number =>
-    Math.sign(area) * ((bx - ax) * (y - ay) - (by - ay) * (x - ax))
-  return convex.reduce((kept, a, i) => {
-    const b = convex[(i + 1) % convex.length] ?? a
-    return kept.flatMap((point, j) => {
-      const previous = kept.at(j - 1) ?? point
-      const [isIn, isPreviousIn] = [side(a, b, point) >= 0, side(a, b, previous) >= 0]
-      const t = side(a, b, previous) / (side(a, b, previous) - side(a, b, point))
-      const crossing: Point = [previous[0] + t * (point[0] - previous[0]), previous[1] + t * (point[1] - previous[1])]
-      if (isIn) return isPreviousIn ? [point] : [crossing, point]
-      return isPreviousIn ? [crossing] : []
-    })
-  }, polygon)
-}
-
-/** Points of a disc around its centre: the centre and three rings of 24. */
-const discAround = ([x, y]: Point, radius: number): Point[] => [
-  [x, y],
-  ...[radius / 3, (2 * radius) / 3, radius].flatMap(ring =>
-    Array.from({ length: 24 }, (_, k): Point => {
-      const angle = (k * Math.PI) / 12
-      return [x + ring * Math.cos(angle), y + ring * Math.sin(angle)]
-    })
-  )
-]
-
-/**
- * Whether the space the box shares with the solid is more than the tolerance high all over a disc wider than the
- * tolerance seen from above: a disc inside both outlines over which the shared space's top lies more than the tolerance
- * above its bottom, which is level.
- */
-const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
-  const radius = tolerance / 2
-  const bottom = Math.max(box.bottom, solid.bottom)
-  const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
-  const isHighEnough = (centre: Point): boolean =>
-    discAround(centre, radius).every(point => topAt(point) - bottom > tolerance)
-  if (box.top - bottom <= tolerance) return false
-  const shared = clipped(solid.outline, box.corners)
-  if (shared.length < 3) return false
-  const [xs, ys] = [shared.map(([x]) => x), shared.map(([, y]) => y)]
-  for (let x = Math.min(...xs); x <= Math.max(...xs); x += 0.5)
-    for (let y = Math.min(...ys); y <= Math.max(...ys); y += 0.5) {
-      const centre: Point = [x, y]
-      // A centre on the grid stands for those within half a step of it, so one exactly a radius from an outline counts.
-      // The box, with the fewest corners, first.
-      if (
-        [box.corners, solid.outline].some(
-          polygon => !isInside(centre, polygon) || distanceToBoundary(centre, polygon) < radius
-        )
-      )
-        continue
-      if (solid.isTopLevel) return topAt(centre) - bottom > tolerance
-      if (isHighEnough(centre)) return true
-    }
-  return false
-}
+import { ceilingOver, centreOf, isInside, type Point } from './reference-geometry.ts'
+import { isSharingThickly, type Solid } from './reference-shared-space.ts'
 
 /** Which way the path from p through q turns at r: 1 left, −1 right, 0 straight on. */
 const turnAt = ([px, py]: Point, [qx, qy]: Point, [rx, ry]: Point): number =>
@@ -152,7 +82,7 @@ const rooms = generateRooms(Number(process.argv[2] ?? 20000), seed)
   .filter(room => roomSchema.safeParse(room).success)
 type Tally = Record<'checked' | 'turned' | 'reported' | 'agree' | 'withinBoundary' | 'disagree', number>
 const newTally = (): Tally => ({ checked: 0, turned: 0, reported: 0, agree: 0, withinBoundary: 0, disagree: 0 })
-const [counts, clearanceCounts] = [newTally(), newTally()]
+const [counts, clearanceCounts, cutCounts] = [newTally(), newTally(), newTally()]
 
 /** Counts how the domain's verdict and the reference's compare, printing every case they disagree on. */
 const compare = (
@@ -171,13 +101,14 @@ const compare = (
   else if (isSharingThickly(box, solid, 4) !== isSharingThickly(box, solid, 6)) tally.withinBoundary++
   else {
     tally.disagree++
-    console.log(JSON.stringify({ isDomainOverlapping, box, ...details }))
+    const { cutFaces: _cutFaces, ...shown } = box
+    console.log(JSON.stringify({ isDomainOverlapping, box: shown, ...details }))
   }
 }
 
 for (const room of rooms) {
   if (room.fixtures.length === 0) continue
-  const ceilingOver = (point: Point): number => ceilingAt(point, room.ceiling) ?? Infinity
+  const ceilingHeight = ceilingOver(room.ceiling)
   const fixtureIndex = integer(0, room.fixtures.length - 1)
   const fixture = room.fixtures[fixtureIndex]
   if (!fixture) continue
@@ -186,7 +117,7 @@ for (const room of rooms) {
   const isThroughHeight = random() < 0.5
   // Set a few millimetres into the Fixture's height, its outline then crossed deeply, or well into its height.
   const into = nearBoundary()
-  const fixtureTop = fixture.kind === 'plinth' ? fixture.upperEdge : Math.min(...fixture.outline.map(ceilingOver))
+  const fixtureTop = fixture.kind === 'plinth' ? fixture.upperEdge : Math.min(...fixture.outline.map(ceilingHeight))
   const elevation = !isThroughHeight
     ? fixture.kind === 'beam'
       ? Math.max(0, fixture.lowerEdge + integer(50, 300) - product.height)
@@ -215,7 +146,7 @@ for (const room of rooms) {
       : {
           outline: fixture.outline,
           bottom: fixture.kind === 'beam' ? fixture.lowerEdge : 0,
-          topAt: ceilingOver,
+          topAt: ceilingHeight,
           isTopLevel: false
         }
   compare(counts, isDomainOverlapping, box, fixtureSolid, turn !== 0, { fixture, ceiling: room.ceiling })
@@ -285,4 +216,77 @@ for (const room of rooms) {
     { opening, footprint: room.footprint }
   )
 }
-console.log({ fixturesAndPieces: counts, clearances: clearanceCounts })
+
+/** What a cut box is placed against, the only one in the Room, and the other Pieces and Products of the Furnishing. */
+interface CutCase {
+  solid: Solid
+  room: RoomGeometry
+  others: Piece[]
+  products: Product[]
+}
+
+for (const room of rooms) {
+  if (room.ceiling.length === 0) continue
+  const ceilingHeight = ceilingOver(room.ceiling)
+  const emptyRoom: RoomGeometry = { ...room, fixtures: [], openings: [] }
+  const cases: CutCase[] = []
+  const other: Product = { ...randomProduct('Other'), height: 5000, isCutToCeiling: random() < 0.5 }
+  const otherPiece: Piece = {
+    product: 'Other',
+    edge: 0,
+    offset: integer(0, 2500),
+    distance: integer(0, 2500),
+    turn: random() < 0.5 ? 0 : random() * 360,
+    elevation: 0
+  }
+  const [otherBox] = boxesOf(room, { name: 'Other', pieces: [otherPiece] }, [other])
+  if (otherBox)
+    cases.push({
+      solid: { outline: otherBox.corners, bottom: 0, topAt: () => 5000, isTopLevel: true },
+      room: emptyRoom,
+      others: [otherPiece],
+      products: [other]
+    })
+  for (const fixture of room.fixtures)
+    if (fixture.kind === 'plinth') {
+      const { outline, upperEdge } = fixture
+      const solid: Solid = { outline, bottom: 0, topAt: () => upperEdge, isTopLevel: true }
+      cases.push({ solid, room: { ...emptyRoom, fixtures: [fixture] }, others: [], products: [] })
+    }
+  for (const picked of room.openings)
+    if (picked.kind !== 'window') {
+      const opening = variantOf(picked, integer)
+      const outline = clearanceOutlineOf(room, opening)
+      const solid: Solid = { outline, bottom: 0, topAt: () => opening.height, isTopLevel: true }
+      cases.push({ solid, room: { ...emptyRoom, openings: [opening] }, others: [], products: [] })
+    }
+  const picked = cases[integer(0, cases.length - 1)]
+  if (!picked) continue
+  const { solid, others, products } = picked
+  // The Ceiling over a corner of what the box is placed against, or over its middle.
+  const ceilings = [...solid.outline, centreOf(solid.outline)].map(ceilingHeight).filter(Number.isFinite)
+  const height = ceilings[integer(0, ceilings.length - 1)]
+  if (height === undefined) continue
+  const product: Product = { ...randomProduct('Box'), isCutToCeiling: true }
+  const turn = random() < 0.5 ? 0 : random() * 360
+  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0])) - nearBoundary())
+  const piece = placedAgainst(
+    room,
+    { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },
+    product,
+    solid.outline,
+    random() < 0.5 ? integer(50, 400) : nearBoundary()
+  )
+  const [box] = boxesOf(picked.room, { name: 'Cut', pieces: [piece, ...others] }, [product, ...products])
+  if (!box) continue
+  const isDomainOverlapping = box.conflicts.some(({ message }) =>
+    ['pieceRunsIntoPiece', 'pieceRunsIntoFixture', 'pieceBlocksOpening'].includes(message)
+  )
+  const underCeiling: Solid = {
+    ...solid,
+    topAt: point => Math.min(solid.topAt(point), ceilingHeight(point)),
+    isTopLevel: false
+  }
+  compare(cutCounts, isDomainOverlapping, box, underCeiling, turn !== 0, { solid, ceiling: room.ceiling })
+}
+console.log({ fixturesAndPieces: counts, clearances: clearanceCounts, cutPieces: cutCounts })

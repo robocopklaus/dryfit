@@ -181,10 +181,11 @@ export const toScaledPath = (points: Point[]): Path64 =>
 /**
  * The paths' region grown by the tolerance, on scaled coordinates. An offset takes the winding of a
  * group of paths from one of them and shrinks the paths wound the other way, so the union first winds
- * every region the same way.
+ * every region the same way. Its corners are round, so no point lies farther than the tolerance from the region, or
+ * sharp for display, as an arc would leave edges too short to count.
  */
-export const growBy = (paths: Paths64, tolerance: number): Paths64 =>
-  inflatePaths(union(paths, FillRule.NonZero), unitsPerCoordinate * tolerance, JoinType.Round, EndType.Polygon)
+export const growBy = (paths: Paths64, tolerance: number, join = JoinType.Round): Paths64 =>
+  inflatePaths(union(paths, FillRule.NonZero), unitsPerCoordinate * tolerance, join, EndType.Polygon)
 
 /** The region the polygon encloses grown by the tolerance, as polygons. */
 export const grownBy = (polygon: Point[], tolerance: number): Point[][] =>

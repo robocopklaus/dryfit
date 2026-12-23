@@ -21,17 +21,16 @@ export {
   type Segment,
   segmentLength,
   segmentsOf,
-  sharedBorders,
   signedArea,
   stretchWithin
 } from './plane.ts'
+export { heightsAlong, liftedOntoFaces, sidesUnder, solidUnder, stepsBetween } from './solid.ts'
 export {
   heightOnFace,
-  heightsAlong,
   isBelowFaces,
-  isReachingInto,
+  isBelowFacesSomewhere,
   isPlanar,
-  liftedOntoFaces,
+  isReachingInto,
   normalOf,
   type Point3,
   seenFromAbove

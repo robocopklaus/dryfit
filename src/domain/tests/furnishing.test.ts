@@ -86,7 +86,7 @@ test('a Product whose Name another Product of its Home holds, but for case, is r
   assert.ok(sideboard)
 
   rejectsWith(withStudyFurnishings([sideboards], [...sampleProducts, { ...sideboard, name: 'SIDEBOARD' }]), {
-    path: ['products', 6, 'name'],
+    path: ['products', 7, 'name'],
     code: 'custom',
     message: 'nameMustBeUnique'
   })

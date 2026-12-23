@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { isReachingInto } from '../lib/geometry/index.ts'
 import { isCoinciding } from './fixture.ts'
-import { productSchema, type SavedProduct } from './furnishing.ts'
 import { nameSchema, slugOf } from './name.ts'
 import { type Reading, readingOf, shapeIssuesOf } from './issue.ts'
+import { productSchema, type SavedProduct } from './product.ts'
 import type { Room } from './room.ts'
 import { isList, type Storey, type WholeStorey, wholeStoreySchema, withUniqueNames } from './storey.ts'
 import { tolerance } from './tolerance.ts'
@@ -81,7 +81,7 @@ const checkRoomsNotOverlappingInSpace = (
       if (
         above.some(([m, other]) =>
           (checkedRooms[m] ?? []).some(([, upper]) =>
-            isReachingInto(footprint, ceiling, other.elevation - elevation, upper.footprint, tolerance)
+            isReachingInto(footprint, ceiling, other.elevation - elevation, [upper.footprint], tolerance)
           )
         )
       )

@@ -10,21 +10,7 @@ import {
   type Point64,
   union
 } from 'clipper2-ts'
-import {
-  clipLine,
-  clipPolygons,
-  distanceToRegion,
-  growBy,
-  grownBy,
-  type Point,
-  type PolygonWithHoles,
-  type Segment,
-  isThick,
-  segmentsOf,
-  toScaledBoundary,
-  toScaledPath,
-  unitsPerCoordinate
-} from './plane.ts'
+import { clipLine, growBy, type Point, isThick, toScaledBoundary, toScaledPath, unitsPerCoordinate } from './plane.ts'
 
 /** A point with its height. */
 export type Point3 = [number, number, number]
@@ -80,7 +66,7 @@ export const normalOf = (face: Point3[]): Point3 =>
  * without bound; the mean height of its corners if its signed area seen from above is zero, as when it encloses no
  * area, since that plane is then upright or undefined.
  */
-const heightOnPlane = (face: Point3[]): ((point: Point) => number) => {
+export const heightOnPlane = (face: Point3[]): ((point: Point) => number) => {
   const [nx, ny, nz] = normalOf(face)
   const [cx, cy, cz] = face
     .reduce<Vector>(([sumX, sumY, sumZ], [x, y, height]) => [sumX + x, sumY + y, sumZ + height], [0, 0, 0])
@@ -100,100 +86,6 @@ export const heightOnFace = (face: Point3[], tolerance: number): ((point: Point)
   return point => Math.min(Math.max(plane(point), lowest), highest)
 }
 
-/** The face nearest the point seen from above, if there is any. */
-const nearestFace = (point: Point, faces: Point3[][]): Point3[] | undefined => {
-  const distances = faces.map(face => distanceToRegion(point, seenFromAbove(face)))
-  return faces[distances.indexOf(Math.min(...distances))]
-}
-
-/**
- * The faces' heights above the segment seen from above, as points running along it: on the face nearest seen from
- * above, extended where the segment runs under no face. The points bend where the nearest face changes, and step
- * vertically there where the faces' heights differ by more than the tolerance; within it they take the higher one.
- * Empty without faces.
- */
-export const heightsAlong = (segment: Segment, faces: Point3[][], tolerance: number): Point3[] => {
-  const [[ax, ay], [bx, by]] = segment
-  const [dx, dy] = [bx - ax, by - ay]
-  const regions = faces.map(seenFromAbove)
-  // Where the nearest face may change, as fractions of the segment: where a region's corner lies alongside it or its
-  // border crosses it.
-  const fractions = regions.flatMap(region => [
-    ...region.map(([x, y]) => ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)),
-    ...segmentsOf(region).flatMap(([[cx, cy], [ex, ey]]) => {
-      const across = dx * (ey - cy) - dy * (ex - cx)
-      const alongOther = ((cx - ax) * dy - (cy - ay) * dx) / across
-      return alongOther >= 0 && alongOther <= 1 ? [((cx - ax) * (ey - cy) - (cy - ay) * (ex - cx)) / across] : []
-    })
-  ])
-  const breaks = [...new Set([0, ...fractions.filter(fraction => fraction > 0 && fraction < 1), 1])].toSorted(
-    (first, second) => first - second
-  )
-  const pointAt = (fraction: number): Point => [ax + fraction * dx, ay + fraction * dy]
-  // The face nearest the middle of each stretch between breaks, so a stretch under no face takes the nearest one.
-  const stretches = breaks.slice(1).map((end, i) => {
-    const start = breaks[i] ?? 0
-    return { start, end, face: nearestFace(pointAt((start + end) / 2), faces) }
-  })
-  return stretches
-    .flatMap(({ start, end, face }, i) => {
-      if (!face) return []
-      // Stretches under the same face run straight on.
-      const ends = [
-        ...(face === stretches[i - 1]?.face ? [] : [start]),
-        ...(face === stretches[i + 1]?.face ? [] : [end])
-      ]
-      return ends.map((fraction): Point3 => [...pointAt(fraction), heightOnFace(face, tolerance)(pointAt(fraction))])
-    })
-    .reduce<Point3[]>((points, point) => {
-      const previous = points.at(-1)
-      const [x, y, height] = point
-      if (!previous || previous[0] !== x || previous[1] !== y || Math.abs(height - previous[2]) > tolerance)
-        return [...points, point]
-      // The higher height wins, so the points never run below the nearest face.
-      return [...points.slice(0, -1), [x, y, Math.max(height, previous[2])]]
-    }, [])
-}
-
-/** A part of a region and the face it is lifted onto. */
-interface FacePart {
-  part: PolygonWithHoles
-  face: Point3[] | undefined
-}
-
-/** The polygons and holes of the parts, wound so that a fill by non-zero winding keeps the holes empty. */
-const pathsOf = (parts: PolygonWithHoles[]): Point[][] => parts.flatMap(({ outline, holes }) => [outline, ...holes])
-
-/**
- * The region the polygon encloses split by the faces seen from above, each part lifted onto its face, extended: the
- * face it lies under, else one it lies within the tolerance of, as for the heights along a segment, else the one
- * nearest its corners' mean. Each outline runs counterclockwise seen from above and each hole clockwise. Empty without
- * faces.
- */
-export const liftedOntoFaces = (polygon: Point[], faces: Point3[][], tolerance: number): PolygonWithHoles<Point3>[] => {
-  // Each face in turn claims what lies under it, then what lies within the tolerance of it and is still unclaimed.
-  const claims = [
-    ...faces.map(face => ({ face, area: [seenFromAbove(face)] })),
-    ...faces.map(face => ({ face, area: grownBy(seenFromAbove(face), tolerance) }))
-  ]
-  const parts: FacePart[] = []
-  let unclaimed: PolygonWithHoles[] = [{ outline: polygon, holes: [] }]
-  for (const { face, area } of claims) {
-    parts.push(...clipPolygons(ClipType.Intersection, pathsOf(unclaimed), area).map(part => ({ part, face })))
-    unclaimed = clipPolygons(ClipType.Difference, pathsOf(unclaimed), area)
-  }
-  for (const part of unclaimed) {
-    const [sumX, sumY] = part.outline.reduce<Point>(([x, y], [cornerX, cornerY]) => [x + cornerX, y + cornerY], [0, 0])
-    parts.push({ part, face: nearestFace([sumX / part.outline.length, sumY / part.outline.length], faces) })
-  }
-  return parts.flatMap(({ part: { outline, holes }, face }) => {
-    if (!face) return []
-    const heightAt = heightOnFace(face, tolerance)
-    const lift = (points: Point[]): Point3[] => points.map((point): Point3 => [...point, heightAt(point)])
-    return [{ outline: lift(outline), holes: holes.map(lift) }]
-  })
-}
-
 /** A scaled region split into the part a linear function is at least zero over and the part it is below zero. */
 interface Split {
   atLeastZero: Paths64
@@ -205,7 +97,7 @@ interface Split {
  * clipped by each side of its bounding box cut along that line. Both sides share the rounded points of that line, so
  * no sliver lies between the two parts.
  */
-const splitAlong = (region: Paths64, valueAt: (point: Point) => number): Split => {
+export const splitAlong = (region: Paths64, valueAt: (point: Point) => number): Split => {
   const value = ({ x, y }: Point64): number => valueAt([x / unitsPerCoordinate, y / unitsPerCoordinate])
   const { left, top, right, bottom } = getBounds(region.flat())
   const box: Path64 = [
@@ -245,6 +137,25 @@ const heightOnLine = ([[ax, ay, aHeight], [bx, by, bHeight]]: [Point3, Point3]):
 }
 
 /**
+ * Where the height lies more than the tolerance above the faces, on scaled coordinates. Each face counts over its region
+ * grown by the tolerance, as ADR 0001 sets out, and a point under no face is left out.
+ */
+const tooLowUnder = (faces: Point3[][], heightAt: (point: Point) => number, tolerance: number): Paths64 => {
+  const reaches = faces.map(face => {
+    const faceHeightAt = heightOnPlane(face)
+    return splitAlong(
+      growBy([toScaledPath(seenFromAbove(face))], tolerance),
+      point => faceHeightAt(point) + tolerance - heightAt(point)
+    )
+  })
+  return difference(
+    reaches.flatMap(({ belowZero }) => belowZero),
+    reaches.flatMap(({ atLeastZero }) => atLeastZero),
+    FillRule.NonZero
+  )
+}
+
+/**
  * Lies inside or fits: whether no point of the area the points enclose, or of the line two points form, lies more
  * than the tolerance above the faces. The points lie in one plane, which for a line is level across it. Each face
  * counts over its region grown by the tolerance, as ADR 0001 sets out, so the points must not touch the part of those
@@ -253,18 +164,7 @@ const heightOnLine = ([[ax, ay, aHeight], [bx, by, bHeight]]: [Point3, Point3]):
 export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: number): boolean => {
   const [first, second] = points
   const heightAt = first && second && points.length === 2 ? heightOnLine([first, second]) : heightOnPlane(points)
-  const reaches = faces.map(face => {
-    const faceHeightAt = heightOnPlane(face)
-    return splitAlong(
-      growBy([toScaledPath(seenFromAbove(face))], tolerance),
-      point => faceHeightAt(point) + tolerance - heightAt(point)
-    )
-  })
-  const tooLow = difference(
-    reaches.flatMap(({ belowZero }) => belowZero),
-    reaches.flatMap(({ atLeastZero }) => atLeastZero),
-    FillRule.NonZero
-  )
+  const tooLow = tooLowUnder(faces, heightAt, tolerance)
   const outline = seenFromAbove(points)
   return (
     intersect([toScaledPath(outline)], tooLow, FillRule.NonZero).length === 0 &&
@@ -273,15 +173,36 @@ export const isBelowFaces = (points: Point3[], faces: Point3[][], tolerance: num
 }
 
 /**
+ * Lies inside or fits, for a level outline that only has to fit somewhere: whether at some point over the region it lies
+ * at most the tolerance above the faces, or under none.
+ */
+export const isBelowFacesSomewhere = (
+  outline: Point[],
+  faces: Point3[][],
+  height: number,
+  region: Point[],
+  tolerance: number
+): boolean => {
+  const within = intersect([toScaledPath(outline)], [toScaledPath(region)], FillRule.NonZero)
+  return (
+    difference(
+      within,
+      tooLowUnder(faces, () => height, tolerance),
+      FillRule.NonZero
+    ).length > 0
+  )
+}
+
+/**
  * No overlap: whether, within the outline, the part where the faces lie more than the tolerance above the height, or
- * that no face covers, overlaps the region by more than the tolerance. Each face counts over its own region seen from
- * above, on its plane.
+ * that no face covers, overlaps the regions by more than the tolerance. Each face counts over its own region seen from
+ * above, on its plane. Regions that overlap must run the same way.
  */
 export const isReachingInto = (
   outline: Point[],
   faces: Point3[][],
   height: number,
-  region: Point[],
+  regions: Point[][],
   tolerance: number
 ): boolean => {
   const covers = faces.map(face => union([toScaledPath(seenFromAbove(face))], FillRule.NonZero))
@@ -291,6 +212,6 @@ export const isReachingInto = (
   })
   const outlinePath = [toScaledPath(outline)]
   const uncovered = difference(outlinePath, covers.flat(), FillRule.NonZero)
-  const within = intersect(outlinePath, [toScaledPath(region)], FillRule.NonZero)
+  const within = intersect(outlinePath, regions.map(toScaledPath), FillRule.NonZero)
   return isThick(intersect([...above, ...uncovered], within, FillRule.NonZero), tolerance)
 }

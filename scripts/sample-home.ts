@@ -10,7 +10,8 @@ import {
   sideboards,
   sideTables,
   stoveShelf,
-  summerSeating
+  summerSeating,
+  wardrobes
 } from './sample-furnishings.ts'
 
 /**
@@ -41,7 +42,7 @@ export const sampleHome: WholeHome = {
         {
           ...atticStudy,
           floorFinish: lightOak,
-          furnishings: [sideboards, readingCorner]
+          furnishings: [sideboards, readingCorner, wardrobes]
         },
         { ...atticBedroom, furnishings: [sideTables] }
       ]

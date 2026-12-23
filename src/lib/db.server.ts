@@ -100,11 +100,13 @@ export const saveProduct = async (
   executor: Executor = db
 ): Promise<string> => {
   const { id, model: _path, ...fields } = productSchema.parse(input)
-  // Null, not left out, so a Product saved again without a Brand, a colour or a model loses the one it had.
+  // Null or false, not left out, so a Product saved again without a Brand, a colour or a model loses the one it had, and
+  // one saved again without being cut to the Ceiling is no longer.
   const values = {
     homeId,
     slug: slugOf(fields.name),
     ...fields,
+    isCutToCeiling: fields.isCutToCeiling ?? false,
     brand: fields.brand ?? null,
     colour: fields.colour ?? null,
     model: modelBytes ?? null
@@ -142,11 +144,15 @@ interface ProductRow extends Omit<typeof product.$inferSelect, 'model'> {
   hasModel: boolean
 }
 
-/** Reshapes a row into a Product without validating it again, leaving out a Brand or a colour it has none of. */
-const toProduct = ({ homeId: _homeId, brand, colour, ...fields }: ProductRow): SavedProduct => ({
+/**
+ * Reshapes a row into a Product without validating it again, leaving out a Brand or a colour it has none of, and that it
+ * is cut to the Ceiling where it is not.
+ */
+const toProduct = ({ homeId: _homeId, brand, colour, isCutToCeiling, ...fields }: ProductRow): SavedProduct => ({
   ...fields,
   ...(brand === null ? {} : { brand }),
-  ...(colour === null ? {} : { colour })
+  ...(colour === null ? {} : { colour }),
+  ...(isCutToCeiling ? { isCutToCeiling } : {})
 })
 
 /** Reshapes a row into a Furnishing without validating it again. */

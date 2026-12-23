@@ -8,7 +8,7 @@
 // reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
 import { type Room, roomSchema, wholeHomeSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { ceilingAt, isInside, type Point, type Point3 } from './reference-geometry.ts'
+import { ceilingOver, isInside, type Point, type Point3 } from './reference-geometry.ts'
 
 const step = 0.5
 
@@ -25,13 +25,13 @@ const isReaching = (lower: Room, upper: Room, elevation: number, tolerance: numb
   ]
   if (left >= right || front >= back) return false
   const [columns, rows] = [Math.ceil((right - left) / step), Math.ceil((back - front) / step)]
+  const ceilingHeight = ceilingOver(lower.ceiling)
   const reaching = new Uint8Array(columns * rows)
   for (let i = 0; i < columns; i++)
     for (let j = 0; j < rows; j++) {
       const point: Point = [left + (i + 0.5) * step, front + (j + 0.5) * step]
       if (!isInside(point, lower.footprint) || !isInside(point, upper.footprint)) continue
-      const height = ceilingAt(point, lower.ceiling)
-      if (height === undefined || height > elevation + tolerance) reaching[i * rows + j] = 1
+      if (ceilingHeight(point) > elevation + tolerance) reaching[i * rows + j] = 1
     }
   const radius = tolerance / 2 / step
   const offsets: Point[] = []
@@ -103,9 +103,8 @@ for (let n = 0; n < 1500; n++) {
       Math.hypot(corner[0] - ux, corner[1] - uy) < Math.hypot(best[0] - ux, best[1] - uy) ? corner : best,
     [Infinity, Infinity]
   )
-  const height =
-    ceilingAt([(ux + nearest[0]) / 2, (uy + nearest[1]) / 2], lower.ceiling) ??
-    Math.max(...lower.ceiling.flat().map(([, , z]) => z))
+  const ceilingHeight = ceilingOver(lower.ceiling)([(ux + nearest[0]) / 2, (uy + nearest[1]) / 2])
+  const height = Number.isFinite(ceilingHeight) ? ceilingHeight : Math.max(...lower.ceiling.flat().map(([, , z]) => z))
   const elevation = Math.round(height + uniform(-20, 20))
   if (elevation <= 0) continue
   const home = {

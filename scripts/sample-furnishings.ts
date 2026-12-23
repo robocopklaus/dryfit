@@ -19,7 +19,8 @@ export const sampleProducts: Product[] = [
   { name: 'Side table', width: 450, depth: 450, height: 550 },
   { name: 'Tall cabinet', width: 600, depth: 600, height: 2000 },
   { name: 'Shelf', width: 800, depth: 250, height: 300 },
-  { name: 'Bench', width: 1500, depth: 500, height: 450 }
+  { name: 'Bench', width: 1500, depth: 500, height: 450 },
+  { name: 'Wardrobe', width: 1400, depth: 600, height: 2000, isCutToCeiling: true }
 ]
 
 /** In the Study, the Sideboard standing against the 800 mm knee wall, under the slope rising 1 mm per mm away from it. */
@@ -39,6 +40,20 @@ export const readingCorner: Furnishing = {
     { product: 'Sideboard', edge: 0, offset: 600, distance: 0, turn: 0, elevation: 200 },
     { product: 'Armchair', edge: 0, offset: 2100, distance: 1200, turn: 45, elevation: 0 },
     { product: 'Side table', edge: 0, offset: 1600, distance: 1400, turn: 0, elevation: 0 }
+  ]
+}
+
+/**
+ * In the Study, the Wardrobe twice, cut to the Ceiling: against the gable Wall beside its Window, where the slope rises
+ * from 800 to 2200 along its width, so its top slopes and then runs level at 2000, and against the north knee wall, where
+ * the slope rises from 800 at its back to 1400 at its front, so it never reaches its height. Its Name sorts after the
+ * others', so the Storey's and the Home's pages, which show each Room's first Furnishing by Name, keep showing that one.
+ */
+export const wardrobes: Furnishing = {
+  name: 'Wardrobes',
+  pieces: [
+    { product: 'Wardrobe', edge: 1, offset: 0, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Wardrobe', edge: 2, offset: 1000, distance: 0, turn: 0, elevation: 0 }
   ]
 }
 
