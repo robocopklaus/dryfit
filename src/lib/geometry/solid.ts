@@ -1,5 +1,15 @@
 /** What stands under faces in space, for display: heights along a segment, regions lifted onto the faces and solids. */
-import { ClipType, difference, EndType, FillRule, inflatePaths, intersect, JoinType, type Paths64 } from 'clipper2-ts'
+import {
+  ClipType,
+  difference,
+  EndType,
+  FillRule,
+  inflatePaths,
+  intersect,
+  JoinType,
+  type Paths64,
+  union
+} from 'clipper2-ts'
 import {
   clipPolygons,
   distanceToRegion,
@@ -169,13 +179,14 @@ const miterLimit = 20
 
 /**
  * The scaled region shrunk and grown again, so what rounding leaves along a slanted edge vanishes, also a spike that
- * hangs on a larger part.
+ * hangs on a larger part. The union first joins a hole that touches the outline to it: an offset may take such a hole
+ * for a region of its own and drop it.
  */
 const withoutSlivers = (region: Paths64): Paths64 =>
   [-rounding / 2, rounding / 2].reduce(
     (paths, distance) =>
       inflatePaths(paths, unitsPerCoordinate * distance, JoinType.Miter, EndType.Polygon, miterLimit),
-    region
+    union(region, FillRule.NonZero)
   )
 
 /** The scaled region's polygons, but those no thicker than the tolerance. */

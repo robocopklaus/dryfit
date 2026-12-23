@@ -6,9 +6,10 @@
  * reports one that lies too high, or that nothing uses any more.
  */
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import test from 'node:test'
+import { fileNamed, root, sourcesIn, src } from './source-files.ts'
 
 /** A file some source file imports, and the directory that importing file counts as. */
 interface Use {
@@ -21,23 +22,16 @@ interface Misplacement {
   expected: string
 }
 
-const root = join(import.meta.dirname, '..')
-const src = join(root, 'src')
 const routes = join(src, 'routes')
 const components = join(src, 'components')
 const ui = join(components, 'ui')
-
-const sourcesIn = (dir: string): string[] =>
-  readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter(file => /\.tsx?$/.test(file))
-    .map(file => join(dir, file))
 
 /** The files an import, an `export … from` or an `import()` in `file` names by a relative or `@/` path. */
 const importsOf = (file: string): string[] =>
   [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)]
     .map(([, specifier]) => specifier)
     .filter(specifier => specifier.startsWith('.') || specifier.startsWith('@/'))
-    .map(specifier => (specifier.startsWith('@/') ? join(src, specifier.slice(2)) : join(dirname(file), specifier)))
+    .map(specifier => fileNamed(specifier, file))
 
 const isTest = (file: string): boolean => file.includes('.test.')
 

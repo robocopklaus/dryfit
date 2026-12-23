@@ -3,8 +3,8 @@ import { test } from 'node:test'
 import { objectionTo } from './guard-pr-images.ts'
 
 const files = new Map([
-  ['/tmp/plain.md', "The Study's Plan, ![before](https://github.com/user-attachments/assets/1)"],
-  ['/tmp/images.md', '| ![wide](/tmp/a.png) | ![narrow](/tmp/b.png) |']
+  ['/tmp/plain.md', "The Study's Plan, ![before](https://github.com/user-attachments/assets/1), as `![x](y.png)`"],
+  ['/tmp/images.md', '| ![wide](/tmp/a.png) | ![edge [1] "x"](/tmp/b.png "Narrow") |']
 ])
 
 const objection = (command: string): string | undefined =>
@@ -15,42 +15,62 @@ const objection = (command: string): string | undefined =>
   })
 
 const missing = (...paths: string[]): string =>
-  `The body shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach ${path}`).join(' ')}`
+  `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
 
-test('a body whose images are all attached or already uploaded may be published', () => {
-  assert.equal(objection('gh pr create --title "feat: x" --body-file /tmp/plain.md'), undefined)
-  assert.equal(
-    objection('gh pr edit 348 --body-file "/tmp/images.md" --attach /tmp/a.png --attach=/tmp/b.png'),
-    undefined
-  )
-  assert.equal(objection("gh pr edit -F /tmp/images.md --attach '/tmp/a.png#Wide' --attach /tmp/b.png"), undefined)
-  assert.equal(objection('gh pr comment 348 --body "![a](/tmp/a.png)" --attach /tmp/a.png'), undefined)
+test('text whose images are all attached or already uploaded may be published', () => {
+  for (const command of [
+    'gh pr create --title "feat: x" --body-file /tmp/plain.md',
+    'gh pr edit 348 --body-file "/tmp/images.md" --attach /tmp/a.png --attach=/tmp/b.png',
+    "gh pr edit -F /tmp/images.md --attach '/tmp/a.png#Wide' --attach /tmp/b.png",
+    'gh pr comment 348 --body "![a](./a.png) ![b](</tmp/b c.png>)" --attach a.png --attach "/tmp/b c.png"'
+  ])
+    assert.equal(objection(command), undefined, command)
 })
 
-test('a body with an image that is not attached is named with the flags that attach it', () => {
+test('an image that is not attached is named with the flag that attaches it', () => {
   assert.equal(objection('gh pr create --body-file /tmp/images.md --attach /tmp/a.png'), missing('/tmp/b.png'))
-  assert.equal(objection('gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
+  assert.equal(objection('gh -R o/r pr new \\\n  --draft -F /tmp/images.md'), missing('/tmp/a.png', '/tmp/b.png'))
+  assert.equal(objection('git push; gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
 })
 
 test('attachments in a variable count as missing, as the hook cannot tell what it holds', () => {
   assert.equal(objection('gh pr edit 348 --body-file /tmp/images.md $IMAGES'), missing('/tmp/a.png', '/tmp/b.png'))
 })
 
-test('a body in a heredoc is read too, whatever apostrophes it holds', () => {
-  const command = "gh pr create --body-file - <<EOF\nThe Study's Plan: ![a](/tmp/a.png)\nEOF"
+test('an attachment of another command in the same call does not count', () => {
+  const command = 'gh pr comment 1 --body x --attach /tmp/a.png && gh pr comment 2 --body "![a](/tmp/a.png)"'
 
   assert.equal(objection(command), missing('/tmp/a.png'))
-  assert.equal(objection(command.replace('-file -', '-file - --attach /tmp/a.png')), undefined)
+})
+
+test('a heredoc that is the body or writes the body file is read, whatever apostrophes it holds', () => {
+  const text = "The Study's Plan: ![a]($DIR/a.png)"
+  for (const command of [
+    `gh pr create --body-file - <<EOF\n${text}\nEOF`,
+    `gh pr create --body "$(cat <<'EOF'\n${text}\nEOF\n)"`,
+    `cat > $DIR/pr.md <<E\n${text}\nE\ngh pr create --body-file $DIR/pr.md`,
+    `cat <<E >"/tmp/plain.md"\n${text}\nE\ngh pr create --body-file /tmp/plain.md`
+  ]) {
+    assert.equal(objection(command), missing('$DIR/a.png'), command)
+    assert.equal(objection(command.replace('pr create', 'pr create --attach $DIR/a.png')), undefined, command)
+  }
 })
 
 test('a body file the hook cannot read, such as one behind a variable, is refused', () => {
   assert.equal(
-    objection('gh pr create --body-file $T/pr.md'),
-    'Cannot read the body file $T/pr.md: write it in a command before this one, and give its full path without a variable.'
+    objection('gh pr create --body-file $DIR/pr.md'),
+    'Cannot read the body file $DIR/pr.md: give its full path, without a variable.'
   )
 })
 
-test('a command that publishes no pull request text is left alone', () => {
-  assert.equal(objection('gh pr view 348 --json body'), undefined)
-  assert.equal(objection('cat > /tmp/x.md <<EOF\n![a](/tmp/a.png)\nEOF'), undefined)
+test('a command that publishes no text of a pull request is left alone', () => {
+  for (const command of [
+    'gh pr view 348 --json body',
+    'cat > /tmp/x.md <<EOF\n![a](/tmp/a.png)\nEOF',
+    'git commit -F message.txt && gh pr create --fill',
+    'gh pr edit 3 -F /tmp/plain.md && gh pr view 3 | grep -F github.com',
+    'git commit -m "gh pr create shows ![a](/tmp/a.png)"',
+    'gh issue create --body "![a](/tmp/a.png)"'
+  ])
+    assert.equal(objection(command), undefined, command)
 })
