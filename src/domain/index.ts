@@ -7,18 +7,16 @@ export {
   type Furnishing,
   furnishingSchema,
   type FurnishingProduct,
-  type Piece,
   type PieceBox,
-  type Product,
-  productSchema,
   productsOf,
-  type SavedFurnishing,
-  type SavedProduct
+  type SavedFurnishing
 } from './furnishing.ts'
 export { groundOf } from './ground.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'
 export { isInWall, leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
+export type { Piece } from './piece.ts'
+export { type Product, productSchema, type SavedProduct } from './product.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
   boxesInHome,

@@ -1,68 +1,12 @@
 import { z } from 'zod'
-import {
-  fromFrameOf,
-  hasThickOverlapWith,
-  isBelowFaces,
-  isInside,
-  isReachingInto,
-  type Point,
-  type Point3,
-  segmentLength,
-  segmentsOf
-} from '../lib/geometry/index.ts'
+import { hasThickOverlapWith, isBelowFaces, isInside, isReachingInto, type Point3 } from '../lib/geometry/index.ts'
 import { clearanceOf, type OpeningWithClearance } from './clearance.ts'
-import { colourSchema } from './colour.ts'
 import type { Fixture } from './fixture.ts'
-import { letterOrDigit, nameSchema, slugOf } from './name.ts'
+import { nameSchema } from './name.ts'
+import { type BoxInPlace, boxInPlaceOf, pieceSchema } from './piece.ts'
+import { type Product, productNamed } from './product.ts'
 import type { RoomGeometry } from './room.ts'
-import { millimetres, tolerance } from './tolerance.ts'
-
-/** A size of a Product, saved in an integer column of its own. */
-const size = z.int32().positive()
-
-/**
- * A Product of a Home: its optional Brand, its box in millimetres, an optional colour as `#rrggbb` and an optional
- * model, the path of a GLB file relative to the Home's file. The scripts read the file, as the domain layer sees only
- * its path.
- */
-export const productSchema = z.strictObject({
-  id: z.uuid().optional(),
-  name: nameSchema,
-  // A letter or digit, as a Name needs, but no Name: many Products share one Brand.
-  brand: z.string().regex(letterOrDigit, 'brandMustContainLetterOrDigit').optional(),
-  width: size,
-  depth: size,
-  height: size,
-  colour: colourSchema.optional(),
-  model: z.string().optional()
-})
-
-export type Product = z.infer<typeof productSchema>
-
-/** A saved Product, which always carries its id and slug, and in place of its model's path whether it has one. */
-export interface SavedProduct extends Omit<Product, 'model'> {
-  id: string
-  slug: string
-  hasModel: boolean
-}
-
-const notNegative = millimetres.nonnegative()
-
-/**
- * A Piece: the Product it is, by Name, set out from an edge of its Room's Footprint by the edge index. Its back runs
- * along the edge from `offset` past the edge's first corner, `distance` in from the edge on the Room's side. It is
- * turned about its centre by `turn` degrees counterclockwise seen from above, its underside `elevation` above the Floor.
- */
-const pieceSchema = z.strictObject({
-  product: nameSchema,
-  edge: z.int(),
-  offset: notNegative,
-  distance: notNegative.default(0),
-  turn: z.number().default(0),
-  elevation: notNegative.default(0)
-})
-
-export type Piece = z.infer<typeof pieceSchema>
+import { tolerance } from './tolerance.ts'
 
 export const furnishingSchema = z.strictObject({
   id: z.uuid().optional(),
@@ -77,10 +21,6 @@ export interface SavedFurnishing extends Furnishing {
   id: string
   slug: string
 }
-
-/** The Product a Piece names, matched by Name, or undefined when its Home holds none. */
-const productNamed = <TProduct extends Product>(products: TProduct[], name: string): TProduct | undefined =>
-  products.find(({ name: other }) => slugOf(other) === slugOf(name))
 
 /** A Product of a Furnishing, with how many of its Pieces are it. */
 export interface FurnishingProduct<TProduct extends Product = Product> {
@@ -104,20 +44,6 @@ export const productsOf = <TProduct extends Product>(
   return [...counts].map(([product, count]) => ({ product, count }))
 }
 
-/** A Piece's box in place, with the Product it is. */
-interface BoxInPlace<TProduct extends Product = Product> {
-  product: TProduct
-  /**
-   * The box seen from above, x and y as in the Footprint, counterclockwise from the end of its back nearer its edge's
-   * first corner before it is turned.
-   */
-  corners: Point[]
-  /** Its underside, up from the Floor. */
-  bottom: number
-  /** Its top, up from the Floor. */
-  top: number
-}
-
 /** A box in place, with the index of its Piece among the Pieces of its Furnishing, as a Piece may have no box. */
 interface IndexedBox<TProduct extends Product> {
   piece: number
@@ -126,34 +52,14 @@ interface IndexedBox<TProduct extends Product> {
 
 /** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without what it runs into or blocks. */
 const boxesInPlaceOf = <TProduct extends Product>(
-  { footprint }: RoomGeometry,
+  room: RoomGeometry,
   { pieces }: Furnishing,
   products: TProduct[]
 ): IndexedBox<TProduct>[] =>
-  pieces.flatMap(({ product: name, edge, offset, distance, turn, elevation }, piece) => {
-    const product = productNamed(products, name)
-    const segment = segmentsOf(footprint)[edge]
-    if (!product || !segment || segmentLength(segment) === 0) return []
-    const { width, depth, height } = product
-    // In the edge's frame, how far along it and how far to its right.
-    const toPlan = fromFrameOf(segment)
-    const [near, far, back, front] = [offset, offset + width, -distance, -distance - depth]
-    const unturned = (
-      [
-        [near, back],
-        [far, back],
-        [far, front],
-        [near, front]
-      ] satisfies Point[]
-    ).map(toPlan)
-    const [cx, cy] = toPlan([offset + width / 2, -distance - depth / 2])
-    const radians = (turn * Math.PI) / 180
-    const [cos, sin] = [Math.cos(radians), Math.sin(radians)]
-    const corners = unturned.map(([x, y]): Point => [
-      cx + (x - cx) * cos - (y - cy) * sin,
-      cy + (x - cx) * sin + (y - cy) * cos
-    ])
-    return [{ piece, box: { product, corners, bottom: elevation, top: elevation + height } }]
+  pieces.flatMap((placed, piece) => {
+    const product = productNamed(products, placed.product)
+    const box = product && boxInPlaceOf(room, placed, product)
+    return box ? [{ piece, box }] : []
   })
 
 /** A Piece reaching out of its Room, as the message key a UI renders. */
