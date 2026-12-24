@@ -57,7 +57,7 @@ A barrier of a given height along an **Open edge**.
 _Avoid_: Balustrade, parapet
 
 **Finish**:
-How a **Room**'s **Floor**, one of its **Walls**, its **Ceiling** or one of its **Fixtures** looks once built, such as oak parquet or white paint: a colour, what it is called, if anything, and for a **Floor** or a **Wall** laid with boards or tiles, their size and which way they run. It belongs to the **Room**, the same in all its **Furnishings**, as only building work changes it.
+How a **Room**'s **Floor**, one of its **Walls**, its **Ceiling** or one of its **Fixtures** looks once built, such as oak parquet or white paint: a colour and, where given, what it is called and, for a **Floor** or a **Wall** laid with boards or tiles, their size, and on a **Floor** which way they run. It belongs to the **Room**, the same in all its **Furnishings**, as only building work changes it.
 _Avoid_: Material, covering, surface, coating
 
 ## Openings
