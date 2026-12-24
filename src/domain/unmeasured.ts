@@ -16,7 +16,7 @@ export interface UnmeasuredSizes {
   readonly isFloorAreaUnmeasured: boolean
 }
 
-const isUnmeasured = (part: Opening | Fixture): boolean => 'isMeasured' in part && part.isMeasured === false
+export const isUnmeasured = (part: Opening | Fixture): boolean => 'isMeasured' in part && part.isMeasured === false
 
 /**
  * A size is Unmeasured once an Unmeasured part enters it: an edge's length its Footprint, an Opening's width the
