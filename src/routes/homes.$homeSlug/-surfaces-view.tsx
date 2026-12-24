@@ -4,6 +4,7 @@ import { ClientOnly } from '@tanstack/react-router'
 import { type ComponentRef, type ReactNode, useLayoutEffect, useRef } from 'react'
 import { Box3, Matrix4, Path, Shape, Vector2, Vector3, type Vector3Tuple } from 'three'
 import type { Surface } from '@/domain/index.ts'
+import { type Look, lookOf, PrototypeSwitcher, useLook } from './-prototype-finishes.tsx'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 
 interface SurfacesViewProps {
@@ -98,14 +99,18 @@ export const FlatMesh = ({ polygon, children }: FlatMeshProps) => {
 
 interface SurfaceMeshProps {
   readonly surface: Surface
+  readonly look: Look
 }
 
-const SurfaceMesh = ({ surface }: SurfaceMeshProps) => {
+const SurfaceMesh = ({ surface, look }: SurfaceMeshProps) => {
+  const { colour, map } = lookOf(surface, look)
   const offset = offsets[surface.term] ?? 1
   return (
     <FlatMesh polygon={{ outline: surface.corners, holes: surface.holes }}>
       <meshStandardMaterial
-        color={surface.colour ?? tokenColour(surface.term)}
+        key={map?.uuid ?? 'plain'}
+        map={map ?? null}
+        color={colour ?? tokenColour(surface.term)}
         polygonOffset
         polygonOffsetFactor={offset}
         polygonOffsetUnits={offset}
@@ -159,6 +164,7 @@ const Orbit = ({ centre }: OrbitProps) => {
  * space below the page's header, behind what the page shows in its top left corner.
  */
 export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
+  const look = useLook()
   const bounds = new Box3().setFromPoints(
     framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
@@ -169,14 +175,19 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
     <div className="absolute inset-0">
+      <PrototypeSwitcher look={look} />
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
       <ClientOnly fallback={<div aria-busy="true" />}>
-        <Canvas camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
-          <ambientLight intensity={0.9} />
-          <directionalLight position={[4, 10, 7]} intensity={2.5} />
+        <Canvas
+          key={look.light}
+          flat={look.light === 'even'}
+          camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}
+        >
+          <ambientLight intensity={look.light === 'even' ? 2.3 : 0.9} />
+          <directionalLight position={[4, 10, 7]} intensity={look.light === 'even' ? 0.95 : 2.5} />
           <group rotation-x={-Math.PI / 2} scale={0.001}>
             {surfaces.map((surface, i) => (
-              <SurfaceMesh key={i} surface={surface} />
+              <SurfaceMesh key={i} surface={surface} look={look} />
             ))}
             {children}
           </group>
