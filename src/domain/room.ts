@@ -125,7 +125,8 @@ const checkCriteria = (
   report: (path: PropertyKey[], message: string) => void
 ): void => {
   // An unknown key leaves the rest intact, as the criteria read the Room as it came.
-  const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues))
+  // No criterion reads a Finish, so one with an issue leaves the rest of its edge or Fixture to read.
+  const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues).filter(({ path }) => !path?.includes('finish')))
 
   const isFootprintUsable =
     isWhole('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))

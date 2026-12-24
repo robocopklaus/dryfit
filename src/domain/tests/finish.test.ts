@@ -92,6 +92,24 @@ test('a Finish no surface shows is accepted, for the Walls of a Room without one
   assert.deepEqual(roomSchema.parse(terrace), terrace)
 })
 
+test('a Finish with an issue hides no other issue of its Room, as no criterion reads it', () => {
+  const [column] = atticStudy.fixtures
+  assert.ok(column)
+  const finish = { colour: 'oak' }
+  rejectsWith(
+    {
+      ...atticStudy,
+      // The Door sits in the edge that is open.
+      edges: [{ kind: 'wall', finish }, wall, wall, openEdge],
+      fixtures: [{ ...column, finish, outline: column.outline.map(([x, y]) => [x + 5000, y]) }]
+    },
+    { path: ['edges', 0, 'finish', 'colour'], message: 'colourMustBeHexTriplet' },
+    { path: ['fixtures', 0, 'finish', 'colour'], message: 'colourMustBeHexTriplet' },
+    { path: ['openings', 0], message: 'openingsMustSitInWall' },
+    { path: ['fixtures', 0], message: 'fixturesMustLieInsideFootprint' }
+  )
+})
+
 test('a Finish on an Open edge is rejected', () => {
   const [front, ...others] = coveredBalcony.edges
   rejectsWith(
@@ -104,6 +122,12 @@ test('a Finish on an Open edge is rejected', () => {
 const coloursOf = (surfaces: Surface[], term: Surface['term']): Surface['colour'][] =>
   surfaces.filter(surface => surface.term === term).map(({ colour }) => colour)
 
+/** The Room's surfaces, alone and in its Home's frame. */
+const surfacesBothWays = (room: Room): Surface[][] => {
+  const saved: SavedRoom = { id: '', slug: '', ...room, furnishings: [] }
+  return [surfacesOf(room), surfacesInHome({ id: '', slug: '', name: 'Storey', elevation: 2800, rooms: [saved] })]
+}
+
 /** The Study with every Finish it may take, its gable Wall's own among them. */
 const finishedStudy: Room = {
   ...atticStudy,
@@ -115,9 +139,7 @@ const finishedStudy: Room = {
 }
 
 test("each surface of a Room shows its Finish's colour, a Wall with a Finish of its own that one's, alone and in the Home's frame", () => {
-  const saved: SavedRoom = { id: '', slug: 'study', ...finishedStudy, furnishings: [] }
-  const attic = { id: '', slug: 'attic', name: 'Attic', elevation: 2800, rooms: [saved] }
-  for (const surfaces of [surfacesOf(finishedStudy), surfacesInHome(attic)]) {
+  for (const surfaces of surfacesBothWays(finishedStudy)) {
     assert.deepEqual(coloursOf(surfaces, 'floor'), ['#d8b98a'])
     assert.deepEqual(coloursOf(surfaces, 'wall'), ['#ffffff', '#ffffff', '#ffffff', '#a3b18a'])
     assert.deepEqual(coloursOf(surfaces, 'ceiling'), ['#ffffff', '#ffffff', '#ffffff'])
@@ -127,8 +149,8 @@ test("each surface of a Room shows its Finish's colour, a Wall with a Finish of 
 })
 
 test("a stepped Ceiling shows its Finish's colour on every face and on the step between them", () => {
-  const surfaces = surfacesOf({ ...kitchenDiner, ceilingFinish: whitePaint })
-  assert.deepEqual(coloursOf(surfaces, 'ceiling'), ['#ffffff', '#ffffff', '#ffffff'])
+  for (const surfaces of surfacesBothWays({ ...kitchenDiner, ceilingFinish: whitePaint }))
+    assert.deepEqual(coloursOf(surfaces, 'ceiling'), ['#ffffff', '#ffffff', '#ffffff'])
 })
 
 test("a Fixture shows its own Finish's colour alone, never another's or the Walls'", () => {
@@ -145,14 +167,11 @@ test("a Fixture shows its own Finish's colour alone, never another's or the Wall
 })
 
 test('a Railing shows no colour of a Finish', () => {
-  const surfaces = surfacesOf({
-    ...coveredBalcony,
-    floorFinish: lightOak,
-    wallFinish: whitePaint,
-    ceilingFinish: whitePaint
-  })
-  assert.deepEqual(coloursOf(surfaces, 'wall'), ['#ffffff'])
-  assert.deepEqual(coloursOf(surfaces, 'railing'), [undefined, undefined, undefined])
+  const balcony = { ...coveredBalcony, floorFinish: lightOak, wallFinish: whitePaint, ceilingFinish: whitePaint }
+  for (const surfaces of surfacesBothWays(balcony)) {
+    assert.deepEqual(coloursOf(surfaces, 'wall'), ['#ffffff'])
+    assert.deepEqual(coloursOf(surfaces, 'railing'), [undefined, undefined, undefined])
+  }
 })
 
 test('no surface shows a colour in a Room without a Finish', () => {

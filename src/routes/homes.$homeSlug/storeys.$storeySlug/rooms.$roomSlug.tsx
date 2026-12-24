@@ -127,7 +127,7 @@ const finishLinesOf = (room: SavedRoom): string[] => {
 }
 
 /**
- * The Room in 3D, over it what its Finishes are called, or as its Plan, which names its Floor's itself, and empty or holding
+ * The Room in 3D, over it what its Finishes are called, or as its Plan, which itself says what the Floor's is called, and empty or holding
  * the Pieces of the Furnishing `furnishing` names, with a switch for each choice; and beside it, while it shows a
  * Furnishing, the Furnishing's Name over the Pieces that do not fit and its Products.
  */

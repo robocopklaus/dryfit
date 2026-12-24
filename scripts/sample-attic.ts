@@ -7,7 +7,7 @@ import { wall } from './sample-data.ts'
 export const lightOak: Finish = { colour: '#d8b98a', description: 'Light oak parquet' }
 /** Its Walls' but one, and its Ceiling's. */
 export const whitePaint: Finish = { colour: '#ffffff', description: 'White paint' }
-/** Its gable Wall's that faces the camera. */
+/** Its gable Wall's with the Door, which a 3D view shows from where its camera starts. */
 export const sageGreenPaint: Finish = { colour: '#a3b18a', description: 'Sage green paint' }
 /** Its column's. */
 export const oak: Finish = { colour: '#b08d57', description: 'Oak' }

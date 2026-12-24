@@ -29,7 +29,10 @@ const descriptionsIn = (finishes: (Finish | undefined)[]): string[] => [
   ...new Set(finishes.flatMap(finish => finish?.description ?? []))
 ]
 
-/** What the Finishes the Room's surfaces show are called, the Walls' in the order of the edges. */
+/**
+ * What the Room's Finishes are called: the Walls' in the order of the edges, leaving out the one for all Walls where
+ * each has its own, and the Ceiling's only where there is one.
+ */
 export const finishDescriptionsOf = (room: Room): FinishDescriptions => ({
   floor: descriptionsIn([room.floorFinish]),
   walls: descriptionsIn(wallFinishesOf(room)),
