@@ -52,7 +52,7 @@ test('a Piece under open sky reaches no Ceiling however high it hangs', () => {
   assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, elevation: 5000 }), [])
 })
 
-test("of the sample Home's Pieces, only the Reading corner's, the Summer seating's, the Tall cabinets of the Tight pantry, one of the Wardrobes and the Window seat's Armchair do not fit, each overlap reported once per Piece", () => {
+test("of the sample Home's Pieces, only the Reading corner's, the Summer seating's, the Small table's Dining table, the Tall cabinets of the Tight pantry, one of the Wardrobes, the second Bed of the Tight bedroom and the Window seat's Armchair do not fit, each overlap reported once per Piece", () => {
   const conflicts = sampleHome.storeys.flatMap(({ rooms }) =>
     rooms.flatMap(room =>
       (room.furnishings ?? []).map(furnishing => [
@@ -67,11 +67,16 @@ test("of the sample Home's Pieces, only the Reading corner's, the Summer seating
     ['Kitchen', 'Pantry', [[]]],
     [
       'Kitchen',
+      'Small table',
+      [[{ message: 'clearanceBehindReachesOutOfFootprint' }, { message: 'clearanceBesideReachesOutOfFootprint' }], []]
+    ],
+    [
+      'Kitchen',
       'Tight pantry',
       [
         [{ message: 'pieceIsBlockedByPiece', product: 'Side table', piece: 1 }],
         [],
-        [{ message: 'clearanceReachesOutOfFootprint' }]
+        [{ message: 'clearanceInFrontReachesOutOfFootprint' }]
       ]
     ],
     ['Balcony', 'Bench', [[]]],
@@ -99,6 +104,7 @@ test("of the sample Home's Pieces, only the Reading corner's, the Summer seating
     ],
     ['Study', 'Wardrobes', [[], [aboveCeiling]]],
     ['Bedroom', 'Side tables', [[], [], []]],
+    ['Bedroom', 'Tight bedroom', [[], [], [{ message: 'neitherSideIsFree' }], []]],
     ['Bedroom', 'Window seat', [[{ message: 'pieceBlocksOpening', kind: 'window', opening: 0 }], []]]
   ])
 })

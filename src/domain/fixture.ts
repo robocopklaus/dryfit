@@ -11,6 +11,7 @@ import {
   signedArea
 } from '../lib/geometry/index.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
+import type { Solid } from './piece.ts'
 import type { RoomGeometry } from './room.ts'
 import { length, tolerance, unmeasured } from './tolerance.ts'
 
@@ -71,3 +72,15 @@ export const fixtureEdgesShowingLength = ({ footprint, fixtures }: RoomGeometry)
           )
         })
   )
+
+/**
+ * The space a Fixture takes up: a chimney, a column or a Stair from the Floor up to the Ceiling, a Beam from its lower
+ * edge up to the Ceiling, and a Plinth from the Floor up to its upper edge.
+ */
+export const solidOfFixture = (fixture: Fixture): Solid => ({
+  outlines: [fixture.outline],
+  bottom: fixture.kind === 'beam' ? fixture.lowerEdge : 0,
+  ...(fixture.kind === 'plinth'
+    ? { top: fixture.upperEdge, isUnderCeiling: false }
+    : { top: Infinity, isUnderCeiling: true })
+})

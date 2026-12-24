@@ -36,16 +36,28 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
   assert.equal(seed(home).status, 0)
   assert.deepEqual(
     (await loadHome(slug))?.products.map(({ name }) => name),
-    ['Armchair', 'Bench', 'Shelf', 'Side table', 'Sideboard', 'Tall cabinet', 'Wardrobe']
+    [
+      'Armchair',
+      'Bed',
+      'Bench',
+      'Chair',
+      'Dining table',
+      'Nightstand',
+      'Shelf',
+      'Side table',
+      'Sideboard',
+      'Tall cabinet',
+      'Wardrobe'
+    ]
   )
   assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
   assert.deepEqual(await furnishingNames(), [
     [],
     ['Bench'],
-    ['Pantry', 'Tight pantry'],
+    ['Pantry', 'Small table', 'Tight pantry'],
     [],
     ['Stove shelf', 'Summer seating'],
-    ['Side tables', 'Window seat'],
+    ['Side tables', 'Tight bedroom', 'Window seat'],
     ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 
@@ -66,7 +78,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     [],
     [],
     ['Stove shelf', 'Summer seating'],
-    ['Side tables', 'Window seat'],
+    ['Side tables', 'Tight bedroom', 'Window seat'],
     ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 })

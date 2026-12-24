@@ -101,11 +101,12 @@ export const saveProduct = async (
 ): Promise<string> => {
   const { id, model: _path, ...fields } = productSchema.parse(input)
   // Null or false, not left out, so a Product saved again without a Brand, a Clearance, a colour or a model loses the one
-  // it had, and one saved again without being cut to the Ceiling is no longer.
+  // it had, and one saved again without saying so no longer may stand in the Clearance of others or is cut to the Ceiling.
   const values = {
     homeId,
     slug: slugOf(fields.name),
     ...fields,
+    canStandInClearance: fields.canStandInClearance ?? false,
     isCutToCeiling: fields.isCutToCeiling ?? false,
     brand: fields.brand ?? null,
     clearance: fields.clearance ?? null,
@@ -147,13 +148,14 @@ interface ProductRow extends Omit<typeof product.$inferSelect, 'model'> {
 
 /**
  * Reshapes a row into a Product without validating it again, leaving out a Brand, a Clearance or a colour it has none of,
- * and that it is cut to the Ceiling where it is not.
+ * and that it may stand in the Clearance of others or is cut to the Ceiling where that does not hold.
  */
 const toProduct = ({
   homeId: _homeId,
   brand,
   clearance,
   colour,
+  canStandInClearance,
   isCutToCeiling,
   ...fields
 }: ProductRow): SavedProduct => ({
@@ -161,6 +163,7 @@ const toProduct = ({
   ...(brand === null ? {} : { brand }),
   ...(clearance === null ? {} : { clearance }),
   ...(colour === null ? {} : { colour }),
+  ...(canStandInClearance ? { canStandInClearance } : {}),
   ...(isCutToCeiling ? { isCutToCeiling } : {})
 })
 

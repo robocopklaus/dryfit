@@ -87,3 +87,21 @@ export const boxInPlaceOf = <TProduct extends Product>(
     ...(product.isCutToCeiling && { cutFaces: solidUnder(corners, bottom, top, ceiling, tolerance) })
   }
 }
+
+/** The space a box takes up, or what it may run into or block does: outlines seen from above, all running the same way, over a span of heights. */
+export interface Solid {
+  outlines: Point[][]
+  bottom: number
+  /** Infinite where only the Ceiling ends it. */
+  top: number
+  /** Whether it ends at the Ceiling where that lies below its top. */
+  isUnderCeiling: boolean
+}
+
+/** The space a box takes up. */
+export const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
+  outlines: [corners],
+  bottom,
+  top,
+  isUnderCeiling: product.isCutToCeiling ?? false
+})

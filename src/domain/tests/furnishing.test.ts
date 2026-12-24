@@ -86,7 +86,7 @@ test('a Product whose Name another Product of its Home holds, but for case, is r
   assert.ok(sideboard)
 
   rejectsWith(withStudyFurnishings([sideboards], [...sampleProducts, { ...sideboard, name: 'SIDEBOARD' }]), {
-    path: ['products', 7, 'name'],
+    path: ['products', sampleProducts.length, 'name'],
     code: 'custom',
     message: 'nameMustBeUnique'
   })
@@ -123,20 +123,34 @@ test('a Product of width 0 is rejected with Zod’s own code', () => {
   )
 })
 
-test('a Clearance of a Product of 0, below it or no whole number is rejected with Zod’s own code', () => {
+test('a depth of a Clearance of 0, below it or no whole number is rejected with Zod’s own code, wherever it lies', () => {
   const rejected = [
-    { clearance: 0, code: 'too_small', message: 'Too small: expected number to be >0' },
-    { clearance: -600, code: 'too_small', message: 'Too small: expected number to be >0' },
-    { clearance: 600.5, code: 'invalid_type', message: 'Invalid input: expected int, received number' }
+    { depth: 0, code: 'too_small', message: 'Too small: expected number to be >0' },
+    { depth: -600, code: 'too_small', message: 'Too small: expected number to be >0' },
+    { depth: 600.5, code: 'invalid_type', message: 'Invalid input: expected int, received number' }
   ]
-  for (const { clearance, ...issue } of rejected)
-    rejectsWith(
-      withStudyFurnishings(
-        [sideboards],
-        sampleProducts.map(product => ({ ...product, clearance }))
-      ),
-      ...sampleProducts.map((_, i) => ({ path: ['products', i, 'clearance'], ...issue }))
-    )
+  for (const place of ['front', 'back', 'sides', 'eitherSide'])
+    for (const { depth, ...issue } of rejected)
+      rejectsWith(
+        withStudyFurnishings(
+          [sideboards],
+          sampleProducts.map(product => ({ ...product, clearance: { [place]: depth } }))
+        ),
+        ...sampleProducts.map((_, i) => ({ path: ['products', i, 'clearance', place], ...issue }))
+      )
+})
+
+test('a Clearance given as one number, without saying where it lies, is rejected with Zod’s own code', () => {
+  const products = sampleProducts.map(product => ({ ...product, clearance: 600 }))
+
+  rejectsWith(
+    { ...sampleHome, products },
+    ...products.map((_, i) => ({
+      path: ['products', i, 'clearance'],
+      code: 'invalid_type',
+      message: 'Invalid input: expected object, received number'
+    }))
+  )
 })
 
 test('a colour other than #rrggbb is rejected with Zod’s own code and a message key', () => {
