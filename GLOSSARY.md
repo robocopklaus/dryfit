@@ -108,7 +108,7 @@ One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has an
 _Avoid_: Variant, layout, arrangement
 
 **Product**:
-Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. Many **Pieces** may be the same **Product**. A **Product** made to fit under a sloping **Ceiling**, such as a fitted wardrobe, is cut to the **Ceiling**: its box ends at the **Ceiling** wherever that lies below the box's top.
+Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**, and how deep a **Clearance** each **Piece** of it needs. Many **Pieces** may be the same **Product**. A **Product** made to fit under a sloping **Ceiling**, such as a fitted wardrobe, is cut to the **Ceiling**: its box ends at the **Ceiling** wherever that lies below the box's top.
 _Avoid_: Model, article, catalogue item
 
 **Brand**:
@@ -116,11 +116,11 @@ The name a **Product** is sold under, such as a furniture store's, or the carpen
 _Avoid_: Manufacturer, maker, shop, vendor
 
 **Piece**:
-A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it.
+A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'s **Footprint**, whether a **Wall** or an **Open edge**, turned by any angle, and standing on the **Floor** or hanging above it. Its back faces that edge before it is turned, and its front is the side opposite its back.
 _Avoid_: Furniture item, object, asset
 
 **Clearance**:
-The space a **Door**, a **Passage** or a **Window** that swings into its **Room** needs free of **Pieces** on its **Room**'s side: across its width and 600 mm deep in front of it, and wherever a **Leaf** of a **Door** swings into the **Room**, opening to 90°; a **Window**'s **Leaf** wider than 600 mm swings further than its **Clearance** reaches. It starts at the **Floor**, or at a **Window**'s sill, and ends at the **Opening**'s top; where that slopes, at its higher side across the whole width. Fixed glazing, a **Window** that swings out and one in the **Ceiling** have none.
+The space an **Opening** or a **Piece** needs free for its use. A **Door**, a **Passage** or a **Window** that swings into its **Room** needs it free of **Pieces** on its **Room**'s side: across its width and 600 mm deep in front of it, and wherever a **Leaf** of a **Door** swings into the **Room**, opening to 90°; a **Window**'s **Leaf** wider than 600 mm swings further than its **Clearance** reaches. It starts at the **Floor**, or at a **Window**'s sill, and ends at the **Opening**'s top; where that slopes, at its higher side across the whole width. Fixed glazing, a **Window** that swings out and one in the **Ceiling** have none. A **Piece** has one only where its **Product** says how deep, such as in front of a WC or where a wardrobe's doors open: in front of the **Piece**, across its width and from its underside to its top. It must lie inside the **Footprint** and below the **Ceiling**, free of **Fixtures** and other **Pieces**; where the **Product** is cut to the **Ceiling**, so is the **Clearance**. **Clearances** may overlap one another.
 _Avoid_: Free space, swing area, walkway
 
 ## Measuring
