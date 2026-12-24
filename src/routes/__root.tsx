@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react'
-import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
+import { type ReactNode, useEffect } from 'react'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { getCookie } from '@tanstack/react-start/server'
+import { z } from 'zod'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
+import { applyPickedTheme, SettingsMenu, THEME_COOKIE_NAME } from '@/components/settings-menu.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +18,7 @@ import {
   SIDEBAR_COOKIE_NAME,
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarInset,
@@ -33,13 +36,16 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
 
+const pickedThemeSchema = z.enum(['light', 'dark']).optional().catch(undefined)
+
 /**
- * Every saved Home, and whether the left sidebar is open, as its cookie keeps it, so the server renders it as the browser
- * last showed it; without the cookie it is open.
+ * Every saved Home, and whether the left sidebar is open and which theme is picked, as their cookies keep them, so the
+ * server renders both as the browser last showed them; without its cookie the sidebar is open, and no theme is picked.
  */
 const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
   homes: await loadHomes(),
-  isSidebarOpen: getCookie(SIDEBAR_COOKIE_NAME) !== 'false'
+  isSidebarOpen: getCookie(SIDEBAR_COOKIE_NAME) !== 'false',
+  pickedTheme: pickedThemeSchema.parse(getCookie(THEME_COOKIE_NAME))
 }))
 
 /** A link in the sidebar marks only its own page, whatever search params the page has, and carries none itself. */
@@ -188,6 +194,9 @@ const AppSidebar = () => {
           </SidebarGroup>
         )}
       </SidebarContent>
+      <SidebarFooter>
+        <SettingsMenu />
+      </SidebarFooter>
     </Sidebar>
   )
 }
@@ -215,7 +224,8 @@ const PageTitle = () => {
 }
 
 const RootDocument = ({ children }: RootDocumentProps) => (
-  <html lang={getLocale()}>
+  // Missing when the loader failed.
+  <html lang={getLocale()} data-theme={Route.useMatch().loaderData?.pickedTheme}>
     <head>
       <HeadContent />
       <PageTitle />
@@ -230,6 +240,9 @@ const RootDocument = ({ children }: RootDocumentProps) => (
 /** The app shell every page sits in: the left sidebar, and beside it the page, which brings its own header. */
 const AppShell = () => {
   const { isSidebarOpen } = Route.useLoaderData()
+  const router = useRouter()
+  // Another tab may have picked a theme since, and the loader does not run again when a link leads to another page.
+  useEffect(() => router.subscribe('onResolved', applyPickedTheme), [router])
   return (
     <SidebarProvider defaultOpen={isSidebarOpen}>
       <AppSidebar />
