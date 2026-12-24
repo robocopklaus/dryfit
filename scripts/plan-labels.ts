@@ -1,19 +1,22 @@
 /**
- * The labels a Plan shows, such as a length or a Product's Name, which hide where they do not fit: `pnpm screenshot`
- * saves them beside each image of a Plan, and `--compare` tells which are lost and gained between two runs.
+ * The labels a Plan shows, such as a length or a Product's Name, most of which hide where they do not fit: `pnpm
+ * screenshot` saves them beside each image of a Plan, and `--compare` tells which are lost and gained between two runs.
  */
-import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { z } from 'zod'
 import type { Browser } from './chrome.ts'
 import { without } from './without.ts'
 
 const labelsSchema = z.array(z.string())
-const suffix = '.labels.json'
+
+/** The file that holds the labels of the image at the path, given without its `.png`. */
+export const labelsFileOf = (image: string): string => `${image}.labels.json`
 
 /**
- * The labels the page's Plan shows, sorted, those of the line below it included; none on a page without one. A label too
- * long for its segment wraps onto a line its box cuts off (`-plan-label.tsx`), so that box holds more than it shows.
+ * The labels the page's Plan shows, sorted, those of the line below it included; none on a page without one. The
+ * whole Plan lies three elements above its drawing (`-plan-view.tsx`). A label too long for its segment wraps onto a line
+ * its box cuts off (`-plan-label.tsx`), so that box holds more than it shows. One that another label covers counts as shown.
  */
 export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
   labelsSchema.parse(
@@ -30,9 +33,13 @@ export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
 /** Saves the labels the page's Plan shows beside the image at the path, given without its `.png`; none, no file. */
 export const savePlanLabels = async (browser: Browser, image: string): Promise<void> => {
   const labels = await planLabelsOf(browser)
-  // Labels from an earlier run must not stand in for this run's.
-  rmSync(image + suffix, { force: true })
-  if (labels.length > 0) writeFileSync(image + suffix, JSON.stringify(labels))
+  if (labels.length > 0) writeFileSync(labelsFileOf(image), JSON.stringify(labels))
+}
+
+/** The labels saved of the image, named without its `.png`, in the run into the directory. */
+const labelsIn = (run: string, name: string): string[] => {
+  const file = labelsFileOf(join(run, name))
+  return existsSync(file) ? labelsSchema.parse(JSON.parse(readFileSync(file, 'utf8'))) : []
 }
 
 /** What one Plan's image, named without its `.png`, shows no more and shows anew. */
@@ -43,20 +50,24 @@ export interface LabelChange {
 }
 
 export interface LabelComparison {
-  /** How many images of a Plan both runs hold. */
+  /** How many of the images have labels in either run. */
   count: number
   changes: LabelChange[]
 }
 
-/** Compares the labels of each Plan that both runs into the two directories show. */
-export const comparePlanLabels = (before: string, after: string): LabelComparison => {
-  const [inBefore, inAfter] = [before, after].map(run => readdirSync(run).filter(file => file.endsWith(suffix)))
-  const files = (inAfter ?? []).filter(file => inBefore?.includes(file)).toSorted()
-  const changes = files.map((file): LabelChange => {
-    const [old = [], current = []] = [before, after].map(run =>
-      labelsSchema.parse(JSON.parse(readFileSync(join(run, file), 'utf8')))
-    )
-    return { name: file.slice(0, -suffix.length), lost: without(old, current), gained: without(current, old) }
-  })
-  return { count: files.length, changes: changes.filter(({ lost, gained }) => lost.length + gained.length > 0) }
+/**
+ * Compares the labels of the images, by their names, between the runs into the two directories. An image with labels in
+ * one run only counts as without any in the other, so a Plan that lost them all is told, too.
+ */
+export const comparePlanLabels = (before: string, after: string, images: string[]): LabelComparison => {
+  const plans = images
+    .map(image => basename(image, '.png'))
+    .map(name => ({ name, old: labelsIn(before, name), current: labelsIn(after, name) }))
+    .filter(({ old, current }) => old.length + current.length > 0)
+  const changes = plans.map(({ name, old, current }): LabelChange => ({
+    name,
+    lost: without(old, current),
+    gained: without(current, old)
+  }))
+  return { count: plans.length, changes: changes.filter(({ lost, gained }) => lost.length + gained.length > 0) }
 }

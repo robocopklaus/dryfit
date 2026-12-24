@@ -35,7 +35,7 @@ import { baseLocale, locales } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
 import { printComparison } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
-import { savePlanLabels } from './plan-labels.ts'
+import { labelsFileOf, savePlanLabels } from './plan-labels.ts'
 
 /** A port no server listens on now, as the system picks one. */
 const freePort = async (): Promise<number> => {
@@ -162,8 +162,9 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
         const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
         const [file, detailsFile] = [`${image}.png`, `${image}-details.png`]
-        // An image from an earlier run must not stand in for one this run fails to take.
-        for (const old of hasClosedDetails ? [file, detailsFile] : [file]) rmSync(old, { force: true })
+        // What an earlier run saved must not stand in for what this run fails to.
+        for (const old of [file, labelsFileOf(image), ...(hasClosedDetails ? [detailsFile] : [])])
+          rmSync(old, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
         await savePlanLabels(browser, image)

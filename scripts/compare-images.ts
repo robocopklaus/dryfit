@@ -1,4 +1,4 @@
-/** Compares the images of two screenshot runs, for `pnpm screenshot <dir> --compare <before-dir>`. */
+/** Compares two screenshot runs, their images and their Plans' labels, for `pnpm screenshot <dir> --compare <before-dir>`. */
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -20,7 +20,7 @@ export interface Comparison {
   gone: string[]
 }
 
-/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML and `compared/` there. */
+/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML, the Plans' labels and `compared/` there. */
 const imagesIn = (directory: string): string[] =>
   readdirSync(directory)
     .filter(name => name.endsWith('.png'))
@@ -152,7 +152,8 @@ export const printComparison = async (before: string, after: string): Promise<vo
   )
   for (const [area, names] of await groupByArea(before, after, comparison.different))
     console.log(`${names.length} differ in ${area}: ${names.join(', ')}`)
-  const { count, changes } = comparePlanLabels(before, after)
+  const kept = [...comparison.identical, ...comparison.different].toSorted()
+  const { count, changes } = comparePlanLabels(before, after, kept)
   console.log(`${changes.length} of ${count} Plans lost or gained a label`)
   for (const { name, lost, gained } of changes)
     console.log(`  ${name}: lost ${lost.join(', ') || 'none'}, gained ${gained.join(', ') || 'none'}`)

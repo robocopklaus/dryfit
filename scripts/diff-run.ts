@@ -88,6 +88,10 @@ const subjectOf = (line: string): string => line.slice(0, line.indexOf(': '))
 /** What the lines are about, once each. */
 const subjectsOf = (lines: string[]): string[] => [...new Set(lines.map(subjectOf))].toSorted()
 
+/** How many groups of `boxesOf` show, the largest ones, as each combination of conflicts makes a group. */
+const boxGroupLimit = 10
+
+/** A conflict's line, `of` naming the Product of its Piece and `product` that of the other Piece, if any. */
 const conflictSchema = z.object({ of: z.string().optional(), product: z.string().optional() })
 
 /** What a box's line is about, with the Products of a conflict, such as `pieceIsBlockedByPiece (Bed, Side table)`. */
@@ -261,14 +265,14 @@ try {
       ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} of a Product cut to the Ceiling`
       : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
-    const which = isBoxes && groups.size > 10 ? 'the 10 largest each' : 'each'
+    const which = isBoxes && groups.size > boxGroupLimit ? `the ${boxGroupLimit} largest each` : 'each'
     console.log(
       `\n${name}: ${all.length} differences in ${groups.size} groups${over}, ${which} shown by its first ${by}${shown}:`
     )
     const topicOf = isBoxes ? boxTopicOf : isSurfaces ? subjectOf : messageOf
     for (const line of tallyOf(all, topicOf)) console.log(`  ${line}`)
     const largestFirst = [...groups.values()].toSorted((a, b) => b.differences.length - a.differences.length)
-    for (const { change, differences, kept, move } of isBoxes ? largestFirst.slice(0, 10) : largestFirst) {
+    for (const { change, differences, kept, move } of isBoxes ? largestFirst.slice(0, boxGroupLimit) : largestFirst) {
       console.log(`\n${change}: ${differences.length}`)
       if (isSurfaces || isBoxes) console.log(`  largest corner move: ${move.toFixed(2)} mm`)
       if (kept.size > 0) {
