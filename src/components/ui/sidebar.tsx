@@ -182,6 +182,10 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
+function SidebarFooter(props: Omit<React.ComponentProps<'div'>, 'className'>) {
+  return <div data-slot="sidebar-footer" data-sidebar="footer" className="flex flex-col gap-2 p-2" {...props} />
+}
+
 function SidebarContent(props: Omit<React.ComponentProps<'div'>, 'className'>) {
   return (
     <div
@@ -261,6 +265,7 @@ export {
   SIDEBAR_COOKIE_NAME,
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarHeader,
   SidebarInset,
