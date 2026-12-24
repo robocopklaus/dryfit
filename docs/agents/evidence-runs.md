@@ -10,9 +10,11 @@ A differential run: the old and the new code on generated inputs, with every dif
 
 The run that #113 explained, `pnpm diff-run 1668f1e^ 1668f1e`: 618 Rooms whose surfaces differ, 611 of them rejected and 7 accepted by both versions, with any change to that output explained.
 
-## A geometric criterion or the geometry library
+## A geometric criterion, a least length or the geometry library
 
 A new or changed geometric criterion, as `docs/adr/0001-geometric-tolerance.md` defines one, shows a run in its PR against a brute-force reference that samples the criterion densely on generated Rooms, with every disagreement explained except within 1 mm of the 5 mm boundary. A change to the geometry library runs every brute-force reference in `scripts/` again, each shown in its PR with every disagreement explained as above: `pnpm evidence` runs them all and prints the PR's table. A fix to a criterion shows `pnpm evidence <ref>` too, which runs the references against the old code: one of them prints a disagreement there that is gone with the fix, and where none does, the PR first adds the case to a reference.
+
+A new or changed length the domain layer finds as the least of many, such as a Distance, shows the same run, its reference comparing lengths instead of verdicts, as `scripts/reference-distance.ts` does: rounding at the 5 mm boundary may give a length that fits neither side of it.
 
 The reference lives in `scripts/`, such as `scripts/reference-below-ceiling.ts`, so the next change to its criterion runs it again. For **No overlap**, probing at 4 and 6 mm varies the thickness and height judged and keeps how far a face counts, as `countedCeilingOver` in `scripts/reference-geometry.ts` does. Geometry a second reference needs too, such as a face's plane, moves into `scripts/reference-geometry.ts`, written apart from the geometry library. Generate the Rooms with `generateRooms` from `scripts/generate-rooms.ts`, or where it seldom gives the case, build them around it as `scripts/reference-ceiling-gaps.ts` does; a new reference joins the list in `scripts/evidence.ts`.
 

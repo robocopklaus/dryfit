@@ -49,7 +49,7 @@ const discAround = ([x, y]: Point, radius: number): Point[] => [
  * tolerance seen from above: a disc inside both outlines over which the shared space's top lies more than the tolerance
  * above its bottom, which is level.
  */
-const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
+export const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
   const radius = tolerance / 2
   const bottom = Math.max(box.bottom, solid.bottom)
   const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
