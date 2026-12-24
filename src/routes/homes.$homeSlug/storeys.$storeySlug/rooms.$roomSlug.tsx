@@ -62,7 +62,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   </SwitchTrack>
 )
 
-/** The name of each kind of Fixture, as a conflict names what a Piece runs into. */
+/** The name of each kind of Fixture, as a conflict names the one a Piece or its Clearance runs into. */
 const fixtureKindNames: Record<Fixture['kind'], () => string> = {
   chimney: m.chimney,
   column: m.column,
@@ -79,8 +79,9 @@ const openingKindNames: Record<Opening['kind'], () => string> = {
 }
 
 /**
- * What the Piece of the Product runs into or blocks, or its Clearance runs into, a Fixture or an Opening by its kind and a
- * Piece by its Product's Name, each with its number counted from 1 among the Room's Fixtures or Openings or the Furnishing's Pieces.
+ * What the Piece of the Product runs into or blocks, or its Clearance runs into, a Fixture or an Opening by its kind
+ * and a Piece by its Product's Name, each with its number counted from 1 among the Room's Fixtures or Openings or the
+ * Furnishing's Pieces.
  */
 const describeConflict = (product: string, conflict: Conflict, numberFormat: Intl.NumberFormat): string => {
   switch (conflict.message) {

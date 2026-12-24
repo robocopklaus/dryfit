@@ -49,21 +49,21 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 
-  const withoutPantry = home.storeys.map(storey => ({
+  const withEmptyKitchen = home.storeys.map(storey => ({
     ...storey,
     rooms: storey.rooms.map(room => ({
       ...room,
-      furnishings: room.furnishings?.filter(({ name }) => name !== 'Pantry')
+      furnishings: room.name === 'Kitchen' ? [] : room.furnishings
     }))
   }))
-  const { status, stderr } = seed({ ...home, storeys: withoutPantry })
+  const { status, stderr } = seed({ ...home, storeys: withEmptyKitchen })
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
   assert.deepEqual(await furnishingNames(), [
     [],
     ['Bench'],
-    ['Tight pantry'],
+    [],
     [],
     ['Stove shelf', 'Summer seating'],
     ['Side tables', 'Window seat'],

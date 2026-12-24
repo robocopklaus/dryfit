@@ -2,16 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchenDiner } from '../../../scripts/sample-data.ts'
-import { bench, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
+import { bench, cabinet, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
-import { boxesOf, type Conflict, type Piece, type Product, type Room } from '../index.ts'
+import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
 
 const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
 assert.ok(sideboard && balconyBench)
-
-/** As tall as the sample Tall cabinet, without its Clearance. */
-const cabinet: Product = { name: 'Cabinet', width: 600, depth: 600, height: 2000 }
 
 /** What the one Piece runs into or blocks in the Room. */
 const conflictsOfPiece = (room: Room, piece: Piece): Conflict[] | undefined =>

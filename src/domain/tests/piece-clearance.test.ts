@@ -61,7 +61,7 @@ test('a Piece in front of a hanging one may reach the Tolerance above its unders
 })
 
 test('a Clearance may reach the Tolerance into a Stair, which blocks its Piece beyond', () => {
-  // The Living room's Stair begins at y 3600, 1200 mm from the Cabinet's back.
+  // The Living room's Stair begins at y 3600, the Clearance ends 1200 mm from the Cabinet's back.
   assert.deepEqual(conflictsOfPieces(livingRoom, piece('Cabinet', 600, 2404)), [[]])
   assert.deepEqual(conflictsOfPieces(livingRoom, piece('Cabinet', 600, 2406)), [
     [{ message: 'pieceIsBlockedByFixture', kind: 'stair', fixture: 1 }]
@@ -90,7 +90,7 @@ test('a Clearance may reach the Tolerance above a sloping Ceiling and reaches ab
 })
 
 test('a Clearance cut to the Ceiling may reach the Tolerance above it with its underside only', () => {
-  // The slope rises from 800 to 1400 mm over the Clearance, below the Fitted chest's top at each elevation.
+  // The slope is 800 mm high at the far end of the Clearance, below the Fitted chest's top at each elevation.
   assert.deepEqual(conflictsOfPieces(atticStudy, facingKneeWall('Fitted chest', 600)), [[]])
   assert.deepEqual(conflictsOfPieces(atticStudy, facingKneeWall('Fitted chest', 600, 804)), [[]])
   assert.deepEqual(conflictsOfPieces(atticStudy, facingKneeWall('Fitted chest', 600, 806)), [[clearanceAboveCeiling]])

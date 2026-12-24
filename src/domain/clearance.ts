@@ -47,7 +47,7 @@ const swingOf = ({ hinge, open, closed }: LeafFromAbove): Point[] => {
  * counterclockwise, as two running opposite ways would cancel out where they overlap. An Opening in no Wall, or in one
  * of no length, which its Room's schema rejects, has none.
  */
-export const clearanceOf = (room: RoomGeometry, opening: OpeningWithClearance): Point[][] => {
+export const clearanceOfOpening = (room: RoomGeometry, opening: OpeningWithClearance): Point[][] => {
   const wall = segmentsOf(room.footprint)[opening.edge]
   if (!wall || segmentLength(wall) === 0) return []
   const [near, far] = [opening.offset, opening.offset + opening.width]
@@ -66,7 +66,8 @@ export const clearanceOf = (room: RoomGeometry, opening: OpeningWithClearance): 
 
 /**
  * The Clearance of the Piece in the box, as a box of its own from the Piece's front away from its back, or undefined
- * where its Product gives none. Its span of heights and whether the Ceiling cuts it are the Piece's.
+ * where its Product gives none. Its span of heights and whether the Ceiling cuts it are the Piece's, but it carries no
+ * `cutFaces`, as nothing draws it.
  */
 export const clearanceOfPiece = ({ product, corners, bottom, top }: BoxInPlace): BoxInPlace | undefined => {
   const [nearBack, , farFront, nearFront] = corners

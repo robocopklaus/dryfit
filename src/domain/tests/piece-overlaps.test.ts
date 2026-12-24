@@ -2,11 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { kitchen, livingRoom } from '../../../scripts/sample-data.ts'
-import { pantry, sampleProducts, stoveShelf } from '../../../scripts/sample-furnishings.ts'
-import { boxesOf, type Conflict, type Piece, type Product, type Room } from '../index.ts'
-
-/** As large as the sample Tall cabinet, without its Clearance. */
-const cabinet: Product = { name: 'Cabinet', width: 600, depth: 600, height: 2000 }
+import { cabinet, pantry, sampleProducts, stoveShelf } from '../../../scripts/sample-furnishings.ts'
+import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
 
 /** What each of the Pieces runs into in the Room. */
 const conflictsOfPieces = (room: Room, ...pieces: Piece[]): Conflict[][] =>
@@ -43,8 +40,8 @@ test('a Piece may reach the Tolerance into a Stair and runs into it beyond', () 
 })
 
 test('a Piece beneath a Beam may reach the Tolerance above its lower edge and runs into it beyond', () => {
-  // The Cabinet where the Pantry's Tall cabinet stands, 2000 mm high, from x 7400 to 8000, beneath the Kitchen's Beam from x 7500 to 7700,
-  // whose lower edge is 2200.
+  // The Cabinet where the Pantry's Tall cabinet stands, 2000 mm high, from x 7400 to 8000, beneath the Kitchen's Beam
+  // from x 7500 to 7700, whose lower edge is 2200.
   assert.deepEqual(conflictsOfPieces(kitchen, { ...tallCabinet, product: 'Cabinet', elevation: 204 }), [[]])
   assert.deepEqual(conflictsOfPieces(kitchen, { ...tallCabinet, product: 'Cabinet', elevation: 206 }), [
     [{ message: 'pieceRunsIntoFixture', kind: 'beam', fixture: 0 }]

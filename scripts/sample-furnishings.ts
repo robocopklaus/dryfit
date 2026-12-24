@@ -23,6 +23,9 @@ export const sampleProducts: Product[] = [
   { name: 'Wardrobe', width: 1400, depth: 600, height: 2000, isCutToCeiling: true }
 ]
 
+/** As large as the Tall cabinet, without a Clearance: no Product of the sample Home, for tests of a Piece's own box. */
+export const cabinet: Product = { name: 'Cabinet', width: 600, depth: 600, height: 2000 }
+
 /** In the Study, the Sideboard standing against the 800 mm knee wall, under the slope rising 1 mm per mm away from it. */
 export const sideboards: Furnishing = {
   name: 'Sideboards',
