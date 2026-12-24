@@ -123,6 +123,22 @@ test('a Product of width 0 is rejected with Zod’s own code', () => {
   )
 })
 
+test('a Clearance of a Product of 0, below it or no whole number is rejected with Zod’s own code', () => {
+  const rejected = [
+    { clearance: 0, code: 'too_small', message: 'Too small: expected number to be >0' },
+    { clearance: -600, code: 'too_small', message: 'Too small: expected number to be >0' },
+    { clearance: 600.5, code: 'invalid_type', message: 'Invalid input: expected int, received number' }
+  ]
+  for (const { clearance, ...issue } of rejected)
+    rejectsWith(
+      withStudyFurnishings(
+        [sideboards],
+        sampleProducts.map(product => ({ ...product, clearance }))
+      ),
+      ...sampleProducts.map((_, i) => ({ path: ['products', i, 'clearance'], ...issue }))
+    )
+})
+
 test('a colour other than #rrggbb is rejected with Zod’s own code and a message key', () => {
   rejectsWith(
     withStudyFurnishings(

@@ -9,8 +9,8 @@ import type { WholeHome } from '../src/domain/index.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
 import { atticBedroom, atticStudy } from './sample-attic.ts'
-import { livingRoom } from './sample-data.ts'
-import { sideboards, sideTables, stoveShelf } from './sample-furnishings.ts'
+import { kitchen, livingRoom } from './sample-data.ts'
+import { pantry, sideboards, sideTables, stoveShelf } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
 
@@ -24,13 +24,14 @@ const writeHomeFile = (home: unknown): string => {
 }
 
 /**
- * The sample Home without the Study's Reading corner and Wardrobes, the Bedroom's Window seat and the Living room's
- * Summer seating, so all its Pieces fit.
+ * The sample Home without the Study's Reading corner and Wardrobes, the Bedroom's Window seat, the Living room's Summer
+ * seating and the Kitchen's Tight pantry, so all its Pieces fit.
  */
 const fittingHome = sampleHomeWith(
   [atticStudy, { furnishings: [sideboards] }],
   [atticBedroom, { furnishings: [sideTables] }],
-  [livingRoom, { furnishings: [stoveShelf] }]
+  [livingRoom, { furnishings: [stoveShelf] }],
+  [kitchen, { furnishings: [pantry] }]
 )
 
 const checkHome = (...files: string[]) =>
@@ -43,19 +44,22 @@ test('a valid Home whose Pieces all fit passes in silence', () => {
   assert.equal(stdout + stderr, '')
 })
 
-test('a Piece that does not fit is reported as a warning with its path and what it runs into or blocks, and passes', () => {
+test('a Piece that does not fit is reported as a warning with its path and what it runs into or blocks or its Clearance runs into, and passes', () => {
   const file = writeHomeFile(sampleHome)
 
   const { status, stdout, stderr } = checkHome(file)
 
   assert.equal(status, 0)
   assert.equal(stdout, '')
+  const tightPieces = `${file}: warning: storeys.1.rooms.0.furnishings.1.pieces`
   const seating = `${file}: warning: storeys.1.rooms.2.furnishings.1.pieces`
   const pieces = `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces`
   const wardrobePieces = `${file}: warning: storeys.2.rooms.0.furnishings.2.pieces`
   assert.equal(
     stderr,
     [
+      `${tightPieces}.0: pieceIsBlockedByPiece: storeys.1.rooms.0.furnishings.1.pieces.1`,
+      `${tightPieces}.2: clearanceReachesOutOfFootprint`,
       `${seating}.0: pieceBlocksOpening: storeys.1.rooms.2.openings.0`,
       `${seating}.1: pieceBlocksOpening: storeys.1.rooms.2.openings.1`,
       `${pieces}.0: pieceReachesAboveCeiling`,

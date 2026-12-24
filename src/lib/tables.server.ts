@@ -65,6 +65,7 @@ export const product = pgTable(
     width: integer().notNull(),
     depth: integer().notNull(),
     height: integer().notNull(),
+    clearance: integer(),
     isCutToCeiling: boolean('is_cut_to_ceiling').notNull().default(false),
     colour: text(),
     model: bytea()

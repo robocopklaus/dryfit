@@ -1,5 +1,6 @@
 import { fromFrameOf, type Point, segmentLength, segmentsOf, signedArea } from '../lib/geometry/index.ts'
 import { type LeafFromAbove, leavesFromAbove, type Opening, type WallOpening } from './opening.ts'
+import type { BoxInPlace } from './piece.ts'
 import type { RoomGeometry } from './room.ts'
 
 interface DoorOrPassage {
@@ -61,4 +62,17 @@ export const clearanceOf = (room: RoomGeometry, opening: OpeningWithClearance): 
   const isSwingingIn = opening.kind === 'door' && opening.leaf.kind !== 'sliding' && opening.leaf.swing === 'in'
   const swings = isSwingingIn ? leavesFromAbove(room, opening).map(swingOf) : []
   return [inFront, ...swings.map(swing => (signedArea(swing) < 0 ? swing.toReversed() : swing))]
+}
+
+/**
+ * The Clearance of the Piece in the box, as a box of its own from the Piece's front away from its back, or undefined
+ * where its Product gives none. Its span of heights and whether the Ceiling cuts it are the Piece's.
+ */
+export const clearanceOfPiece = ({ product, corners, bottom, top }: BoxInPlace): BoxInPlace | undefined => {
+  const [nearBack, , farFront, nearFront] = corners
+  if (!product.clearance || !nearBack || !farFront || !nearFront) return undefined
+  const scale = product.clearance / product.depth
+  const [dx, dy] = [(nearFront[0] - nearBack[0]) * scale, (nearFront[1] - nearBack[1]) * scale]
+  const moved = ([x, y]: Point): Point => [x + dx, y + dy]
+  return { product, corners: [nearFront, farFront, moved(farFront), moved(nearFront)], bottom, top }
 }

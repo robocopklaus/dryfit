@@ -42,7 +42,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
   assert.deepEqual(await furnishingNames(), [
     [],
     ['Bench'],
-    ['Pantry'],
+    ['Pantry', 'Tight pantry'],
     [],
     ['Stove shelf', 'Summer seating'],
     ['Side tables', 'Window seat'],
@@ -63,7 +63,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
   assert.deepEqual(await furnishingNames(), [
     [],
     ['Bench'],
-    [],
+    ['Tight pantry'],
     [],
     ['Stove shelf', 'Summer seating'],
     ['Side tables', 'Window seat'],

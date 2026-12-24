@@ -4,18 +4,21 @@ import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchenDiner } from '../../../scripts/sample-data.ts'
 import { bench, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
-import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
+import { boxesOf, type Conflict, type Piece, type Product, type Room } from '../index.ts'
 
 const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
 assert.ok(sideboard && balconyBench)
 
+/** As tall as the sample Tall cabinet, without its Clearance. */
+const cabinet: Product = { name: 'Cabinet', width: 600, depth: 600, height: 2000 }
+
 /** What the one Piece runs into or blocks in the Room. */
 const conflictsOfPiece = (room: Room, piece: Piece): Conflict[] | undefined =>
-  boxesOf(room, { name: 'Test', pieces: [piece] }, sampleProducts)[0]?.conflicts
+  boxesOf(room, { name: 'Test', pieces: [piece] }, [...sampleProducts, cabinet])[0]?.conflicts
 
 /** Along the Kitchen-diner's edge 0, its top at 2300, between the heights of the Ceiling's two faces. */
-const tallCabinet: Piece = { product: 'Tall cabinet', edge: 0, offset: 0, distance: 100, turn: 0, elevation: 300 }
+const cabinetPiece: Piece = { product: 'Cabinet', edge: 0, offset: 0, distance: 100, turn: 0, elevation: 300 }
 
 const outOfFootprint: Conflict = { message: 'pieceReachesOutOfFootprint' }
 const aboveCeiling: Conflict = { message: 'pieceReachesAboveCeiling' }
@@ -42,17 +45,17 @@ test('a Piece reaching above a sloping Ceiling face fits within the Tolerance an
 })
 
 test('a Piece under the higher face of a Ceiling that steps may reach the Tolerance under the lower one', () => {
-  // The Tall cabinet, its top at 2300, along the Kitchen-diner's edge 0 from (6000, 2800) to (9200, 2800), reaching
+  // The Cabinet, its top at 2300, along the Kitchen-diner's edge 0 from (6000, 2800) to (9200, 2800), reaching
   // west past the step at x 6600 from the face at 2500 to the one at 2200 by 600 mm less its offset.
-  assert.deepEqual(conflictsOfPiece(kitchenDiner, { ...tallCabinet, offset: 596 }), [])
-  assert.deepEqual(conflictsOfPiece(kitchenDiner, { ...tallCabinet, offset: 594 }), [aboveCeiling])
+  assert.deepEqual(conflictsOfPiece(kitchenDiner, { ...cabinetPiece, offset: 596 }), [])
+  assert.deepEqual(conflictsOfPiece(kitchenDiner, { ...cabinetPiece, offset: 594 }), [aboveCeiling])
 })
 
 test('a Piece under open sky reaches no Ceiling however high it hangs', () => {
   assert.deepEqual(conflictsOfPiece(coveredBalcony, { ...balconyBench, elevation: 5000 }), [])
 })
 
-test("of the sample Home's Pieces, only the Reading corner's, the Summer seating's, one of the Wardrobes and the Window seat's Armchair do not fit, each overlap reported once per Piece", () => {
+test("of the sample Home's Pieces, only the Reading corner's, the Summer seating's, the Tall cabinets of the Tight pantry, one of the Wardrobes and the Window seat's Armchair do not fit, each overlap reported once per Piece", () => {
   const conflicts = sampleHome.storeys.flatMap(({ rooms }) =>
     rooms.flatMap(room =>
       (room.furnishings ?? []).map(furnishing => [
@@ -65,6 +68,15 @@ test("of the sample Home's Pieces, only the Reading corner's, the Summer seating
 
   assert.deepEqual(conflicts, [
     ['Kitchen', 'Pantry', [[]]],
+    [
+      'Kitchen',
+      'Tight pantry',
+      [
+        [{ message: 'pieceIsBlockedByPiece', product: 'Side table', piece: 1 }],
+        [],
+        [{ message: 'clearanceReachesOutOfFootprint' }]
+      ]
+    ],
     ['Balcony', 'Bench', [[]]],
     ['Living room', 'Stove shelf', [[]]],
     [

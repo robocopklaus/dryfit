@@ -240,6 +240,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
   )
   assert.deepEqual([...new Set(optional)].toSorted(), [
     'brand',
+    'clearance',
     'colour',
     'description',
     'distance',
