@@ -18,7 +18,7 @@
 // boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { clearanceHeightsOf, clearanceOutlineOf, variantOf } from './reference-clearance.ts'
+import { clearanceSolidOf, variantOf } from './reference-clearance.ts'
 import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
 import { compareSharedSpace, type Solid } from './reference-shared-space.ts'
 import { newTally, printTallies } from './reference-tally.ts'
@@ -180,14 +180,13 @@ for (const room of rooms) {
   const product = randomProduct('Box')
   const turn = random() < 0.5 ? 0 : random() * 360
   const isThroughHeight = random() < 0.5
-  const [bottom, top] = clearanceHeightsOf(opening)
-  const elevation = isThroughHeight ? elevationAt(bottom, top, product) : integer(0, 300)
-  const outline = clearanceOutlineOf(room, opening)
+  const solid = clearanceSolidOf(room, opening)
+  const elevation = isThroughHeight ? elevationAt(solid.bottom, solid.top, product) : integer(0, 300)
   const piece = placedAgainst(
     room,
     { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },
     product,
-    outline,
+    solid.outline,
     isThroughHeight && random() < 0.5 ? integer(50, 400) : nearBoundary()
   )
   const [box] = boxesOf({ ...room, openings: [opening] }, { name: 'Placed', pieces: [piece] }, [product])
@@ -196,7 +195,7 @@ for (const room of rooms) {
     clearanceCounts,
     box.conflicts.some(({ message }) => message === 'pieceBlocksOpening'),
     box,
-    { outline, bottom, topAt: () => top, isTopLevel: true },
+    solid,
     { opening, footprint: room.footprint }
   )
 }
@@ -240,9 +239,7 @@ for (const room of rooms) {
   for (const picked of room.openings)
     if ('edge' in picked) {
       const opening = variantOf(picked, integer)
-      const outline = clearanceOutlineOf(room, opening)
-      const [bottom, top] = clearanceHeightsOf(opening)
-      const solid: Solid = { outline, bottom, topAt: () => top, isTopLevel: true }
+      const solid = clearanceSolidOf(room, opening)
       cases.push({ solid, room: { ...emptyRoom, openings: [opening] }, others: [], products: [] })
     }
   const picked = cases[integer(0, cases.length - 1)]

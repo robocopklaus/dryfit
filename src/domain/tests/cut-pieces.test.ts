@@ -42,7 +42,7 @@ test('a cut Piece fits with its top the Tolerance above the highest Ceiling over
   assert.deepEqual(conflictsOfCut(atticStudy, 1406, cutPiece()), [aboveCeiling])
 })
 
-/** The Bedroom without the Window in its gable, which the Pieces against that gable would block. */
+/** The Bedroom without its Openings, as the Pieces against its gable would block the Window there. */
 const bedroomWithoutOpenings: Room = { ...atticBedroom, openings: [] }
 
 test('a corner of a cut Piece out of the Footprint within the Tolerance, beyond the Ceiling, does not reach its height', () => {

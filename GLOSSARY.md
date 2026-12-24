@@ -120,7 +120,7 @@ A **Product** placed in a **Furnishing**, set out from one edge of its **Room**'
 _Avoid_: Furniture item, object, asset
 
 **Clearance**:
-The space a **Door**, a **Passage** or a **Window** that swings into its **Room** needs free of **Pieces** on its **Room**'s side: across its width and 600 mm deep in front of it, and wherever a **Leaf** of a **Door** swings into the **Room**, opening to 90°. It reaches from the **Floor**, or a **Window**'s sill, up to the **Opening**'s top, where that slopes to its higher side across the whole width. Fixed glazing, a **Window** that swings out and one in the **Ceiling** have none.
+The space a **Door**, a **Passage** or a **Window** that swings into its **Room** needs free of **Pieces** on its **Room**'s side: across its width and 600 mm deep in front of it, and wherever a **Leaf** of a **Door** swings into the **Room**, opening to 90°; a **Window**'s **Leaf** wider than 600 mm swings further than its **Clearance** reaches. It starts at the **Floor**, or at a **Window**'s sill, and ends at the **Opening**'s top; where that slopes, at its higher side across the whole width. Fixed glazing, a **Window** that swings out and one in the **Ceiling** have none.
 _Avoid_: Free space, swing area, walkway
 
 ## Measuring

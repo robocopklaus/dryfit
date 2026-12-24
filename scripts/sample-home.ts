@@ -18,7 +18,8 @@ import {
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
  * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
- * Study's Finish.
+ * Study's Finish. The Storey's and the Home's pages show each Room's first Furnishing by Name, so one added to a furnished
+ * Room takes a Name that sorts after the others', which keeps those pages as they are.
  */
 export const sampleHome: WholeHome = {
   name: 'Sample home',

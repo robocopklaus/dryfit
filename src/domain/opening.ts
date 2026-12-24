@@ -82,10 +82,16 @@ export const isEmptyWindow = (opening: WallOpening): boolean =>
 export const hasEmptyLeaf = (opening: WallOpening): boolean =>
   opening.kind === 'door' && opening.leaf.kind === 'double' && opening.leaf.split >= opening.width
 
+/** How high an Opening in a Wall is above its bottom at its near and its far side, which differ where a Window's top slopes. */
+export const heightsOf = (opening: WallOpening): [near: number, far: number] => [
+  opening.height,
+  (opening.kind === 'window' ? opening.farHeight : undefined) ?? opening.height
+]
+
 /** The top of an Opening in the Wall above the edge, from its near to its far side, sloping where a Window's does. */
 export const topOf = (opening: WallOpening, edge: Segment): [Point3, Point3] => {
-  const { offset, width, height } = opening
-  const farHeight = (opening.kind === 'window' ? opening.farHeight : undefined) ?? height
+  const { offset, width } = opening
+  const [height, farHeight] = heightsOf(opening)
   const bottom = bottomOf(opening)
   return [
     [...pointAlong(edge, offset), bottom + height],

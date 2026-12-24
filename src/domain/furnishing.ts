@@ -11,7 +11,7 @@ import {
 import { clearanceOf, hasClearance, type OpeningWithClearance } from './clearance.ts'
 import type { Fixture } from './fixture.ts'
 import { nameSchema } from './name.ts'
-import { bottomOf } from './opening.ts'
+import { bottomOf, heightsOf, type Opening } from './opening.ts'
 import { type BoxInPlace, boxInPlaceOf, pieceSchema } from './piece.ts'
 import { type Product, productNamed } from './product.ts'
 import type { RoomGeometry } from './room.ts'
@@ -93,7 +93,7 @@ interface PieceConflict {
 /** A Piece reaching into the Clearance of an Opening of its Room, named by its kind and its index among the Room's Openings. */
 interface OpeningConflict {
   message: 'pieceBlocksOpening'
-  kind: OpeningWithClearance['kind']
+  kind: Opening['kind']
   opening: number
 }
 
@@ -136,18 +136,15 @@ const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
 })
 
 /**
- * The space an Opening's Clearance takes up, from the Opening's bottom to its top, across the whole width up to the
- * higher side of a Window whose top slopes, so it errs on the side of reporting.
+ * The space an Opening's Clearance takes up: under a Window's sloping top up to its higher side across the whole width,
+ * so it errs on the side of reporting.
  */
-const solidOfClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => {
-  const farHeight = (opening.kind === 'window' && opening.farHeight) || 0
-  return {
-    outlines: clearanceOf(room, opening),
-    bottom: bottomOf(opening),
-    top: bottomOf(opening) + Math.max(opening.height, farHeight),
-    isUnderCeiling: false
-  }
-}
+const solidOfClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => ({
+  outlines: clearanceOf(room, opening),
+  bottom: bottomOf(opening),
+  top: bottomOf(opening) + Math.max(...heightsOf(opening)),
+  isUnderCeiling: false
+})
 
 /**
  * No overlap: whether the space the box shares with the other solid is thicker than the Tolerance. Where either ends at

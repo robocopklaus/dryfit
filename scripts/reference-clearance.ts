@@ -5,6 +5,12 @@
  */
 import type { RoomGeometry, WallOpening } from '../src/domain/index.ts'
 import type { Point } from './reference-geometry.ts'
+import type { Solid } from './reference-shared-space.ts'
+
+/** A Solid whose top is level, at the height `top`. */
+interface LevelSolid extends Solid {
+  top: number
+}
 
 const depth = 600
 /** The longest side of the outline along an arc: on one of 600 mm or more, it runs less than 0.1 mm inside it. */
@@ -33,7 +39,7 @@ const leafWidthsOf = (opening: WallOpening): [near: number, far: number] => {
 }
 
 /** The outline of the Clearance seen from above, counterclockwise. */
-export const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpening): Point[] => {
+const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpening): Point[] => {
   const [ax, ay] = footprint[opening.edge] ?? [0, 0]
   const [bx, by] = footprint[(opening.edge + 1) % footprint.length] ?? [0, 0]
   const length = Math.hypot(bx - ax, by - ay)
@@ -52,11 +58,12 @@ export const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpe
   ])
 }
 
-/** The heights above the Floor the Clearance lies between: a Window's from its sill to the higher side of its top. */
-export const clearanceHeightsOf = (opening: WallOpening): [bottom: number, top: number] => {
-  if (opening.kind !== 'window') return [0, opening.height]
-  const { sill, height, farHeight = height } = opening
-  return [sill, sill + (farHeight > height ? farHeight : height)]
+/** The space the Clearance takes up: a Window's from its sill to the higher side of its top, any other from the Floor. */
+export const clearanceSolidOf = (room: RoomGeometry, opening: WallOpening): LevelSolid => {
+  const isWindow = opening.kind === 'window'
+  const bottom = isWindow ? opening.sill : 0
+  const top = bottom + Math.max(opening.height, isWindow ? (opening.farHeight ?? 0) : 0)
+  return { outline: clearanceOutlineOf(room, opening), bottom, top, topAt: () => top, isTopLevel: true }
 }
 
 /**
