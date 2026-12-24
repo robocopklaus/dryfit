@@ -1,6 +1,6 @@
 import type { WholeHome } from '../src/domain/index.ts'
-import { atticBedroom, atticStudy, lightOak } from './sample-attic.ts'
-import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data.ts'
+import { atticBedroom, atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from './sample-attic.ts'
+import { coveredBalcony, kitchen, kitchenDiner, livingRoom, wall } from './sample-data.ts'
 import { storageRoom } from './sample-cellar.ts'
 import {
   bench,
@@ -21,7 +21,7 @@ import {
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
  * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
- * Study's Finish. The Storey's and the Home's pages show each Room's first Furnishing by Name, so one added to a furnished
+ * Study's Finishes. The Storey's and the Home's pages show each Room's first Furnishing by Name, so one added to a furnished
  * Room takes a Name that sorts after the others', which keeps those pages as they are.
  */
 export const sampleHome: WholeHome = {
@@ -47,6 +47,10 @@ export const sampleHome: WholeHome = {
         {
           ...atticStudy,
           floorFinish: lightOak,
+          wallFinish: whitePaint,
+          ceilingFinish: whitePaint,
+          edges: [wall, wall, wall, { kind: 'wall', finish: sageGreenPaint }],
+          fixtures: atticStudy.fixtures.map(fixture => ({ ...fixture, finish: oak })),
           furnishings: [sideboards, readingCorner, wardrobes]
         },
         { ...atticBedroom, furnishings: [sideTables, tightBedroom, windowSeat] }

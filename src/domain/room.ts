@@ -105,6 +105,10 @@ const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   name: nameSchema,
   floorFinish: finishSchema.optional(),
+  /** That of each Wall whose edge gives none of its own. */
+  wallFinish: finishSchema.optional(),
+  /** That of every face of the Ceiling and the steps between them. */
+  ceilingFinish: finishSchema.optional(),
   // Optional, so a Home file from before Furnishings stays valid.
   furnishings: z.array(furnishingSchema).optional()
 })
@@ -121,7 +125,8 @@ const checkCriteria = (
   report: (path: PropertyKey[], message: string) => void
 ): void => {
   // An unknown key leaves the rest intact, as the criteria read the Room as it came.
-  const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues))
+  // No criterion reads a Finish, so one with an issue leaves the rest of its edge or Fixture to read.
+  const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues).filter(({ path }) => !path?.includes('finish')))
 
   const isFootprintUsable =
     isWhole('footprint') && canUseFootprint(footprint, message => report(['footprint'], message))

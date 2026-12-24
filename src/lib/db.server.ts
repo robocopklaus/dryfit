@@ -121,9 +121,17 @@ export const saveProduct = async (
  * must name one in that Storey. Returns its id. The Furnishings it lists are left out, as they are saved apart.
  */
 export const saveRoom = async (storeyId: string, input: unknown, executor: Executor = db): Promise<string> => {
-  const { id, name, floorFinish, furnishings, ...geometry } = roomSchema.parse(input)
+  const { id, name, floorFinish, wallFinish, ceilingFinish, furnishings, ...geometry } = roomSchema.parse(input)
   // Null, not left out, so a Room saved again without a Finish loses the one it had.
-  const values = { storeyId, slug: slugOf(name), name, geometry, floorFinish: floorFinish ?? null }
+  const values = {
+    storeyId,
+    slug: slugOf(name),
+    name,
+    geometry,
+    floorFinish: floorFinish ?? null,
+    wallFinish: wallFinish ?? null,
+    ceilingFinish: ceilingFinish ?? null
+  }
   return saveRow('Room', room, id, values, executor, eq(room.storeyId, storeyId))
 }
 
@@ -175,7 +183,7 @@ const toFurnishing = ({ roomId: _roomId, ...fields }: typeof furnishing.$inferSe
  * criterion still loads, leaving out a Finish it has none of.
  */
 const toRoom = (
-  { id, slug, name, geometry, floorFinish }: typeof room.$inferSelect,
+  { id, slug, name, geometry, floorFinish, wallFinish, ceilingFinish }: typeof room.$inferSelect,
   furnishings: SavedFurnishing[]
 ): SavedRoom => ({
   id,
@@ -183,6 +191,8 @@ const toRoom = (
   name,
   ...geometry,
   ...(floorFinish === null ? {} : { floorFinish }),
+  ...(wallFinish === null ? {} : { wallFinish }),
+  ...(ceilingFinish === null ? {} : { ceilingFinish }),
   furnishings
 })
 

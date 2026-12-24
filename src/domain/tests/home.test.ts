@@ -242,6 +242,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'back',
     'brand',
     'canStandInClearance',
+    'ceilingFinish',
     'clearance',
     'colour',
     'description',
@@ -249,6 +250,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'eitherSide',
     'elevation',
     'farHeight',
+    'finish',
     'floorFinish',
     'front',
     'furnishings',
@@ -260,7 +262,8 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'railing',
     'sides',
     'swing',
-    'turn'
+    'turn',
+    'wallFinish'
   ])
 })
 

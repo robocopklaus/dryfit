@@ -11,6 +11,7 @@ import {
   type Point3,
   type Segment
 } from '../lib/geometry/index.ts'
+import { type Finish, wallFinishesOf } from './finish.ts'
 import type { Fixture } from './fixture.ts'
 import { bottomOf, topOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
@@ -33,6 +34,10 @@ export interface Surface {
    */
   holes: Point3[][]
 }
+
+/** The surfaces in the Finish's colour, or as they are without one. */
+const finished = (surfaces: Surface[], finish: Finish | undefined): Surface[] =>
+  finish ? surfaces.map(surface => ({ ...surface, colour: finish.colour })) : surfaces
 
 /**
  * The hole an Opening leaves in the Wall above the edge, its top sloping where a Window's does, running the other way
@@ -81,9 +86,19 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
  * (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd: an Opening
  * whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or Railing.
  */
-export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, fixtures }: Room): Surface[] => {
+export const surfacesOf = ({
+  footprint,
+  floorFinish,
+  edges,
+  wallFinish,
+  ceiling,
+  ceilingFinish,
+  openings,
+  fixtures
+}: Room): Surface[] => {
   // Which side is inside follows from the Footprint's signed area, so a clockwise one still faces inward.
   const inward = (corners: Point3[]): Point3[] => (signedArea(footprint) > 0 ? corners : corners.toReversed())
+  const wallFinishes = wallFinishesOf({ edges, wallFinish })
   const walls = segmentsOf(footprint).flatMap((edge, i): Surface[] => {
     const [a, b] = edge
     const top = heightsAlong(edge, ceiling, tolerance)
@@ -91,7 +106,7 @@ export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, f
     const holes = openings.flatMap(opening =>
       'face' in opening || opening.edge !== i ? [] : [inward(holeIn(edge, opening))]
     )
-    return [{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }]
+    return finished([{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }], wallFinishes[i])
   })
   const railings = segmentsOf(footprint).flatMap(([a, b], i): Surface[] => {
     const edge = edges[i]
@@ -104,15 +119,8 @@ export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, f
     ]
     return [{ term: 'railing', corners: inward(corners), holes: [] }]
   })
-  return [
-    {
-      term: 'floor',
-      ...(floorFinish && { colour: floorFinish.colour }),
-      corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])),
-      holes: []
-    },
-    ...walls,
-    ...railings,
+  const floor: Surface = { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])), holes: [] }
+  const ceilingSurfaces = [
     // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.
     ...ceiling.map((corners, i): Surface => {
       const heightAt = heightOnFace(corners, tolerance)
@@ -133,7 +141,13 @@ export const surfacesOf = ({ footprint, floorFinish, edges, ceiling, openings, f
         .flatMap(other =>
           stepsBetween(face, other, tolerance).map((corners): Surface => ({ term: 'ceiling', corners, holes: [] }))
         )
-    ),
-    ...fixtures.flatMap(fixture => fixtureSurfaces(fixture, ceiling))
+    )
+  ]
+  return [
+    ...finished([floor], floorFinish),
+    ...walls,
+    ...railings,
+    ...finished(ceilingSurfaces, ceilingFinish),
+    ...fixtures.flatMap(fixture => finished(fixtureSurfaces(fixture, ceiling), fixture.finish))
   ]
 }

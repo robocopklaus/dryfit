@@ -71,6 +71,13 @@
       "when": 1798138570983,
       "tag": "0009_product_clearance_sides",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798154769086,
+      "tag": "0010_wall_and_ceiling_finish",
+      "breakpoints": true
     }
   ]
 }
