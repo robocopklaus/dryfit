@@ -261,7 +261,7 @@ try {
       ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} of a Product cut to the Ceiling`
       : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
-    const which = isBoxes && groups.size > 10 ? 'the 10 largest' : 'each'
+    const which = isBoxes && groups.size > 10 ? 'the 10 largest each' : 'each'
     console.log(
       `\n${name}: ${all.length} differences in ${groups.size} groups${over}, ${which} shown by its first ${by}${shown}:`
     )
