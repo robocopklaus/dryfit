@@ -2,7 +2,7 @@
 
 Everything else DryFit checks is rejected on save: a **Room**, **Storey** or **Home** that breaks a rule is not saved. A **Furnishing** is different: it is an idea being tried, and whether a **Piece** fits, such as a sideboard under a sloping **Ceiling** or beside a column, is the question the person asks DryFit. Rejecting the **Furnishing** would withhold the answer until the person had already found it. So a **Piece** that fails a criterion ADR 0001 lists for **Pieces** is saved, and DryFit reports where it fails:
 
-- The **Room**'s page marks each such **Piece** of the shown **Furnishing**, in 3D and on its **Plan**, and lists what it runs into, what it blocks and what takes the space its use needs.
+- The **Room**'s page marks each such **Piece** of the shown **Furnishing**, in 3D and on its **Plan**, and lists what it runs into, what it blocks and what its **Clearance** runs into.
 - `pnpm check-home` prints each as a warning and exits with 0, as a **Furnishing** that does not fit yet is no error in the file.
 - `pnpm seed` saves the **Furnishing** all the same.
 
