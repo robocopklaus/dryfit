@@ -3,7 +3,7 @@
  * once, in about 2 minutes, and prints the table a PR shows, the seeds of each reference added up, and below it every
  * case a reference and the domain layer disagree on and every run that failed. With a git ref it checks the `src/` at
  * that ref with the working tree's references, to show that they find the fault a change fixes; the references of Pieces
- * fail on a ref from before #308, whose boxes carry no conflicts.
+ * fail on a ref from before #308, whose boxes carry no conflicts, and that of Distances on one from before #362.
  */
 import { execFile } from 'node:child_process'
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
@@ -27,6 +27,7 @@ const references: Reference[] = [
   { script: 'reference-above-floor.ts', count: 1500, seeds: [3] },
   { script: 'reference-piece-below-ceiling.ts', count: 2000, seeds: [3, 4, 5] },
   { script: 'reference-piece-overlap.ts', count: 1800, seeds: [3, 4, 5, 6] },
+  { script: 'reference-distance.ts', count: 2500, seeds: [3, 4, 5, 6] },
   { script: 'reference-below-ceiling.ts', count: 5000, seeds: [1, 2, 3, 4] },
   { script: 'reference-ceiling-gaps.ts', count: 1000, seeds: [1, 2] }
 ]

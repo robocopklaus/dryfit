@@ -61,9 +61,9 @@ Assert a rejected input by every issue it produces, path and message, through on
 
 Test each geometric criterion on both sides of the Tolerance as `docs/adr/0001-geometric-tolerance.md` sets out.
 
-A property test over generated input asserts what its output owes to the input it came from, such as heights within the Tolerance of the Ceiling's, or that a counterpart whose corners lie within the Tolerance is accepted, not only that the output is finite or does not throw. Where the input can be turned, it covers many angles: 0° and 45° hide what rounding does to a slanted edge. A generator that only one domain test file uses lives in that file, and moves to `scripts/` once a second file uses it.
+A property test over generated input asserts what its output owes to the input it came from, such as heights within the Tolerance of the Ceiling's, or that a counterpart whose corners lie within the Tolerance is accepted, not only that the output is finite or does not throw. Where the input can be turned, it covers many angles: 0° and 45° hide what rounding does to a slanted edge. A length computed with the Tolerance is no criterion, so the test turns the case at exactly 5 mm too: there it may be the length at 4 mm or the one at 6 mm, but no third. A generator that only one domain test file uses lives in that file, and moves to `scripts/` once a second file uses it.
 
-Some changes show a run in their PR: a refactor that claims no behaviour change, a change to `scripts/diff-run.ts` or the geometry library, and a new or changed geometric criterion or a change to the items one is checked on. Before making or reviewing one, read `docs/agents/evidence-runs.md`, which says which run each shows.
+Some changes show a run in their PR: a refactor that claims no behaviour change, a change to `scripts/diff-run.ts` or the geometry library, a new or changed geometric criterion or a change to the items one is checked on, and a new or changed length computed from the geometry for a page to show, such as a Distance. Before making or reviewing one, read `docs/agents/evidence-runs.md`, which says which run each shows.
 
 ## Commits and PRs
 

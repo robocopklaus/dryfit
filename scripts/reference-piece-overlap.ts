@@ -19,7 +19,7 @@
 import { boxesOf, type Piece, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceSolidOf, variantOf } from './reference-clearance.ts'
-import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
+import { ceilingOver, centreOf, countedCeilingOver, directionOf, isInside, type Point } from './reference-geometry.ts'
 import { compareSharedSpace, type Solid } from './reference-shared-space.ts'
 import { newTally, printTallies } from './reference-tally.ts'
 
@@ -64,9 +64,7 @@ const elevationAt = (bottom: number, top: number, { height }: Product): number =
  * on by `depth`. Moving it along its edge changes its offset, and across its edge its distance.
  */
 const placedAgainst = (room: RoomGeometry, piece: Piece, product: Product, outline: Point[], depth: number): Piece => {
-  const [[ax, ay] = [0, 0], [bx, by] = [0, 0]] = room.footprint
-  const length = Math.hypot(bx - ax, by - ay)
-  const [ux, uy] = [(bx - ax) / length, (by - ay) / length]
+  const [ux, uy] = directionOf(room.footprint, 0)
   const [box] = boxesOf(room, { name: 'Unplaced', pieces: [piece] }, [product])
   if (!box) return piece
   const [from, to] = [centreOf(box.corners), centreOf(outline)]

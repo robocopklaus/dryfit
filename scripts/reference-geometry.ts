@@ -14,6 +14,14 @@ export const centreOf = (points: Point[]): Point => {
   return [sumX / points.length, sumY / points.length]
 }
 
+/** Which way the polygon's edge with the index runs, 1 long. */
+export const directionOf = (polygon: Point[], edge: number): Point => {
+  const [ax, ay] = polygon[edge] ?? [0, 0]
+  const [bx, by] = polygon[(edge + 1) % polygon.length] ?? [0, 0]
+  const length = Math.hypot(bx - ax, by - ay)
+  return [(bx - ax) / length, (by - ay) / length]
+}
+
 const distanceToSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
   const [dx, dy] = [bx - ax, by - ay]
   const lengthSquared = dx * dx + dy * dy
