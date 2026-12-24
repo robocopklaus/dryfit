@@ -52,8 +52,8 @@ const simpleCommandsOf = (command: string): string[][] => {
 /** The flags of gh and of the `gh pr` commands the hooks read that take no value. */
 const flagsWithoutValue = new Set(
   (
-    '--remove-milestone --undo --draft -d --fill -f --fill-first --fill-verbose --web -w --editor -e --dry-run ' +
-    '--no-maintainer-edit --edit-last --create-if-none'
+    '--help -h --remove-milestone --undo --draft -d --fill -f --fill-first --fill-verbose --web -w --editor -e ' +
+    '--dry-run --no-maintainer-edit --edit-last --create-if-none'
   ).split(' ')
 )
 
@@ -69,7 +69,10 @@ interface Flag {
   value: string
 }
 
-/** Each `gh pr` command in the shell command, but one that asks for its help, which runs nothing. */
+/**
+ * Each `gh pr` command in the shell command, but one that asks for its help, which runs nothing: with the flag right
+ * after its action, as further on it may be a word of a title that `simpleCommandsOf` splits wrong.
+ */
 export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
     // Variables set for the command come before it.
@@ -79,12 +82,13 @@ export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
     const flags: Flag[] = []
     for (let i = 0; i < args.length; i++) {
       const arg = args[i] ?? ''
-      if (arg === '--help' || arg === '-h') return []
       const [, name, value] = /^(--[^=]+)=(.*)$/s.exec(arg) ?? []
       if (!arg.startsWith('-')) positionals.push(arg)
       else if (name !== undefined) flags.push({ name, value: value ?? '' })
       else if (!flagsWithoutValue.has(arg)) flags.push({ name: arg, value: args[++i] ?? '' })
     }
     const [group, action, selector] = positionals
-    return group === 'pr' && action !== undefined ? [{ action, selector, flags }] : []
+    if (group !== 'pr' || action === undefined) return []
+    const next = args[args.indexOf(action) + 1]
+    return next === '--help' || next === '-h' ? [] : [{ action, selector, flags }]
   })

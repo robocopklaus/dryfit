@@ -29,6 +29,16 @@ test('a separator inside quotes, such as in a body, does not split the command',
   assert.deepEqual(pullRequestsChangedBy(body), [['205']])
 })
 
+test('a command that names a help flag counts, but where the flag asks for the help of the command itself', () => {
+  for (const command of [
+    String.raw`gh pr edit 3 --title "docs: explain \"gh pr create --help first\""`,
+    String.raw`gh pr edit 3 --title 'fix: don'\''t pass -h twice'`,
+    'gh pr edit 3 --add-label bug # see gh pr edit --help'
+  ])
+    assert.deepEqual(pullRequestsChangedBy(command), [['3']], command)
+  assert.deepEqual(pullRequestsChangedBy('gh pr edit --help; gh pr ready -h'), [])
+})
+
 test('a command that only reads, creates or mentions a pull request changes none', () => {
   assert.deepEqual(pullRequestsChangedBy('gh pr view 205 --json state && gh pr create --draft --title "x"'), [])
   assert.deepEqual(pullRequestsChangedBy('git commit -m "gh pr edit 205; gh pr ready"'), [])

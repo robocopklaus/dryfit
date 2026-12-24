@@ -119,7 +119,7 @@ export const composeImages = async (before: string, after: string, names: string
             context.fillStyle = '#222'
             context.fillRect(left, 0, image.width, captionHeight)
             context.fillStyle = '#fff'
-            context.fillText(['Before', 'After'][i], left + 8, 21)
+            context.fillText(['Before', 'After'][i], left + 8, 20)
             context.drawImage(image, left, captionHeight)
           })
           return canvas.toDataURL()
@@ -138,9 +138,6 @@ const sizeOf = (file: string): [number, number] => {
   return [header.readUInt32BE(0), header.readUInt32BE(4)]
 }
 
-/** A sheet's width, the height an image is drawn at and its caption's, and what lies between two images, in pixels. */
-const sheet = { width: 1600, imageHeight: 330, captionHeight: 36, gap: 8, rows: 3 }
-
 /**
  * Draws the images in the directory, by their names, scaled down onto `sheet-1.png` and so on in `output`, which it
  * empties first, each under its name, so a person or an agent can look through many at once. Images of one width share
@@ -148,7 +145,7 @@ const sheet = { width: 1600, imageHeight: 330, captionHeight: 36, gap: 8, rows: 
  */
 export const drawSheets = async (directory: string, names: string[], output: string): Promise<void> => {
   emptyDirectory(output)
-  const { width, imageHeight, captionHeight, gap, rows } = sheet
+  const [width, imageHeight, captionHeight, gap, rows] = [1600, 330, 36, 8, 3]
   const byWidth = new Map<number, string[]>()
   for (const name of names) {
     const [fullWidth, fullHeight] = sizeOf(join(directory, name))
