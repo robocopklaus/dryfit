@@ -54,7 +54,7 @@ Read each image. It passes when it shows:
 - **A Room's Plan with a Piece picked** (`-piece-`): that Piece filled grey, and a line to what is nearest in each direction in which it has a Distance, its length in the page's colours reversed, light on dark in the light colour scheme, which on a narrow screen may cover another length. Without one picked, the line below the Plan of a Room with a Furnishing says that a Piece can be.
 - **A `-narrow-details` image:** the page's details over it, such as the Furnishing's Name, what does not fit and its Products.
 
-Compare a Plan's before and after images label by label: a length or area the before image shows and the after image lacks is a finding to put to the user, unless the change means to hide it.
+Each label `--compare` prints as lost by a Plan, such as a length, an area or a Product's Name, is a finding to put to the user, unless the change means to hide it.
 
 Show in the PR each image new or gone, and of `<dir>/compared/` one for each way the pages differ, wide and narrow where the two differ in their own way, with how many pages differ the same way and which, such as "26 images of the Rooms' 3D pages gain the switch". Start from the areas `--compare` prints: images that differ in the same one usually differ the same way, while one change to a 3D view gives each Room an area of its own. A ticket that names more images gets those too. Put an image in as `![<what it shows>](<full path>)`, and pass that path, without a shell variable, to `gh pr create` or `gh pr edit` with `--attach`, which uploads it and swaps the path for its URL, at most 50 files a command: past that, attach the rest with `gh pr comment --attach`.
 

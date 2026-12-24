@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
 import { chromePath, openChrome } from './chrome.ts'
+import { comparePlanLabels } from './plan-labels.ts'
 
 /** The names of the images in each group, sorted. */
 export interface Comparison {
@@ -139,4 +140,23 @@ export const composeImages = (before: string, after: string, names: string[], ou
   } finally {
     rmSync(work, { recursive: true, force: true })
   }
+}
+
+/** Prints how the runs into the two directories differ, and writes each image that does into `compared/` in the later one. */
+export const printComparison = async (before: string, after: string): Promise<void> => {
+  const comparison = compareImages(before, after)
+  console.log(
+    Object.entries(comparison)
+      .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
+      .join('\n')
+  )
+  for (const [area, names] of await groupByArea(before, after, comparison.different))
+    console.log(`${names.length} differ in ${area}: ${names.join(', ')}`)
+  const { count, changes } = comparePlanLabels(before, after)
+  console.log(`${changes.length} of ${count} Plans lost or gained a label`)
+  for (const { name, lost, gained } of changes)
+    console.log(`  ${name}: lost ${lost.join(', ') || 'none'}, gained ${gained.join(', ') || 'none'}`)
+  const compared = join(after, 'compared')
+  composeImages(before, after, comparison.different, compared)
+  console.log(`Each image that differs, before and after side by side: ${compared}`)
 }
