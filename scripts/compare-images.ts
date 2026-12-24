@@ -44,7 +44,8 @@ const dataUrl = (file: string): string => `data:image/png;base64,${readFileSync(
 
 /**
  * The names of the images by the smallest rectangle that holds every pixel in which each differs from before, such as
- * `76 × 16 px at 17, 768`, so the pages a change alters in the same place stand together.
+ * `76 × 16 px at 17, 768`, so the pages a change alters in the same place stand together. An image whose bytes alone differ
+ * stands under `no pixel`, one that is larger or smaller than before under `another size`.
  */
 export const groupByArea = async (before: string, after: string, names: string[]): Promise<Map<string, string[]>> => {
   const groups = new Map<string, string[]>()

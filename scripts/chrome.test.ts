@@ -56,10 +56,11 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
     }
   }))
 
-test('clicks the one link, button or menu item of a name with the mouse, once nothing covers it', () =>
+test('clicks the one link, button or menu item that shows under a name with the mouse, unless something covers it', () =>
   servePage(
     `<!doctype html><title>Clicked</title>
-    <button>Twice</button><button>Twice</button><button hidden>Pick</button>
+    <button>Twice</button><button>Twice</button><button hidden>Pick</button><button style="visibility: hidden">Pick</button>
+    <p style="width: 6em">Some text <a href="#wrapped">wrapped link</a></p>
     <button aria-label="Pick" style="margin-top: 2000px">x</button><button id="under">Under</button><p>Text</p>
     <div style="position: fixed; inset: 0" hidden></div>
     <output></output><script>
@@ -72,10 +73,28 @@ test('clicks the one link, button or menu item of a name with the mouse, once no
         // It lies below the window's end, beside a hidden one of that name.
         await browser.click('Pick')
         assert.equal(await browser.evaluate(`document.querySelector('output').textContent`), 'Picktrue')
+        // The middle of the box around both its lines lies on neither.
+        await browser.click('wrapped link')
+        assert.equal(await browser.evaluate('location.hash'), '#wrapped')
         await assert.rejects(browser.click('Twice'), { message: 'click found 2 elements named Twice.' })
         await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
         await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
         await assert.rejects(browser.click('Under'), { message: 'Under is covered or off the screen.' })
+      } finally {
+        await browser.close()
+      }
+    }
+  ))
+
+test('waits for the page a click reloads shortly after', () =>
+  servePage(
+    `<!doctype html><title>Reloaded</title><button onclick="setTimeout(() => location.reload(), 20)">Reload</button>`,
+    async url => {
+      const browser = await openChrome({ width: 500, height: 700 })
+      try {
+        await browser.open(url)
+        await browser.click('Reload')
+        assert.equal(await browser.evaluate(`performance.getEntriesByType('navigation')[0].type`), 'reload')
       } finally {
         await browser.close()
       }

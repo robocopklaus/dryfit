@@ -10,8 +10,8 @@
 // `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages it takes the start
 // page and the not-found page, and beside each image it saves the page's HTML as the server renders it, as
 // `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
-// prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
-// counting only `*.png`, and in which area those that differ do, and writes each image that differs into <dir>/compared/, before and after side by side.
+// prints which images of two runs are identical, which differ and in which area, which are new in <dir> and which are gone
+// from it, counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
 // `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
 // serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand
 // check such as with the driver in `scripts/chrome.ts`.

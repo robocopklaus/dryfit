@@ -38,7 +38,7 @@ export interface Browser {
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
    * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows and nothing covers
-   * it. It does not wait for a page the click reloads, as picking a language does.
+   * it.
    */
   click: (name: string) => Promise<void>
   /**
@@ -46,7 +46,7 @@ export interface Browser {
    * ⌘ held if asked. Throws on another named key, which would type its name as text.
    */
   press: (key: string, modifier?: 'Meta') => Promise<void>
-  /** Waits until no animation or transition runs in the page, such as a sheet's after the click that opens it. */
+  /** Waits until no animation or transition runs in the page, such as a menu's after the key that closes it. */
   settle: () => Promise<void>
   /** The value of a JavaScript expression in the page, awaited if it is a promise. */
   evaluate: (expression: string) => Promise<unknown>
@@ -76,7 +76,8 @@ const metaBit = 4
 
 const messageSchema = z.object({
   id: z.int().optional(),
-  result: z.unknown(),
+  // An error comes without one.
+  result: z.unknown().optional(),
   error: z.object({ message: z.string() }).optional()
 })
 const evaluationSchema = z.object({
@@ -85,7 +86,7 @@ const evaluationSchema = z.object({
   exceptionDetails: z.object({ text: z.string() }).optional()
 })
 
-/** What shows under a name in the page: how many elements, and of the first its centre and whether a click there hits it. */
+/** How many elements show under a name in the page, and of the first the point to click and whether a click there hits it. */
 const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
 
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
@@ -180,9 +181,11 @@ export const openChrome = async ({
     }
     throw new Error(`${message} after 30 s.`)
   }
-  /** Waits until the page has drawn a frame begun after the call. */
+  /** Waits until the page has drawn a frame begun after the call, or is gone, as when a click reloads it. */
   const nextFrame = () =>
-    evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+    evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))').catch(
+      () => undefined
+    )
   /** Waits until the page has hydrated and its router is idle, and its 3D view, if it has one, has drawn. */
   const waitUntilDrawn = async (page: string): Promise<void> => {
     // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
@@ -220,10 +223,11 @@ export const openChrome = async ({
       const { count, x, y, isHit } = targetSchema.parse(
         await evaluate(`(() => {
           const named = [...document.querySelectorAll('a, button, [role^=menuitem]')].filter(
-            element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility()
+            element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility({ visibilityProperty: true })
           )
           named[0]?.scrollIntoView({ block: 'nearest' })
-          const { x, y, width, height } = named[0]?.getBoundingClientRect() ?? new DOMRect()
+          // Its first line alone: the centre of a box around several may lie on none.
+          const { x, y, width, height } = named[0]?.getClientRects()[0] ?? new DOMRect()
           const centre = { x: x + width / 2, y: y + height / 2 }
           const isHit = named[0]?.contains(document.elementFromPoint(centre.x, centre.y)) ?? false
           return { count: named.length, ...centre, isHit }
