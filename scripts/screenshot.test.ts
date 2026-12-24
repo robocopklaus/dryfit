@@ -49,8 +49,7 @@ test('serves the sample Home from a database of its own until stopped, then drop
       try {
         await browser.open(`${url}/homes/sample-home`)
         await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study?furnishing=reading-corner`)
-        await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger][data-side=right]').click()`)
-        await browser.settle()
+        await browser.click('Toggle details')
         assert.deepEqual(
           await browser.evaluate(`[
             [...document.querySelectorAll('[role=dialog] h2')].map(heading => heading.textContent),

@@ -56,6 +56,32 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
     }
   }))
 
+test('clicks the one link, button or menu item of a name with the mouse, once nothing covers it', () =>
+  servePage(
+    `<!doctype html><title>Clicked</title>
+    <button>Twice</button><button>Twice</button><button hidden>Pick</button>
+    <button aria-label="Pick" style="margin-top: 2000px">x</button><button id="under">Under</button><p>Text</p>
+    <div style="position: fixed; inset: 0" hidden></div>
+    <output></output><script>
+      addEventListener('pointerdown', event => { document.querySelector('output').textContent = event.target.ariaLabel + event.isTrusted })
+    </script>`,
+    async url => {
+      const browser = await openChrome({ width: 500, height: 700 })
+      try {
+        await browser.open(url)
+        // It lies below the window's end, beside a hidden one of that name.
+        await browser.click('Pick')
+        assert.equal(await browser.evaluate(`document.querySelector('output').textContent`), 'Picktrue')
+        await assert.rejects(browser.click('Twice'), { message: 'click found 2 elements named Twice.' })
+        await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
+        await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
+        await assert.rejects(browser.click('Under'), { message: 'Under is covered or off the screen.' })
+      } finally {
+        await browser.close()
+      }
+    }
+  ))
+
 test('opens a page only once nothing in it is busy, such as a 3D view loading a model', () =>
   servePage(
     `<!doctype html><title>Busy</title><main aria-busy="true"></main><script>

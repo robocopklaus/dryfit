@@ -11,7 +11,7 @@
 // page and the not-found page, and beside each image it saves the page's HTML as the server renders it, as
 // `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
 // prints which images of two runs are identical, which differ, which are new in <dir> and which are gone from it,
-// counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
+// counting only `*.png`, and in which area those that differ do, and writes each image that differs into <dir>/compared/, before and after side by side.
 // `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
 // serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand
 // check such as with the driver in `scripts/chrome.ts`.
@@ -30,7 +30,7 @@ import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
-import { compareImages, composeImages } from './compare-images.ts'
+import { compareImages, composeImages, groupByArea } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 
 /** A port no server listens on now, as the system picks one. */
@@ -89,6 +89,8 @@ if (values.compare !== undefined) {
       .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
       .join('\n')
   )
+  const areas = await groupByArea(resolve(values.compare), resolve(directory), comparison.different)
+  for (const [area, names] of areas) console.log(`${names.length} differ in ${area}: ${names.join(', ')}`)
   const compared = join(resolve(directory), 'compared')
   composeImages(resolve(values.compare), resolve(directory), comparison.different, compared)
   console.log(`Each image that differs, before and after side by side: ${compared}`)

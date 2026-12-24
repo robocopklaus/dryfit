@@ -4,7 +4,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromePath } from './chrome.ts'
+import { z } from 'zod'
+import { chromePath, openChrome } from './chrome.ts'
 
 /** The names of the images in each group, sorted. */
 export interface Comparison {
@@ -36,6 +37,51 @@ export const compareImages = (before: string, after: string): Comparison => {
     new: afterImages.filter(name => !beforeImages.includes(name)),
     gone: beforeImages.filter(name => !afterImages.includes(name))
   }
+}
+
+/** The image as a URL a page may read the pixels of, as it may not those of a file. */
+const dataUrl = (file: string): string => `data:image/png;base64,${readFileSync(file).toString('base64')}`
+
+/**
+ * The names of the images by the smallest rectangle that holds every pixel in which each differs from before, such as
+ * `76 × 16 px at 17, 768`, so the pages a change alters in the same place stand together.
+ */
+export const groupByArea = async (before: string, after: string, names: string[]): Promise<Map<string, string[]>> => {
+  const groups = new Map<string, string[]>()
+  const browser = await openChrome({ width: 100, height: 100 })
+  try {
+    for (const name of names) {
+      const area = z.string().parse(
+        await browser.evaluate(`(async () => {
+          const [before, after] = await Promise.all(${JSON.stringify([before, after].map(run => dataUrl(join(run, name))))}.map(async url => {
+            const image = new Image()
+            image.src = url
+            await image.decode()
+            const context = new OffscreenCanvas(image.width, image.height).getContext('2d')
+            context.drawImage(image, 0, 0)
+            return context.getImageData(0, 0, image.width, image.height)
+          }))
+          if (before.width !== after.width || before.height !== after.height) return 'another size'
+          const pixels = new Uint32Array(before.data.buffer)
+          let [left, top, right, bottom] = [Infinity, Infinity, -1, -1]
+          new Uint32Array(after.data.buffer).forEach((pixel, i) => {
+            if (pixel === pixels[i]) return
+            const x = i % after.width
+            const y = Math.floor(i / after.width)
+            left = Math.min(left, x)
+            top = Math.min(top, y)
+            right = Math.max(right, x)
+            bottom = Math.max(bottom, y)
+          })
+          return right < 0 ? 'no pixel' : \`\${right - left + 1} × \${bottom - top + 1} px at \${left}, \${top}\`
+        })()`)
+      )
+      groups.set(area, [...(groups.get(area) ?? []), name])
+    }
+  } finally {
+    await browser.close()
+  }
+  return groups
 }
 
 /** The width and height of a PNG, as its header gives them. */

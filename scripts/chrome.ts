@@ -4,8 +4,7 @@
  *
  *   const browser = await openChrome({ width: 390, height: 844 })
  *   await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study`)
- *   await browser.evaluate(`document.querySelector('[data-slot=sidebar-trigger][data-side=right]').click()`)
- *   await browser.settle()
+ *   await browser.click('Toggle details')
  *   await browser.screenshot('study.png')
  *   await browser.close()
  */
@@ -36,6 +35,12 @@ export interface Browser {
    * each Piece whose Product has a model as that model. Throws when either takes more than 30 s.
    */
   open: (url: string) => Promise<void>
+  /**
+   * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
+   * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows and nothing covers
+   * it. It does not wait for a page the click reloads, as picking a language does.
+   */
+  click: (name: string) => Promise<void>
   /**
    * Presses a key by its name in a `KeyboardEvent`: a character, such as `b`, or one of `namedKeys`, such as `Tab`, with
    * ⌘ held if asked. Throws on another named key, which would type its name as text.
@@ -79,6 +84,9 @@ const evaluationSchema = z.object({
   result: z.object({ value: z.unknown().optional() }),
   exceptionDetails: z.object({ text: z.string() }).optional()
 })
+
+/** What shows under a name in the page: how many elements, and of the first its centre and whether a click there hits it. */
+const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
 
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
 export const openChrome = async ({
@@ -175,23 +183,59 @@ export const openChrome = async ({
   /** Waits until the page has drawn a frame begun after the call. */
   const nextFrame = () =>
     evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+  /** Waits until the page has hydrated and its router is idle, and its 3D view, if it has one, has drawn. */
+  const waitUntilDrawn = async (page: string): Promise<void> => {
+    // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
+    // several frames later, and is `aria-busy` as the server renders it until it does.
+    await waitUntil(
+      `document.readyState === 'complete' && !('$_TSR' in window) && window.__TSR_ROUTER__?.state.status !== 'pending'`,
+      `${page} had not hydrated or loaded`
+    )
+    await nextFrame()
+    // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model is still loading.
+    await waitUntil(
+      `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width')) &&
+        document.querySelector('[aria-busy=true]') === null`,
+      `The 3D view of ${page} had not drawn or was still loading a model`
+    )
+    await nextFrame()
+  }
+  const settle = async (): Promise<void> => {
+    // An animation a click starts begins on the next frame.
+    await nextFrame()
+    await waitUntil(
+      `document.getAnimations().every(animation => animation.playState !== 'running')`,
+      'The page had not settled'
+    )
+  }
   // Set over the protocol, as a window's size counts a frame headless Chrome draws nothing of: its page would come out
   // shorter.
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
   return {
     open: async url => {
       await send('Page.navigate', { url })
-      // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
-      // several frames later, and is `aria-busy` as the server renders it until it does.
-      await waitUntil(`document.readyState === 'complete' && !('$_TSR' in window)`, `${url} had not hydrated`)
-      await nextFrame()
-      // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model is still loading.
-      await waitUntil(
-        `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width')) &&
-          document.querySelector('[aria-busy=true]') === null`,
-        `The 3D view of ${url} had not drawn or was still loading a model`
+      await waitUntilDrawn(url)
+    },
+    click: async name => {
+      const { count, x, y, isHit } = targetSchema.parse(
+        await evaluate(`(() => {
+          const named = [...document.querySelectorAll('a, button, [role^=menuitem]')].filter(
+            element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility()
+          )
+          named[0]?.scrollIntoView({ block: 'nearest' })
+          const { x, y, width, height } = named[0]?.getBoundingClientRect() ?? new DOMRect()
+          const centre = { x: x + width / 2, y: y + height / 2 }
+          const isHit = named[0]?.contains(document.elementFromPoint(centre.x, centre.y)) ?? false
+          return { count: named.length, ...centre, isHit }
+        })()`)
       )
+      if (count !== 1) throw new Error(`click found ${count} elements named ${name}.`)
+      if (!isHit) throw new Error(`${name} is covered or off the screen.`)
+      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
       await nextFrame()
+      await waitUntilDrawn(`The page after the click on ${name}`)
+      await settle()
     },
     press: async (key, modifier) => {
       const named = namedKeys[key]
@@ -208,14 +252,7 @@ export const openChrome = async ({
       })
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event })
     },
-    settle: async () => {
-      // An animation a click starts begins on the next frame.
-      await nextFrame()
-      await waitUntil(
-        `document.getAnimations().every(animation => animation.playState !== 'running')`,
-        'The page had not settled'
-      )
-    },
+    settle,
     evaluate,
     screenshot: async file => {
       const { data } = z.object({ data: z.base64() }).parse(await send('Page.captureScreenshot', { format: 'png' }))
