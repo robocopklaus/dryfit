@@ -13,6 +13,7 @@ import { databaseUrl } from '../src/lib/db.server.ts'
 import { openChrome } from './chrome.ts'
 import { databaseNames } from './database-server.ts'
 import { newDirectory } from './new-directory.ts'
+import { planLabelsOf } from './plan-labels.ts'
 
 /** Asserts that the run of the process dropped its database. */
 const assertDropped = async (pid: number | undefined): Promise<void> => {
@@ -59,6 +60,27 @@ test('serves the sample Home from a database of its own until stopped, then drop
         )
       } finally {
         await browser.close()
+      }
+    })
+    await t.test('a Plan’s labels are those that fit, with the line below it, and a 3D view has none', async () => {
+      const bedroom = `${url}/homes/sample-home/storeys/attic/rooms/bedroom`
+      const lengths = ['0.40', '0.80', '1.00', '1.40', '1.40', '11.5 m²', '2.20', '3.20', '3.20', '3.60', '3.60']
+      const below = 'Pick a piece to see its distances'
+      const labels = {
+        // On a phone's screen a Side table is too narrow for its Name.
+        1280: [...lengths, below, 'Shelf', 'Side table', 'Side table'],
+        390: [...lengths, below, 'Shelf']
+      }
+      for (const [width, expected] of Object.entries(labels)) {
+        const browser = await openChrome({ width: Number(width), height: 844 })
+        try {
+          await browser.open(`${bedroom}?view=plan&furnishing=side-tables`)
+          assert.deepEqual(await planLabelsOf(browser), expected)
+          await browser.open(bedroom)
+          assert.deepEqual(await planLabelsOf(browser), [])
+        } finally {
+          await browser.close()
+        }
       }
     })
     await t.test('a 3D view is busy from the server on, until its canvas shows', async () => {

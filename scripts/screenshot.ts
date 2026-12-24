@@ -1,21 +1,22 @@
 // Screenshots the pages of a Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
 // the working tree. It creates a database of its own beside the one `.env` names, migrates it and saves the Home, by
-// default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from a dev server of
-// its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was
-// killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
-// takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
-// contains one of the parts, `--narrow` each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`,
-// and one with details, such as a Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`,
-// `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
-// `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of the light one, as
-// `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages it takes the start
-// page and the not-found page, and beside each image it saves the page's HTML as the server renders it, as
-// `<name>.html` or `<name>-<locale>.html`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
-// prints which images of two runs are identical, which differ and in which area, which are new in <dir> and which are gone
-// from it, counting only `*.png`, and writes each image that differs into <dir>/compared/, before and after side by side.
-// `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it
-// serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand
-// check such as with the driver in `scripts/chrome.ts`.
+// default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from a dev
+// server of its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if
+// it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file
+// <path>` takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose
+// image name contains one of the parts, `--narrow` each page a second time on a phone's screen, 390 px wide, as
+// `<name>-narrow.png`, and one with details, such as a Room's with a Furnishing, a third time with them open, as
+// `<name>-narrow-details.png`, `--locale <locale>` each page in that locale in place of the base locale, as
+// `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of
+// the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages
+// it takes the start page and the not-found page, and beside each image it saves the page's HTML as the server renders
+// it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows, as `<image>.labels.json`.
+// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images of two runs are
+// identical, which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`,
+// and which labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after
+// side by side. `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark`
+// or `--locale`: it serves the Home's pages until stopped, printing the server's URL on a line of its own and then the
+// pages', for a hand check such as with the driver in `scripts/chrome.ts`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -32,8 +33,9 @@ import { databaseUrl } from '../src/lib/db.server.ts'
 import { m } from '../src/paraglide/messages.js'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
-import { compareImages, composeImages, groupByArea } from './compare-images.ts'
+import { printComparison } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
+import { labelsFileOf, savePlanLabels } from './plan-labels.ts'
 
 /** A port no server listens on now, as the system picks one. */
 const freePort = async (): Promise<number> => {
@@ -85,17 +87,7 @@ const localeSuffix = locale === undefined ? '' : `-${locale}`
 const colourSchemeSuffix = values.dark ? '-dark' : ''
 const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
 if (values.compare !== undefined) {
-  const comparison = compareImages(resolve(values.compare), resolve(directory))
-  console.log(
-    Object.entries(comparison)
-      .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
-      .join('\n')
-  )
-  const areas = await groupByArea(resolve(values.compare), resolve(directory), comparison.different)
-  for (const [area, names] of areas) console.log(`${names.length} differ in ${area}: ${names.join(', ')}`)
-  const compared = join(resolve(directory), 'compared')
-  composeImages(resolve(values.compare), resolve(directory), comparison.different, compared)
-  console.log(`Each image that differs, before and after side by side: ${compared}`)
+  await printComparison(resolve(values.compare), resolve(directory))
   process.exit()
 }
 // Resolved here, as `scripts/seed.ts` runs in the code's own directory.
@@ -170,10 +162,12 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
         const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
         const [file, detailsFile] = [`${image}.png`, `${image}-details.png`]
-        // An image from an earlier run must not stand in for one this run fails to take.
-        for (const old of hasClosedDetails ? [file, detailsFile] : [file]) rmSync(old, { force: true })
+        // What an earlier run saved must not stand in for what this run fails to.
+        for (const old of [file, labelsFileOf(image), ...(hasClosedDetails ? [detailsFile] : [])])
+          rmSync(old, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
+        await savePlanLabels(browser, image)
         console.log(file)
         if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
         await browser.click(toggle)

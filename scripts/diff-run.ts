@@ -4,9 +4,10 @@
 // with `footprintEdgesTooShort`: before #310 it never returns on an edge of no length. Each group of `roomSchema` also
 // counts the messages both versions report, which tell why a Room rejected by both is rejected. Before its groups, each
 // function shows how many lines the newer version adds and removes over all of them, by message for `roomSchema` and by
-// what the line is about for the others, as a group shows only its first difference. Each group of `surfacesOf` holds
-// Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them; it and each group of
-// `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a ref must be from
+// what the line is about for the others, a box's conflict with the Product of its Piece and of the other Piece, if any,
+// as a group shows only its first difference. Each group of `surfacesOf` holds Rooms that share a verdict in each
+// version, and a group of Rooms both accept shows each of them; it and each group of `boxesOf`, of which the ten
+// largest show, tell how far their corners move at most. All three load from src/domain/index.ts, so a ref must be from
 // after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts, so a second ref
 // must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308, and one from
 // before #246 cuts no Piece to the Ceiling, so every cut one differs.
@@ -19,6 +20,7 @@ import type { Piece, Product, Room, Surface } from '../src/domain/index.ts'
 import type { Point, Point3 } from '../src/lib/geometry/index.ts'
 import { copySources } from './copy-sources.ts'
 import { furnishingFor, type FurnishingWithProducts } from './generate-furnishings.ts'
+import { without } from './without.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
 type GeneratorModule = typeof import('./generate-rooms.ts')
@@ -29,17 +31,6 @@ const newRef = z.string().min(1).optional().parse(process.argv[3])
 /** The Room's issues as `path: message` lines. */
 const issuesOf = (schema: DomainModule['roomSchema'], room: unknown): string[] =>
   schema.safeParse(room).error?.issues.map(({ path, message }) => `${path.join('.')}: ${message}`) ?? []
-
-/** The lines of one list missing from the other, each line counted as often as it appears. */
-const without = (lines: string[], removed: string[]): string[] => {
-  const rest = [...removed]
-  return lines.filter(line => {
-    const i = rest.indexOf(line)
-    if (i === -1) return true
-    rest.splice(i, 1)
-    return false
-  })
-}
 
 /** The message of an issue's line, without its path. */
 const messageOf = (line: string): string => line.slice(line.indexOf(': ') + 2)
@@ -65,8 +56,8 @@ const cornersAt = (corners: Point[], height: number): Point3[] => corners.map(([
 
 /**
  * The boxes as `box: corners` lines, each corner of the box at its bottom and its top, each face of a cut box as a
- * `cut face: corners and holes` line, and each box's conflicts as `message: conflict` lines, `box` counting the boxes and
- * `piece` the Pieces, or why computing them threw.
+ * `cut face: corners and holes` line, and each box's conflicts as `message: conflict` lines, `box` counting the boxes,
+ * `of` naming its Product and `piece` counting the Pieces, or why computing them threw.
  */
 const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, generated: FurnishingWithProducts): string[] =>
   linesOf(() =>
@@ -76,7 +67,7 @@ const boxLinesOf = (boxes: DomainModule['boxesOf'], room: Room, generated: Furni
         ...(cutFaces ?? []).map(
           ({ outline, holes }) => `cut face: ${JSON.stringify({ box, corners: outline, holes })}`
         ),
-        ...conflicts.map(({ message, ...conflict }) => `${message}: ${JSON.stringify({ box, ...conflict })}`)
+        ...conflicts.map(({ message, ...conflict }) => `${message}: ${JSON.stringify({ box, of: name, ...conflict })}`)
       ]
     )
   )
@@ -96,6 +87,20 @@ const subjectOf = (line: string): string => line.slice(0, line.indexOf(': '))
 
 /** What the lines are about, once each. */
 const subjectsOf = (lines: string[]): string[] => [...new Set(lines.map(subjectOf))].toSorted()
+
+/** How many groups of `boxesOf` show, the largest ones, as each combination of conflicts makes a group. */
+const boxGroupLimit = 10
+
+/** A conflict's line, `of` naming the Product of its Piece and `product` that of the other Piece, if any. */
+const conflictSchema = z.object({ of: z.string().optional(), product: z.string().optional() })
+
+/** What a box's line is about, with the Products of a conflict, such as `pieceIsBlockedByPiece (Bed, Side table)`. */
+const boxTopicOf = (line: string): string => {
+  const subject = subjectOf(line)
+  if (subject === 'throws') return subject
+  const { of, product } = conflictSchema.parse(JSON.parse(line.slice(subject.length + 2)))
+  return of === undefined ? subject : `${subject} (${product === undefined ? of : `${of}, ${product}`})`
+}
 
 const verdict = (issues: string[]): string => (issues.length === 0 ? 'accepted' : 'rejected')
 
@@ -260,13 +265,14 @@ try {
       ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} of a Product cut to the Ceiling`
       : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
+    const which = isBoxes && groups.size > boxGroupLimit ? `the ${boxGroupLimit} largest each` : 'each'
     console.log(
-      `\n${name}: ${all.length} differences in ${groups.size} groups${over}, each shown by its first ${by}${shown}:`
+      `\n${name}: ${all.length} differences in ${groups.size} groups${over}, ${which} shown by its first ${by}${shown}:`
     )
-    for (const line of tallyOf(all, name === 'roomSchema' ? messageOf : subjectOf)) console.log(`  ${line}`)
-    for (const { change, differences, kept, move } of [...groups.values()].toSorted(
-      (a, b) => b.differences.length - a.differences.length
-    )) {
+    const topicOf = isBoxes ? boxTopicOf : isSurfaces ? subjectOf : messageOf
+    for (const line of tallyOf(all, topicOf)) console.log(`  ${line}`)
+    const largestFirst = [...groups.values()].toSorted((a, b) => b.differences.length - a.differences.length)
+    for (const { change, differences, kept, move } of isBoxes ? largestFirst.slice(0, boxGroupLimit) : largestFirst) {
       console.log(`\n${change}: ${differences.length}`)
       if (isSurfaces || isBoxes) console.log(`  largest corner move: ${move.toFixed(2)} mm`)
       if (kept.size > 0) {
