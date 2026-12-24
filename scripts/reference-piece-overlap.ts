@@ -1,23 +1,24 @@
 // A brute-force reference for the criterion that a Piece does not overlap a Fixture of its Room, another Piece of its
-// Furnishing or the Clearance of a Door or a Passage of its Room (ADR 0001), run with `node
-// scripts/reference-piece-overlap.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which
-// take several minutes. `seed` is 3 by default; to split the work, start several runs with different seeds. In each
-// valid Room with a Fixture it places a generated box, turned by a random angle half the time, against a random
-// Fixture, and a second box against the first. Then, in each valid Room with a Door or a Passage, it replaces a random
-// one by a `variantOf` it and places a box against its Clearance. Last, in each valid Room with a Ceiling it places a box
-// of a Product cut to the Ceiling against a random Clearance, a random Plinth or another box, half the time cut as well,
-// its bottom a few millimetres below the Ceiling there or below the other's top, whichever is lower. Each box comes from a
-// random direction until it touches what it is placed against, then moves on by a few millimetres; or its height is set a
-// few millimetres into the other's, and it moves on by a few millimetres or deeper. That height is a Beam's lower edge, a Plinth's upper
-// edge, the Ceiling over a column, chimney or Stair, the first box's top or the Opening's. The reference applies the
-// criterion directly: it looks for a disc wider than the Tolerance seen from above over which the shared space is more
-// than the Tolerance high all over, its centre every 0.5 mm across where the two overlap seen from above, each one
-// checked against both outlines and, under the Ceiling as `countedCeilingOver` gives it, against the space's height
-// around it. It compares that with what `boxesOf` reports, counts where they agree and where the reference flips
-// between 4 and 6 mm (within 1 mm of the boundary), and prints every other case they disagree on.
+// Furnishing or the Clearance of an Opening of its Room (ADR 0001), run with `node scripts/reference-piece-overlap.ts
+// [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which take several minutes. `seed` is 3 by
+// default; to split the work, start several runs with different seeds. In each valid Room with a Fixture it places a
+// generated box, turned by a random angle half the time, against a random Fixture, and a second box against the first.
+// Then, in each valid Room with an Opening in a Wall, it replaces a random one by a `variantOf` it and places a box
+// against its Clearance. Last, in each valid Room with a Ceiling it places a box of a Product cut to the Ceiling
+// against a random Clearance, a random Plinth or another box, half the time cut as well, its bottom a few millimetres
+// below the Ceiling there or below the other's top, whichever is lower, or its top a few millimetres above a Window's
+// sill. Each box comes from a random direction until it touches what it is placed against, then moves on by a few
+// millimetres; or its height is set a few millimetres into the other's, and it moves on by a few millimetres or deeper.
+// That height is a Beam's lower edge, a Plinth's upper edge, the Ceiling over a column, chimney or Stair, the first
+// box's top, or the Clearance's top or a Window's sill. The reference applies the criterion directly: it looks for a
+// disc wider than the Tolerance seen from above over which the shared space is more than the Tolerance high all over,
+// its centre every 0.5 mm across where the two overlap seen from above, each one checked against both outlines and,
+// under the Ceiling as `countedCeilingOver` gives it, against the space's height around it. It compares that with what
+// `boxesOf` reports, counts where they agree and where the reference flips between 4 and 6 mm (within 1 mm of the
+// boundary), and prints every other case they disagree on.
 import { boxesOf, type Piece, type Product, type RoomGeometry, roomSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
-import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
+import { clearanceHeightsOf, clearanceOutlineOf, variantOf } from './reference-clearance.ts'
 import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
 import { compareSharedSpace, type Solid } from './reference-shared-space.ts'
 import { newTally, printTallies } from './reference-tally.ts'
@@ -50,6 +51,13 @@ const randomProduct = (name: string): Product => ({
 })
 /** Mostly a few millimetres either side of the boundary, else far. */
 const nearBoundary = (): number => (random() < 0.8 ? integer(0, 120) / 10 : integer(0, 400))
+
+/**
+ * How high a box of the Product stands that reaches a few millimetres below the top or, half the time where the bottom
+ * lies above the Floor, above the bottom.
+ */
+const elevationAt = (bottom: number, top: number, { height }: Product): number =>
+  Math.max(0, bottom > 0 && random() < 0.5 ? bottom + nearBoundary() - height : top - nearBoundary())
 
 /**
  * The Piece of the Product moved, seen from above, from a random direction against the outline until it touches, then
@@ -165,21 +173,22 @@ for (const room of rooms) {
 }
 
 for (const room of rooms) {
-  const openings = room.openings.filter(({ kind }) => kind !== 'window')
+  const openings = room.openings.filter(opening => 'edge' in opening)
   const picked = openings[integer(0, openings.length - 1)]
-  if (!picked || 'face' in picked) continue
+  if (!picked) continue
   const opening = variantOf(picked, integer)
   const product = randomProduct('Box')
   const turn = random() < 0.5 ? 0 : random() * 360
-  const isHanging = random() < 0.5
-  const elevation = isHanging ? Math.max(0, opening.height - nearBoundary()) : integer(0, 300)
+  const isThroughHeight = random() < 0.5
+  const [bottom, top] = clearanceHeightsOf(opening)
+  const elevation = isThroughHeight ? elevationAt(bottom, top, product) : integer(0, 300)
   const outline = clearanceOutlineOf(room, opening)
   const piece = placedAgainst(
     room,
     { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },
     product,
     outline,
-    isHanging && random() < 0.5 ? integer(50, 400) : nearBoundary()
+    isThroughHeight && random() < 0.5 ? integer(50, 400) : nearBoundary()
   )
   const [box] = boxesOf({ ...room, openings: [opening] }, { name: 'Placed', pieces: [piece] }, [product])
   if (!box) continue
@@ -187,7 +196,7 @@ for (const room of rooms) {
     clearanceCounts,
     box.conflicts.some(({ message }) => message === 'pieceBlocksOpening'),
     box,
-    { outline, bottom: 0, topAt: () => opening.height, isTopLevel: true },
+    { outline, bottom, topAt: () => top, isTopLevel: true },
     { opening, footprint: room.footprint }
   )
 }
@@ -229,10 +238,11 @@ for (const room of rooms) {
       cases.push({ solid, room: { ...emptyRoom, fixtures: [fixture] }, others: [], products: [] })
     }
   for (const picked of room.openings)
-    if (picked.kind !== 'window') {
+    if ('edge' in picked) {
       const opening = variantOf(picked, integer)
       const outline = clearanceOutlineOf(room, opening)
-      const solid: Solid = { outline, bottom: 0, topAt: () => opening.height, isTopLevel: true }
+      const [bottom, top] = clearanceHeightsOf(opening)
+      const solid: Solid = { outline, bottom, topAt: () => top, isTopLevel: true }
       cases.push({ solid, room: { ...emptyRoom, openings: [opening] }, others: [], products: [] })
     }
   const picked = cases[integer(0, cases.length - 1)]
@@ -244,7 +254,7 @@ for (const room of rooms) {
   if (height === undefined) continue
   const product: Product = { ...randomProduct('Box'), isCutToCeiling: true }
   const turn = random() < 0.5 ? 0 : random() * 360
-  const elevation = Math.max(0, Math.min(height, solid.topAt([0, 0])) - nearBoundary())
+  const elevation = elevationAt(solid.bottom, Math.min(height, solid.topAt([0, 0])), product)
   const piece = placedAgainst(
     room,
     { product: 'Box', edge: 0, offset: 0, distance: 0, turn, elevation },

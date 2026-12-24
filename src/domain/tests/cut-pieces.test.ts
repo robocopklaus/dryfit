@@ -42,12 +42,15 @@ test('a cut Piece fits with its top the Tolerance above the highest Ceiling over
   assert.deepEqual(conflictsOfCut(atticStudy, 1406, cutPiece()), [aboveCeiling])
 })
 
+/** The Bedroom without the Window in its gable, which the Pieces against that gable would block. */
+const bedroomWithoutOpenings: Room = { ...atticBedroom, openings: [] }
+
 test('a corner of a cut Piece out of the Footprint within the Tolerance, beyond the Ceiling, does not reach its height', () => {
   // Turned by 45°, its centre at (6838, 600), half its extent along x and y 565.685 mm: one corner lies 3.685 mm past the
   // Bedroom's gable at x 7400, whose Ceiling was measured 3 mm short of it, and the slope reaches 2165.685 mm over it.
   const piece = cutPiece({ offset: 2138, distance: 300, turn: 45 })
-  assert.deepEqual(conflictsOfCut(atticBedroom, 2170, piece), [])
-  assert.deepEqual(conflictsOfCut(atticBedroom, 2172, piece), [aboveCeiling])
+  assert.deepEqual(conflictsOfCut(bedroomWithoutOpenings, 2170, piece), [])
+  assert.deepEqual(conflictsOfCut(bedroomWithoutOpenings, 2172, piece), [aboveCeiling])
 })
 
 test('a cut Piece partly under open sky reaches its height there', () => {
@@ -103,7 +106,7 @@ test('a Piece above the Ceiling runs into no cut Piece, whose box is cut away th
 /** What a tall cabinet cut to the slope and a shelf above it run into, both ending past the Bedroom's east Wall at x 7400. */
 const conflictsPastGable = (past: number): Conflict[][] =>
   boxesOf(
-    atticBedroom,
+    bedroomWithoutOpenings,
     {
       name: 'Test',
       pieces: [

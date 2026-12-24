@@ -1,7 +1,7 @@
 /**
- * The Clearance of a Door or a Passage as the brute-force reference sees it, worked out from `GLOSSARY.md` apart from the
- * domain layer: over each point of its Opening's width, it reaches as far into the Room as the deeper of the 600 mm in
- * front and a Leaf's arc, so one outline holds all of it.
+ * The Clearance of a Door, a Passage or a Window that swings in as the brute-force reference sees it, worked out from
+ * `GLOSSARY.md` apart from the domain layer: over each point of its Opening's width, it reaches as far into the Room as
+ * the deeper of the 600 mm in front and the arc of a Door's Leaf, so one outline holds all of it.
  */
 import type { RoomGeometry, WallOpening } from '../src/domain/index.ts'
 import type { Point } from './reference-geometry.ts'
@@ -52,18 +52,30 @@ export const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpe
   ])
 }
 
+/** The heights above the Floor the Clearance lies between: a Window's from its sill to the higher side of its top. */
+export const clearanceHeightsOf = (opening: WallOpening): [bottom: number, top: number] => {
+  if (opening.kind !== 'window') return [0, opening.height]
+  const { sill, height, farHeight = height } = opening
+  return [sill, sill + (farHeight > height ? farHeight : height)]
+}
+
 /**
- * The Opening as a Passage or as a Door with any kind of Leaf, up to 1500 mm wide, as the sample Rooms hold no Passage and
- * no Door with one Leaf hinged on the right that swings in.
+ * The Opening as a Passage, as a Door with any kind of Leaf or as a Window that swings in, its top level or sloping either
+ * way, up to 1500 mm wide, as the sample Rooms hold no Passage, no Door with one Leaf hinged on the right that swings in
+ * and only one Window that does.
  */
 export const variantOf = (opening: WallOpening, integer: (low: number, high: number) => number): WallOpening => {
   const { edge, offset, height } = opening
   const width = integer(300, 1500)
   const swing = integer(0, 3) > 0 ? 'in' : 'out'
   const place = { edge, offset, width, height }
-  const choice = integer(0, 4)
+  const choice = integer(0, 6)
   if (choice === 0) return { kind: 'passage', ...place }
   if (choice === 1) return { kind: 'door', ...place, leaf: { kind: 'sliding' } }
   if (choice === 2) return { kind: 'door', ...place, leaf: { kind: 'double', swing, split: integer(1, width - 1) } }
+  if (choice >= 5) {
+    const window = { kind: 'window', ...place, height: integer(0, 1500), sill: integer(0, 1200), swing: 'in' } as const
+    return choice === 5 ? window : { ...window, farHeight: integer(0, 1500) }
+  }
   return { kind: 'door', ...place, leaf: { kind: 'hinged', hinge: choice === 3 ? 'left' : 'right', swing } }
 }

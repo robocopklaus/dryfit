@@ -71,7 +71,7 @@ const fixtureKindNames: Record<Fixture['kind'], () => string> = {
 }
 
 /** The name of each kind of Opening a Piece can block, as a conflict names it. */
-const openingKindNames = { door: m.door, passage: m.passage }
+const openingKindNames = { door: m.door, passage: m.passage, window: m.window }
 
 /**
  * What the Piece of the Product runs into or blocks, a Fixture or an Opening by its kind and a Piece by its Product's

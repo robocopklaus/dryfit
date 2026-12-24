@@ -39,6 +39,7 @@
   "plinth": "Sockel",
   "door": "Tür",
   "passage": "Durchgang",
+  "window": "Fenster",
   "products": "Produkte",
   "product": "Produkt",
   "productSize": "{width} × {depth} × {height} mm",

@@ -39,6 +39,7 @@
   "plinth": "plinth",
   "door": "door",
   "passage": "passage",
+  "window": "window",
   "products": "Products",
   "product": "Product",
   "productSize": "{width} × {depth} × {height} mm",

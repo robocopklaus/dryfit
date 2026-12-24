@@ -12,7 +12,7 @@ const integer = (low: number, high: number): number => low + Math.floor(random()
 
 /**
  * Four Pieces of three generated Products, the third cut to the Ceiling, at random places in the Room, so that some
- * reach out of it or above its Ceiling, run into its Fixtures or each other or block its Doors. About one in ten names no
+ * reach out of it or above its Ceiling, run into its Fixtures or each other or block its Openings. About one in ten names no
  * Product or no edge, and gets no box. Called for the same Rooms in the same order, it gives the same ones every run.
  */
 export const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {

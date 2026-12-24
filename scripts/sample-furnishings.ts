@@ -71,6 +71,19 @@ export const sideTables: Furnishing = {
   ]
 }
 
+/**
+ * In the Bedroom, against its gable Wall, the Armchair in front of the Window that swings in, from y 1000 to 1800, rising
+ * above its sill at 800, and the Side table from y 500 to 950, standing below it. Its Name sorts after the Side tables',
+ * so the Storey's and the Home's pages, which show each Room's first Furnishing by Name, keep showing that one.
+ */
+export const windowSeat: Furnishing = {
+  name: 'Window seat',
+  pieces: [
+    { product: 'Armchair', edge: 1, offset: 1000, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 1, offset: 500, distance: 0, turn: 0, elevation: 0 }
+  ]
+}
+
 /** In the Kitchen, the Tall cabinet from x 7400 to 8000, beneath the Beam whose lower edge is 2200. */
 export const pantry: Furnishing = {
   name: 'Pantry',
