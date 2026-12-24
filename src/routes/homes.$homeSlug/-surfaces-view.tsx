@@ -171,9 +171,11 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
     <div className="absolute inset-0">
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
       <ClientOnly fallback={<div aria-busy="true" />}>
-        <Canvas camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
-          <ambientLight intensity={0.9} />
-          <directionalLight position={[4, 10, 7]} intensity={2.5} />
+        {/* `flat` turns off tone mapping, which would shift the planned colours. */}
+        <Canvas flat camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
+          {/* Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}
+          <ambientLight intensity={2.3} />
+          <directionalLight position={[4, 10, 7]} intensity={0.95} />
           <group rotation-x={-Math.PI / 2} scale={0.001}>
             {surfaces.map((surface, i) => (
               <SurfaceMesh key={i} surface={surface} />

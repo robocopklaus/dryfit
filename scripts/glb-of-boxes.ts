@@ -52,7 +52,11 @@ const documentOfBoxes = (boxes: ModelBox[], webpTexture?: Uint8Array): Document 
       .setType('SCALAR')
       .setArray(new Uint16Array(faces.flatMap(([a = 0, b = 0, c = 0, d = 0]) => [a, b, c, a, c, d])))
       .setBuffer(buffer)
-    const material = document.createMaterial().setBaseColorFactor([...colour, 1])
+    const material = document
+      .createMaterial()
+      .setBaseColorFactor([...colour, 1])
+      // glTF reads a missing factor as 1, full metal, which hardly reflects the 3D views' ambient light.
+      .setMetallicFactor(0)
     const primitive = document
       .createPrimitive()
       .setAttribute('POSITION', position)
