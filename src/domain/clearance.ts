@@ -1,6 +1,7 @@
 import { fromFrameOf, type Point, segmentLength, segmentsOf, signedArea } from '../lib/geometry/index.ts'
-import { type LeafFromAbove, leavesFromAbove, type Opening, type WallOpening } from './opening.ts'
-import type { BoxInPlace } from './piece.ts'
+import { bottomOf, heightsOf, type LeafFromAbove, leavesFromAbove, type Opening, type WallOpening } from './opening.ts'
+import type { BoxInPlace, Solid } from './piece.ts'
+import type { PieceClearance } from './product.ts'
 import type { RoomGeometry } from './room.ts'
 
 interface DoorOrPassage {
@@ -13,7 +14,7 @@ interface WindowSwingingIn {
 }
 
 /** An Opening that has a Clearance: a Door, a Passage or a Window in a Wall that swings in. */
-export type OpeningWithClearance = WallOpening & (DoorOrPassage | WindowSwingingIn)
+type OpeningWithClearance = WallOpening & (DoorOrPassage | WindowSwingingIn)
 
 export const hasClearance = (opening: Opening): opening is OpeningWithClearance =>
   'edge' in opening && (opening.kind !== 'window' || opening.swing === 'in')
@@ -47,7 +48,7 @@ const swingOf = ({ hinge, open, closed }: LeafFromAbove): Point[] => {
  * counterclockwise, as two running opposite ways would cancel out where they overlap. An Opening in no Wall, or in one
  * of no length, which its Room's schema rejects, has none.
  */
-export const clearanceOfOpening = (room: RoomGeometry, opening: OpeningWithClearance): Point[][] => {
+const clearanceOfOpening = (room: RoomGeometry, opening: OpeningWithClearance): Point[][] => {
   const wall = segmentsOf(room.footprint)[opening.edge]
   if (!wall || segmentLength(wall) === 0) return []
   const [near, far] = [opening.offset, opening.offset + opening.width]
@@ -65,15 +66,45 @@ export const clearanceOfOpening = (room: RoomGeometry, opening: OpeningWithClear
 }
 
 /**
- * The Clearance of the Piece in the box, as a box of its own from the Piece's front away from its back, or undefined
- * where its Product gives none. Its span of heights and whether the Ceiling cuts it are the Piece's, but it carries no
- * `cutFaces`, as nothing draws it.
+ * The space an Opening's Clearance takes up: under a Window's sloping top up to its higher side across the whole width,
+ * so it errs on the side of reporting.
  */
-export const clearanceOfPiece = ({ product, corners, bottom, top }: BoxInPlace): BoxInPlace | undefined => {
-  const [nearBack, , farFront, nearFront] = corners
-  if (!product.clearance || !nearBack || !farFront || !nearFront) return undefined
-  const scale = product.clearance / product.depth
-  const [dx, dy] = [(nearFront[0] - nearBack[0]) * scale, (nearFront[1] - nearBack[1]) * scale]
-  const moved = ([x, y]: Point): Point => [x + dx, y + dy]
-  return { product, corners: [nearFront, farFront, moved(farFront), moved(nearFront)], bottom, top }
+export const solidOfOpeningClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => ({
+  outlines: clearanceOfOpening(room, opening),
+  bottom: bottomOf(opening),
+  top: bottomOf(opening) + Math.max(...heightsOf(opening)),
+  isUnderCeiling: false
+})
+
+/** Which edges of a box each depth of a Clearance lies at, counted as its corners are, from its back. */
+const edgesAt: Record<keyof PieceClearance, number[]> = {
+  front: [2],
+  back: [0],
+  sides: [1, 3],
+  eitherSide: [1, 3]
+}
+
+/**
+ * The Clearance the Piece in the box needs at the place, as a box for each edge it lies at, as wide as that edge, so
+ * without the corner between two; none where its Product gives no depth there. Its span of heights and whether the
+ * Ceiling cuts it are the Piece's, but it carries no `cutFaces`, as nothing draws it.
+ */
+export const clearancesOfPiece = (
+  { product, corners, bottom, top }: BoxInPlace,
+  place: keyof PieceClearance
+): BoxInPlace[] => {
+  const depth = product.clearance?.[place]
+  if (!depth) return []
+  return segmentsOf(corners)
+    .filter((_, edge) => edgesAt[place].includes(edge))
+    .map(side => {
+      const width = segmentLength(side)
+      const outline: Point[] = [
+        [width, 0],
+        [0, 0],
+        [0, depth],
+        [width, depth]
+      ]
+      return { product, corners: outline.map(fromFrameOf(side)), bottom, top }
+    })
 }

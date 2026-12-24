@@ -1,0 +1,2 @@
+ALTER TABLE "product" ALTER COLUMN "clearance" SET DATA TYPE jsonb USING CASE WHEN "clearance" IS NOT NULL THEN jsonb_build_object('front', "clearance") END;--> statement-breakpoint
+ALTER TABLE "product" ADD COLUMN "can_stand_in_clearance" boolean DEFAULT false NOT NULL;

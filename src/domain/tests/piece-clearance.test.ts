@@ -4,14 +4,15 @@ import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, livingRoom } from '../../../scripts/sample-data.ts'
 import { boxesOf, type Conflict, type Piece, type Product, type Room } from '../index.ts'
 
-/** The Table and the Base cabinet give no Clearance. */
+/** The Table and the Base cabinet give no Clearance, the Counter one without a depth. */
 const products: Product[] = [
-  { name: 'Cabinet', width: 600, depth: 600, height: 2000, clearance: 600 },
-  { name: 'Wall cabinet', width: 600, depth: 350, height: 700, clearance: 400 },
-  { name: 'Chest', width: 600, depth: 600, height: 1000, clearance: 600 },
-  { name: 'Fitted chest', width: 600, depth: 600, height: 1000, clearance: 600, isCutToCeiling: true },
+  { name: 'Cabinet', width: 600, depth: 600, height: 2000, clearance: { front: 600 } },
+  { name: 'Wall cabinet', width: 600, depth: 350, height: 700, clearance: { front: 400 } },
+  { name: 'Chest', width: 600, depth: 600, height: 1000, clearance: { front: 600 } },
+  { name: 'Fitted chest', width: 600, depth: 600, height: 1000, clearance: { front: 600 }, isCutToCeiling: true },
   { name: 'Table', width: 450, depth: 450, height: 550 },
-  { name: 'Base cabinet', width: 600, depth: 600, height: 900 }
+  { name: 'Base cabinet', width: 600, depth: 600, height: 900 },
+  { name: 'Counter', width: 600, depth: 600, height: 900, clearance: {} }
 ]
 
 /** A Piece of the Product along the Room's edge 0, unturned and on the Floor unless changed. */
@@ -70,14 +71,14 @@ test('a Clearance may reach the Tolerance into a Stair, which blocks its Piece b
 
 test('a Clearance may reach the Tolerance through a Wall or over an Open edge and out of the Footprint beyond it', () => {
   // Turned to face edge 0, a Wall of the Living room and an Open edge of the Balcony.
-  const outOfFootprint: Conflict = { message: 'clearanceReachesOutOfFootprint' }
+  const outOfFootprint: Conflict = { message: 'clearanceInFrontReachesOutOfFootprint' }
   for (const room of [livingRoom, coveredBalcony]) {
     assert.deepEqual(conflictsOfPieces(room, piece('Cabinet', 200, 596, { turn: 180 })), [[]])
     assert.deepEqual(conflictsOfPieces(room, piece('Cabinet', 200, 594, { turn: 180 })), [[outOfFootprint]])
   }
 })
 
-const clearanceAboveCeiling: Conflict = { message: 'clearanceReachesAboveCeiling' }
+const clearanceAboveCeiling: Conflict = { message: 'clearanceInFrontReachesAboveCeiling' }
 
 /** The chest facing the Study's south knee wall, where the slope is 800 mm high and rises 1 mm per mm away from it. */
 const facingKneeWall = (product: string, distance: number, elevation = 0): Piece =>
@@ -131,6 +132,7 @@ test('a Piece facing a Door may share its Clearance with the Door’s', () => {
   assert.deepEqual(conflictsOfPieces(livingRoom, piece('Cabinet', 3750, 1000, { turn: 180 })), [[]])
 })
 
-test('a Piece of a Product without a Clearance is blocked by nothing in front of it', () => {
-  assert.deepEqual(conflictsOfPieces(livingRoom, piece('Base cabinet', 500, 0), piece('Table', 575, 600)), [[], []])
+test('a Piece of a Product without a Clearance, or with one of no depth anywhere, is blocked by nothing in front of it', () => {
+  for (const product of ['Base cabinet', 'Counter'])
+    assert.deepEqual(conflictsOfPieces(livingRoom, piece(product, 500, 0), piece('Table', 575, 600)), [[], []])
 })

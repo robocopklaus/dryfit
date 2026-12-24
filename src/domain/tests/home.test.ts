@@ -239,14 +239,18 @@ test('a Home missing any value reports an issue inside the item that held it, un
     []
   )
   assert.deepEqual([...new Set(optional)].toSorted(), [
+    'back',
     'brand',
+    'canStandInClearance',
     'clearance',
     'colour',
     'description',
     'distance',
+    'eitherSide',
     'elevation',
     'farHeight',
     'floorFinish',
+    'front',
     'furnishings',
     'groundLevel',
     'isCutToCeiling',
@@ -254,6 +258,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'isMeasured',
     'model',
     'railing',
+    'sides',
     'swing',
     'turn'
   ])

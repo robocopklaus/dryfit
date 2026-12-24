@@ -7,7 +7,9 @@ import {
   segmentsOf,
   signedArea
 } from '../lib/geometry/index.ts'
-import { boxesInPlaceOf, type Furnishing, solidOfBox, solidOfFixture } from './furnishing.ts'
+import { solidOfFixture } from './fixture.ts'
+import { boxesInPlaceOf, type Furnishing } from './furnishing.ts'
+import { solidOfBox } from './piece.ts'
 import type { Product } from './product.ts'
 import type { RoomGeometry } from './room.ts'
 import { tolerance } from './tolerance.ts'

@@ -64,6 +64,13 @@
       "when": 1798120334696,
       "tag": "0008_product_clearance",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798138570983,
+      "tag": "0009_product_clearance_sides",
+      "breakpoints": true
     }
   ]
 }

@@ -17,7 +17,7 @@ export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.t
 export { slugOf } from './name.ts'
 export { isInWall, leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export type { Piece } from './piece.ts'
-export { type Product, productSchema, type SavedProduct } from './product.ts'
+export { type PieceClearance, type Product, productSchema, type SavedProduct } from './product.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
   boxesInHome,

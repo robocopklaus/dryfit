@@ -17,10 +17,14 @@ export const sampleProducts: Product[] = [
   },
   { name: 'Armchair', width: 800, depth: 800, height: 1000 },
   { name: 'Side table', width: 450, depth: 450, height: 550 },
-  { name: 'Tall cabinet', width: 600, depth: 600, height: 2000, clearance: 600 },
+  { name: 'Tall cabinet', width: 600, depth: 600, height: 2000, clearance: { front: 600 } },
   { name: 'Shelf', width: 800, depth: 250, height: 300 },
   { name: 'Bench', width: 1500, depth: 500, height: 450 },
-  { name: 'Wardrobe', width: 1400, depth: 600, height: 2000, isCutToCeiling: true }
+  { name: 'Wardrobe', width: 1400, depth: 600, height: 2000, isCutToCeiling: true },
+  { name: 'Bed', width: 1200, depth: 2000, height: 500, clearance: { eitherSide: 600 } },
+  { name: 'Nightstand', width: 400, depth: 400, height: 500, canStandInClearance: true },
+  { name: 'Dining table', width: 1200, depth: 800, height: 750, clearance: { front: 700, back: 700, sides: 600 } },
+  { name: 'Chair', width: 450, depth: 500, height: 900, canStandInClearance: true }
 ]
 
 /** As large as the Tall cabinet, without a Clearance: no Product of the sample Home, for tests of a Piece's own box. */
@@ -101,6 +105,32 @@ export const tightPantry: Furnishing = {
     { product: 'Tall cabinet', edge: 0, offset: 1400, distance: 0, turn: 0, elevation: 0 },
     { product: 'Side table', edge: 0, offset: 1475, distance: 900, turn: 0, elevation: 0 },
     { product: 'Tall cabinet', edge: 0, offset: 200, distance: 400, turn: 180, elevation: 0 }
+  ]
+}
+
+/**
+ * In the Bedroom, two Beds, their backs against the east gable Wall, one in each corner and 1200 mm apart: the first with
+ * the Nightstand at its free side, the second with the Side table in the way at its own.
+ */
+export const tightBedroom: Furnishing = {
+  name: 'Tight bedroom',
+  pieces: [
+    { product: 'Bed', edge: 1, offset: 0, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Nightstand', edge: 1, offset: 1200, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Bed', edge: 1, offset: 2400, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 1, offset: 1900, distance: 500, turn: 0, elevation: 0 }
+  ]
+}
+
+/**
+ * In the Kitchen, the Dining table 400 mm away from the south Wall behind it and 300 mm from the west Wall beside it,
+ * with the Chair in front of it, facing it.
+ */
+export const smallTable: Furnishing = {
+  name: 'Small table',
+  pieces: [
+    { product: 'Dining table', edge: 0, offset: 300, distance: 400, turn: 0, elevation: 0 },
+    { product: 'Chair', edge: 0, offset: 675, distance: 1250, turn: 180, elevation: 0 }
   ]
 }
 

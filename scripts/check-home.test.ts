@@ -24,8 +24,8 @@ const writeHomeFile = (home: unknown): string => {
 }
 
 /**
- * The sample Home without the Study's Reading corner and Wardrobes, the Bedroom's Window seat, the Living room's Summer
- * seating and the Kitchen's Tight pantry, so all its Pieces fit.
+ * The sample Home without the Study's Reading corner and Wardrobes, the Bedroom's Tight bedroom and Window seat, the
+ * Living room's Summer seating and the Kitchen's Small table and Tight pantry, so all its Pieces fit.
  */
 const fittingHome = sampleHomeWith(
   [atticStudy, { furnishings: [sideboards] }],
@@ -51,15 +51,18 @@ test('a Piece that does not fit is reported as a warning with its path and what 
 
   assert.equal(status, 0)
   assert.equal(stdout, '')
-  const tightPieces = `${file}: warning: storeys.1.rooms.0.furnishings.1.pieces`
+  const tablePieces = `${file}: warning: storeys.1.rooms.0.furnishings.1.pieces`
+  const tightPieces = `${file}: warning: storeys.1.rooms.0.furnishings.2.pieces`
   const seating = `${file}: warning: storeys.1.rooms.2.furnishings.1.pieces`
   const pieces = `${file}: warning: storeys.2.rooms.0.furnishings.1.pieces`
   const wardrobePieces = `${file}: warning: storeys.2.rooms.0.furnishings.2.pieces`
   assert.equal(
     stderr,
     [
-      `${tightPieces}.0: pieceIsBlockedByPiece: storeys.1.rooms.0.furnishings.1.pieces.1`,
-      `${tightPieces}.2: clearanceReachesOutOfFootprint`,
+      `${tablePieces}.0: clearanceBehindReachesOutOfFootprint`,
+      `${tablePieces}.0: clearanceBesideReachesOutOfFootprint`,
+      `${tightPieces}.0: pieceIsBlockedByPiece: storeys.1.rooms.0.furnishings.2.pieces.1`,
+      `${tightPieces}.2: clearanceInFrontReachesOutOfFootprint`,
       `${seating}.0: pieceBlocksOpening: storeys.1.rooms.2.openings.0`,
       `${seating}.1: pieceBlocksOpening: storeys.1.rooms.2.openings.1`,
       `${pieces}.0: pieceReachesAboveCeiling`,
@@ -67,7 +70,8 @@ test('a Piece that does not fit is reported as a warning with its path and what 
       `${pieces}.1: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.2`,
       `${pieces}.2: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.1`,
       `${wardrobePieces}.1: pieceReachesAboveCeiling`,
-      `${file}: warning: storeys.2.rooms.1.furnishings.1.pieces.0: pieceBlocksOpening: storeys.2.rooms.1.openings.0`,
+      `${file}: warning: storeys.2.rooms.1.furnishings.1.pieces.2: neitherSideIsFree`,
+      `${file}: warning: storeys.2.rooms.1.furnishings.2.pieces.0: pieceBlocksOpening: storeys.2.rooms.1.openings.0`,
       ''
     ].join('\n')
   )
