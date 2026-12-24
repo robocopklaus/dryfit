@@ -69,7 +69,10 @@ interface Flag {
   value: string
 }
 
-/** Each `gh pr` command in the shell command. */
+/**
+ * Each `gh pr` command in the shell command, but one that asks for its help, which runs nothing: with the flag right
+ * after its action, as further on it may be a word of a title that `simpleCommandsOf` splits wrong.
+ */
 export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
     // Variables set for the command come before it.
@@ -85,5 +88,7 @@ export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
       else if (!flagsWithoutValue.has(arg)) flags.push({ name: arg, value: args[++i] ?? '' })
     }
     const [group, action, selector] = positionals
-    return group === 'pr' && action !== undefined ? [{ action, selector, flags }] : []
+    if (group !== 'pr' || action === undefined) return []
+    const next = args[args.indexOf(action) + 1]
+    return next === '--help' || next === '-h' ? [] : [{ action, selector, flags }]
   })

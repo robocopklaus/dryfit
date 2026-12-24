@@ -43,7 +43,7 @@ Plan the runs before taking any:
 
 ### Reading the images
 
-Read each image. It passes when it shows:
+Read each image, or after `--compare` each one that differs or is new. Of more than 20 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt. An image passes when it shows:
 
 - **The start page:** the sample Home alone.
 - **The not-found page:** its breadcrumb's link to the Homes.

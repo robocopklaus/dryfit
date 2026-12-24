@@ -18,7 +18,7 @@ import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
-export const chromePath =
+const chromePath =
   process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome'
 
 export interface ChromeOptions {

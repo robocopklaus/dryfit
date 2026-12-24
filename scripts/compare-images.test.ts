@@ -1,10 +1,10 @@
-/** Pins how `compareImages` sorts the images of two screenshot runs, and `groupByArea` those that differ. */
+/** Pins how `compareImages` sorts the images of two screenshot runs, `groupByArea` those that differ, and what is drawn of them. */
 import assert from 'node:assert/strict'
-import { writeFileSync } from 'node:fs'
+import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import test from 'node:test'
-import { openChrome } from './chrome.ts'
-import { compareImages, groupByArea } from './compare-images.ts'
+import { after, before, test } from 'node:test'
+import { type Browser, openChrome } from './chrome.ts'
+import { compareImages, composeImages, drawSheets, groupByArea } from './compare-images.ts'
 import { newDirectory } from './new-directory.ts'
 
 /** Writes each file, by its name, with its content into a new directory. */
@@ -15,14 +15,14 @@ const directoryWith = (files: Record<string, string>): string => {
 }
 
 test('compares only the images of two runs, by their bytes, and lists those only one run has', () => {
-  const before = directoryWith({
+  const old = directoryWith({
     'b.png': 'same',
     'a.png': 'same',
     'changed.png': 'before',
     'gone.png': 'gone',
     'vite.log': 'before'
   })
-  const after = directoryWith({
+  const current = directoryWith({
     'a.png': 'same',
     'b.png': 'same',
     'changed.png': 'after',
@@ -30,7 +30,7 @@ test('compares only the images of two runs, by their bytes, and lists those only
     'vite.log': 'after',
     'notes.txt': 'new'
   })
-  assert.deepEqual(compareImages(before, after), {
+  assert.deepEqual(compareImages(old, current), {
     identical: ['a.png', 'b.png'],
     different: ['changed.png'],
     new: ['new.png'],
@@ -38,28 +38,61 @@ test('compares only the images of two runs, by their bytes, and lists those only
   })
 })
 
-test('groups the images that differ by the area they differ in', async () => {
-  const before = newDirectory()
-  const after = newDirectory()
-  const browser = await openChrome({ width: 200, height: 100 })
-  const saveBoxAt = async (left: number, file: string) => {
+let browser: Browser
+before(async () => {
+  browser = await openChrome({ width: 200, height: 100 })
+})
+after(() => browser.close())
+
+/** A red box in an image: its left, top, width and height in pixels. */
+type Box = [number, number, number, number]
+
+/** Saves each image, by its name, into a new directory: 200 × 100 px of white with its red box. */
+const directoryWithBoxes = async (boxes: Record<string, Box>): Promise<string> => {
+  const directory = newDirectory()
+  for (const [name, [left, top, width, height]] of Object.entries(boxes)) {
     await browser.evaluate(
-      `void (document.body.innerHTML = '<div style="position: fixed; left: ${left}px; top: 20px; width: 30px; height: 40px; background: red"></div>')`
+      `void (document.body.innerHTML = '<div style="position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; background: red"></div>')`
     )
-    await browser.screenshot(file)
+    await browser.screenshot(join(directory, name))
   }
-  try {
-    for (const name of ['a.png', 'b.png', 'c.png']) await saveBoxAt(10, join(before, name))
-    for (const name of ['a.png', 'c.png']) await saveBoxAt(15, join(after, name))
-    await saveBoxAt(100, join(after, 'b.png'))
-  } finally {
-    await browser.close()
-  }
+  return directory
+}
+
+const boxAt = (left: number): Box => [left, 20, 30, 40]
+
+test('groups the images that differ by the area they differ in', async () => {
+  const old = await directoryWithBoxes({ 'a.png': boxAt(10), 'b.png': boxAt(10), 'c.png': boxAt(10) })
+  const current = await directoryWithBoxes({ 'a.png': boxAt(15), 'b.png': boxAt(100), 'c.png': boxAt(15) })
   assert.deepEqual(
-    [...(await groupByArea(before, after, ['a.png', 'b.png', 'c.png']))],
+    [...(await groupByArea(old, current, ['a.png', 'b.png', 'c.png']))],
     [
       ['35 × 40 px at 10, 20', ['a.png', 'c.png']],
       ['120 × 40 px at 10, 20', ['b.png']]
     ]
   )
+})
+
+test('composes each image before and after side by side, in a directory it empties first', async () => {
+  const old = await directoryWithBoxes({ 'a.png': boxAt(10) })
+  const current = await directoryWithBoxes({ 'a.png': boxAt(15) })
+  const [unchanged, changed] = [newDirectory(), newDirectory()]
+  writeFileSync(join(changed, 'earlier.png'), '')
+  await composeImages(old, old, ['a.png'], unchanged)
+  await composeImages(old, current, ['a.png'], changed)
+  assert.deepEqual(readdirSync(changed), ['a.png'])
+  // The image after alone differs: it stands below a caption 32 px high, 10 px beside the one before.
+  assert.deepEqual([...(await groupByArea(unchanged, changed, ['a.png'])).keys()], ['35 × 40 px at 220, 52'])
+})
+
+test('draws as many images onto a sheet as fit it whole, and the others onto the next', async () => {
+  const names = ['a.png', 'b.png', 'c.png', 'd.png', 'e.png', 'f.png', 'g.png']
+  const white = Object.fromEntries(names.map((name): [string, Box] => [name, [0, 0, 0, 0]]))
+  const [allWhite, lastOfFirstRed] = [newDirectory(), newDirectory()]
+  await drawSheets(await directoryWithBoxes(white), names, allWhite)
+  await drawSheets(await directoryWithBoxes({ ...white, 'f.png': [0, 0, 200, 100] }), names, lastOfFirstRed)
+  const { identical, different } = compareImages(allWhite, lastOfFirstRed)
+  assert.deepEqual([identical, different], [['sheet-2.png'], ['sheet-1.png']])
+  // An image is drawn 330 px high, so two stand side by side, in three rows.
+  assert.deepEqual([...(await groupByArea(allWhite, lastOfFirstRed, different)).keys()], ['660 × 330 px at 668, 784'])
 })
