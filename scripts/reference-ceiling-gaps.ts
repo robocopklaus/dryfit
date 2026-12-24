@@ -8,8 +8,9 @@
 import { boxesOf, type Piece, type Product, type Room, roomSchema } from '../src/domain/index.ts'
 import { randomFrom } from './generate-rooms.ts'
 import { countedCeilingOver } from './reference-geometry.ts'
-import { compareSharedSpace, newTally, type Solid } from './reference-shared-space.ts'
-import { kitchen, openEdge } from './sample-data.ts'
+import { compareSharedSpace, type Solid } from './reference-shared-space.ts'
+import { newTally, printTallies } from './reference-tally.ts'
+import { openEdge } from './sample-data.ts'
 
 const random = randomFrom(Number(process.argv[3] ?? 1))
 const integer = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
@@ -24,9 +25,15 @@ for (let n = 0; n < Number(process.argv[2] ?? 1000); n++) {
   const splitX = Math.round(gapAt(split)) + gap
   const heights = [integer(2500, 2560), integer(2500, 2560), integer(2500, 2560)] as const
   const room: Room = {
-    ...kitchen,
+    name: 'Room under a gap',
+    footprint: [
+      [6000, 0],
+      [9200, 0],
+      [9200, 2800],
+      [6000, 2800]
+    ],
     // Under a gap wider than twice the Tolerance a Wall would fail its own criterion, and the Room with it.
-    edges: kitchen.edges.map(() => openEdge),
+    edges: [openEdge, openEdge, openEdge, openEdge],
     openings: [],
     fixtures: [],
     ceiling: [
@@ -73,6 +80,6 @@ for (let n = 0; n < Number(process.argv[2] ?? 1000); n++) {
     isTopLevel: false
   }
   const isDomainOverlapping = box.conflicts.some(({ message }) => message === 'pieceRunsIntoPiece')
-  compareSharedSpace(counts, isDomainOverlapping, box, solid, false, { other: other.corners, ceiling: room.ceiling })
+  compareSharedSpace(counts, isDomainOverlapping, box, solid, { other: other.corners, ceiling: room.ceiling })
 }
-console.log(JSON.stringify({ tallies: { 'gaps between Ceiling faces': counts } }))
+printTallies({ 'gaps between Ceiling faces': counts })

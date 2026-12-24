@@ -1,6 +1,7 @@
-/** The space a box shares with what it is placed against, as the brute-force reference measures it. */
+/** The space a box shares with what it is placed against, as the brute-force references measure it. */
 import type { PieceBox } from '../src/domain/index.ts'
 import { distanceToBoundary, isInside, type Point } from './reference-geometry.ts'
+import { compareVerdicts, type Tally } from './reference-tally.ts'
 
 /** What a box is placed against: its outline seen from above, its bottom and its top over a point. */
 export interface Solid {
@@ -77,36 +78,20 @@ const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boole
   return false
 }
 
-/** How often a reference and the domain layer agree. */
-type Tally = Record<'checked' | 'turned' | 'reported' | 'agree' | 'withinBoundary' | 'disagree', number>
-
-export const newTally = (): Tally => ({
-  checked: 0,
-  turned: 0,
-  reported: 0,
-  agree: 0,
-  withinBoundary: 0,
-  disagree: 0
-})
-
-/** Counts how the domain's verdict and the reference's compare, printing every case they disagree on. */
+/** Compares whether the domain layer reports the box for the solid with whether the two share more than the tolerance. */
 export const compareSharedSpace = (
   tally: Tally,
-  isDomainOverlapping: boolean,
+  isReportedByDomain: boolean,
   box: PieceBox,
   solid: Solid,
-  isTurned: boolean,
   details: object
-): void => {
-  const isReferenceOverlapping = isSharingThickly(box, solid, 5)
-  tally.checked++
-  if (isTurned) tally.turned++
-  if (isDomainOverlapping) tally.reported++
-  if (isDomainOverlapping === isReferenceOverlapping) tally.agree++
-  else if (isSharingThickly(box, solid, 4) !== isSharingThickly(box, solid, 6)) tally.withinBoundary++
-  else {
-    tally.disagree++
-    const { cutFaces: _cutFaces, ...shown } = box
-    console.log(JSON.stringify({ isDomainOverlapping, box: shown, ...details }))
-  }
-}
+): void =>
+  compareVerdicts(
+    tally,
+    isReportedByDomain,
+    tolerance => isSharingThickly(box, solid, tolerance),
+    () => {
+      const { cutFaces: _cutFaces, ...shown } = box
+      return { box: shown, ...details }
+    }
+  )

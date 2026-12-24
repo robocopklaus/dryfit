@@ -4,8 +4,8 @@ import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from './sample-data
 
 /**
  * The sample Rooms `generateRooms` draws from, in order: reordering them changes every generated Room. A value older refs
- * do not know, such as a Finish, joins its Room in `sample-home.ts` instead: here `pnpm diff-run` against such a ref would
- * see every Room generated from it rejected for an unknown key.
+ * do not know, such as a Finish, joins its Room in `sample-home.ts` instead: here `pnpm diff-run` or `pnpm evidence` against
+ * such a ref would see every Room generated from it rejected for an unknown key.
  */
 const sampleRooms: Room[] = [kitchen, coveredBalcony, livingRoom, atticStudy, kitchenDiner, atticBedroom]
 

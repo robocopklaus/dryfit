@@ -19,7 +19,8 @@ import { boxesOf, type Piece, type Product, type RoomGeometry, roomSchema } from
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { clearanceOutlineOf, variantOf } from './reference-clearance.ts'
 import { ceilingOver, centreOf, countedCeilingOver, isInside, type Point } from './reference-geometry.ts'
-import { compareSharedSpace, newTally, type Solid } from './reference-shared-space.ts'
+import { compareSharedSpace, type Solid } from './reference-shared-space.ts'
+import { newTally, printTallies } from './reference-tally.ts'
 
 /** Which way the path from p through q turns at r: 1 left, −1 right, 0 straight on. */
 const turnAt = ([px, py]: Point, [qx, qy]: Point, [rx, ry]: Point): number =>
@@ -125,7 +126,7 @@ for (const room of rooms) {
           topAt: countedCeilingOver(room.ceiling),
           isTopLevel: false
         }
-  compareSharedSpace(counts, isDomainOverlapping, box, fixtureSolid, turn !== 0, { fixture, ceiling: room.ceiling })
+  compareSharedSpace(counts, isDomainOverlapping, box, fixtureSolid, { fixture, ceiling: room.ceiling })
 
   // A second box against the first, a few millimetres into its outline, or deeply with its bottom a few millimetres
   // below the first's top.
@@ -159,7 +160,6 @@ for (const room of rooms) {
     isPairOverlapping,
     otherBox,
     { outline: box.corners, bottom: box.bottom, topAt: () => box.top, isTopLevel: true },
-    otherTurn !== 0 || turn !== 0,
     { other: box }
   )
 }
@@ -188,7 +188,6 @@ for (const room of rooms) {
     box.conflicts.some(({ message }) => message === 'pieceBlocksOpening'),
     box,
     { outline, bottom: 0, topAt: () => opening.height, isTopLevel: true },
-    turn !== 0,
     { opening, footprint: room.footprint }
   )
 }
@@ -264,8 +263,6 @@ for (const room of rooms) {
     topAt: point => Math.min(solid.topAt(point), countedHeight(point)),
     isTopLevel: false
   }
-  compareSharedSpace(cutCounts, isDomainOverlapping, box, underCeiling, turn !== 0, { solid, ceiling: room.ceiling })
+  compareSharedSpace(cutCounts, isDomainOverlapping, box, underCeiling, { solid, ceiling: room.ceiling })
 }
-console.log(
-  JSON.stringify({ tallies: { 'Fixtures and Pieces': counts, Clearances: clearanceCounts, 'cut Pieces': cutCounts } })
-)
+printTallies({ 'Fixtures and Pieces': counts, Clearances: clearanceCounts, 'cut Pieces': cutCounts })

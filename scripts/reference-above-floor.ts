@@ -1,14 +1,16 @@
 // A brute-force reference for the criterion that a Room does not reach into a Room of a Storey above (ADR 0001), run
-// with `node scripts/reference-above-floor.ts`, which takes about a minute. It places a Room from `generateRooms` on a
-// Storey at elevation 0 and another on a Storey above, moved so their Footprints overlap by a strip up to 20 mm wide,
-// at an elevation near the lower Ceiling's height there. It samples the strip every 0.5 mm and applies the criterion
-// directly: a point reaches into the upper Room when it lies in both Footprints and the Ceiling, as `countedCeilingOver`
-// gives it, lies more than the Tolerance above the upper Floor or is open to the sky; the Room is rejected when a circle as
-// wide as the Tolerance fits among such points. It compares that with `wholeHomeSchema`, counts where they agree and where the
-// reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
+// with `node scripts/reference-above-floor.ts [count] [seed]` on `count` pairs of Rooms, 1500 by default, which take
+// about a minute; `seed` is 3 by default. It places a Room from `generateRooms` on a Storey at elevation 0 and another
+// on a Storey above, moved so their Footprints overlap by a strip up to 20 mm wide, at an elevation near the lower
+// Ceiling's height there. It samples the strip every 0.5 mm and applies the criterion directly: a point reaches into
+// the upper Room when it lies in both Footprints and the Ceiling, as `countedCeilingOver` gives it, lies more than the
+// Tolerance above the upper Floor or is open to the sky; the Room is rejected when a circle as wide as the Tolerance
+// fits among such points. It compares that with `wholeHomeSchema`, counts where they agree and where the reference
+// flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other pair they disagree on.
 import { type Room, roomSchema, wholeHomeSchema } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape, randomFrom } from './generate-rooms.ts'
 import { ceilingOver, countedCeilingOver, isInside, type Point, type Point3 } from './reference-geometry.ts'
+import { compareVerdicts, newTally, printTallies } from './reference-tally.ts'
 
 const step = 0.5
 
@@ -51,7 +53,8 @@ const isReaching = (lower: Room, upper: Room, elevation: number, tolerance: numb
   return false
 }
 
-const random = randomFrom(11)
+const seed = Number(process.argv[3] ?? 3)
+const random = randomFrom(seed + 8)
 const uniform = (low: number, high: number): number => low + random() * (high - low)
 
 /** The Room moved by the offset. */
@@ -68,7 +71,7 @@ const movedBy = (room: Room, [dx, dy]: Point): Room => ({
   }))
 })
 
-const rooms = generateRooms(3000, 3)
+const rooms = generateRooms(3000, seed)
   .filter(hasValidShape)
   // Without Stairs, which would need counterparts.
   .map(room => ({ ...room, fixtures: room.fixtures.filter(({ kind }) => kind !== 'stair') }))
@@ -91,8 +94,8 @@ const placedOver = (lower: Room, upper: Room): Room => {
   return movedBy(upper, axis === 0 ? [Math.round(across), Math.round(along)] : [Math.round(along), Math.round(across)])
 }
 
-const counts = { checked: 0, skipped: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 }
-for (let n = 0; n < 1500; n++) {
+const counts = newTally()
+for (let n = 0; n < Number(process.argv[2] ?? 1500); n++) {
   const [lower, upperRoom] = [rooms[Math.floor(random() * rooms.length)], rooms[Math.floor(random() * rooms.length)]]
   if (!lower || !upperRoom) continue
   const upper = placedOver(lower, upperRoom)
@@ -115,18 +118,12 @@ for (let n = 0; n < 1500; n++) {
     ]
   }
   const issues = wholeHomeSchema.safeParse(home).error?.issues ?? []
-  const isDomainRejecting = issues.some(({ message }) => message === 'ceilingMustLieBelowRoomsAbove')
-  if (issues.some(({ message }) => message !== 'ceilingMustLieBelowRoomsAbove')) {
-    counts.skipped++
-    continue
-  }
-  counts.checked++
-  if (isDomainRejecting) counts.rejected++
-  if (isDomainRejecting === isReaching(lower, upper, elevation, 5)) counts.agree++
-  else if (isReaching(lower, upper, elevation, 4) !== isReaching(lower, upper, elevation, 6)) counts.withinBoundary++
-  else {
-    counts.disagree++
-    console.log(JSON.stringify({ isDomainRejecting, elevation, lower, upper }))
-  }
+  if (issues.some(({ message }) => message !== 'ceilingMustLieBelowRoomsAbove')) continue
+  compareVerdicts(
+    counts,
+    issues.length > 0,
+    tolerance => isReaching(lower, upper, elevation, tolerance),
+    () => ({ elevation, lower, upper })
+  )
 }
-console.log(JSON.stringify({ tallies: { 'Rooms below Rooms': counts } }))
+printTallies({ 'Rooms below Rooms': counts })

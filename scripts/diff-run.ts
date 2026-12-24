@@ -240,7 +240,7 @@ try {
     }
     const shown = isSurfaces ? ', or by every Room where both versions accept them' : ''
     const over = isBoxes
-      ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} cut to the Ceiling,`
+      ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} of a Product cut to the Ceiling`
       : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
     console.log(

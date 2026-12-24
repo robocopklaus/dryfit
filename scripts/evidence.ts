@@ -1,8 +1,9 @@
 /**
  * `pnpm evidence [ref]`: runs every brute-force reference in `scripts/` as docs/agents/evidence-runs.md asks, several at
  * once, in about 2 minutes, and prints the table a PR shows, the seeds of each reference added up, and below it every
- * case a reference and the domain layer disagree on. With a git ref it checks the `src/` at that ref with the working
- * tree's references, to show that they find the fault a change fixes. The references still run by hand, one at a time.
+ * case a reference and the domain layer disagree on and every run that failed. With a git ref it checks the `src/` at
+ * that ref with the working tree's references, to show that they find the fault a change fixes; the references of Pieces
+ * fail on a ref from before #308, whose boxes carry no conflicts.
  */
 import { execFile } from 'node:child_process'
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
@@ -12,34 +13,27 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { z } from 'zod'
 import { copySources } from './copy-sources.ts'
+import { lastLineSchema, type Tally } from './reference-tally.ts'
 
-/** A reference with how many Rooms or cases each seed gives it, none where it takes neither. */
+/** A reference, how many cases it takes and the seeds to run it with. */
 interface Reference {
   script: string
-  count?: number
-  seeds?: number[]
+  count: number
+  seeds: number[]
 }
 
 /** The slowest first, so none is left running alone at the end. */
 const references: Reference[] = [
-  { script: 'reference-above-floor.ts' },
+  { script: 'reference-above-floor.ts', count: 1500, seeds: [3] },
   { script: 'reference-piece-below-ceiling.ts', count: 2000, seeds: [3, 4, 5] },
   { script: 'reference-piece-overlap.ts', count: 1800, seeds: [3, 4, 5, 6] },
   { script: 'reference-below-ceiling.ts', count: 5000, seeds: [1, 2, 3, 4] },
   { script: 'reference-ceiling-gaps.ts', count: 1000, seeds: [1, 2] }
 ]
 
-/** The last line each reference prints: how often it agrees with the domain layer, by what it checks. */
-const lastLineSchema = z.object({
-  tallies: z.record(
-    z.string(),
-    z.object({ checked: z.int(), agree: z.int(), withinBoundary: z.int(), disagree: z.int() })
-  )
-})
-type Tally = z.infer<typeof lastLineSchema>['tallies'][string]
-
 const added = (a: Tally, b: Tally): Tally => ({
   checked: a.checked + b.checked,
+  reported: a.reported + b.reported,
   agree: a.agree + b.agree,
   withinBoundary: a.withinBoundary + b.withinBoundary,
   disagree: a.disagree + b.disagree
@@ -52,30 +46,34 @@ try {
   const root = ref ? copySources(directory, ref, 'src') : workingTree
   if (ref) cpSync(join(workingTree, 'scripts'), join(root, 'scripts'), { recursive: true })
 
-  const runs = references.flatMap(({ script, count, seeds }) => {
-    const name = [script, ...(count ? [count] : []), ...(seeds ? [`seeds ${seeds.join(', ')}`] : [])].join(' ')
-    return (seeds ?? [undefined]).map(seed => ({ name, args: [script, count, seed].filter(arg => arg !== undefined) }))
-  })
+  const runs = references.flatMap(({ script, count, seeds }) =>
+    seeds.map(seed => ({ script, count, seed, name: `\`${script} ${count}\`, seeds ${seeds.join(', ')}` }))
+  )
   const rows = new Map<string, Tally>()
-  const disagreements: string[] = []
+  const printed: string[] = []
   const waiting = [...runs]
   let done = 0
   const work = async (): Promise<void> => {
     for (let run = waiting.shift(); run; run = waiting.shift()) {
-      const [script = '', ...args] = run.args.map(String)
-      const { stdout } = await promisify(execFile)(process.execPath, [join(root, 'scripts', script), ...args], {
-        maxBuffer: Infinity
-      })
-      const lines = stdout.trimEnd().split('\n')
-      const { tallies } = lastLineSchema.parse(JSON.parse(lines.pop() ?? ''))
-      for (const [checks, tally] of Object.entries(tallies)) {
-        const row = `\`${run.name}\`: ${checks}`
-        const sum = rows.get(row)
-        rows.set(row, sum ? added(sum, tally) : tally)
+      const { script, count, seed, name } = run
+      const label = `${script} ${count} ${seed}`
+      const args = [join(root, 'scripts', script), String(count), String(seed)]
+      try {
+        const { stdout } = await promisify(execFile)(process.execPath, args, { maxBuffer: Infinity })
+        const lines = stdout.trimEnd().split('\n')
+        const { tallies } = lastLineSchema.parse(JSON.parse(lines.pop() ?? ''))
+        for (const [checks, tally] of Object.entries(tallies)) {
+          const row = `${name}: ${checks}`
+          const sum = rows.get(row)
+          rows.set(row, sum ? added(sum, tally) : tally)
+        }
+        printed.push(...lines.map(line => `${label}: ${line}`))
+      } catch (error) {
+        printed.push(`${label} failed: ${String(error)}`)
+        process.exitCode = 1
       }
-      disagreements.push(...lines.map(line => `${run.args.join(' ')}: ${line}`))
       done++
-      console.error(`${done} of ${runs.length} done: ${run.args.join(' ')}`)
+      console.error(`${done} of ${runs.length} done: ${label}`)
     }
   }
   // Two cores stay free, so the machine stays usable meanwhile.
@@ -87,7 +85,7 @@ try {
     a.localeCompare(b)
   ))
     console.log(`| ${row} | ${checked} | ${agree} | ${withinBoundary} | ${disagree} |`)
-  if (disagreements.length > 0) console.log(`\n${disagreements.join('\n')}`)
+  if (printed.length > 0) console.log(`\n${printed.join('\n')}`)
 } finally {
   rmSync(directory, { recursive: true, force: true })
 }

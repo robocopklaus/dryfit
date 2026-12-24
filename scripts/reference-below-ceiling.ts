@@ -1,17 +1,18 @@
 // A brute-force reference for the criterion that an Opening in a Wall stays below the Ceiling (ADR 0001), run with
-// `node scripts/reference-below-ceiling.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which
-// take about 3 minutes; `seed` is 1 by default. It samples each top every 0.5 mm, and around each point where a face comes within the Tolerance or
-// leaves it between two samples, and applies the criterion directly: a point of the top is too high when it lies within
-// the Tolerance of some face seen from above and no such face's plane, raised by the Tolerance, reaches it. It compares
-// that with `roomSchema` on those of them with a valid shape: as generated, with every Window in a Wall resloped near
-// the Ceiling, and narrowed and resloped for steep tops. It counts where they agree, where the reference flips between
-// 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening they disagree on, with how long the stretch
-// the reference finds too high is and the Room's other issues, so a reader can tell whether the Room is valid apart
-// from the disagreement. It counts those disagreements by which side rejects and by kind too, each with its longest
-// stretch too high.
+// `node scripts/reference-below-ceiling.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default,
+// which take about 3 minutes; `seed` is 1 by default. It samples each top every 0.5 mm, and around each point where a
+// face comes within the Tolerance or leaves it between two samples, and applies the criterion directly: a point of the
+// top is too high when it lies within the Tolerance of some face seen from above and no such face's plane, raised by
+// the Tolerance, reaches it. It compares that with `roomSchema` on those of them with a valid shape: as generated,
+// with every Window in a Wall resloped near the Ceiling, and narrowed and resloped for steep tops. It counts where
+// they agree, where the reference flips between 4 and 6 mm (within 1 mm of the boundary), and prints every other
+// Opening they disagree on, with how long the stretch the reference finds too high is and the Room's other issues, so
+// a reader can tell whether the Room is valid apart from the disagreement. An excess under 0.001 mm is the geometry
+// library's rounding, as for one Window of `5000 2`.
 import { type Room, roomSchema, type WallOpening } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 import { type Point, type Point3, toPoint, distanceToRegion, planeOf } from './reference-geometry.ts'
+import { compareVerdicts, newTally, printTallies } from './reference-tally.ts'
 
 /** How far points of a top lie above the Ceiling: every 0.5 mm, and around where a face comes near or leaves. */
 interface Excesses {
@@ -122,15 +123,8 @@ const rooms = [
   ...generated.map(resloped).filter(hasValidShape),
   ...generated.map(narrowed).map(resloped).filter(hasValidShape)
 ]
-const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 }
+const counts = newTally()
 
-/** The disagreements of one side and kind, and the longest stretch of a top the reference finds too high among them. */
-interface Disagreements {
-  count: number
-  longestTooHighMm: number
-}
-
-const disagreementsByGroup: Record<string, Disagreements> = {}
 for (const room of rooms) {
   const issues = roomSchema.safeParse(room).error?.issues ?? []
   // The criterion reads the Ceiling only when every face is usable, and the Wall only when the Footprint is.
@@ -146,27 +140,22 @@ for (const room of rooms) {
     if (messages.some(message => message !== 'openingsMustStayBelowCeiling')) continue
     const top = topOf(room, opening)
     if (!top) continue
-    const [isDomainBelow, isReferenceBelow] = [messages.length === 0, isBelow(top, room.ceiling, 5)]
-    counts.checked++
-    if (top[0][2] !== top[1][2]) counts.sloped++
-    if (!isDomainBelow) counts.rejected++
-    if (isDomainBelow === isReferenceBelow) counts.agree++
-    else if (isBelow(top, room.ceiling, 4) !== isBelow(top, room.ceiling, 6)) counts.withinBoundary++
-    else {
-      counts.disagree++
-      const { regular, atFlips } = excessesAlong(top, room.ceiling, 5)
-      // Counted on the regular points only, each standing for 0.5 mm.
-      const tooHighMm = regular.filter(excess => excess > 0).length / 2
-      const otherIssues = issues
-        .filter(issue => !isOwn(issue))
-        .map(({ path, message }) => `${path.join('.')}: ${message}`)
-      const excess = Math.max(...regular, ...atFlips)
-      console.log(JSON.stringify({ isDomainBelow, kind: opening.kind, top, tooHighMm, excess, otherIssues }))
-      const group = `roomSchema ${isDomainBelow ? 'accepts' : 'rejects'} ${opening.kind}`
-      const { count, longestTooHighMm } = disagreementsByGroup[group] ?? { count: 0, longestTooHighMm: 0 }
-      disagreementsByGroup[group] = { count: count + 1, longestTooHighMm: Math.max(longestTooHighMm, tooHighMm) }
-    }
+    compareVerdicts(
+      counts,
+      messages.length > 0,
+      tolerance => !isBelow(top, room.ceiling, tolerance),
+      () => {
+        const { regular, atFlips } = excessesAlong(top, room.ceiling, 5)
+        return {
+          kind: opening.kind,
+          top,
+          // Counted on the regular points only, each standing for 0.5 mm.
+          tooHighMm: regular.filter(excess => excess > 0).length / 2,
+          excess: Math.max(...regular, ...atFlips),
+          otherIssues: issues.filter(issue => !isOwn(issue)).map(({ path, message }) => `${path.join('.')}: ${message}`)
+        }
+      }
+    )
   }
 }
-if (counts.disagree > 0) console.log(JSON.stringify(disagreementsByGroup))
-console.log(JSON.stringify({ tallies: { 'tops of Openings': counts } }))
+printTallies({ 'tops of Openings': counts })
