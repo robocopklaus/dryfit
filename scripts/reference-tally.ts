@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 const tallySchema = z.object({
   checked: z.int(),
-  /** How many the domain layer reports or rejects. */
+  /** How many the domain layer reports or rejects; none where a reference compares lengths. */
   reported: z.int(),
   agree: z.int(),
   withinBoundary: z.int(),
@@ -17,23 +17,36 @@ export const lastLineSchema = z.object({ tallies: z.record(z.string(), tallySche
 export const newTally = (): Tally => ({ checked: 0, reported: 0, agree: 0, withinBoundary: 0, disagree: 0 })
 
 /**
- * Counts how the domain layer's verdict and the reference's compare, the reference's flipping between 4 and 6 mm as within
- * 1 mm of the boundary, and prints every other case they disagree on with its details.
+ * Counts whether the domain layer's answer matches the reference's, one that matches it with either 4 or 6 mm alone as
+ * within 1 mm of the boundary, and prints every other case they disagree on with its details.
  */
+export const compareAnswers = (
+  tally: Tally,
+  isMatching: (tolerance: number) => boolean,
+  detailsOf: () => object
+): void => {
+  tally.checked++
+  if (isMatching(5)) tally.agree++
+  else if (isMatching(4) !== isMatching(6)) tally.withinBoundary++
+  else {
+    tally.disagree++
+    console.log(JSON.stringify(detailsOf()))
+  }
+}
+
+/** Compares the domain layer's verdict with the reference's as `compareAnswers` does, and counts what it reports. */
 export const compareVerdicts = (
   tally: Tally,
   isReportedByDomain: boolean,
   isReportedByReference: (tolerance: number) => boolean,
   detailsOf: () => object
 ): void => {
-  tally.checked++
   if (isReportedByDomain) tally.reported++
-  if (isReportedByDomain === isReportedByReference(5)) tally.agree++
-  else if (isReportedByReference(4) !== isReportedByReference(6)) tally.withinBoundary++
-  else {
-    tally.disagree++
-    console.log(JSON.stringify({ isReportedByDomain, ...detailsOf() }))
-  }
+  compareAnswers(
+    tally,
+    tolerance => isReportedByReference(tolerance) === isReportedByDomain,
+    () => ({ isReportedByDomain, ...detailsOf() })
+  )
 }
 
 export const printTallies = (tallies: Record<string, Tally>): void => console.log(JSON.stringify({ tallies }))

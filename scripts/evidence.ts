@@ -27,8 +27,8 @@ const references: Reference[] = [
   { script: 'reference-above-floor.ts', count: 1500, seeds: [3] },
   { script: 'reference-piece-below-ceiling.ts', count: 2000, seeds: [3, 4, 5] },
   { script: 'reference-piece-overlap.ts', count: 1800, seeds: [3, 4, 5, 6] },
-  { script: 'reference-below-ceiling.ts', count: 5000, seeds: [1, 2, 3, 4] },
   { script: 'reference-distance.ts', count: 2500, seeds: [3, 4, 5, 6] },
+  { script: 'reference-below-ceiling.ts', count: 5000, seeds: [1, 2, 3, 4] },
   { script: 'reference-ceiling-gaps.ts', count: 1000, seeds: [1, 2] }
 ]
 

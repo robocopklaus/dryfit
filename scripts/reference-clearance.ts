@@ -4,7 +4,7 @@
  * the deeper of the 600 mm in front and the arc of a Door's Leaf, so one outline holds all of it.
  */
 import type { RoomGeometry, WallOpening } from '../src/domain/index.ts'
-import type { Point } from './reference-geometry.ts'
+import { directionOf, type Point } from './reference-geometry.ts'
 import type { Solid } from './reference-shared-space.ts'
 
 /** A Solid whose top is level, at the height `top`. */
@@ -41,9 +41,7 @@ const leafWidthsOf = (opening: WallOpening): [near: number, far: number] => {
 /** The outline of the Clearance seen from above, counterclockwise. */
 const clearanceOutlineOf = ({ footprint }: RoomGeometry, opening: WallOpening): Point[] => {
   const [ax, ay] = footprint[opening.edge] ?? [0, 0]
-  const [bx, by] = footprint[(opening.edge + 1) % footprint.length] ?? [0, 0]
-  const length = Math.hypot(bx - ax, by - ay)
-  const [ux, uy] = [(bx - ax) / length, (by - ay) / length]
+  const [ux, uy] = directionOf(footprint, opening.edge)
   const { offset, width } = opening
   const [near, far] = leafWidthsOf(opening)
   const outline: Point[] = [
