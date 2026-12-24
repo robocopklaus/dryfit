@@ -1,11 +1,8 @@
 /** Compares two screenshot runs, their images and their Plans' labels, for `pnpm screenshot <dir> --compare <before-dir>`. */
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { z } from 'zod'
-import { chromePath, openChrome } from './chrome.ts'
+import { openChrome } from './chrome.ts'
 import { comparePlanLabels } from './plan-labels.ts'
 
 /** The names of the images in each group, sorted. */
@@ -20,7 +17,7 @@ export interface Comparison {
   gone: string[]
 }
 
-/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML, the Plans' labels and `compared/` there. */
+/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML and the Plans' labels there. */
 const imagesIn = (directory: string): string[] =>
   readdirSync(directory)
     .filter(name => name.endsWith('.png'))
@@ -86,68 +83,116 @@ export const groupByArea = async (before: string, after: string, names: string[]
   return groups
 }
 
+/** Empties the directory, so an image of an earlier comparison does not stand in for one, or makes it. */
+const emptyDirectory = (directory: string): void => {
+  rmSync(directory, { recursive: true, force: true })
+  mkdirSync(directory, { recursive: true })
+}
+
+/**
+ * Writes each of the images, by its name, into `output`, which it empties first, as the image before and the image after
+ * side by side, each under a caption, so a PR shows a page's change in one image: `gh` uploads at most 50 files at a time.
+ */
+export const composeImages = async (before: string, after: string, names: string[], output: string): Promise<void> => {
+  emptyDirectory(output)
+  const browser = await openChrome({ width: 100, height: 100 })
+  try {
+    for (const name of names) {
+      const url = z.string().parse(
+        await browser.evaluate(`(async () => {
+          const images = ${JSON.stringify([before, after].map(run => dataUrl(join(run, name))))}.map(url => {
+            const image = new Image()
+            image.src = url
+            return image
+          })
+          await Promise.all(images.map(image => image.decode()))
+          const [captionHeight, gap] = [32, 10]
+          const canvas = document.createElement('canvas')
+          canvas.width = images[0].width + gap + images[1].width
+          canvas.height = captionHeight + Math.max(...images.map(({ height }) => height))
+          const context = canvas.getContext('2d')
+          context.fillStyle = '#888'
+          context.fillRect(0, 0, canvas.width, canvas.height)
+          context.font = '600 16px sans-serif'
+          images.forEach((image, i) => {
+            const left = i * (images[0].width + gap)
+            context.fillStyle = '#222'
+            context.fillRect(left, 0, image.width, captionHeight)
+            context.fillStyle = '#fff'
+            context.fillText(['Before', 'After'][i], left + 8, 21)
+            context.drawImage(image, left, captionHeight)
+          })
+          return canvas.toDataURL()
+        })()`)
+      )
+      writeFileSync(join(output, name), url.replace(/^.*,/, ''), 'base64')
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 /** The width and height of a PNG, as its header gives them. */
 const sizeOf = (file: string): [number, number] => {
   const header = readFileSync(file).subarray(16, 24)
   return [header.readUInt32BE(0), header.readUInt32BE(4)]
 }
 
-const captionHeight = 32
-const gap = 10
+/** A sheet's width, the height an image is drawn at and its caption's, and what lies between two images, in pixels. */
+const sheet = { width: 1600, imageHeight: 330, captionHeight: 36, gap: 8, rows: 3 }
 
 /**
- * Writes each of the images, by its name, into `output` as the image before and the image after side by side, each under
- * a caption, so a PR shows a page's change in one image: `gh` uploads at most 50 files at a time. It empties `output`
- * first, so a composite of an earlier comparison does not stand in for one.
+ * Draws the images in the directory, by their names, scaled down onto `sheet-1.png` and so on in `output`, which it
+ * empties first, each under its name, so a person or an agent can look through many at once. Images of one width share
+ * their sheets, so each sheet holds as many as fit it whole.
  */
-export const composeImages = (before: string, after: string, names: string[], output: string): void => {
-  rmSync(output, { recursive: true, force: true })
-  mkdirSync(output, { recursive: true })
-  const work = mkdtempSync(join(tmpdir(), 'compose-images-'))
+export const drawSheets = async (directory: string, names: string[], output: string): Promise<void> => {
+  emptyDirectory(output)
+  const { width, imageHeight, captionHeight, gap, rows } = sheet
+  const byWidth = new Map<number, string[]>()
+  for (const name of names) {
+    const [fullWidth, fullHeight] = sizeOf(join(directory, name))
+    const imageWidth = Math.round((fullWidth * imageHeight) / fullHeight)
+    byWidth.set(imageWidth, [...(byWidth.get(imageWidth) ?? []), name])
+  }
+  const browser = await openChrome({ width, height: rows * (captionHeight + imageHeight + gap) - gap })
+  let count = 0
   try {
-    for (const name of names) {
-      const sides: [string, string][] = [
-        ['Before', join(before, name)],
-        ['After', join(after, name)]
-      ]
-      const sizes = sides.map(([, file]) => sizeOf(file))
-      const width = sizes.reduce((sum, [sideWidth]) => sum + sideWidth, gap)
-      const height = Math.max(...sizes.map(([, sideHeight]) => sideHeight)) + captionHeight
-      const figures = sides.map(
-        ([caption, file]) =>
-          `<figure style="margin:0"><figcaption style="height:${captionHeight}px;box-sizing:border-box;padding:6px 8px;background:#222;color:#fff">${caption}</figcaption><img src="${pathToFileURL(file).href}" style="display:block"></figure>`
-      )
-      const page = join(work, 'page.html')
-      writeFileSync(
-        page,
-        `<!doctype html><body style="margin:0;display:flex;gap:${gap}px;align-items:flex-start;background:#888;font:600 16px sans-serif">${figures.join('')}</body>`
-      )
-      const result = spawnSync(
-        chromePath,
-        [
-          '--headless=new',
-          `--user-data-dir=${join(work, 'chrome')}`,
-          '--hide-scrollbars',
-          '--allow-file-access-from-files',
-          `--window-size=${width},${height}`,
-          `--screenshot=${join(output, name)}`,
-          pathToFileURL(page).href
-        ],
-        { encoding: 'utf8' }
-      )
-      if (result.status !== 0) throw new Error(`Chrome composed no image of ${name}:\n${result.stderr}`)
+    for (const [imageWidth, sameWidth] of byWidth) {
+      const perSheet = rows * Math.floor((width + gap) / (imageWidth + gap))
+      for (let first = 0; first < sameWidth.length; first += perSheet) {
+        const figures = sameWidth
+          .slice(first, first + perSheet)
+          .map(
+            name =>
+              `<figure style="margin: 0; width: ${imageWidth}px"><figcaption style="height: ${captionHeight}px; overflow-wrap: anywhere">${name}</figcaption><img src="${dataUrl(join(directory, name))}" style="display: block; width: 100%; height: ${imageHeight}px"></figure>`
+          )
+        const html = `<div style="position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: start; gap: ${gap}px; background: #888; font: 11px/12px sans-serif">${figures.join('')}</div>`
+        await browser.evaluate(`(async () => {
+          document.body.innerHTML = ${JSON.stringify(html)}
+          await Promise.all([...document.images].map(image => image.decode()))
+        })()`)
+        await browser.screenshot(join(output, `sheet-${++count}.png`))
+      }
     }
   } finally {
-    rmSync(work, { recursive: true, force: true })
+    await browser.close()
   }
 }
 
-/** Prints how the runs into the two directories differ, and writes each image that does into `compared/` in the later one. */
+/**
+ * Prints how the runs into the two directories differ, and writes into the later one each image that does into
+ * `compared/` and sheets of these and the new ones into `sheets/`.
+ */
 export const printComparison = async (before: string, after: string): Promise<void> => {
   const comparison = compareImages(before, after)
+  // The names of those that differ follow by area.
   console.log(
     Object.entries(comparison)
-      .flatMap(([group, names]: [string, string[]]) => [`${names.length} ${group}`, ...names.map(name => `  ${name}`)])
+      .flatMap(([group, names]: [string, string[]]) => [
+        `${names.length} ${group}`,
+        ...(group === 'different' ? [] : names.map(name => `  ${name}`))
+      ])
       .join('\n')
   )
   for (const [area, names] of await groupByArea(before, after, comparison.different))
@@ -157,7 +202,9 @@ export const printComparison = async (before: string, after: string): Promise<vo
   console.log(`${changes.length} of ${count} Plans lost or gained a label`)
   for (const { name, lost, gained } of changes)
     console.log(`  ${name}: lost ${lost.join(', ') || 'none'}, gained ${gained.join(', ') || 'none'}`)
-  const compared = join(after, 'compared')
-  composeImages(before, after, comparison.different, compared)
+  const [compared, sheets] = [join(after, 'compared'), join(after, 'sheets')]
+  await composeImages(before, after, comparison.different, compared)
   console.log(`Each image that differs, before and after side by side: ${compared}`)
+  await drawSheets(after, [...comparison.different, ...comparison.new].toSorted(), sheets)
+  console.log(`Sheets of the images that differ or are new: ${sheets}`)
 }

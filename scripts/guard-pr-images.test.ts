@@ -70,7 +70,8 @@ test('a command that publishes no text of a pull request is left alone', () => {
     'git commit -F message.txt && gh pr create --fill',
     'gh pr edit 3 -F /tmp/plain.md && gh pr view 3 | grep -F github.com',
     'git commit -m "gh pr create shows ![a](/tmp/a.png)"',
-    'gh issue create --body "![a](/tmp/a.png)"'
+    'gh issue create --body "![a](/tmp/a.png)"',
+    'cat > /tmp/x.md <<EOF\n![a](/tmp/a.png)\nEOF\ngh pr create --help | grep attach'
   ])
     assert.equal(objection(command), undefined, command)
 })
