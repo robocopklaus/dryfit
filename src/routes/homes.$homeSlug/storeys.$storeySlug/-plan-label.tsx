@@ -60,6 +60,12 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
 /** How far the middle of the length closest to a segment lies from it on screen, clear of a Wall's heavy line. */
 const lengthInset = '0.75rem'
 
+/** A segment's length in metres, after ≈ where it is Unmeasured. */
+const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured = false): string => {
+  const size = metreFormat.format(segmentLength(segment) / 1000)
+  return isUnmeasured ? m.unmeasuredSize({ size }) : size
+}
+
 interface LengthProps {
   readonly bounds: PlanBounds
   /**
@@ -82,19 +88,16 @@ interface LengthProps {
  * segment, so outside a Fixture whose edge it is, or outside its Room. It shows only while it fits along its segment, ≈
  * included.
  */
-export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => {
-  const size = metreFormat.format(segmentLength(segment) / 1000)
-  return (
-    <SegmentLabel
-      bounds={bounds}
-      segment={segment}
-      distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
-      className="text-muted-foreground tabular-nums"
-    >
-      {isUnmeasured ? m.unmeasuredSize({ size }) : size}
-    </SegmentLabel>
-  )
-}
+export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => (
+  <SegmentLabel
+    bounds={bounds}
+    segment={segment}
+    distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
+    className="text-muted-foreground tabular-nums"
+  >
+    {lengthText(segment, metreFormat, isUnmeasured)}
+  </SegmentLabel>
+)
 
 interface ProductNameProps {
   readonly bounds: PlanBounds
@@ -129,21 +132,21 @@ interface DistanceLengthProps {
  * Plan's other lengths: on a line too short for it, it starts at the Piece and reaches past the line's end.
  */
 export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, metreFormat }: DistanceLengthProps) => {
-  const length = segmentLength([from, to])
   const { angle, isReversed } = readingOf([from, to])
-  const size = metreFormat.format(length / 1000)
   return (
     <span
       aria-hidden
       className="pointer-events-none absolute flex h-lh min-w-fit origin-left justify-center text-xs font-medium whitespace-nowrap tabular-nums"
       style={{
         ...placedAt(bounds, from),
-        width: `${(length / bounds.width) * 100}%`,
+        width: `${(segmentLength([from, to]) / bounds.width) * 100}%`,
+        // Turned the way the line runs, so it grows from the Piece; the number inside is turned back where that is upside
+        // down.
         transform: `translateY(-50%) rotate(${isReversed ? angle + 180 : angle}deg)`
       }}
     >
       <span className={cn('rounded-sm bg-primary px-1 text-primary-foreground', isReversed && 'rotate-180')}>
-        {isUnmeasured ? m.unmeasuredSize({ size }) : size}
+        {lengthText([from, to], metreFormat, isUnmeasured)}
       </span>
     </span>
   )

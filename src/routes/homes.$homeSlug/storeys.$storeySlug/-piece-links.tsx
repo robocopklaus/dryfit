@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import type { PieceBox } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
+import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { svgPoint } from './-plan-line.tsx'
 
 interface PieceLinksProps {
@@ -18,9 +20,10 @@ interface PieceLinksProps {
  * technology does not reach.
  */
 export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProps) => {
+  const numberFormat = new Intl.NumberFormat(getLocale())
   const links = boxes
     .map(({ product, corners }, i) => ({
-      name: `${product.name} ${i + 1}`,
+      name: m.numberedPiece({ product: product.name, number: numberFormat.format(i + 1) }),
       corners,
       area: product.width * product.depth,
       piece: String(i + 1),

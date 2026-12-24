@@ -4,7 +4,7 @@ import { m } from '@/paraglide/messages.js'
 import { SwitchTrack } from '../-switch-track.tsx'
 
 interface ViewSwitchProps {
-  /** The page's route, whose other search params each link keeps. */
+  /** The page's route. */
   readonly from: '/homes/$homeSlug/storeys/$storeySlug/' | '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug'
 }
 
@@ -27,7 +27,7 @@ export const ViewSwitch = ({ from }: ViewSwitchProps) => (
           const { piece: _piece, ...kept } = { piece: undefined, ...previous }
           return { ...kept, view }
         }}
-        // Current beside a `piece` too, which it does not carry.
+        // Current beside a `piece` too, which it does not carry, but not beside a `view` it leaves out.
         activeOptions={{ explicitUndefined: true }}
         className={buttonVariants({ variant: 'switch', size: 'sm' })}
       >

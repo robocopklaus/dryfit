@@ -29,6 +29,7 @@
   "unmeasuredSize": "≈ {size}",
   "unmeasuredLegend": "≈ Nicht gemessen",
   "pickPiece": "Möbelstück auswählen, um Abstände zu sehen",
+  "numberedPiece": "{product} {number}",
   "showStoreysUpTo": "Geschosse zeigen bis",
   "furnishing": "Einrichtung",
   "empty": "Leer",

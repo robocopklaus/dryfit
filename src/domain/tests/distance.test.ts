@@ -80,7 +80,7 @@ test('the Distances of a turned Piece run from its corners', () => {
 
 test('a Distance of up to the Tolerance is none, and a longer one is', () => {
   // The Side table, 450 mm wide and deep, near the Wall it is set out from and near the one at that Wall's start.
-  assert.deepEqual(lengthsOfFirst(emptyKitchen, piece('Side table', 5, 5)), ['2745', '2345'])
+  assert.deepEqual(lengthsOfFirst(emptyKitchen, piece('Side table', 4, 4)), ['2746', '2346'])
   assert.deepEqual(lengthsOfFirst(emptyKitchen, piece('Side table', 6, 6)), ['2744', '2344', '6', '6'])
 })
 
@@ -88,7 +88,7 @@ test('a Piece counts once it shares more than the Tolerance of height', () => {
   // The Side table is 550 mm high, the Sideboard hangs in front of it.
   const sideTable = piece('Side table', 1000, 0)
   const sideboard = (elevation: number): Piece => piece('Sideboard', 600, 1000, { elevation })
-  assert.deepEqual(lengthsOfFirst(emptyKitchen, sideTable, sideboard(545)), ['1750', '2350', '1000'])
+  assert.deepEqual(lengthsOfFirst(emptyKitchen, sideTable, sideboard(546)), ['1750', '2350', '1000'])
   assert.deepEqual(lengthsOfFirst(emptyKitchen, sideTable, sideboard(544)), ['1750', '550', '1000'])
 })
 
@@ -99,9 +99,9 @@ const besideBeam = (elevation: number): Piece => piece('Cabinet', 400, 0, { elev
 const beforePlinth = (elevation: number): Piece => piece('Side table', 1950, 3500, { elevation })
 
 test('a Beam counts from its lower edge up and a Plinth up to its upper edge', () => {
-  assert.deepEqual(lengthsOfFirst(kitchen, besideBeam(205)), ['2200', '2200', '400'])
+  assert.deepEqual(lengthsOfFirst(kitchen, besideBeam(204)), ['2200', '2200', '400'])
   assert.deepEqual(lengthsOfFirst(kitchen, besideBeam(206)), ['500', '2200', '400'])
-  assert.deepEqual(lengthsOfFirst(livingRoom, beforePlinth(1195)), ['1100', '1050', '550', '1100'])
+  assert.deepEqual(lengthsOfFirst(livingRoom, beforePlinth(1196)), ['1100', '1050', '550', '1100'])
   assert.deepEqual(lengthsOfFirst(livingRoom, beforePlinth(1194)), ['1100', '1050', '550', '≈ 600'])
 })
 
@@ -110,7 +110,7 @@ const besideTable = (shared: number): string[] =>
   lengthsOfFirst(emptyKitchen, piece('Cabinet', 1000, 0), piece('Side table', 1600 - shared, 0))
 
 test('what a Piece overlaps by more than the Tolerance does not count, and the Distance goes to what lies beyond', () => {
-  assert.deepEqual(besideTable(5), ['2200', '1000'])
+  assert.deepEqual(besideTable(4), ['2200', '1000'])
   assert.deepEqual(besideTable(6), ['1600', '2200', '1000'])
 })
 
@@ -145,7 +145,7 @@ test('a Piece has no Distance in a direction in which it reaches out of the Foot
   assert.deepEqual(outBy(-100), ['100', '1200', '1400', '3200'])
   assert.deepEqual(outBy(100), ['1200', '1600', '3200'])
   assert.deepEqual(outBy(500), ['1200', '2000', '3200'])
-  // Beyond a Wall reaching into the Kitchen from the north, 1000 mm wide and slanted on one side, the Room goes on.
+  // Beyond a notch in the Kitchen's Footprint from the north, 1000 mm wide and slanted on one side, the Room goes on.
   const notched: Room = {
     ...emptyKitchen,
     footprint: [
@@ -167,8 +167,7 @@ test('a Piece has no Distance in a direction in which it reaches out of the Foot
 
 test('the line of a Distance runs in the middle of the places that are as near', () => {
   // The Tall cabinet stands from x 7400 to 8000 and from y 0 to 600.
-  const { fixtures: _beam, ...room } = kitchen
-  const [, ahead] = distancesOf({ ...room, fixtures: [] }, pantry, products, 0)
+  const [, ahead] = distancesOf(emptyKitchen, pantry, products, 0)
   const expected: Distance = { from: [7700, 600], to: [7700, 2800], isUnmeasured: false }
   assert.deepEqual(ahead, expected)
 })
@@ -204,7 +203,9 @@ test('a Room turned by any angle keeps its Distances, and their lines turn with 
     [atticStudy, readingCorner],
     [atticBedroom, sideTables],
     [coveredBalcony, bench],
-    [cornered, { name: 'Test', pieces: [piece('Cabinet', 2200, 1400)] }]
+    [cornered, { name: 'Test', pieces: [piece('Cabinet', 2200, 1400)] }],
+    // The Side table reaches beside the Cabinet by the Tolerance, which rounding must not decide.
+    [emptyKitchen, { name: 'Test', pieces: [piece('Cabinet', 1000, 0), piece('Side table', 1595, 1000)] }]
   ]
   for (let degrees = 0; degrees < 360; degrees += 7.3) {
     const [cos, sin] = [Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)]

@@ -58,7 +58,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           from={Route.fullPath}
           to="."
           search={({ piece: _piece, ...previous }) => ({ ...previous, furnishing: slug })}
-          // Current beside a `piece` too, which it does not carry.
+          // Current beside a `piece` too, which it does not carry, but not beside a `furnishing` it leaves out.
           activeOptions={{ explicitUndefined: true }}
           className={buttonVariants({ variant: 'switch', size: 'sm' })}
         >

@@ -23,8 +23,8 @@ export interface Distance {
   isUnmeasured: boolean
 }
 
-/** What a Distance may end at. */
-interface Obstacle {
+/** What a Distance may end at: the Footprint, a Fixture or another Piece. */
+interface Surrounding {
   /** Its edges seen from above, each with the free space to its left, as a Footprint's edges run. */
   edges: Segment[]
   isFootprint: boolean
@@ -38,6 +38,9 @@ interface EdgeAhead {
   rights: number[]
   isUnmeasured: boolean
 }
+
+/** Less than this, in millimetres, is what rounding a turned part's corners leaves. */
+const rounding = 0.01
 
 /** Ways whose lengths differ by less than this, in millimetres, are equally short. */
 const equalWithin = 1
@@ -59,24 +62,23 @@ const spanAt = (outline: Segment[], right: number): Span => {
   return { back: Math.min(...crossings), front: Math.max(...crossings) }
 }
 
-/** The obstacle's edges that stand in front of the Piece with the outline in the frame of a direction. */
-const edgesAheadOf = (
-  { edges, isFootprint, isUnmeasured: isObstacleUnmeasured }: Obstacle,
-  toFrame: (point: Point) => Point,
-  outline: Segment[]
-): EdgeAhead[] => {
+/** The edges of what surrounds the Piece that stand in front of the Piece with the outline in the frame of a direction. */
+const edgesAheadOf = (surrounding: Surrounding, toFrame: (point: Point) => Point, outline: Segment[]): EdgeAhead[] => {
+  const { edges, isFootprint } = surrounding
   const cornerRights = outline.map(([[, right]]) => right)
-  // What reaches beside the Piece by no more than the Tolerance does not stand in front of it.
   const [leftmost, rightmost] = [Math.min(...cornerRights) + tolerance, Math.max(...cornerRights) - tolerance]
   return edges.flatMap(([start, end]): EdgeAhead[] => {
     const edge: Segment = [toFrame(start), toFrame(end)]
     const [[a1, r1], [a2, r2]] = edge
     // With the free space to its left, only an edge running from right to left ends a way ahead.
     if (r1 <= r2) return []
-    // A Wall beside the Piece that is slightly off the direction does not stand in front of it.
+    // An edge of the Footprint running more along the direction than across it lies beside the Piece; at 45° it counts,
+    // which the Tolerance keeps rounding from deciding.
     if (isFootprint && r1 - r2 < Math.abs(a2 - a1) - tolerance) return []
     const [from, to] = [Math.max(r2, leftmost), Math.min(r1, rightmost)]
-    if (from > to) return []
+    // What reaches beside the Piece by no more than the Tolerance does not stand in front of it, nor does an edge that
+    // runs straight ahead but for rounding.
+    if (to - from < rounding) return []
     const rights = [from, to, ...cornerRights.filter(right => right > from && right < to)]
     const isBehind = rights.every(right => {
       const { back, front } = spanAt(outline, right)
@@ -84,7 +86,7 @@ const edgesAheadOf = (
       // reach into it by the Tolerance.
       return aheadAt(edge, right) < (isFootprint ? back : (back + front) / 2)
     })
-    return isBehind ? [] : [{ edge, rights, isUnmeasured: isObstacleUnmeasured }]
+    return isBehind ? [] : [{ edge, rights, isUnmeasured: surrounding.isUnmeasured }]
   })
 }
 
@@ -92,11 +94,11 @@ const edgesAheadOf = (
  * The Distance of the box with the corners in the direction the frame runs in, or undefined where it touches what is
  * nearest or reaches out of the Footprint.
  */
-const distanceAlong = (frame: Segment, corners: Point[], obstacles: Obstacle[]): Distance | undefined => {
+const distanceAlong = (frame: Segment, corners: Point[], surroundings: Surrounding[]): Distance | undefined => {
   const toFrame = inFrameOf(frame)
   const toPlan = fromFrameOf(frame)
   const outline = segmentsOf(corners.map(toFrame))
-  const edgesAhead = obstacles.flatMap(obstacle => edgesAheadOf(obstacle, toFrame, outline))
+  const edgesAhead = surroundings.flatMap(surrounding => edgesAheadOf(surrounding, toFrame, outline))
   const lengthAt = (edge: Segment, right: number): number => aheadAt(edge, right) - spanAt(outline, right).front
   const least = Math.min(...edgesAhead.flatMap(({ edge, rights }) => rights.map(right => lengthAt(edge, right))))
   if (least <= tolerance) return undefined
@@ -147,12 +149,13 @@ export const distancesOf = (
     ...boxes
       .filter(other => other.piece !== piece)
       .map(other => ({ solid: solidOfBox(other.box), isUnmeasured: false }))
+    // The Ceiling is left out, so a Piece cut to it counts with its whole box.
   ].filter(
     ({ solid: { outlines, bottom, top } }) =>
       Math.min(box.top, top) - Math.max(box.bottom, bottom) > tolerance &&
       !hasThickOverlapWith(box.corners, outlines, tolerance)
   )
-  const obstacles: Obstacle[] = [
+  const surroundings: Surrounding[] = [
     { edges: segmentsOf(room.footprint), isFootprint: true, isUnmeasured: isFootprintUnmeasured },
     ...others.map(other => ({
       edges: other.solid.outlines.flatMap(outline =>
@@ -170,5 +173,5 @@ export const distancesOf = (
     [-dx, -dy],
     [dy, -dx]
   ]
-  return directions.flatMap(direction => distanceAlong([[0, 0], direction], box.corners, obstacles) ?? [])
+  return directions.flatMap(direction => distanceAlong([[0, 0], direction], box.corners, surroundings) ?? [])
 }
