@@ -21,6 +21,7 @@ import {
   type Point3,
   toPoint
 } from './reference-geometry.ts'
+import { compareVerdicts, newTally, printTallies, type Tally } from './reference-tally.ts'
 
 /** A face seen from above with its plane and its bounds, which spare most points the distance to it. */
 interface Face {
@@ -94,30 +95,24 @@ const integer = (low: number, high: number): number => low + Math.floor(random()
 const rooms = generateRooms(Number(process.argv[2] ?? 20000), seed)
   .filter(hasValidShape)
   .filter(room => roomSchema.safeParse(room).success && room.ceiling.length > 0)
-const newTally = () => ({ checked: 0, turned: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 })
 const [counts, cutCounts] = [newTally(), newTally()]
 
 /** The one Piece's box in the Room. */
 const boxOf = (room: Room, piece: Piece, product: Product): PieceBox | undefined =>
   boxesOf(room, { name: 'Placed', pieces: [piece] }, [product])[0]
 
-/** Counts how the domain's verdict on the box and the reference's compare, printing a box they disagree on. */
-const compare = (tally: typeof counts, room: Room, faces: Face[], box: PieceBox, isTurned: boolean): void => {
-  const isDomainBelow = !box.conflicts.some(({ message }) => message === 'pieceReachesAboveCeiling')
-  const excess = excessOf(box, faces, room.footprint, 5)
-  const isReferenceBelow = excess <= 0
-  tally.checked++
-  if (isTurned) tally.turned++
-  if (!isDomainBelow) tally.rejected++
-  if (isDomainBelow === isReferenceBelow) tally.agree++
-  else if (excessOf(box, faces, room.footprint, 4) <= 0 !== excessOf(box, faces, room.footprint, 6) <= 0)
-    tally.withinBoundary++
-  else {
-    tally.disagree++
-    const { cutFaces: _cutFaces, ...shown } = box
-    console.log(JSON.stringify({ isDomainBelow, excess, box: shown, ceiling: room.ceiling, footprint: room.footprint }))
-  }
-}
+/** Compares whether the domain layer finds the box above the Ceiling with how far the reference finds it there. */
+const compare = (tally: Tally, room: Room, faces: Face[], box: PieceBox): void =>
+  compareVerdicts(
+    tally,
+    box.conflicts.some(({ message }) => message === 'pieceReachesAboveCeiling'),
+    tolerance => excessOf(box, faces, room.footprint, tolerance) > 0,
+    () => {
+      const { cutFaces: _cutFaces, ...shown } = box
+      const excess = excessOf(box, faces, room.footprint, 5)
+      return { excess, box: shown, ceiling: room.ceiling, footprint: room.footprint }
+    }
+  )
 
 /** Mostly within a few millimetres of the height, else far. */
 const near = (height: number): number =>
@@ -145,7 +140,7 @@ for (const room of rooms) {
   const height = Math.min(top, integer(300, 2000))
   if (height > 0) {
     const box = boxOf(room, { ...piece, elevation: top - height }, { ...product, height })
-    if (box) compare(counts, room, faces, box, piece.turn !== 0)
+    if (box) compare(counts, room, faces, box)
   }
 
   const cut = generated()
@@ -157,6 +152,6 @@ for (const room of rooms) {
   const cutHeight = isHanging ? integer(10, 300) : near(Math.max(...cutHeights))
   if (cutHeight <= 0) continue
   const cutBox = boxOf(room, { ...cut.piece, elevation }, { ...cut.product, height: cutHeight, isCutToCeiling: true })
-  if (cutBox) compare(cutCounts, room, faces, cutBox, cut.piece.turn !== 0)
+  if (cutBox) compare(cutCounts, room, faces, cutBox)
 }
-console.log({ whole: counts, cut: cutCounts })
+printTallies({ 'uncut Pieces': counts, 'cut Pieces': cutCounts })

@@ -1,6 +1,7 @@
-/** The space a box shares with what it is placed against, as the brute-force reference measures it. */
+/** The space a box shares with what it is placed against, as the brute-force references measure it. */
 import type { PieceBox } from '../src/domain/index.ts'
 import { distanceToBoundary, isInside, type Point } from './reference-geometry.ts'
+import { compareVerdicts, type Tally } from './reference-tally.ts'
 
 /** What a box is placed against: its outline seen from above, its bottom and its top over a point. */
 export interface Solid {
@@ -48,7 +49,7 @@ const discAround = ([x, y]: Point, radius: number): Point[] => [
  * tolerance seen from above: a disc inside both outlines over which the shared space's top lies more than the tolerance
  * above its bottom, which is level.
  */
-export const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
+const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number): boolean => {
   const radius = tolerance / 2
   const bottom = Math.max(box.bottom, solid.bottom)
   const topAt = (point: Point): number => Math.min(box.top, solid.topAt(point))
@@ -76,3 +77,21 @@ export const isSharingThickly = (box: PieceBox, solid: Solid, tolerance: number)
     }
   return false
 }
+
+/** Compares whether the domain layer reports the box for the solid with whether the two share more than the tolerance. */
+export const compareSharedSpace = (
+  tally: Tally,
+  isReportedByDomain: boolean,
+  box: PieceBox,
+  solid: Solid,
+  details: object
+): void =>
+  compareVerdicts(
+    tally,
+    isReportedByDomain,
+    tolerance => isSharingThickly(box, solid, tolerance),
+    () => {
+      const { cutFaces: _cutFaces, ...shown } = box
+      return { box: shown, ...details }
+    }
+  )
