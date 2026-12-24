@@ -100,6 +100,18 @@ test('a Product cut to the Ceiling loads saying so, and saved again without it l
   assert.deepEqual((await loadHome(testRoom.slug))?.products, [{ id, slug: 'armchair', ...armchair, hasModel: false }])
 })
 
+test('a Product with a Clearance loads with it, and saved again without it loads without', async () => {
+  const testRoom = await saveTestRoom()
+  const id = await saveProduct(testRoom.homeId, { ...armchair, clearance: 600 })
+  assert.deepEqual((await loadHome(testRoom.slug))?.products, [
+    { id, slug: 'armchair', ...armchair, clearance: 600, hasModel: false }
+  ])
+
+  await saveProduct(testRoom.homeId, { id, ...armchair })
+
+  assert.deepEqual((await loadHome(testRoom.slug))?.products, [{ id, slug: 'armchair', ...armchair, hasModel: false }])
+})
+
 test('a Room loads with its Furnishings ordered by Name, each with its slug and Pieces', async () => {
   const testRoom = await saveTestRoom()
   const sideboardsId = await saveFurnishing(testRoom.roomId, sideboards)

@@ -17,11 +17,14 @@ export const sampleProducts: Product[] = [
   },
   { name: 'Armchair', width: 800, depth: 800, height: 1000 },
   { name: 'Side table', width: 450, depth: 450, height: 550 },
-  { name: 'Tall cabinet', width: 600, depth: 600, height: 2000 },
+  { name: 'Tall cabinet', width: 600, depth: 600, height: 2000, clearance: 600 },
   { name: 'Shelf', width: 800, depth: 250, height: 300 },
   { name: 'Bench', width: 1500, depth: 500, height: 450 },
   { name: 'Wardrobe', width: 1400, depth: 600, height: 2000, isCutToCeiling: true }
 ]
+
+/** As large as the Tall cabinet, without a Clearance: no Product of the sample Home, for tests of a Piece's own box. */
+export const cabinet: Product = { name: 'Cabinet', width: 600, depth: 600, height: 2000 }
 
 /** In the Study, the Sideboard standing against the 800 mm knee wall, under the slope rising 1 mm per mm away from it. */
 export const sideboards: Furnishing = {
@@ -86,6 +89,19 @@ export const windowSeat: Furnishing = {
 export const pantry: Furnishing = {
   name: 'Pantry',
   pieces: [{ product: 'Tall cabinet', edge: 0, offset: 1400, distance: 0, turn: 0, elevation: 0 }]
+}
+
+/**
+ * In the Kitchen, the Tall cabinet with the Side table 300 mm in front of it, and once more, its front 400 mm away from
+ * the Wall it faces.
+ */
+export const tightPantry: Furnishing = {
+  name: 'Tight pantry',
+  pieces: [
+    { product: 'Tall cabinet', edge: 0, offset: 1400, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 0, offset: 1475, distance: 900, turn: 0, elevation: 0 },
+    { product: 'Tall cabinet', edge: 0, offset: 200, distance: 400, turn: 180, elevation: 0 }
+  ]
 }
 
 /**

@@ -11,9 +11,10 @@ const random = randomFrom(2)
 const integer = (low: number, high: number): number => low + Math.floor(random() * (high - low + 1))
 
 /**
- * Four Pieces of three generated Products, the third cut to the Ceiling, at random places in the Room, so that some
- * reach out of it or above its Ceiling, run into its Fixtures or each other or block its Openings. About one in ten names no
- * Product or no edge, and gets no box. Called for the same Rooms in the same order, it gives the same ones every run.
+ * Four Pieces of three generated Products, the second and third with a Clearance and the third cut to the Ceiling, at
+ * random places in the Room, so that some reach out of it or above its Ceiling, run into its Fixtures or each other,
+ * block its Openings or lack their Clearance. About one in ten names no Product or no edge, and gets no box. Called for
+ * the same Rooms in the same order, it gives the same ones every run.
  */
 export const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {
   const products = [1, 2, 3].map((n): Product => ({
@@ -21,6 +22,7 @@ export const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {
     width: integer(300, 2500),
     depth: integer(300, 1200),
     height: integer(400, 3000),
+    ...(n > 1 && { clearance: 600 }),
     isCutToCeiling: n === 3
   }))
   const pieces = Array.from({ length: 4 }, (): Piece => {

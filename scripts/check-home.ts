@@ -1,9 +1,10 @@
 /**
  * `pnpm check-home [file…]`: checks the Home in each JSON file, or without one in each JSON file in `local/`, as
  * `pnpm seed <file>` would before saving it, its Products' models included, and reports every issue with its file and
- * path, failing. In a valid Home it warns of each Piece that does not fit with its path and what it runs into or
- * blocks, followed by the path of that Fixture, Piece or Opening, which does not fail. It saves nothing. The post-merge
- * hook in `package.json` runs it, so a Home kept in `local/` that a merged change rejects shows at once.
+ * path, failing. In a valid Home it warns of each Piece that does not fit with its path and what it runs into or blocks or
+ * its Clearance runs into, followed by the path of that Fixture, Piece or Opening, which does not fail. It saves
+ * nothing. The post-merge hook in `package.json` runs it, so a Home kept in `local/` that a merged change rejects shows
+ * at once.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -28,7 +29,7 @@ interface Finding {
 
 /**
  * The issues of the Home in the file, then those of its Products' models, or, once both are valid, what each of its
- * Pieces runs into or blocks.
+ * Pieces runs into or blocks or its Clearance runs into.
  */
 const findingsOf = async (file: string): Promise<Finding[]> => {
   let json: unknown
@@ -59,13 +60,13 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
 }
 
 /**
- * The path of the Fixture or Piece the conflict's Piece runs into, or of the Opening it blocks, given the paths of its Room
- * and of its Furnishing's Pieces.
+ * The path of the Fixture or Piece the conflict's Piece or its Clearance runs into, or of the Opening it blocks, given the
+ * paths of its Room and of its Furnishing's Pieces.
  */
 const pathOfConflict = (conflict: Conflict, roomPath: PropertyKey[], piecesPath: PropertyKey[]): string[] => {
-  if (conflict.message === 'pieceRunsIntoFixture') return [[...roomPath, 'fixtures', conflict.fixture].join('.')]
-  if (conflict.message === 'pieceRunsIntoPiece') return [[...piecesPath, conflict.piece].join('.')]
-  if (conflict.message === 'pieceBlocksOpening') return [[...roomPath, 'openings', conflict.opening].join('.')]
+  if ('fixture' in conflict) return [[...roomPath, 'fixtures', conflict.fixture].join('.')]
+  if ('piece' in conflict) return [[...piecesPath, conflict.piece].join('.')]
+  if ('opening' in conflict) return [[...roomPath, 'openings', conflict.opening].join('.')]
   return []
 }
 

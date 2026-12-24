@@ -8,7 +8,7 @@ import {
   type Point,
   type Point3
 } from '../lib/geometry/index.ts'
-import { clearanceOf, hasClearance, type OpeningWithClearance } from './clearance.ts'
+import { clearanceOfOpening, clearanceOfPiece, hasClearance, type OpeningWithClearance } from './clearance.ts'
 import type { Fixture } from './fixture.ts'
 import { nameSchema } from './name.ts'
 import { bottomOf, heightsOf, type Opening } from './opening.ts'
@@ -59,7 +59,7 @@ interface IndexedBox<TProduct extends Product> {
   box: BoxInPlace<TProduct>
 }
 
-/** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without what it runs into or blocks. */
+/** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without its conflicts. */
 const boxesInPlaceOf = <TProduct extends Product>(
   room: RoomGeometry,
   { pieces }: Furnishing,
@@ -71,21 +71,31 @@ const boxesInPlaceOf = <TProduct extends Product>(
     return box ? [{ piece, box }] : []
   })
 
-/** A Piece reaching out of its Room, as the message key a UI renders. */
+/** A Piece or its Clearance reaching out of its Room, as the message key a UI renders. */
 interface ReachConflict {
-  message: 'pieceReachesOutOfFootprint' | 'pieceReachesAboveCeiling'
+  message:
+    | 'pieceReachesOutOfFootprint'
+    | 'pieceReachesAboveCeiling'
+    | 'clearanceReachesOutOfFootprint'
+    | 'clearanceReachesAboveCeiling'
 }
 
-/** A Piece running into a Fixture of its Room, named by its kind and its index among the Room's Fixtures. */
+/**
+ * A Piece running into a Fixture of its Room, or blocked by one in its Clearance, named by its kind and its index among
+ * the Room's Fixtures.
+ */
 interface FixtureConflict {
-  message: 'pieceRunsIntoFixture'
+  message: 'pieceRunsIntoFixture' | 'pieceIsBlockedByFixture'
   kind: Fixture['kind']
   fixture: number
 }
 
-/** A Piece running into another Piece of its Furnishing, named by its Product's Name and its index among the Pieces. */
+/**
+ * A Piece running into another Piece of its Furnishing, or blocked by one in its Clearance, the other named by its
+ * Product's Name and its index among the Pieces.
+ */
 interface PieceConflict {
-  message: 'pieceRunsIntoPiece'
+  message: 'pieceRunsIntoPiece' | 'pieceIsBlockedByPiece'
   product: string
   piece: number
 }
@@ -97,10 +107,10 @@ interface OpeningConflict {
   opening: number
 }
 
-/** What a Piece runs into or blocks, with the message key a UI renders. */
+/** What a Piece runs into or blocks, or its Clearance runs into, with the message key a UI renders. */
 export type Conflict = ReachConflict | FixtureConflict | PieceConflict | OpeningConflict
 
-/** A Piece's box in place, with the Product it is and what it runs into or blocks: nothing for one that fits (ADR 0004). */
+/** A Piece's box in place, with the Product it is and its conflicts: none for one that fits (ADR 0004). */
 export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
   conflicts: Conflict[]
 }
@@ -139,8 +149,8 @@ const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
  * The space an Opening's Clearance takes up: under a Window's sloping top up to its higher side across the whole width,
  * so it errs on the side of reporting.
  */
-const solidOfClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => ({
-  outlines: clearanceOf(room, opening),
+const solidOfOpeningClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => ({
+  outlines: clearanceOfOpening(room, opening),
   bottom: bottomOf(opening),
   top: bottomOf(opening) + Math.max(...heightsOf(opening)),
   isUnderCeiling: false
@@ -159,36 +169,77 @@ const isRunningInto = (box: BoxInPlace, other: Solid, { ceiling }: RoomGeometry)
     : hasThickOverlapWith(box.corners, other.outlines, tolerance)
 }
 
+/** Whether no point of the outline at the height lies more than the Tolerance above the Ceiling over it. */
+const isLevelBelowCeiling = (corners: Point[], height: number, { ceiling }: RoomGeometry): boolean =>
+  isBelowFaces(
+    corners.map(([x, y]): Point3 => [x, y, height]),
+    ceiling,
+    tolerance
+  )
+
 /**
  * Lies inside or fits: whether the box lies below the Ceiling. No point of it lies more than the Tolerance above the
  * Ceiling over it, which its top shows, as its sides are upright; where the Footprint is open to the sky, nothing lies
  * above it. One cut to the Ceiling keeps its width and depth at its underside, so that lies nowhere more than the
  * Tolerance above the Ceiling, and reaches its height somewhere over the Footprint.
  */
-const isBelowCeiling = (
-  { product, corners, bottom, top }: BoxInPlace,
-  { ceiling, footprint }: RoomGeometry
-): boolean => {
-  const isLevelBelow = (height: number): boolean =>
-    isBelowFaces(
-      corners.map(([x, y]): Point3 => [x, y, height]),
-      ceiling,
-      tolerance
-    )
-  return product.isCutToCeiling
-    ? isLevelBelow(bottom) && isBelowFacesSomewhere(corners, ceiling, top, footprint, tolerance)
-    : isLevelBelow(top)
+const isBelowCeiling = ({ product, corners, bottom, top }: BoxInPlace, room: RoomGeometry): boolean =>
+  product.isCutToCeiling
+    ? isLevelBelowCeiling(corners, bottom, room) &&
+      isBelowFacesSomewhere(corners, room.ceiling, top, room.footprint, tolerance)
+    : isLevelBelowCeiling(corners, top, room)
+
+/** Each Fixture and other Piece the box, a Piece's own or its Clearance, runs into, as a conflict with the message. */
+const overlapsOf = (
+  { piece, box }: IndexedBox<Product>,
+  boxes: IndexedBox<Product>[],
+  room: RoomGeometry,
+  fixtureMessage: FixtureConflict['message'],
+  pieceMessage: PieceConflict['message']
+): Conflict[] => [
+  ...room.fixtures.flatMap((fixture, j) =>
+    isRunningInto(box, solidOfFixture(fixture), room)
+      ? [{ message: fixtureMessage, kind: fixture.kind, fixture: j }]
+      : []
+  ),
+  ...boxes.flatMap(other =>
+    other.piece !== piece && isRunningInto(box, solidOfBox(other.box), room)
+      ? [{ message: pieceMessage, product: other.box.product.name, piece: other.piece }]
+      : []
+  )
+]
+
+/**
+ * What keeps the Clearance of the Piece from being free, nothing where its Product gives none. The Clearance is
+ * held to the criteria of the Piece's own box, except that one cut to the Ceiling need not reach its height anywhere.
+ */
+const clearanceConflictsOf = (
+  { piece, box }: IndexedBox<Product>,
+  boxes: IndexedBox<Product>[],
+  room: RoomGeometry
+): Conflict[] => {
+  const clearance = clearanceOfPiece(box)
+  if (!clearance) return []
+  const { product, corners, bottom, top } = clearance
+  return [
+    ...(isInside(corners, [room.footprint], tolerance) ? [] : [{ message: 'clearanceReachesOutOfFootprint' } as const]),
+    ...(isLevelBelowCeiling(corners, product.isCutToCeiling ? bottom : top, room)
+      ? []
+      : [{ message: 'clearanceReachesAboveCeiling' } as const]),
+    ...overlapsOf({ piece, box: clearance }, boxes, room, 'pieceIsBlockedByFixture', 'pieceIsBlockedByPiece')
+  ]
 }
 
 /**
- * The box of each Piece of the Furnishing in its Room, with what it runs into or blocks, none for one that fits (ADR 0004).
- * Unturned, its width runs along its edge and its depth away from it, its back towards the edge, on the side the Room
- * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, or one on an edge of
- * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the
- * Tolerance outside the Footprint seen from above, and it lies below the Ceiling. No overlap: the space it shares with a
- * Fixture of its Room, with another Piece of its Furnishing or with the Clearance of an Opening of its Room, is nowhere
- * more than the Tolerance high all over a region thicker than the Tolerance seen from above; a pair of Pieces is
- * reported for each of the two.
+ * The box of each Piece of the Furnishing in its Room, with what it runs into or blocks and what its Clearance runs
+ * into, none for one that fits (ADR 0004). Unturned, its width runs along its edge and its depth away from it, its back
+ * towards the edge, on the side the Room lies on: the left, as the Footprint runs counterclockwise. A Piece naming no
+ * Product or no edge, or one on an edge of no length, which its Home's schema rejects, has none. Lies inside or fits:
+ * no point of its box lies more than the Tolerance outside the Footprint seen from above, and it lies below the
+ * Ceiling. No overlap: the space it shares with a Fixture of its Room, with another Piece of its Furnishing or with the
+ * Clearance of an Opening of its Room, is nowhere more than the Tolerance high all over a region thicker than the
+ * Tolerance seen from above; a pair of Pieces is reported for each of the two. A Piece whose Clearance is not free is
+ * reported, not what stands in it.
  */
 export const boxesOf = <TProduct extends Product>(
   room: RoomGeometry,
@@ -203,21 +254,13 @@ export const boxesOf = <TProduct extends Product>(
         ? []
         : [{ message: 'pieceReachesOutOfFootprint' } as const]),
       ...(isBelowCeiling(box, room) ? [] : [{ message: 'pieceReachesAboveCeiling' } as const]),
-      ...room.fixtures.flatMap((fixture, j) =>
-        isRunningInto(box, solidOfFixture(fixture), room)
-          ? [{ message: 'pieceRunsIntoFixture', kind: fixture.kind, fixture: j } as const]
-          : []
-      ),
-      ...boxes.flatMap(other =>
-        other.piece !== piece && isRunningInto(box, solidOfBox(other.box), room)
-          ? [{ message: 'pieceRunsIntoPiece', product: other.box.product.name, piece: other.piece } as const]
-          : []
-      ),
+      ...overlapsOf({ piece, box }, boxes, room, 'pieceRunsIntoFixture', 'pieceRunsIntoPiece'),
       ...room.openings.flatMap((opening, j) =>
-        hasClearance(opening) && isRunningInto(box, solidOfClearance(room, opening), room)
+        hasClearance(opening) && isRunningInto(box, solidOfOpeningClearance(room, opening), room)
           ? [{ message: 'pieceBlocksOpening', kind: opening.kind, opening: j } as const]
           : []
-      )
+      ),
+      ...clearanceConflictsOf({ piece, box }, boxes, room)
     ]
   }))
 }

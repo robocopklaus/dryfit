@@ -62,7 +62,7 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   </SwitchTrack>
 )
 
-/** The name of each kind of Fixture, as a conflict names what a Piece runs into. */
+/** The name of each kind of Fixture, as a conflict names the one a Piece or its Clearance runs into. */
 const fixtureKindNames: Record<Fixture['kind'], () => string> = {
   chimney: m.chimney,
   column: m.column,
@@ -79,19 +79,22 @@ const openingKindNames: Record<Opening['kind'], () => string> = {
 }
 
 /**
- * What the Piece of the Product runs into or blocks, a Fixture or an Opening by its kind and a Piece by its Product's
- * Name, each with its number counted from 1 among the Room's Fixtures or Openings or the Furnishing's Pieces.
+ * What the Piece of the Product runs into or blocks, or its Clearance runs into, a Fixture or an Opening by its kind
+ * and a Piece by its Product's Name, each with its number counted from 1 among the Room's Fixtures or Openings or the
+ * Furnishing's Pieces.
  */
 const describeConflict = (product: string, conflict: Conflict, numberFormat: Intl.NumberFormat): string => {
   switch (conflict.message) {
     case 'pieceRunsIntoFixture':
-      return m.pieceRunsIntoFixture({
+    case 'pieceIsBlockedByFixture':
+      return m[conflict.message]({
         product,
         fixture: fixtureKindNames[conflict.kind](),
         number: numberFormat.format(conflict.fixture + 1)
       })
     case 'pieceRunsIntoPiece':
-      return m.pieceRunsIntoPiece({
+    case 'pieceIsBlockedByPiece':
+      return m[conflict.message]({
         product,
         other: conflict.product,
         number: numberFormat.format(conflict.piece + 1)
@@ -111,7 +114,7 @@ interface ConflictListProps {
   readonly boxes: PieceBox<SavedProduct>[]
 }
 
-/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks. */
+/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into. */
 const ConflictList = ({ boxes }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
