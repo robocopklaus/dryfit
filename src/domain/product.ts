@@ -5,6 +5,14 @@ import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 /** A size of a Product, saved in an integer column of its own. */
 const size = z.int32().positive()
 
+/** How deep a Clearance each Piece of a Product needs, in millimetres: in front of it, behind it, at both its sides and at either of them, where one free side is enough. */
+const pieceClearanceSchema = z.strictObject({
+  front: size.optional(),
+  back: size.optional(),
+  sides: size.optional(),
+  eitherSide: size.optional()
+})
+
 /**
  * A Product of a Home: its optional Brand, its box in millimetres, how deep a Clearance each Piece of it needs, which one
  * that leaves it out has none of, whether it is cut to the Ceiling, which one that leaves it out is not, an optional
@@ -19,7 +27,8 @@ export const productSchema = z.strictObject({
   width: size,
   depth: size,
   height: size,
-  clearance: size.optional(),
+  clearance: pieceClearanceSchema.optional(),
+  canStandInClearance: z.boolean().optional(),
   isCutToCeiling: z.boolean().optional(),
   colour: colourSchema.optional(),
   model: z.string().optional()

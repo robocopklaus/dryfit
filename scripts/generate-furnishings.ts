@@ -22,7 +22,7 @@ export const furnishingFor = ({ footprint }: Room): FurnishingWithProducts => {
     width: integer(300, 2500),
     depth: integer(300, 1200),
     height: integer(400, 3000),
-    ...(n > 1 && { clearance: 600 }),
+    ...(n > 1 && { clearance: { front: 600 } }),
     isCutToCeiling: n === 3
   }))
   const pieces = Array.from({ length: 4 }, (): Piece => {

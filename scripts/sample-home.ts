@@ -9,8 +9,10 @@ import {
   sampleProducts,
   sideboards,
   sideTables,
+  smallTable,
   stoveShelf,
   summerSeating,
+  tightBedroom,
   tightPantry,
   wardrobes,
   windowSeat
@@ -32,7 +34,7 @@ export const sampleHome: WholeHome = {
       name: 'Ground floor',
       elevation: 0,
       rooms: [
-        { ...kitchen, furnishings: [pantry, tightPantry] },
+        { ...kitchen, furnishings: [pantry, smallTable, tightPantry] },
         { ...coveredBalcony, furnishings: [bench] },
         { ...livingRoom, furnishings: [stoveShelf, summerSeating] },
         kitchenDiner
@@ -47,7 +49,7 @@ export const sampleHome: WholeHome = {
           floorFinish: lightOak,
           furnishings: [sideboards, readingCorner, wardrobes]
         },
-        { ...atticBedroom, furnishings: [sideTables, windowSeat] }
+        { ...atticBedroom, furnishings: [sideTables, tightBedroom, windowSeat] }
       ]
     }
   ]

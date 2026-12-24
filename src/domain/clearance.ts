@@ -64,16 +64,26 @@ export const clearanceOfOpening = (room: RoomGeometry, opening: OpeningWithClear
   return [inFront, ...swings.map(swing => (signedArea(swing) < 0 ? swing.toReversed() : swing))]
 }
 
+/** Where a Clearance of a Piece lies, and the index of the box's edge it lies at, counterclockwise from its back. */
+const edgesAt = { back: [0], sides: [1, 3], front: [2], eitherSide: [1, 3] } as const
+
 /**
- * The Clearance of the Piece in the box, as a box of its own from the Piece's front away from its back, or undefined
- * where its Product gives none. Its span of heights and whether the Ceiling cuts it are the Piece's, but it carries no
- * `cutFaces`, as nothing draws it.
+ * The Clearance of the Piece in the box at the place, as a box of its own for each side of the Piece it lies at, as wide
+ * as that side, none where its Product gives none there. Its span of heights and whether the Ceiling cuts it are the
+ * Piece's, but it carries no `cutFaces`, as nothing draws it.
  */
-export const clearanceOfPiece = ({ product, corners, bottom, top }: BoxInPlace): BoxInPlace | undefined => {
-  const [nearBack, , farFront, nearFront] = corners
-  if (!product.clearance || !nearBack || !farFront || !nearFront) return undefined
-  const scale = product.clearance / product.depth
-  const [dx, dy] = [(nearFront[0] - nearBack[0]) * scale, (nearFront[1] - nearBack[1]) * scale]
-  const moved = ([x, y]: Point): Point => [x + dx, y + dy]
-  return { product, corners: [nearFront, farFront, moved(farFront), moved(nearFront)], bottom, top }
+export const clearancesOfPiece = (
+  { product, corners, bottom, top }: BoxInPlace,
+  place: keyof typeof edgesAt
+): BoxInPlace[] => {
+  const depth = product.clearance?.[place]
+  if (!depth) return []
+  return edgesAt[place].flatMap(edge => {
+    const [start, end, opposite] = [corners[edge], corners[(edge + 1) % 4], corners[(edge + 2) % 4]]
+    if (!start || !end || !opposite) return []
+    const scale = depth / (edge % 2 === 0 ? product.depth : product.width)
+    const [dx, dy] = [(end[0] - opposite[0]) * scale, (end[1] - opposite[1]) * scale]
+    const moved = ([x, y]: Point): Point => [x + dx, y + dy]
+    return [{ product, corners: [end, start, moved(start), moved(end)], bottom, top }]
+  })
 }

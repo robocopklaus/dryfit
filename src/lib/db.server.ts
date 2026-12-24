@@ -107,6 +107,7 @@ export const saveProduct = async (
     slug: slugOf(fields.name),
     ...fields,
     isCutToCeiling: fields.isCutToCeiling ?? false,
+    canStandInClearance: fields.canStandInClearance ?? false,
     brand: fields.brand ?? null,
     clearance: fields.clearance ?? null,
     colour: fields.colour ?? null,
@@ -155,13 +156,15 @@ const toProduct = ({
   clearance,
   colour,
   isCutToCeiling,
+  canStandInClearance,
   ...fields
 }: ProductRow): SavedProduct => ({
   ...fields,
   ...(brand === null ? {} : { brand }),
   ...(clearance === null ? {} : { clearance }),
   ...(colour === null ? {} : { colour }),
-  ...(isCutToCeiling ? { isCutToCeiling } : {})
+  ...(isCutToCeiling ? { isCutToCeiling } : {}),
+  ...(canStandInClearance ? { canStandInClearance } : {})
 })
 
 /** Reshapes a row into a Furnishing without validating it again. */
