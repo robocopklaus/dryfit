@@ -91,7 +91,7 @@ const placedOver = (lower: Room, upper: Room): Room => {
   return movedBy(upper, axis === 0 ? [Math.round(across), Math.round(along)] : [Math.round(along), Math.round(across)])
 }
 
-const counts = { pairs: 0, skipped: 0, rejected: 0, agree: 0, withinBoundary: 0 }
+const counts = { checked: 0, skipped: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 }
 for (let n = 0; n < 1500; n++) {
   const [lower, upperRoom] = [rooms[Math.floor(random() * rooms.length)], rooms[Math.floor(random() * rooms.length)]]
   if (!lower || !upperRoom) continue
@@ -120,10 +120,13 @@ for (let n = 0; n < 1500; n++) {
     counts.skipped++
     continue
   }
-  counts.pairs++
+  counts.checked++
   if (isDomainRejecting) counts.rejected++
   if (isDomainRejecting === isReaching(lower, upper, elevation, 5)) counts.agree++
   else if (isReaching(lower, upper, elevation, 4) !== isReaching(lower, upper, elevation, 6)) counts.withinBoundary++
-  else console.log(JSON.stringify({ isDomainRejecting, elevation, lower, upper }))
+  else {
+    counts.disagree++
+    console.log(JSON.stringify({ isDomainRejecting, elevation, lower, upper }))
+  }
 }
-console.log(counts)
+console.log(JSON.stringify({ tallies: { 'Rooms below Rooms': counts } }))

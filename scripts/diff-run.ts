@@ -8,14 +8,14 @@
 // ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
 // so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308, and
 // one from before #246 cuts no Piece to the Ceiling, so every cut one differs.
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { z } from 'zod'
 import type { Piece, Product, Room, Surface } from '../src/domain/index.ts'
 import type { Point, Point3 } from '../src/lib/geometry/index.ts'
+import { copySources } from './copy-sources.ts'
 import { furnishingFor, type FurnishingWithProducts } from './generate-furnishings.ts'
 
 type DomainModule = typeof import('../src/domain/index.ts')
@@ -146,16 +146,12 @@ interface Group {
 
 const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
 try {
-  /** A copy of the sources at the git ref, which reads the working tree's packages. */
-  const copyAt = (at: string): string => {
-    const copy = mkdtempSync(join(directory, 'ref-'))
-    const archive = execFileSync('git', ['archive', at, 'package.json', 'src', 'scripts'])
-    execFileSync('tar', ['-x', '-C', copy], { input: archive })
-    symlinkSync(resolve('node_modules'), join(copy, 'node_modules'))
-    return copy
-  }
-  const newRoot = newRef ? copyAt(newRef) : fileURLToPath(new URL('..', import.meta.url))
-  const old: DomainModule = await import(pathToFileURL(join(copyAt(ref), 'src/domain/index.ts')).href)
+  const newRoot = newRef
+    ? copySources(directory, newRef, 'src', 'scripts')
+    : fileURLToPath(new URL('..', import.meta.url))
+  const old: DomainModule = await import(
+    pathToFileURL(join(copySources(directory, ref, 'src', 'scripts'), 'src/domain/index.ts')).href
+  )
   const current: DomainModule = await import(pathToFileURL(join(newRoot, 'src/domain/index.ts')).href)
   const { generateRooms, hasValidShape }: GeneratorModule = await import(
     pathToFileURL(join(newRoot, 'scripts/generate-rooms.ts')).href
@@ -189,7 +185,7 @@ try {
     group.move = Math.max(group.move, move)
     groups.set(key, group)
   }
-  let [oldAccepted, newAccepted, furnishingCount, pieceCount] = [0, 0, 0, 0]
+  let [oldAccepted, newAccepted, furnishingCount, pieceCount, cutPieceCount] = [0, 0, 0, 0, 0]
   for (const room of rooms) {
     const [oldIssues, newIssues] = [issuesOf(old.roomSchema, room), issuesOf(current.roomSchema, room)]
     const verdicts = `${verdict(oldIssues)} → ${verdict(newIssues)}`
@@ -205,6 +201,8 @@ try {
       if (!skippedBy && ![...oldIssues, ...newIssues].includes('footprint: footprintEdgesTooShort')) {
         furnishingCount++
         pieceCount += generated.furnishing.pieces.length
+        const cutProducts = generated.products.filter(product => product.isCutToCeiling).map(({ name }) => name)
+        cutPieceCount += generated.furnishing.pieces.filter(({ product }) => cutProducts.includes(product)).length
         const [oldBoxes, newBoxes] = [
           boxLinesOf(old.boxesOf, room, generated),
           boxLinesOf(current.boxesOf, room, generated)
@@ -241,7 +239,9 @@ try {
       continue
     }
     const shown = isSurfaces ? ', or by every Room where both versions accept them' : ''
-    const over = isBoxes ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces` : ''
+    const over = isBoxes
+      ? ` over ${furnishingCount} Furnishings of ${pieceCount} Pieces, ${cutPieceCount} cut to the Ceiling,`
+      : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
     console.log(
       `\n${name}: ${count} differences in ${groups.size} groups${over}, each shown by its first ${by}${shown}:`

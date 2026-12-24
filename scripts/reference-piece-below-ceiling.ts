@@ -159,4 +159,4 @@ for (const room of rooms) {
   const cutBox = boxOf(room, { ...cut.piece, elevation }, { ...cut.product, height: cutHeight, isCutToCeiling: true })
   if (cutBox) compare(cutCounts, room, faces, cutBox, cut.piece.turn !== 0)
 }
-console.log({ whole: counts, cut: cutCounts })
+console.log(JSON.stringify({ tallies: { 'uncut Pieces': counts, 'cut Pieces': cutCounts } }))

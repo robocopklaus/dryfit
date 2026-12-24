@@ -1,14 +1,14 @@
 // A brute-force reference for the criterion that an Opening in a Wall stays below the Ceiling (ADR 0001), run with
-// `node scripts/reference-below-ceiling.ts [count]` on `count` Rooms from `generateRooms`, 20000 by default, which take
-// about 3 minutes. It samples each top every 0.5 mm, and around each point where a face comes within the Tolerance or
+// `node scripts/reference-below-ceiling.ts [count] [seed]` on `count` Rooms from `generateRooms`, 20000 by default, which
+// take about 3 minutes; `seed` is 1 by default. It samples each top every 0.5 mm, and around each point where a face comes within the Tolerance or
 // leaves it between two samples, and applies the criterion directly: a point of the top is too high when it lies within
 // the Tolerance of some face seen from above and no such face's plane, raised by the Tolerance, reaches it. It compares
 // that with `roomSchema` on those of them with a valid shape: as generated, with every Window in a Wall resloped near
 // the Ceiling, and narrowed and resloped for steep tops. It counts where they agree, where the reference flips between
 // 4 and 6 mm (within 1 mm of the boundary), and prints every other Opening they disagree on, with how long the stretch
 // the reference finds too high is and the Room's other issues, so a reader can tell whether the Room is valid apart
-// from the disagreement. It ends with those disagreements counted by which side rejects and by kind, each with its
-// longest stretch too high.
+// from the disagreement. It counts those disagreements by which side rejects and by kind too, each with its longest
+// stretch too high.
 import { type Room, roomSchema, type WallOpening } from '../src/domain/index.ts'
 import { generateRooms, hasValidShape } from './generate-rooms.ts'
 import { type Point, type Point3, toPoint, distanceToRegion, planeOf } from './reference-geometry.ts'
@@ -76,7 +76,8 @@ const topOf = (room: Room, opening: WallOpening): [Point3, Point3] | undefined =
   ]
 }
 
-let seed = 7
+const roomSeed = Number(process.argv[3] ?? 1)
+let seed = roomSeed + 6
 /** A seeded generator of numbers in (0, 1), apart from the one `generateRooms` draws from. */
 const random = (): number => {
   seed = (seed * 16807) % 2147483647
@@ -115,13 +116,13 @@ const narrowed = (room: Room): Room => ({
   )
 })
 
-const generated = generateRooms(Number(process.argv[2] ?? 20000), 1).filter(hasValidShape)
+const generated = generateRooms(Number(process.argv[2] ?? 20000), roomSeed).filter(hasValidShape)
 const rooms = [
   ...generated,
   ...generated.map(resloped).filter(hasValidShape),
   ...generated.map(narrowed).map(resloped).filter(hasValidShape)
 ]
-const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0 }
+const counts = { checked: 0, sloped: 0, rejected: 0, agree: 0, withinBoundary: 0, disagree: 0 }
 
 /** The disagreements of one side and kind, and the longest stretch of a top the reference finds too high among them. */
 interface Disagreements {
@@ -152,6 +153,7 @@ for (const room of rooms) {
     if (isDomainBelow === isReferenceBelow) counts.agree++
     else if (isBelow(top, room.ceiling, 4) !== isBelow(top, room.ceiling, 6)) counts.withinBoundary++
     else {
+      counts.disagree++
       const { regular, atFlips } = excessesAlong(top, room.ceiling, 5)
       // Counted on the regular points only, each standing for 0.5 mm.
       const tooHighMm = regular.filter(excess => excess > 0).length / 2
@@ -166,5 +168,5 @@ for (const room of rooms) {
     }
   }
 }
-console.log(counts)
-console.log(disagreementsByGroup)
+if (counts.disagree > 0) console.log(JSON.stringify(disagreementsByGroup))
+console.log(JSON.stringify({ tallies: { 'tops of Openings': counts } }))
