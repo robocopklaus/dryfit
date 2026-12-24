@@ -7,6 +7,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import {
   boxesOf,
   type Conflict,
+  distancesOf,
   type Fixture,
   type FurnishingProduct,
   type Opening,
@@ -31,10 +32,12 @@ const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 /**
  * `view` `plan` shows the Room's Plan; without it, or with any other value, the page shows the Room in 3D.
  * `furnishing` is the slug of the Furnishing shown; without it the page shows the Room empty.
+ * `piece` is the number of the Piece picked on the Plan, counted from 1 among the Furnishing's; without it none is.
  */
 const searchSchema = z.object({
   view: z.literal('plan').optional().catch(undefined),
-  furnishing: z.string().optional()
+  furnishing: z.string().optional(),
+  piece: z.string().optional()
 })
 
 interface FurnishingSwitchProps {
@@ -42,7 +45,10 @@ interface FurnishingSwitchProps {
   readonly furnishings: SavedFurnishing[]
 }
 
-/** Links to the Room empty and to each of its Furnishings, the one shown marked as the current page, keeping `view`. */
+/**
+ * Links to the Room empty and to each of its Furnishings, the one shown marked as the current page, keeping `view` but
+ * not `piece`, as the number names another Piece in another Furnishing.
+ */
 const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   <SwitchTrack label={m.furnishing()}>
     {[{ slug: undefined, label: m.empty() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
@@ -51,8 +57,9 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
           key={slug ?? ''}
           from={Route.fullPath}
           to="."
-          search={previous => ({ ...previous, furnishing: slug })}
-          activeOptions={{ exact: true }}
+          search={({ piece: _piece, ...previous }) => ({ ...previous, furnishing: slug })}
+          // Current beside a `piece` too, which it does not carry.
+          activeOptions={{ explicitUndefined: true }}
           className={buttonVariants({ variant: 'switch', size: 'sm' })}
         >
           {label}
@@ -187,10 +194,11 @@ const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
-  const { view, furnishing: slug } = Route.useSearch()
+  const { view, furnishing: slug, piece } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
+  const picked = piece === undefined ? undefined : Number(piece) - 1
   return (
     <PlacePage
       home={home}
@@ -198,7 +206,16 @@ const RoomPage = () => {
       room={room}
       view={
         view === 'plan' ? (
-          <PlanView homeSlug={home.slug} storey={storey} roomAlone={room} boxes={boxes} />
+          <PlanView
+            homeSlug={home.slug}
+            storey={storey}
+            roomAlone={room}
+            boxes={boxes}
+            picked={picked}
+            distances={
+              furnishing && picked !== undefined ? distancesOf(room, furnishing, home.products, picked) : undefined
+            }
+          />
         ) : (
           <SurfacesView surfaces={surfacesOf(room)}>
             <Pieces homeSlug={home.slug} boxes={boxes} />
@@ -243,7 +260,7 @@ const RoomPage = () => {
 /** Picks the Room out of its Storey, so a Room of another Storey is not found. */
 export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug')({
   validateSearch: searchSchema,
-  loaderDeps: ({ search: { furnishing } }) => ({ furnishing }),
+  loaderDeps: ({ search: { view, furnishing, piece } }) => ({ view, furnishing, piece }),
   /**
    * Each Room mounts its page anew, so its right sidebar opens again; a switch of its view or its
    * Furnishings leaves it alone.
@@ -251,17 +268,21 @@ export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms
   remountDeps: ({ params }) => params,
   /**
    * A `furnishing` naming no Furnishing of the Room is dropped from the URL, as the page shows the Room empty then, and
-   * its link to the Room empty is marked as the current page.
+   * its link to the Room empty is marked as the current page; so is a `piece` naming none of the Furnishing's Pieces, or
+   * one where the page shows no Plan or no Furnishing.
    */
-  loader: async ({ params, deps: { furnishing }, parentMatchPromise }) => {
+  loader: async ({ params, deps: { view, furnishing, piece }, parentMatchPromise }) => {
     const { loaderData: storey } = await parentMatchPromise
     const room = storey?.rooms.find(({ slug }) => slug === params.roomSlug)
     if (!room) throw notFound()
-    if (furnishing !== undefined && !room.furnishings.some(({ slug }) => slug === furnishing))
+    const shown = room.furnishings.find(({ slug }) => slug === furnishing)
+    const pickable = view === 'plan' && shown ? shown.pieces.map((_, i) => String(i + 1)) : []
+    const picked = pickable.find(number => number === piece)
+    if (furnishing !== shown?.slug || piece !== picked)
       redirect({
         to: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug',
         params,
-        search: previous => ({ ...previous, furnishing: undefined }),
+        search: previous => ({ ...previous, furnishing: shown?.slug, piece: picked }),
         throw: true
       })
     return room

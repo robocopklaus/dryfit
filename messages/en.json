@@ -28,6 +28,7 @@
   "floorFinish": "Floor: {description}",
   "unmeasuredSize": "≈ {size}",
   "unmeasuredLegend": "≈ Unmeasured",
+  "pickPiece": "Pick a piece to see its distances",
   "showStoreysUpTo": "Show Storeys up to",
   "furnishing": "Furnishing",
   "empty": "Empty",

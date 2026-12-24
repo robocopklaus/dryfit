@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import { cn } from 'cn'
 import {
+  type Distance,
   type Fixture,
   fixtureEdgesShowingLength,
   floorAreaOf,
@@ -19,7 +20,8 @@ import { type Point, pointAlong, segmentsOf } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
-import { Length, ProductName, placedAt } from './-plan-label.tsx'
+import { PieceLinks } from './-piece-links.tsx'
+import { DistanceLength, Length, ProductName, placedAt } from './-plan-label.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -52,6 +54,10 @@ interface PlanViewProps {
    * furnished, or of the Furnishing the Room's Plan shows.
    */
   readonly boxes?: PieceBox[] | undefined
+  /** On a Room's Plan, the index of the Piece picked among the boxes. */
+  readonly picked?: number | undefined
+  /** The Distances of the Piece picked. */
+  readonly distances?: Distance[]
 }
 
 /**
@@ -69,7 +75,7 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
  * and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured part enters reads ≈; its
  * lines stay as they are.
  */
-export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) => {
+export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances = [] }: PlanViewProps) => {
   const rooms = roomAlone ? [roomAlone] : storey.rooms
   // A Leaf swinging out of its Room may reach beyond every Footprint.
   const points = rooms.flatMap(room => [
@@ -83,6 +89,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
   const width = Math.max(...xs) - left
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
+  const viewBox = `${left} ${-top} ${width} ${height}`
   const stretchesByRoom = rooms.map(stretchesOf)
   const unmeasuredByRoom = rooms.map(unmeasuredSizesOf)
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -92,7 +99,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
     const size = m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })
     return unmeasuredByRoom[i]?.isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
   })
-  const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan)
+  const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
   // The lengths of the edges and their parts lie inside each Room on the Storey's Plan, the parts a line further in.
   // Around the Room alone no neighbour is shown, so there they stand outside, clear of its Pieces, as in a building
   // drawing: the parts next to the edge and its whole length a line further out, or next to it where no Opening breaks it.
@@ -114,12 +121,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
           style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
         >
           {/* SVG counts y downward, the Plan upward, so y is negated to show the Storey from above, not mirrored. */}
-          <svg
-            viewBox={`${left} ${-top} ${width} ${height}`}
-            className="size-full overflow-visible"
-            role="img"
-            aria-label={m.plan()}
-          >
+          <svg viewBox={viewBox} className="size-full overflow-visible" role="img" aria-label={m.plan()}>
             {/* Every Footprint comes first, so a neighbour's hides no line of a Room, and the Beams last, above all else.
                 The Pieces are furniture beneath the cut, so they lie above the Footprints and under every line. */}
             {rooms.map(room => (
@@ -153,7 +155,13 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                 .filter(({ kind }) => kind === 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
+            {distances.map(({ from, to }, i) => (
+              <PlanLine key={i} from={from} to={to} />
+            ))}
           </svg>
+          {roomAlone && boxes && (
+            <PieceLinks viewBox={viewBox} footprint={roomAlone.footprint} boxes={boxes} picked={picked} />
+          )}
           {rooms.flatMap((room, roomIndex) =>
             segmentsOf(room.footprint).flatMap((edge, i) => [
               <Length
@@ -231,6 +239,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                   <span className="text-xs text-muted-foreground tabular-nums">{floorAreas[i]}</span>
                 </div>
               ))}
+          {distances.map((distance, i) => (
+            <DistanceLength key={i} bounds={bounds} distance={distance} metreFormat={metreFormat} />
+          ))}
         </div>
       </div>
       {(roomAlone || hasLegend) && (
@@ -241,6 +252,8 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
             <span>{m.floorFinish({ description: roomAlone.floorFinish.description })}</span>
           )}
           {hasLegend && <span>{m.unmeasuredLegend()}</span>}
+          {/* Nothing on a touch screen tells that a Piece can be picked. */}
+          {roomAlone && boxes && boxes.length > 0 && picked === undefined && <span>{m.pickPiece()}</span>}
         </p>
       )}
     </div>

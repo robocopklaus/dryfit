@@ -30,7 +30,7 @@ interface Page {
    * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
    * ` furnished` when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts
    * away the Storeys above that one, and ` with ` and a Furnishing's name at the end when a Room's page shows that
-   * Furnishing.
+   * Furnishing, then ` piece ` and a Piece's number when that Piece is picked on its Plan.
    */
   name: string
   path: string
@@ -43,7 +43,8 @@ interface Page {
  * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
  * highest, lowest first, and, when one of its Rooms has a Furnishing, the same furnished. Then come each Storey's page
  * in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its Rooms', each in 3D
- * and with its Plan, both empty and then with each of its Furnishings.
+ * and with its Plan, both empty and then with each of its Furnishings, followed by the Plan with that one's last Piece
+ * picked.
  */
 const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
   const home = wholeHomeSchema.parse(input)
@@ -96,6 +97,12 @@ const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
               path: `${roomPath}?view=plan&furnishing=${furnishingSlug}`
             }
           )
+          const last = furnishing.pieces.length
+          if (last > 0)
+            pages.push({
+              name: `${room.name} plan with ${furnishing.name} piece ${last}`,
+              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
+            })
         }
       }
     }

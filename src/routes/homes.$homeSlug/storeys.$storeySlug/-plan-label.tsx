@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { PieceBox } from '@/domain/index.ts'
+import type { Distance, PieceBox } from '@/domain/index.ts'
 import { cn } from 'cn'
 import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -114,5 +114,37 @@ export const ProductName = ({ bounds, box: { corners, product } }: ProductNamePr
     >
       {product.name}
     </SegmentLabel>
+  )
+}
+
+interface DistanceLengthProps {
+  readonly bounds: PlanBounds
+  readonly distance: Distance
+  /** Formats metres to the centimetre in the page's locale. */
+  readonly metreFormat: Intl.NumberFormat
+}
+
+/**
+ * A Distance's length in metres in the middle of its line, after ≈ where it is Unmeasured. It always shows, unlike the
+ * Plan's other lengths: on a line too short for it, it starts at the Piece and reaches past the line's end.
+ */
+export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, metreFormat }: DistanceLengthProps) => {
+  const length = segmentLength([from, to])
+  const { angle, isReversed } = readingOf([from, to])
+  const size = metreFormat.format(length / 1000)
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute flex h-lh min-w-fit origin-left justify-center text-xs font-medium whitespace-nowrap tabular-nums"
+      style={{
+        ...placedAt(bounds, from),
+        width: `${(length / bounds.width) * 100}%`,
+        transform: `translateY(-50%) rotate(${isReversed ? angle + 180 : angle}deg)`
+      }}
+    >
+      <span className={cn('rounded-sm bg-primary px-1 text-primary-foreground', isReversed && 'rotate-180')}>
+        {isUnmeasured ? m.unmeasuredSize({ size }) : size}
+      </span>
+    </span>
   )
 }
