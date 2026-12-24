@@ -94,24 +94,32 @@ test('serves the sample Home from a database of its own until stopped, then drop
   await assertDropped(server.pid)
 })
 
-test('screenshots a page asked for, beside its HTML, then ends and drops the database', async () => {
+test('screenshots a page asked for, narrow with its details closed and open, beside its HTML, then ends and drops the database', async () => {
   const directory = newDirectory()
   // A run that something keeps from ending would never return. The limit is longer than the run's own, so one that fails says why.
   const { pid, status, stdout, stderr } = spawnSync(
     process.execPath,
-    ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards'],
+    ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards', '--narrow'],
     { encoding: 'utf8', timeout: 150_000 }
   )
   assert.equal(status, 0, stderr)
-  const file = join(directory, 'study-with-sideboards.png')
-  assert.equal(stdout, `${file}\n`)
-  const png = readFileSync(file)
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 800])
-  assert.deepEqual(readdirSync(directory).toSorted(), [
-    'study-with-sideboards.html',
-    'study-with-sideboards.png',
-    'vite.log'
-  ])
+  const sizes = [
+    ['study-with-sideboards.png', 1280, 800],
+    ['study-with-sideboards-narrow.png', 390, 844],
+    ['study-with-sideboards-narrow-details.png', 390, 844]
+  ] as const
+  const images = sizes.map(([name]) => name)
+  assert.equal(stdout, images.map(name => `${join(directory, name)}\n`).join(''))
+  assert.deepEqual(
+    images.map(name => {
+      const png = readFileSync(join(directory, name))
+      return [name, png.readUInt32BE(16), png.readUInt32BE(20)]
+    }),
+    sizes
+  )
+  const [closed, open] = images.slice(1).map(name => readFileSync(join(directory, name)))
+  assert.notDeepEqual(open, closed)
+  assert.deepEqual(readdirSync(directory).toSorted(), [...images, 'study-with-sideboards.html', 'vite.log'].toSorted())
   await assertDropped(pid)
 })
 

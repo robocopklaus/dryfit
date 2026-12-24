@@ -5,6 +5,7 @@
 // killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file <path>`
 // takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose image name
 // contains one of the parts, `--narrow` each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`,
+// and one with details, such as a Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`,
 // `--locale <locale>` each page in that locale in place of the base locale, as `<name>-<locale>.png` or
 // `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of the light one, as
 // `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages it takes the start
@@ -28,6 +29,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
+import { m } from '../src/paraglide/messages.js'
 import { baseLocale, locales } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
 import { compareImages, composeImages, groupByArea } from './compare-images.ts'
@@ -126,12 +128,14 @@ interface Screen {
   suffix: string
   width: number
   height: number
+  /** Whether a page's details stay closed until a click opens them. */
+  hasClosedDetails: boolean
 }
 
 const screens: Screen[] = [
-  { suffix: '', width: 1280, height: 800 },
+  { suffix: '', width: 1280, height: 800, hasClosedDetails: false },
   // A phone's.
-  ...(values.narrow ? [{ suffix: '-narrow', width: 390, height: 844 }] : [])
+  ...(values.narrow ? [{ suffix: '-narrow', width: 390, height: 844, hasClosedDetails: true }] : [])
 ]
 
 /**
@@ -153,6 +157,7 @@ const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> 
 /** Screenshots each page from the dev server on the port, on each screen in a Chrome of its own. */
 const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   const browsers = new Map<Screen, Browser>()
+  const toggle = m.toggleDetails({}, { locale: locale ?? baseLocale })
   try {
     for (const screen of screens) browsers.set(screen, await openChrome({ ...screen, isDark: values.dark, locale }))
     for (const page of pages) {
@@ -162,13 +167,18 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
       const name = `${slugOf(page.name)}${localeSuffix}`
       writeFileSync(join(output, `${name}.html`), html)
-      for (const [{ suffix }, browser] of browsers) {
-        const file = join(output, `${name}${colourSchemeSuffix}${suffix}.png`)
+      for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
+        const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
+        const [file, detailsFile] = [`${image}.png`, `${image}-details.png`]
         // An image from an earlier run must not stand in for one this run fails to take.
-        rmSync(file, { force: true })
+        for (const old of hasClosedDetails ? [file, detailsFile] : [file]) rmSync(old, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
         console.log(file)
+        if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
+        await browser.click(toggle)
+        await browser.screenshot(detailsFile)
+        console.log(detailsFile)
       }
     }
   } finally {
