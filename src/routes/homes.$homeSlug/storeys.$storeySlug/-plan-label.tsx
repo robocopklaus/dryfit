@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import type { PieceBox } from '@/domain/index.ts'
+import type { Distance, PieceBox } from '@/domain/index.ts'
 import { cn } from 'cn'
 import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -60,6 +60,12 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
 /** How far the middle of the length closest to a segment lies from it on screen, clear of a Wall's heavy line. */
 const lengthInset = '0.75rem'
 
+/** A segment's length in metres, after ≈ where it is Unmeasured. */
+const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured = false): string => {
+  const size = metreFormat.format(segmentLength(segment) / 1000)
+  return isUnmeasured ? m.unmeasuredSize({ size }) : size
+}
+
 interface LengthProps {
   readonly bounds: PlanBounds
   /**
@@ -82,19 +88,16 @@ interface LengthProps {
  * segment, so outside a Fixture whose edge it is, or outside its Room. It shows only while it fits along its segment, ≈
  * included.
  */
-export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => {
-  const size = metreFormat.format(segmentLength(segment) / 1000)
-  return (
-    <SegmentLabel
-      bounds={bounds}
-      segment={segment}
-      distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
-      className="text-muted-foreground tabular-nums"
-    >
-      {isUnmeasured ? m.unmeasuredSize({ size }) : size}
-    </SegmentLabel>
-  )
-}
+export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => (
+  <SegmentLabel
+    bounds={bounds}
+    segment={segment}
+    distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
+    className="text-muted-foreground tabular-nums"
+  >
+    {lengthText(segment, metreFormat, isUnmeasured)}
+  </SegmentLabel>
+)
 
 interface ProductNameProps {
   readonly bounds: PlanBounds
@@ -114,5 +117,37 @@ export const ProductName = ({ bounds, box: { corners, product } }: ProductNamePr
     >
       {product.name}
     </SegmentLabel>
+  )
+}
+
+interface DistanceLengthProps {
+  readonly bounds: PlanBounds
+  readonly distance: Distance
+  /** Formats metres to the centimetre in the page's locale. */
+  readonly metreFormat: Intl.NumberFormat
+}
+
+/**
+ * A Distance's length in metres in the middle of its line, after ≈ where it is Unmeasured. It always shows, unlike the
+ * Plan's other lengths: on a line too short for it, it starts at the Piece and reaches past the line's end.
+ */
+export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, metreFormat }: DistanceLengthProps) => {
+  const { angle, isReversed } = readingOf([from, to])
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute flex h-lh min-w-fit origin-left justify-center text-xs font-medium whitespace-nowrap tabular-nums"
+      style={{
+        ...placedAt(bounds, from),
+        width: `${(segmentLength([from, to]) / bounds.width) * 100}%`,
+        // Turned the way the line runs, so it grows from the Piece; the number inside is turned back where that is upside
+        // down.
+        transform: `translateY(-50%) rotate(${isReversed ? angle + 180 : angle}deg)`
+      }}
+    >
+      <span className={cn('rounded-sm bg-primary px-1 text-primary-foreground', isReversed && 'rotate-180')}>
+        {lengthText([from, to], metreFormat, isUnmeasured)}
+      </span>
+    </span>
   )
 }

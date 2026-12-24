@@ -60,7 +60,7 @@ interface IndexedBox<TProduct extends Product> {
 }
 
 /** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without its conflicts. */
-const boxesInPlaceOf = <TProduct extends Product>(
+export const boxesInPlaceOf = <TProduct extends Product>(
   room: RoomGeometry,
   { pieces }: Furnishing,
   products: TProduct[]
@@ -129,7 +129,7 @@ interface Solid {
  * The space a Fixture takes up: a chimney, a column or a Stair from the Floor up to the Ceiling, a Beam from its lower
  * edge up to the Ceiling, and a Plinth from the Floor up to its upper edge.
  */
-const solidOfFixture = (fixture: Fixture): Solid => ({
+export const solidOfFixture = (fixture: Fixture): Solid => ({
   outlines: [fixture.outline],
   bottom: fixture.kind === 'beam' ? fixture.lowerEdge : 0,
   ...(fixture.kind === 'plinth'
@@ -138,7 +138,7 @@ const solidOfFixture = (fixture: Fixture): Solid => ({
 })
 
 /** The space a box takes up. */
-const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
+export const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
   outlines: [corners],
   bottom,
   top,

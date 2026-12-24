@@ -123,6 +123,10 @@ _Avoid_: Furniture item, object, asset
 The space an **Opening** or a **Piece** needs free for its use. A **Door**, a **Passage** or a **Window** that swings into its **Room** needs it free of **Pieces** on its **Room**'s side: across its width and 600 mm deep in front of it, and wherever a **Leaf** of a **Door** swings into the **Room**, opening to 90°; a **Window**'s **Leaf** wider than 600 mm swings further than its **Clearance** reaches. It starts at the **Floor**, or at a **Window**'s sill, and ends at the **Opening**'s top; where that slopes, at its higher side across the whole width. Fixed glazing, a **Window** that swings out and one in the **Ceiling** have none. A **Piece** has one only where its **Product** says how deep, such as in front of a WC or where a wardrobe's doors open: in front of the **Piece**, across its width and from its underside to its top. It must lie inside the **Footprint** and below the **Ceiling**, free of **Fixtures** and other **Pieces**; where the **Product** is cut to the **Ceiling**, so is the **Clearance**. **Clearances** may overlap one another.
 _Avoid_: Free space, swing area, walkway
 
+**Distance**:
+How far a **Piece** stands from what is nearest to it, seen from above, in one of four directions: either way along the edge it is set out from, and either way square to that edge. It is the shortest way in that direction from anywhere on the **Piece** to an edge of the **Footprint**, whether a **Wall** or an **Open edge**, to a **Fixture** or to another **Piece**. An edge counts only where it runs more across the direction than along it, and a **Fixture** or a **Piece** only where the two share some height, so not a cabinet hanging above a sideboard, and where they do not overlap. What the **Piece** touches is at no **Distance**.
+_Avoid_: Gap, spacing
+
 ## Measuring
 
 **Tolerance**:
