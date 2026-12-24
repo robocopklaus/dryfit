@@ -105,6 +105,10 @@ const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   name: nameSchema,
   floorFinish: finishSchema.optional(),
+  /** That of each Wall whose edge gives none of its own. */
+  wallFinish: finishSchema.optional(),
+  /** That of every face of the Ceiling and the steps between them. */
+  ceilingFinish: finishSchema.optional(),
   // Optional, so a Home file from before Furnishings stays valid.
   furnishings: z.array(furnishingSchema).optional()
 })

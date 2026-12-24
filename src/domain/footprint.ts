@@ -6,14 +6,18 @@ import {
   segmentLength,
   segmentsOf
 } from '../lib/geometry/index.ts'
+import { finishSchema } from './finish.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
 export const footprintCorner = z.tuple([millimetres, millimetres])
 export const footprintSchema = z.array(footprintCorner).min(3)
-/** The Footprint's edges by the index of their start corner: a Wall, or an Open edge with an optional Railing. */
+/**
+ * The Footprint's edges by the index of their start corner: a Wall, with a Finish where
+ * it differs from the Room's `wallFinish`, or an Open edge with an optional Railing.
+ */
 export const edgesSchema = z.array(
   z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('wall') }),
+    z.strictObject({ kind: z.literal('wall'), finish: finishSchema.optional() }),
     z.strictObject({ kind: z.literal('open'), railing: length.optional() })
   ])
 )

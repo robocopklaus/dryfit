@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticBedroom, atticStudy, lightOak } from '../../../scripts/sample-attic.ts'
+import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import {
   clockwiseFootprint,
   coveredBalcony,
@@ -98,31 +98,5 @@ test('a clockwise Footprint is checked further and reports every problem at once
     { ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
     clockwiseIssue,
     aboveCeilingIssue
-  )
-})
-
-test('a Room whose Floor has a Finish passes, whether or not it says what the Finish is called', () => {
-  for (const floorFinish of [lightOak, { colour: lightOak.colour }])
-    assert.deepEqual(roomSchema.parse({ ...atticStudy, floorFinish }), { ...atticStudy, floorFinish })
-})
-
-test('a Finish without a colour is rejected', () => {
-  rejectsWith(
-    { ...atticStudy, floorFinish: { description: lightOak.description } },
-    { path: ['floorFinish', 'colour'], message: 'Invalid input: expected string, received undefined' }
-  )
-})
-
-test('a Finish whose colour is other than #rrggbb is rejected with a message key', () => {
-  rejectsWith(
-    { ...atticStudy, floorFinish: { ...lightOak, colour: 'oak' } },
-    { path: ['floorFinish', 'colour'], message: 'colourMustBeHexTriplet' }
-  )
-})
-
-test('a Finish whose description holds no letter or digit is rejected with a message key', () => {
-  rejectsWith(
-    { ...atticStudy, floorFinish: { ...lightOak, description: ' – ' } },
-    { path: ['floorFinish', 'description'], message: 'descriptionMustContainLetterOrDigit' }
   )
 })

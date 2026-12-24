@@ -10,13 +10,18 @@ import {
   segmentsOf,
   signedArea
 } from '../lib/geometry/index.ts'
+import { finishSchema } from './finish.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
 import type { Solid } from './piece.ts'
 import type { RoomGeometry } from './room.ts'
 import { length, tolerance, unmeasured } from './tolerance.ts'
 
-/** A Fixture's outline seen from above, and whether it is Unmeasured. */
-const fixtureFields = { outline: z.array(footprintCorner).min(3), isMeasured: unmeasured }
+/** A Fixture's outline seen from above, whether it is Unmeasured, and its Finish. */
+const fixtureFields = {
+  outline: z.array(footprintCorner).min(3),
+  isMeasured: unmeasured,
+  finish: finishSchema.optional()
+}
 
 /**
  * A Fixture blocks its outline seen from above: from the Floor up to the Ceiling, for a Beam from its lower edge up to
