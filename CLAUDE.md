@@ -28,7 +28,7 @@ Open a PR only after `mattpocock-skills:code-review` has run on its branch; open
 
 Before opening a PR for a sub-issue, read **Close a spec** in `docs/agents/issue-tracker.md`.
 
-Report a PR once its CI has finished, with how it ended: `gh pr checks <number> --watch`. It fails with `no checks reported` until the runs register, some seconds after `gh pr create`: run it again then.
+After opening a PR, wait for its CI with `gh pr checks <number> --watch` and report how it ended; rerun it while it says `no checks reported`, as the runs take some seconds to register.
 
 A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
 

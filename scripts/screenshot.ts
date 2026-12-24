@@ -168,15 +168,14 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
       const name = `${slugOf(page.name)}${localeSuffix}`
       writeFileSync(join(output, `${name}.html`), html)
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
-        const file = join(output, `${name}${colourSchemeSuffix}${suffix}.png`)
-        const detailsFile = file.replace(/\.png$/, '-details.png')
+        const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
+        const [file, detailsFile] = [`${image}.png`, `${image}-details.png`]
         // An image from an earlier run must not stand in for one this run fails to take.
-        for (const old of [file, detailsFile]) rmSync(old, { force: true })
+        for (const old of hasClosedDetails ? [file, detailsFile] : [file]) rmSync(old, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
         console.log(file)
-        const hasToggle = `[...document.querySelectorAll('button')].some(({ textContent }) => textContent === ${JSON.stringify(toggle)})`
-        if (!hasClosedDetails || !(await browser.evaluate(hasToggle))) continue
+        if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
         await browser.click(toggle)
         await browser.screenshot(detailsFile)
         console.log(detailsFile)

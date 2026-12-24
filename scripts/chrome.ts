@@ -35,6 +35,8 @@ export interface Browser {
    * each Piece whose Product has a model as that model. Throws when either takes more than 30 s.
    */
   open: (url: string) => Promise<void>
+  /** Whether a link, button or menu item of that name shows, named as for `click`. */
+  hasControl: (name: string) => Promise<boolean>
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
    * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows and nothing covers
@@ -88,6 +90,12 @@ const evaluationSchema = z.object({
 
 /** How many elements show under a name in the page, and of the first the point to click and whether a click there hits it. */
 const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
+
+/** An expression for the links, buttons and menu items of the name that show in the page. */
+const controlsNamed = (name: string): string =>
+  `[...document.querySelectorAll('a, button, [role^=menuitem]')].filter(
+    element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility({ visibilityProperty: true })
+  )`
 
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
 export const openChrome = async ({
@@ -219,12 +227,11 @@ export const openChrome = async ({
       await send('Page.navigate', { url })
       await waitUntilDrawn(url)
     },
+    hasControl: async name => (await evaluate(`${controlsNamed(name)}.length > 0`)) === true,
     click: async name => {
       const { count, x, y, isHit } = targetSchema.parse(
         await evaluate(`(() => {
-          const named = [...document.querySelectorAll('a, button, [role^=menuitem]')].filter(
-            element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility({ visibilityProperty: true })
-          )
+          const named = ${controlsNamed(name)}
           named[0]?.scrollIntoView({ block: 'nearest' })
           // Its first line alone: the centre of a box around several may lie on none.
           const { x, y, width, height } = named[0]?.getClientRects()[0] ?? new DOMRect()

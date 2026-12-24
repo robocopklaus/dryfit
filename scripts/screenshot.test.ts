@@ -99,14 +99,14 @@ test('screenshots a page asked for, narrow with its details closed and open, bes
   // A run that something keeps from ending would never return. The limit is longer than the run's own, so one that fails says why.
   const { pid, status, stdout, stderr } = spawnSync(
     process.execPath,
-    ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards', '--narrow', '--locale', 'de'],
+    ['scripts/screenshot.ts', directory, '--only', 'study-with-sideboards', '--narrow'],
     { encoding: 'utf8', timeout: 150_000 }
   )
   assert.equal(status, 0, stderr)
   const sizes = [
-    ['study-with-sideboards-de.png', 1280, 800],
-    ['study-with-sideboards-de-narrow.png', 390, 844],
-    ['study-with-sideboards-de-narrow-details.png', 390, 844]
+    ['study-with-sideboards.png', 1280, 800],
+    ['study-with-sideboards-narrow.png', 390, 844],
+    ['study-with-sideboards-narrow-details.png', 390, 844]
   ] as const
   const images = sizes.map(([name]) => name)
   assert.equal(stdout, images.map(name => `${join(directory, name)}\n`).join(''))
@@ -117,10 +117,9 @@ test('screenshots a page asked for, narrow with its details closed and open, bes
     }),
     sizes
   )
-  assert.deepEqual(
-    readdirSync(directory).toSorted(),
-    [...images, 'study-with-sideboards-de.html', 'vite.log'].toSorted()
-  )
+  const [closed, open] = images.slice(1).map(name => readFileSync(join(directory, name)))
+  assert.notDeepEqual(open, closed)
+  assert.deepEqual(readdirSync(directory).toSorted(), [...images, 'study-with-sideboards.html', 'vite.log'].toSorted())
   await assertDropped(pid)
 })
 

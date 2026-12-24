@@ -1,15 +1,15 @@
 // Compares `roomSchema` at a git ref with the working tree, or with a second ref, on the Rooms the newer one generates,
 // and `surfacesOf` on every Room whose shape the newer one accepts, grouping the Rooms they differ on. It compares
-// `boxesOf`, with each box's conflicts, on a Furnishing generated for each such Room, unless either version rejects
-// it with `footprintEdgesTooShort`: before #310 it never returns on an edge of no length. Each group of `roomSchema`
-// also counts the messages both versions report, which tell why a Room rejected by both is rejected. Before the groups
-// comes how many lines about each message, term or conflict the newer version adds and removes in all of them, as a group
-// shows only its first difference. Each group of
-// `surfacesOf` holds Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them;
-// it and each group of `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a
-// ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
-// so a second ref must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308, and
-// one from before #246 cuts no Piece to the Ceiling, so every cut one differs.
+// `boxesOf`, with each box's conflicts, on a Furnishing generated for each such Room, unless either version rejects it
+// with `footprintEdgesTooShort`: before #310 it never returns on an edge of no length. Each group of `roomSchema` also
+// counts the messages both versions report, which tell why a Room rejected by both is rejected. Before its groups, each
+// function shows how many lines the newer version adds and removes over all of them, by message for `roomSchema` and by
+// what the line is about for the others, as a group shows only its first difference. Each group of `surfacesOf` holds
+// Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them; it and each group of
+// `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a ref must be from
+// after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts, so a second ref
+// must be from after `hasValidShape` was added there. It skips `boxesOf` for a ref from before #308, and one from
+// before #246 cuts no Piece to the Ceiling, so every cut one differs.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
