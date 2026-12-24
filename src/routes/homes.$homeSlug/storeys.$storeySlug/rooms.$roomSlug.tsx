@@ -18,6 +18,7 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { distancesOf } from './-prototype-distances.tsx'
 import { PlanView } from './-plan-view.tsx'
 import { ViewSwitch } from './-view-switch.tsx'
 import { PlacePage } from '../-place-page.tsx'
@@ -34,7 +35,8 @@ const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
  */
 const searchSchema = z.object({
   view: z.literal('plan').optional().catch(undefined),
-  furnishing: z.string().optional()
+  furnishing: z.string().optional(),
+  piece: z.string().optional()
 })
 
 interface FurnishingSwitchProps {
@@ -187,9 +189,11 @@ const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
-  const { view, furnishing: slug } = Route.useSearch()
+  const { view, furnishing: slug, piece } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
+  const picked = piece === undefined ? undefined : Number(piece) - 1
+  const distances = furnishing && picked !== undefined ? distancesOf(room, furnishing, boxes, picked) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
   return (
     <PlacePage
@@ -198,7 +202,14 @@ const RoomPage = () => {
       room={room}
       view={
         view === 'plan' ? (
-          <PlanView homeSlug={home.slug} storey={storey} roomAlone={room} boxes={boxes} />
+          <PlanView
+            homeSlug={home.slug}
+            storey={storey}
+            roomAlone={room}
+            boxes={boxes}
+            picked={picked}
+            distances={distances}
+          />
         ) : (
           <SurfacesView surfaces={surfacesOf(room)}>
             <Pieces homeSlug={home.slug} boxes={boxes} />

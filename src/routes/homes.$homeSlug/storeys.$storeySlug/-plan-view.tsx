@@ -20,6 +20,7 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { Length, ProductName, placedAt } from './-plan-label.tsx'
+import { type Distance, DistanceLines, DistanceNumber, PickLinks } from './-prototype-distances.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -52,6 +53,8 @@ interface PlanViewProps {
    * furnished, or of the Furnishing the Room's Plan shows.
    */
   readonly boxes?: PieceBox[] | undefined
+  readonly picked?: number | undefined
+  readonly distances?: Distance[]
 }
 
 /**
@@ -69,7 +72,7 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
  * and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured part enters reads ≈; its
  * lines stay as they are.
  */
-export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) => {
+export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances = [] }: PlanViewProps) => {
   const rooms = roomAlone ? [roomAlone] : storey.rooms
   // A Leaf swinging out of its Room may reach beyond every Footprint.
   const points = rooms.flatMap(room => [
@@ -153,6 +156,8 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
                 .filter(({ kind }) => kind === 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
+            {roomAlone && boxes && <DistanceLines distances={distances} />}
+            {roomAlone && boxes && <PickLinks boxes={boxes} picked={picked} />}
           </svg>
           {rooms.flatMap((room, roomIndex) =>
             segmentsOf(room.footprint).flatMap((edge, i) => [
@@ -212,7 +217,12 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes }: PlanViewProps) 
             )
           )}
           {roomAlone
-            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} />)
+            ? [
+                ...(boxes ?? []).map((box, i) => <ProductName key={i} bounds={bounds} box={box} />),
+                ...distances.map((distance, i) => (
+                  <DistanceNumber key={`d${i}`} bounds={bounds} distance={distance} metreFormat={metreFormat} />
+                ))
+              ]
             : rooms.map((room, i) => (
                 <div
                   key={room.id}
