@@ -71,8 +71,8 @@ export const boxesInPlaceOf = <TProduct extends Product>(
     return box ? [{ piece, box }] : []
   })
 
-/** A Piece or its Clearance reaching out of its Room, as the message key a UI renders. */
-interface ReachConflict {
+/** A Piece or its Clearance reaching out of its Room, or neither of a Piece's sides being free, as the message key a UI renders. */
+interface SpaceConflict {
   message:
     | 'pieceReachesOutOfFootprint'
     | 'pieceReachesAboveCeiling'
@@ -113,7 +113,7 @@ interface OpeningConflict {
 }
 
 /** What a Piece runs into or blocks, or its Clearance runs into, with the message key a UI renders. */
-export type Conflict = ReachConflict | FixtureConflict | PieceConflict | OpeningConflict
+export type Conflict = SpaceConflict | FixtureConflict | PieceConflict | OpeningConflict
 
 /** A Piece's box in place, with the Product it is and its conflicts: none for one that fits (ADR 0004). */
 export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
@@ -132,6 +132,9 @@ const isRunningInto = (box: BoxInPlace, other: Solid, { ceiling }: RoomGeometry)
     ? isReachingInto(box.corners, ceiling, bottom, other.outlines, tolerance)
     : hasThickOverlapWith(box.corners, other.outlines, tolerance)
 }
+
+const isInFootprint = ({ corners }: BoxInPlace, { footprint }: RoomGeometry): boolean =>
+  isInside(corners, [footprint], tolerance)
 
 /** Whether no point of the outline at the height lies more than the Tolerance above the Ceiling over it. */
 const isLevelBelowCeiling = (corners: Point[], height: number, { ceiling }: RoomGeometry): boolean =>
@@ -194,13 +197,15 @@ const clearancePlaces = [
 
 /**
  * What keeps the Clearance of the Piece in the box from being free, nothing where its Product gives none. The Clearance
- * is held to the criteria of the Piece's own box, except that one cut to the Ceiling need not reach its height anywhere.
+ * is held to the criteria of the Piece's own box, except that one cut to the Ceiling need not reach its height anywhere
+ * and that Pieces which may stand in it do not count. Where either side would do and neither is free, that alone is
+ * reported, not what stands in the way (ADR 0001).
  */
 const clearanceConflictsOf = (box: BoxInPlace, others: IndexedBox<Product>[], room: RoomGeometry): Conflict[] => {
   const blocking = others.filter(other => !other.box.product.canStandInClearance)
   const blockersOf = (boxes: BoxInPlace[]) =>
     overlapsOf(boxes, blocking, room, 'pieceIsBlockedByFixture', 'pieceIsBlockedByPiece')
-  const isOutside = ({ corners }: BoxInPlace) => !isInside(corners, [room.footprint], tolerance)
+  const isOutside = (clearance: BoxInPlace) => !isInFootprint(clearance, room)
   const isAboveCeiling = ({ product, corners, bottom, top }: BoxInPlace) =>
     !isLevelBelowCeiling(corners, product.isCutToCeiling ? bottom : top, room)
   const clearances = clearancePlaces.map(({ place, ...messages }) => ({
@@ -241,9 +246,7 @@ export const boxesOf = <TProduct extends Product>(
     return {
       ...box,
       conflicts: [
-        ...(isInside(box.corners, [room.footprint], tolerance)
-          ? []
-          : [{ message: 'pieceReachesOutOfFootprint' } as const]),
+        ...(isInFootprint(box, room) ? [] : [{ message: 'pieceReachesOutOfFootprint' } as const]),
         ...(isBelowCeiling(box, room) ? [] : [{ message: 'pieceReachesAboveCeiling' } as const]),
         ...overlapsOf([box], others, room, 'pieceRunsIntoFixture', 'pieceRunsIntoPiece'),
         ...room.openings.flatMap((opening, j) =>

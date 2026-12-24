@@ -1,7 +1,7 @@
 import { fromFrameOf, type Point, segmentLength, segmentsOf, signedArea } from '../lib/geometry/index.ts'
 import { bottomOf, heightsOf, type LeafFromAbove, leavesFromAbove, type Opening, type WallOpening } from './opening.ts'
 import type { BoxInPlace, Solid } from './piece.ts'
-import type { Product } from './product.ts'
+import type { PieceClearance } from './product.ts'
 import type { RoomGeometry } from './room.ts'
 
 interface DoorOrPassage {
@@ -77,7 +77,7 @@ export const solidOfOpeningClearance = (room: RoomGeometry, opening: OpeningWith
 })
 
 /** Which edges of a box each depth of a Clearance lies at, counted as its corners are, from its back. */
-const edgesAt: Record<keyof NonNullable<Product['clearance']>, number[]> = {
+const edgesAt: Record<keyof PieceClearance, number[]> = {
   front: [2],
   back: [0],
   sides: [1, 3],
@@ -91,7 +91,7 @@ const edgesAt: Record<keyof NonNullable<Product['clearance']>, number[]> = {
  */
 export const clearancesOfPiece = (
   { product, corners, bottom, top }: BoxInPlace,
-  place: keyof typeof edgesAt
+  place: keyof PieceClearance
 ): BoxInPlace[] => {
   const depth = product.clearance?.[place]
   if (!depth) return []

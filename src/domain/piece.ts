@@ -88,7 +88,7 @@ export const boxInPlaceOf = <TProduct extends Product>(
   }
 }
 
-/** The space a box takes up, or what it may run into or block does: outlines seen from above, all running the same way, over a span of heights. */
+/** The space something takes up, such as a Piece, a Fixture or an Opening's Clearance: outlines seen from above, all running the same way, over a span of heights. */
 export interface Solid {
   outlines: Point[][]
   bottom: number

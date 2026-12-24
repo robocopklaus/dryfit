@@ -101,7 +101,7 @@ export const saveProduct = async (
 ): Promise<string> => {
   const { id, model: _path, ...fields } = productSchema.parse(input)
   // Null or false, not left out, so a Product saved again without a Brand, a Clearance, a colour or a model loses the one
-  // it had, and one saved again without saying so no longer may stand in the Clearance of others or is cut to the Ceiling.
+  // it had, and one saved again without a flag, such as being cut to the Ceiling, loses that too.
   const values = {
     homeId,
     slug: slugOf(fields.name),

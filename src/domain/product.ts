@@ -10,18 +10,20 @@ const size = z.int32().positive()
  * How deep a Clearance each Piece of a Product needs, in millimetres: in front of it, behind it, at both its sides, and
  * at either of them, where one free side is enough. The last two are checked apart from each other.
  */
-const clearanceSchema = z.strictObject({
+const pieceClearanceSchema = z.strictObject({
   front: length.optional(),
   back: length.optional(),
   sides: length.optional(),
   eitherSide: length.optional()
 })
 
+export type PieceClearance = z.infer<typeof pieceClearanceSchema>
+
 /**
- * A Product of a Home: its optional Brand, its box in millimetres, the Clearance each Piece of it needs, which one that
- * leaves it out has none of, whether its Pieces may stand in the Clearance of others and whether it is cut to the
- * Ceiling, neither of which holds for one that leaves it out, an optional colour as `#rrggbb` and an optional model, the
- * path of a GLB file relative to the Home's file. The scripts read the file, as the domain layer sees only its path.
+ * A Product of a Home: its optional Brand, its box in millimetres, the Clearance each Piece of it needs, if any, whether
+ * its Pieces may stand in the Clearance of others, whether it is cut to the Ceiling, an optional colour as `#rrggbb` and
+ * an optional model, the path of a GLB file relative to the Home's file. The scripts read the file, as the domain layer
+ * sees only its path. A Product that leaves out either of the two flags is as one that gives it as false.
  */
 export const productSchema = z.strictObject({
   id: z.uuid().optional(),
@@ -31,7 +33,7 @@ export const productSchema = z.strictObject({
   width: size,
   depth: size,
   height: size,
-  clearance: clearanceSchema.optional(),
+  clearance: pieceClearanceSchema.optional(),
   canStandInClearance: z.boolean().optional(),
   isCutToCeiling: z.boolean().optional(),
   colour: colourSchema.optional(),
