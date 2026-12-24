@@ -2,7 +2,9 @@
 // and `surfacesOf` on every Room whose shape the newer one accepts, grouping the Rooms they differ on. It compares
 // `boxesOf`, with each box's conflicts, on a Furnishing generated for each such Room, unless either version rejects
 // it with `footprintEdgesTooShort`: before #310 it never returns on an edge of no length. Each group of `roomSchema`
-// also counts the messages both versions report, which tell why a Room rejected by both is rejected. Each group of
+// also counts the messages both versions report, which tell why a Room rejected by both is rejected. Before the groups
+// comes how many lines about each message, term or conflict the newer version adds and removes in all of them, as a group
+// shows only its first difference. Each group of
 // `surfacesOf` holds Rooms that share a verdict in each version, and a group of Rooms both accept shows each of them;
 // it and each group of `boxesOf` tell how far their corners move at most. All three load from src/domain/index.ts, so a
 // ref must be from after `surfacesOf` was added, and the newer one generates its Rooms with scripts/generate-rooms.ts,
@@ -39,9 +41,11 @@ const without = (lines: string[], removed: string[]): string[] => {
   })
 }
 
-/** The messages of the lines, once each, without their paths. */
-const messagesOf = (lines: string[]): string[] =>
-  [...new Set(lines.map(line => line.slice(line.indexOf(': ') + 2)))].toSorted()
+/** The message of an issue's line, without its path. */
+const messageOf = (line: string): string => line.slice(line.indexOf(': ') + 2)
+
+/** The messages of the lines, once each. */
+const messagesOf = (lines: string[]): string[] => [...new Set(lines.map(messageOf))].toSorted()
 
 /** The lines, or why computing them threw. */
 const linesOf = (compute: () => string[]): string[] => {
@@ -87,9 +91,11 @@ const isGivingConflicts = (domain: DomainModule, room: Room): boolean => {
   )
 }
 
-/** What the lines are about, before their `: `, once each. */
-const subjectsOf = (lines: string[]): string[] =>
-  [...new Set(lines.map(line => line.slice(0, line.indexOf(': '))))].toSorted()
+/** What a surface's or a box's line is about, before its `: `. */
+const subjectOf = (line: string): string => line.slice(0, line.indexOf(': '))
+
+/** What the lines are about, once each. */
+const subjectsOf = (lines: string[]): string[] => [...new Set(lines.map(subjectOf))].toSorted()
 
 const verdict = (issues: string[]): string => (issues.length === 0 ? 'accepted' : 'rejected')
 
@@ -142,6 +148,17 @@ interface Group {
   differences: Difference[]
   kept: Map<string, number>
   move: number
+}
+
+const countIn = (topics: string[], topic: string): number => topics.filter(other => other === topic).length
+
+/** How many lines about each topic the differences add and remove, such as `pieceRunsIntoPiece: +3 -1`. */
+const tallyOf = (differences: Difference[], topicOf: (line: string) => string): string[] => {
+  const added = differences.flatMap(difference => difference.added).map(topicOf)
+  const removed = differences.flatMap(difference => difference.removed).map(topicOf)
+  return [...new Set([...added, ...removed])]
+    .toSorted()
+    .map(topic => `${topic}: +${countIn(added, topic)} -${countIn(removed, topic)}`)
 }
 
 const directory = mkdtempSync(join(tmpdir(), 'diff-run-'))
@@ -231,7 +248,7 @@ try {
     surfacesOf: surfaceGroups,
     boxesOf: boxGroups
   })) {
-    const count = [...groups.values()].reduce((sum, group) => sum + group.differences.length, 0)
+    const all = [...groups.values()].flatMap(({ differences }) => differences)
     const isSurfaces = name === 'surfacesOf'
     const isBoxes = name === 'boxesOf'
     if (isBoxes && skippedBy) {
@@ -244,8 +261,9 @@ try {
       : ''
     const by = isBoxes ? 'Room and Furnishing' : 'Room'
     console.log(
-      `\n${name}: ${count} differences in ${groups.size} groups${over}, each shown by its first ${by}${shown}:`
+      `\n${name}: ${all.length} differences in ${groups.size} groups${over}, each shown by its first ${by}${shown}:`
     )
+    for (const line of tallyOf(all, name === 'roomSchema' ? messageOf : subjectOf)) console.log(`  ${line}`)
     for (const { change, differences, kept, move } of [...groups.values()].toSorted(
       (a, b) => b.differences.length - a.differences.length
     )) {
