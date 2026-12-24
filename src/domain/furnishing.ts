@@ -97,8 +97,29 @@ interface OpeningConflict {
   opening: number
 }
 
+/** A Piece whose Clearance does not lie inside its Room. */
+interface ClearanceReachConflict {
+  message: 'clearanceReachesOutOfFootprint' | 'clearanceReachesAboveCeiling'
+}
+
+/** A Piece whose Clearance a Fixture of its Room reaches into. */
+interface BlockedByFixtureConflict {
+  message: 'pieceIsBlockedByFixture'
+  kind: Fixture['kind']
+  fixture: number
+}
+
+/** A Piece whose Clearance another Piece of its Furnishing reaches into. */
+interface BlockedByPieceConflict {
+  message: 'pieceIsBlockedByPiece'
+  product: string
+  piece: number
+}
+
+type ClearanceConflict = ClearanceReachConflict | BlockedByFixtureConflict | BlockedByPieceConflict
+
 /** What a Piece runs into or blocks, with the message key a UI renders. */
-export type Conflict = ReachConflict | FixtureConflict | PieceConflict | OpeningConflict
+export type Conflict = ReachConflict | FixtureConflict | PieceConflict | OpeningConflict | ClearanceConflict
 
 /** A Piece's box in place, with the Product it is and what it runs into or blocks: nothing for one that fits (ADR 0004). */
 export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
@@ -180,6 +201,44 @@ const isBelowCeiling = (
     : isLevelBelow(top)
 }
 
+/** The Clearance of a Piece as a box in front of its own, or undefined where its Product gives none. */
+const clearanceBoxOf = (box: BoxInPlace): BoxInPlace | undefined => {
+  const { product, corners } = box
+  const [nearBack, , farFront, nearFront] = corners
+  if (!product.clearance || !nearBack || !farFront || !nearFront) return undefined
+  const scale = product.clearance / product.depth
+  const [dx, dy] = [(nearFront[0] - nearBack[0]) * scale, (nearFront[1] - nearBack[1]) * scale]
+  const moved = ([x, y]: Point): Point => [x + dx, y + dy]
+  return { ...box, corners: [nearFront, farFront, moved(farFront), moved(nearFront)] }
+}
+
+/** What keeps the Clearance of the Piece at the index from being free. */
+const clearanceConflictsOf = (
+  { piece, box }: IndexedBox<Product>,
+  boxes: IndexedBox<Product>[],
+  room: RoomGeometry
+): ClearanceConflict[] => {
+  const clearance = clearanceBoxOf(box)
+  if (!clearance) return []
+  const levels = clearance.corners.map(([x, y]): Point3 => [x, y, box.product.isCutToCeiling ? box.bottom : box.top])
+  return [
+    ...(isInside(clearance.corners, [room.footprint], tolerance)
+      ? []
+      : [{ message: 'clearanceReachesOutOfFootprint' } as const]),
+    ...(isBelowFaces(levels, room.ceiling, tolerance) ? [] : [{ message: 'clearanceReachesAboveCeiling' } as const]),
+    ...room.fixtures.flatMap((fixture, j) =>
+      isRunningInto(clearance, solidOfFixture(fixture), room)
+        ? [{ message: 'pieceIsBlockedByFixture', kind: fixture.kind, fixture: j } as const]
+        : []
+    ),
+    ...boxes.flatMap(other =>
+      other.piece !== piece && isRunningInto(clearance, solidOfBox(other.box), room)
+        ? [{ message: 'pieceIsBlockedByPiece', product: other.box.product.name, piece: other.piece } as const]
+        : []
+    )
+  ]
+}
+
 /**
  * The box of each Piece of the Furnishing in its Room, with what it runs into or blocks, none for one that fits (ADR 0004).
  * Unturned, its width runs along its edge and its depth away from it, its back towards the edge, on the side the Room
@@ -217,7 +276,8 @@ export const boxesOf = <TProduct extends Product>(
         hasClearance(opening) && isRunningInto(box, solidOfClearance(room, opening), room)
           ? [{ message: 'pieceBlocksOpening', kind: opening.kind, opening: j } as const]
           : []
-      )
+      ),
+      ...clearanceConflictsOf({ piece, box }, boxes, room)
     ]
   }))
 }

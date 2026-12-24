@@ -18,6 +18,7 @@ export const productSchema = z.strictObject({
   width: size,
   depth: size,
   height: size,
+  clearance: size.optional(),
   isCutToCeiling: z.boolean().optional(),
   colour: colourSchema.optional(),
   model: z.string().optional()

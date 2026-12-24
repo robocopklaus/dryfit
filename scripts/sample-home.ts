@@ -11,6 +11,7 @@ import {
   sideTables,
   stoveShelf,
   summerSeating,
+  tightPantry,
   wardrobes,
   windowSeat
 } from './sample-furnishings.ts'
@@ -31,7 +32,7 @@ export const sampleHome: WholeHome = {
       name: 'Ground floor',
       elevation: 0,
       rooms: [
-        { ...kitchen, furnishings: [pantry] },
+        { ...kitchen, furnishings: [pantry, tightPantry] },
         { ...coveredBalcony, furnishings: [bench] },
         { ...livingRoom, furnishings: [stoveShelf, summerSeating] },
         kitchenDiner
