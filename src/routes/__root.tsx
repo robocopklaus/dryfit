@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
-import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch } from '@tanstack/react-router'
+import { type ReactNode, useEffect } from 'react'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useMatch, useRouter } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { getCookie } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
-import { SettingsMenu, THEME_COOKIE_NAME } from '@/components/settings-menu.tsx'
+import { applyPickedTheme, SettingsMenu, THEME_COOKIE_NAME } from '@/components/settings-menu.tsx'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -240,6 +240,9 @@ const RootDocument = ({ children }: RootDocumentProps) => (
 /** The app shell every page sits in: the left sidebar, and beside it the page, which brings its own header. */
 const AppShell = () => {
   const { isSidebarOpen } = Route.useLoaderData()
+  const router = useRouter()
+  // Another tab may have picked a theme since, and the loader does not run again when a link leads to another page.
+  useEffect(() => router.subscribe('onResolved', applyPickedTheme), [router])
   return (
     <SidebarProvider defaultOpen={isSidebarOpen}>
       <AppSidebar />
