@@ -8,9 +8,9 @@ import { KHRTextureBasisu } from '@gltf-transform/extensions'
 import type { WholeHome } from '../src/domain/index.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
-import { atticStudy } from './sample-attic.ts'
+import { atticBedroom, atticStudy } from './sample-attic.ts'
 import { livingRoom } from './sample-data.ts'
-import { sideboards, stoveShelf } from './sample-furnishings.ts'
+import { sideboards, sideTables, stoveShelf } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
 
@@ -23,9 +23,13 @@ const writeHomeFile = (home: unknown): string => {
   return file
 }
 
-/** The sample Home without the Study's Reading corner and Wardrobes and the Living room's Summer seating, so all its Pieces fit. */
+/**
+ * The sample Home without the Study's Reading corner and Wardrobes, the Bedroom's Window seat and the Living room's
+ * Summer seating, so all its Pieces fit.
+ */
 const fittingHome = sampleHomeWith(
   [atticStudy, { furnishings: [sideboards] }],
+  [atticBedroom, { furnishings: [sideTables] }],
   [livingRoom, { furnishings: [stoveShelf] }]
 )
 
@@ -59,6 +63,7 @@ test('a Piece that does not fit is reported as a warning with its path and what 
       `${pieces}.1: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.2`,
       `${pieces}.2: pieceRunsIntoPiece: storeys.2.rooms.0.furnishings.1.pieces.1`,
       `${wardrobePieces}.1: pieceReachesAboveCeiling`,
+      `${file}: warning: storeys.2.rooms.1.furnishings.1.pieces.0: pieceBlocksOpening: storeys.2.rooms.1.openings.0`,
       ''
     ].join('\n')
   )

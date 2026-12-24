@@ -1,13 +1,21 @@
 import { fromFrameOf, type Point, segmentLength, segmentsOf, signedArea } from '../lib/geometry/index.ts'
-import { type LeafFromAbove, leavesFromAbove, type WallOpening } from './opening.ts'
+import { type LeafFromAbove, leavesFromAbove, type Opening, type WallOpening } from './opening.ts'
 import type { RoomGeometry } from './room.ts'
 
-interface OfKindWithClearance {
+interface DoorOrPassage {
   kind: 'door' | 'passage'
 }
 
-/** An Opening that has a Clearance: a Door or a Passage, as no Window has one. */
-export type OpeningWithClearance = Extract<WallOpening, OfKindWithClearance>
+interface WindowSwingingIn {
+  kind: 'window'
+  swing: 'in'
+}
+
+/** An Opening that has a Clearance: a Door, a Passage or a Window in a Wall that swings in. */
+export type OpeningWithClearance = WallOpening & (DoorOrPassage | WindowSwingingIn)
+
+export const hasClearance = (opening: Opening): opening is OpeningWithClearance =>
+  'edge' in opening && (opening.kind !== 'window' || opening.swing === 'in')
 
 /** How far a Clearance reaches into the Room in front of its Opening, a choice ADR 0001 gives the reason for. */
 const depthInFront = 600
@@ -33,10 +41,10 @@ const swingOf = ({ hinge, open, closed }: LeafFromAbove): Point[] => {
 }
 
 /**
- * The Clearance of a Door or a Passage of the Room seen from above, as polygons that may overlap: the space in front of
- * it, and where each of its Leaves swings into the Room. It reaches from the Floor up to the Opening's height. All
- * polygons run counterclockwise, as two running opposite ways would cancel out where they overlap. An Opening in no
- * Wall, or in one of no length, which its Room's schema rejects, has none.
+ * The Clearance of the Opening of the Room seen from above, as polygons that may overlap: the space in front of it, and
+ * where each Leaf of a Door swings into the Room; how far a Window's Leaves swing is not modelled. All polygons run
+ * counterclockwise, as two running opposite ways would cancel out where they overlap. An Opening in no Wall, or in one
+ * of no length, which its Room's schema rejects, has none.
  */
 export const clearanceOf = (room: RoomGeometry, opening: OpeningWithClearance): Point[][] => {
   const wall = segmentsOf(room.footprint)[opening.edge]

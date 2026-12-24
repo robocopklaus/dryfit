@@ -9,6 +9,7 @@ import {
   type Conflict,
   type Fixture,
   type FurnishingProduct,
+  type Opening,
   type PieceBox,
   productsOf,
   type SavedFurnishing,
@@ -70,8 +71,12 @@ const fixtureKindNames: Record<Fixture['kind'], () => string> = {
   plinth: m.plinth
 }
 
-/** The name of each kind of Opening a Piece can block, as a conflict names it. */
-const openingKindNames = { door: m.door, passage: m.passage }
+/** The name of each kind of Opening, as a conflict names the one a Piece blocks. */
+const openingKindNames: Record<Opening['kind'], () => string> = {
+  door: m.door,
+  passage: m.passage,
+  window: m.window
+}
 
 /**
  * What the Piece of the Product runs into or blocks, a Fixture or an Opening by its kind and a Piece by its Product's

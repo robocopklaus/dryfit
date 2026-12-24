@@ -24,7 +24,8 @@ const doubleDoor = (split: number): WallOpening => ({
 })
 const slidingDoor: WallOpening = { kind: 'door', ...place, leaf: { kind: 'sliding' } }
 const passage: WallOpening = { kind: 'passage', ...place }
-const window: WallOpening = { kind: 'window', ...place, sill: 0, swing: 'in' }
+/** Its sill at 900 and its top at 2100. */
+const window: WallOpening = { kind: 'window', ...place, sill: 900, height: 1200, swing: 'in' }
 
 /** A Side table, 450 mm wide and deep and 550 mm high, its corner nearest the origin at (x, y) before it is turned. */
 const sideTable = (x: number, y: number, turn = 0): Piece => ({
@@ -36,11 +37,18 @@ const sideTable = (x: number, y: number, turn = 0): Piece => ({
   elevation: 0
 })
 
+/** The Tall cabinet, 600 mm wide and deep and 2000 mm high, its corner nearest the origin at (x, y). */
+const tallCabinet = (x: number, y: number): Piece => ({ ...sideTable(x, y), product: 'Tall cabinet' })
+
+/** The Shelf, 800 mm wide and 300 mm high, against the Wall from x on, its underside at the elevation. */
+const shelf = (x: number, elevation: number): Piece => ({ ...sideTable(x, 0), product: 'Shelf', elevation })
+
 /** What the one Piece blocks in the Living room with only these Openings. */
 const conflictsWith = (piece: Piece, ...openings: Opening[]): Conflict[] | undefined =>
   boxesOf({ ...livingRoom, openings }, { name: 'Test', pieces: [piece] }, sampleProducts)[0]?.conflicts
 
 const blocksDoor: Conflict = { message: 'pieceBlocksOpening', kind: 'door', opening: 0 }
+const blocksWindow: Conflict = { message: 'pieceBlocksOpening', kind: 'window', opening: 0 }
 
 test('a Piece may reach the Tolerance into the 600 mm in front of a Door, clear of its swing, and blocks it beyond', () => {
   // Up to x 3800, where the Leaf's arc about (4500, 0) stays below y = 566.
@@ -85,10 +93,9 @@ test("a Piece's side may reach the Tolerance into a Leaf's arc and blocks the Do
 })
 
 test('a Piece hanging above a Door may reach the Tolerance below its top and blocks it beyond', () => {
-  // The Shelf, 300 mm high, its top below the Ceiling at 2500.
-  const shelf: Piece = { ...sideTable(3650, 0), product: 'Shelf' }
-  assert.deepEqual(conflictsWith({ ...shelf, elevation: 2096 }, hingedDoor('left')), [])
-  assert.deepEqual(conflictsWith({ ...shelf, elevation: 2094 }, hingedDoor('left')), [blocksDoor])
+  // Its top stays below the Ceiling at 2500.
+  assert.deepEqual(conflictsWith(shelf(3650, 2096), hingedDoor('left')), [])
+  assert.deepEqual(conflictsWith(shelf(3650, 2094), hingedDoor('left')), [blocksDoor])
 })
 
 test('a Piece in front of a sliding Door, of a Door that swings out or of a Passage blocks it', () => {
@@ -110,10 +117,53 @@ test('a Piece both in the swing of a Leaf and in the 600 mm in front of its Door
   assert.deepEqual(conflictsWith(inBoth, hingedDoor('right')), [blocksDoor])
 })
 
-test('a Piece in front of a Window that swings in blocks nothing, and the Window counts in the index of an Opening', () => {
-  const inFront = sideTable(3800, 100)
-  assert.deepEqual(conflictsWith(inFront, window), [])
-  assert.deepEqual(conflictsWith(inFront, window, passage), [
-    { message: 'pieceBlocksOpening', kind: 'passage', opening: 1 }
-  ])
+test('a Piece may reach the Tolerance into the 600 mm in front of a Window that swings in and blocks it beyond', () => {
+  assert.deepEqual(conflictsWith(tallCabinet(3700, 596), window), [])
+  assert.deepEqual(conflictsWith(tallCabinet(3700, 594), window), [blocksWindow])
+})
+
+test("a Piece may reach the Tolerance across a Window's width from the side and blocks it beyond", () => {
+  assert.deepEqual(conflictsWith(tallCabinet(3004, 100), window), [])
+  assert.deepEqual(conflictsWith(tallCabinet(3006, 100), window), [blocksWindow])
+  assert.deepEqual(conflictsWith(tallCabinet(4496, 100), window), [])
+  assert.deepEqual(conflictsWith(tallCabinet(4494, 100), window), [blocksWindow])
+})
+
+test('a Piece in front of a Window may reach the Tolerance above its sill and blocks it beyond', () => {
+  // The Side table's top at 904, then at 906.
+  assert.deepEqual(conflictsWith({ ...sideTable(3800, 0), elevation: 354 }, window), [])
+  assert.deepEqual(conflictsWith({ ...sideTable(3800, 0), elevation: 356 }, window), [blocksWindow])
+})
+
+test('a Piece hanging above a Window may reach the Tolerance below its top and blocks it beyond', () => {
+  assert.deepEqual(conflictsWith(shelf(3650, 2096), window), [])
+  assert.deepEqual(conflictsWith(shelf(3650, 2094), window), [blocksWindow])
+})
+
+test('a Piece hanging above the lower side of a sloping Window may reach the Tolerance below its higher side', () => {
+  // The Window's top at 1400 on its lower side and at 2100 on its higher one, the Shelf over 100 mm of the lower one.
+  const risingToFar: WallOpening = { ...window, height: 500, farHeight: 1200 }
+  assert.deepEqual(conflictsWith(shelf(2900, 2096), risingToFar), [])
+  assert.deepEqual(conflictsWith(shelf(2900, 2094), risingToFar), [blocksWindow])
+
+  const risingToNear: WallOpening = { ...window, height: 1200, farHeight: 500 }
+  assert.deepEqual(conflictsWith(shelf(4400, 2096), risingToNear), [])
+  assert.deepEqual(conflictsWith(shelf(4400, 2094), risingToNear), [blocksWindow])
+})
+
+test('a Piece in front of fixed glazing, of a Window that swings out or of a roof Window blocks nothing, and each counts in the index of an Opening', () => {
+  const { swing: _swing, ...fixedGlazing } = window
+  const roofWindow: Opening = {
+    kind: 'window',
+    face: 0,
+    corners: [
+      [3600, 0],
+      [4500, 0],
+      [4500, 600],
+      [3600, 600]
+    ]
+  }
+  const withoutClearance: Opening[] = [fixedGlazing, { ...window, swing: 'out' }, roofWindow]
+  assert.deepEqual(conflictsWith(tallCabinet(3700, 0), ...withoutClearance), [])
+  assert.deepEqual(conflictsWith(tallCabinet(3700, 0), ...withoutClearance, window), [{ ...blocksWindow, opening: 3 }])
 })

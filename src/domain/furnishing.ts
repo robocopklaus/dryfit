@@ -8,9 +8,10 @@ import {
   type Point,
   type Point3
 } from '../lib/geometry/index.ts'
-import { clearanceOf, type OpeningWithClearance } from './clearance.ts'
+import { clearanceOf, hasClearance, type OpeningWithClearance } from './clearance.ts'
 import type { Fixture } from './fixture.ts'
 import { nameSchema } from './name.ts'
+import { bottomOf, heightsOf, type Opening } from './opening.ts'
 import { type BoxInPlace, boxInPlaceOf, pieceSchema } from './piece.ts'
 import { type Product, productNamed } from './product.ts'
 import type { RoomGeometry } from './room.ts'
@@ -92,7 +93,7 @@ interface PieceConflict {
 /** A Piece reaching into the Clearance of an Opening of its Room, named by its kind and its index among the Room's Openings. */
 interface OpeningConflict {
   message: 'pieceBlocksOpening'
-  kind: OpeningWithClearance['kind']
+  kind: Opening['kind']
   opening: number
 }
 
@@ -134,11 +135,14 @@ const solidOfBox = ({ product, corners, bottom, top }: BoxInPlace): Solid => ({
   isUnderCeiling: product.isCutToCeiling ?? false
 })
 
-/** The space an Opening's Clearance takes up, from the Floor up to the Opening's height. */
+/**
+ * The space an Opening's Clearance takes up: under a Window's sloping top up to its higher side across the whole width,
+ * so it errs on the side of reporting.
+ */
 const solidOfClearance = (room: RoomGeometry, opening: OpeningWithClearance): Solid => ({
   outlines: clearanceOf(room, opening),
-  bottom: 0,
-  top: opening.height,
+  bottom: bottomOf(opening),
+  top: bottomOf(opening) + Math.max(...heightsOf(opening)),
   isUnderCeiling: false
 })
 
@@ -182,8 +186,8 @@ const isBelowCeiling = (
  * lies on: the left, as the Footprint runs counterclockwise. A Piece naming no Product or no edge, or one on an edge of
  * no length, which its Home's schema rejects, has none. Lies inside or fits: no point of its box lies more than the
  * Tolerance outside the Footprint seen from above, and it lies below the Ceiling. No overlap: the space it shares with a
- * Fixture of its Room, with another Piece of its Furnishing or with the Clearance of a Door or a Passage of its Room, is
- * nowhere more than the Tolerance high all over a region thicker than the Tolerance seen from above; a pair of Pieces is
+ * Fixture of its Room, with another Piece of its Furnishing or with the Clearance of an Opening of its Room, is nowhere
+ * more than the Tolerance high all over a region thicker than the Tolerance seen from above; a pair of Pieces is
  * reported for each of the two.
  */
 export const boxesOf = <TProduct extends Product>(
@@ -210,7 +214,7 @@ export const boxesOf = <TProduct extends Product>(
           : []
       ),
       ...room.openings.flatMap((opening, j) =>
-        opening.kind !== 'window' && isRunningInto(box, solidOfClearance(room, opening), room)
+        hasClearance(opening) && isRunningInto(box, solidOfClearance(room, opening), room)
           ? [{ message: 'pieceBlocksOpening', kind: opening.kind, opening: j } as const]
           : []
       )

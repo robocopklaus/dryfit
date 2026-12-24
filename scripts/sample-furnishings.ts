@@ -46,8 +46,7 @@ export const readingCorner: Furnishing = {
 /**
  * In the Study, the Wardrobe twice, cut to the Ceiling: against the gable Wall beside its Window, where the slope rises
  * from 800 to 2200 along its width, so its top slopes and then runs level at 2000, and against the north knee wall, where
- * the slope rises from 800 at its back to 1400 at its front, so it never reaches its height. Its Name sorts after the
- * others', so the Storey's and the Home's pages, which show each Room's first Furnishing by Name, keep showing that one.
+ * the slope rises from 800 at its back to 1400 at its front, so it never reaches its height.
  */
 export const wardrobes: Furnishing = {
   name: 'Wardrobes',
@@ -71,6 +70,18 @@ export const sideTables: Furnishing = {
   ]
 }
 
+/**
+ * In the Bedroom, in front of the Window that swings in in its gable Wall, the Armchair from y 1000 to 1800, rising above
+ * the Window's sill at 800, and the Side table from y 500 to 950, standing below it.
+ */
+export const windowSeat: Furnishing = {
+  name: 'Window seat',
+  pieces: [
+    { product: 'Armchair', edge: 1, offset: 1000, distance: 0, turn: 0, elevation: 0 },
+    { product: 'Side table', edge: 1, offset: 500, distance: 0, turn: 0, elevation: 0 }
+  ]
+}
+
 /** In the Kitchen, the Tall cabinet from x 7400 to 8000, beneath the Beam whose lower edge is 2200. */
 export const pantry: Furnishing = {
   name: 'Pantry',
@@ -88,8 +99,7 @@ export const stoveShelf: Furnishing = {
 
 /**
  * In the Living room, the Armchair standing in the swing of the Door to the Balcony, beyond the 600 mm in front of it,
- * and the Side table in front of the Door with two Leaves, clear of their swing. Its Name sorts after the Stove shelf's,
- * so the Storey's and the Home's pages, which show each Room's first Furnishing by Name, keep showing that one.
+ * and the Side table in front of the Door with two Leaves, clear of their swing.
  */
 export const summerSeating: Furnishing = {
   name: 'Summer seating',
