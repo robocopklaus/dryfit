@@ -10,6 +10,7 @@ import {
   slugOf,
   storeySchema,
   type Home,
+  type RoomGeometry,
   type SavedFurnishing,
   type SavedProduct,
   type SavedRoom
@@ -116,6 +117,9 @@ export const saveProduct = async (
   return saveRow('Product', product, id, values, executor, eq(product.homeId, homeId))
 }
 
+/** Fails the typecheck where a field that is no part of a Room's geometry would be saved with it, such as its Name. */
+type GeometryOnly<TFields> = { [TKey in keyof TFields]: TKey extends keyof RoomGeometry ? unknown : never }
+
 /**
  * Validates a Room, then creates it in the Storey with the given id, or replaces the Room with the id it carries, which
  * must name one in that Storey. Returns its id. The Furnishings it lists are left out, as they are saved apart.
@@ -127,7 +131,7 @@ export const saveRoom = async (storeyId: string, input: unknown, executor: Execu
     storeyId,
     slug: slugOf(name),
     name,
-    geometry,
+    geometry: geometry satisfies GeometryOnly<typeof geometry>,
     floorFinish: floorFinish ?? null,
     wallFinish: wallFinish ?? null,
     ceilingFinish: ceilingFinish ?? null
