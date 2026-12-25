@@ -59,8 +59,8 @@ const toShape = ({ outline, holes }: PolygonWithHoles): Shape => {
 
 /**
  * The polygon in space flattened onto its plane. The plane's axes are chosen so its normal points the way the corners run
- * counterclockwise, which is the side three draws as the front. Laid from an edge, they start at its first corner, the
- * first along it and the second into a level polygon or up a plumb one.
+ * counterclockwise, which is the side three draws as the front. Laid from an edge, they start at its first corner, one
+ * axis parallel to it and the other running into a level polygon or up a plumb one.
  */
 const toFlat = ({ outline, holes }: PolygonWithHoles<Point3>, edge?: LaidInPlace['edge']): FlatShape => {
   const points = outline.map(corner => new Vector3(...corner))
@@ -105,8 +105,11 @@ export const FlatMesh = ({ polygon, edge, children }: FlatMeshProps) => {
   )
 }
 
-interface SurfaceMeshProps {
+interface FinishedSurfaceProps {
   readonly surface: Surface
+}
+
+interface SurfaceMeshProps extends FinishedSurfaceProps {
   /** What the surface is laid with, in its colour. */
   readonly map?: Texture
 }
@@ -129,19 +132,19 @@ const SurfaceMesh = ({ surface, map }: SurfaceMeshProps) => {
   )
 }
 
-interface LaidSurfaceProps {
-  readonly surface: Surface
+interface BoardedSurfaceProps extends FinishedSurfaceProps {
   readonly laidWith: LaidInPlace
   readonly colour: string
 }
 
 /** A surface laid with boards, which suspends while their grain loads. */
-const BoardedSurface = ({ surface, laidWith, colour }: LaidSurfaceProps) => (
-  <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour, useLoader(ImageLoader, grainUrl))} />
-)
+const BoardedSurface = ({ surface, laidWith, colour }: BoardedSurfaceProps) => {
+  const grain = useLoader(ImageLoader, grainUrl)
+  return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour, grain)} />
+}
 
-/** A surface in its Finish, or in its term's colour without one: laid with boards, in the colour alone until their grain has loaded. */
-const FinishedSurface = ({ surface }: SurfaceMeshProps) => {
+/** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded. */
+const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
   const { laidWith, colour } = surface
   if (!laidWith || colour === undefined) return <SurfaceMesh surface={surface} />
   if (laidWith.kind === 'tiles') return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour)} />
