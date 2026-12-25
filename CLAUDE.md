@@ -18,7 +18,7 @@ In a git worktree without `node_modules`, run `pnpm install --frozen-lockfile --
 
 ### Issue tracker
 
-Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI as `docs/agents/issue-tracker.md` says: open it before you file an issue, read one or grill an idea. Read every ticket with its comments, using its **Read an issue** command: comments carry instructions added after filing.
+Issues live in GitHub Issues for `robocopklaus/dryfit`, managed via the `gh` CLI as `docs/agents/issue-tracker.md` says: open it before you file an issue or read one, and `docs/agents/writing-tickets.md` before you grill an idea or write or label a ticket. Read every ticket with its comments, using its **Read an issue** command: comments carry instructions added after filing.
 
 ### Triage labels
 

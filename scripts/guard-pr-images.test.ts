@@ -7,12 +7,16 @@ const files = new Map([
   ['/tmp/images.md', '| ![wide](/tmp/a.png) | ![edge [1] "x"](/tmp/b.png "Narrow") |']
 ])
 
-const objection = (command: string): string | undefined =>
-  objectionTo(command, path => {
-    const text = files.get(path)
-    if (text === undefined) throw new Error(`ENOENT: ${path}`)
-    return text
-  })
+const objection = (command: string, branch = 'main'): string | undefined =>
+  objectionTo(
+    command,
+    path => {
+      const text = files.get(path)
+      if (text === undefined) throw new Error(`ENOENT: ${path}`)
+      return text
+    },
+    () => branch
+  )
 
 const missing = (...paths: string[]): string =>
   `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
@@ -31,6 +35,28 @@ test('an image that is not attached is named with the flag that attaches it', ()
   assert.equal(objection('gh pr create --body-file /tmp/images.md --attach /tmp/a.png'), missing('/tmp/b.png'))
   assert.equal(objection('gh -R o/r pr new \\\n  --draft -F /tmp/images.md'), missing('/tmp/a.png', '/tmp/b.png'))
   assert.equal(objection('git push; gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
+})
+
+test('an image linked on the branch of the pull request is refused, as merging deletes the branch', () => {
+  for (const url of [
+    'https://github.com/o/r/blob/docs/identity/docs/a.png?raw=true',
+    'https://github.com/o/r/raw/refs/heads/docs/identity/a.png',
+    'https://raw.githubusercontent.com/o/r/docs/identity/a.png'
+  ]) {
+    const refusal = `Merging deletes the branch docs/identity and with it the image ${url}: show the file on this machine in its place, with --attach.`
+    assert.equal(objection(`gh pr create --body "![a](${url})"`, 'docs/identity'), refusal)
+    assert.equal(objection(`gh pr create --head docs/identity --body "![a](${url})"`), refusal)
+  }
+})
+
+test('an image linked on a branch that stays, such as a prototype, may be published', () => {
+  for (const url of [
+    'https://github.com/o/r/blob/prototype/identity/a.png?raw=true',
+    'https://github.com/o/r/blob/docs/identity-boards/a.png'
+  ])
+    assert.equal(objection(`gh pr create --body "![a](${url})"`, 'docs/identity'), undefined, url)
+  // A detached HEAD has no branch.
+  assert.equal(objection('gh pr create --body "![a](https://github.com/o/r/blob/main/a.png)"', ''), undefined)
 })
 
 test('attachments in a variable count as missing, as the hook cannot tell what it holds', () => {
