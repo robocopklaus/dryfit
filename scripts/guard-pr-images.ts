@@ -37,7 +37,7 @@ export const objectionTo = (command: string, read: (path: string) => string): st
       try {
         texts.push(read(path))
       } catch {
-        return `Cannot read the body file ${path}: give its full path, without a variable.`
+        return `Cannot read the body file ${path}: give its full path, without a variable, also where this command writes it.`
       }
     }
     const attached = new Set(valuesOf(published, '--attach').map(value => normalize(value.replace(/#.*/, ''))))
