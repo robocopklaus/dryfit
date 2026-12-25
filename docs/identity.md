@@ -18,7 +18,7 @@ The ruler is the joke, and it always works: it measures something or shows somet
 | --------------------------------------------- | ------------------------------------------------------------- |
 | [`logo.svg`](identity/logo.svg)               | The name, on a light ground                                   |
 | [`logo-on-mat.svg`](identity/logo-on-mat.svg) | The name, on the mat or a dark ground                         |
-| [`mark.svg`](identity/mark.svg)               | The D alone, for a favicon and anything else below 64 px high |
+| [`mark.svg`](../src/mark.svg)                 | The D alone, for a favicon and anything else below 64 px high |
 
 In the name, the D is a folding ruler of nine segments of one length, so it can fold into every other figure. The mark has five and no ticks, as ticks blur at its size.
 

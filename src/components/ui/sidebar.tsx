@@ -95,6 +95,12 @@ interface SideProps {
   side?: SidebarSide
 }
 
+/** The left sidebar has colours of its own, and the right one, which shows a page's details, the page's. */
+const sideColours: Record<SidebarSide, string> = {
+  left: 'border-sidebar-border bg-sidebar text-sidebar-foreground',
+  right: 'bg-background text-foreground'
+}
+
 /** Collapses offcanvas on a wide screen and is a sheet on a narrow one: there is no icon rail. */
 function Sidebar({ side = 'left', children, ...props }: Omit<React.ComponentProps<'div'>, 'className'> & SideProps) {
   const { isMobile, isOpen, isOpenMobile, setOpenMobile } = useSidebar(side)
@@ -107,7 +113,7 @@ function Sidebar({ side = 'left', children, ...props }: Omit<React.ComponentProp
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-72 bg-sidebar p-0 text-sidebar-foreground"
+          className={cn('w-72 p-0', sideColours[side])}
         >
           <SheetTitle className="sr-only">{side === 'left' ? m.sidebar() : m.details()}</SheetTitle>
           <div className="flex h-full w-full flex-col" {...props}>
@@ -120,7 +126,7 @@ function Sidebar({ side = 'left', children, ...props }: Omit<React.ComponentProp
 
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group peer hidden md:block"
       data-state={isOpen ? 'expanded' : 'collapsed'}
       data-collapsible={isOpen ? '' : 'offcanvas'}
       data-side={side}
@@ -132,10 +138,13 @@ function Sidebar({ side = 'left', children, ...props }: Omit<React.ComponentProp
       />
       <div
         data-slot="sidebar-container"
-        className="fixed inset-y-0 z-10 hidden h-svh w-64 transition-[left,right] duration-200 ease-linear group-data-[side=left]:left-0 group-data-[side=left]:border-r group-data-[side=left]:group-data-[collapsible=offcanvas]:-left-64 group-data-[side=right]:right-0 group-data-[side=right]:border-l group-data-[side=right]:group-data-[collapsible=offcanvas]:-right-64 md:flex"
+        className={cn(
+          'fixed inset-y-0 z-10 hidden h-svh w-64 transition-[left,right] duration-200 ease-linear group-data-[side=left]:left-0 group-data-[side=left]:border-r group-data-[side=left]:group-data-[collapsible=offcanvas]:-left-64 group-data-[side=right]:right-0 group-data-[side=right]:border-l group-data-[side=right]:group-data-[collapsible=offcanvas]:-right-64 md:flex',
+          sideColours[side]
+        )}
         {...props}
       >
-        <div data-sidebar="sidebar" data-slot="sidebar-inner" className="flex size-full flex-col bg-sidebar">
+        <div data-sidebar="sidebar" data-slot="sidebar-inner" className="flex size-full flex-col">
           {children}
         </div>
       </div>
@@ -223,7 +232,7 @@ function SidebarMenuButton({ render, className, ...props }: useRender.ComponentP
     props: mergeProps<'button'>(
       {
         className: cn(
-          'peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
+          'peer/menu-button group/menu-button flex h-8 w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-primary aria-[current=page]:font-medium aria-[current=page]:text-sidebar-primary-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
           className
         )
       },
@@ -252,7 +261,7 @@ function SidebarMenuSubButton({ render, ...props }: Omit<useRender.ComponentProp
     props: mergeProps<'a'>(
       {
         className:
-          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground'
+          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-primary aria-[current=page]:font-medium aria-[current=page]:text-sidebar-primary-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground'
       },
       props
     ),

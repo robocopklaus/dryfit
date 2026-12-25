@@ -1,46 +1,24 @@
 import * as React from 'react'
-import { cva, type VariantProps } from 'class-variance-authority'
-import { cn } from 'cn'
 
-const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        destructive: 'bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current'
-      }
-    }
-  }
-)
-
-function Alert({ className, variant, ...props }: React.ComponentProps<'div'> & VariantProps<typeof alertVariants>) {
-  return <div data-slot="alert" role="alert" className={cn(alertVariants({ variant }), className)} {...props} />
+function Alert(props: Omit<React.ComponentProps<'div'>, 'className'>) {
+  return <div data-slot="alert" role="alert" className="grid w-full gap-2 text-left text-sm" {...props} />
 }
 
-function AlertTitle({ className, ...props }: React.ComponentProps<'div'>) {
+/** White on red between two ends of barrier tape. */
+function AlertTitle({ children, ...props }: Omit<React.ComponentProps<'div'>, 'className'>) {
   return (
     <div
       data-slot="alert-title"
-      className={cn(
-        'font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground',
-        className
-      )}
+      className="flex h-9 items-stretch border-2 border-destructive bg-destructive text-destructive-foreground before:w-6 before:bg-barrier-tape after:w-6 after:bg-barrier-tape"
       {...props}
-    />
+    >
+      <span className="flex-1 self-center text-center text-base font-medium">{children}</span>
+    </div>
   )
 }
 
-function AlertDescription({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="alert-description"
-      className={cn(
-        'text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4',
-        className
-      )}
-      {...props}
-    />
-  )
+function AlertDescription(props: Omit<React.ComponentProps<'div'>, 'className'>) {
+  return <div data-slot="alert-description" className="text-balance md:text-pretty" {...props} />
 }
 
 export { Alert, AlertTitle, AlertDescription }

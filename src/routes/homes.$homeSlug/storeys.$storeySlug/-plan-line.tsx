@@ -27,7 +27,7 @@ interface PlanOutlineProps {
   readonly corners: Point[]
   /** The outline of a part above the Plan, such as a roof Window, a Beam or a Piece hanging above the Floor, is dashed. */
   readonly isDashed?: boolean
-  /** The outline of a Piece that does not fit is as heavy as a Wall's line, in the destructive colour. */
+  /** The outline of a Piece that does not fit is as heavy as a Wall's line, in red. */
   readonly isFitting?: boolean
 }
 
@@ -37,6 +37,6 @@ export const PlanOutline = ({ corners, isDashed = false, isFitting = true }: Pla
     points={corners.map(svgPoint).join(' ')}
     vectorEffect="non-scaling-stroke"
     strokeDasharray={isDashed ? '4 3' : undefined}
-    className={`fill-none ${isFitting ? 'stroke-foreground stroke-1' : 'stroke-destructive stroke-3'}`}
+    className={`fill-none ${isFitting ? 'stroke-foreground stroke-1' : 'stroke-plan-conflict stroke-3'}`}
   />
 )
