@@ -1,5 +1,5 @@
 /**
- * Keeps the colours of `docs/identity.md` and the tokens of `src/styles.css` the same, as both name every colour, and each
+ * Keeps each colour of `docs/identity.md` and the token of `src/styles.css` that holds it the same, as both name it, and each
  * text and focus ring readable on its ground.
  */
 import assert from 'node:assert/strict'
@@ -57,7 +57,17 @@ test('each colour in the table of the Identity is its token in the stylesheet, l
   )
 })
 
-/** A token drawn on another one. */
+/** The colour the sentence of the guide names. */
+const colourIn = (sentence: RegExp): string | undefined => sentence.exec(guide)?.[1]
+
+test('each colour the text of the Identity names is its token in the stylesheet', () => {
+  assert.equal(colourOf('light', 'ruler-print'), colourIn(/with `(#[\da-f]{6})` for what is printed on it/))
+  assert.equal(colourOf('light', 'ruler-print'), colourIn(/with `(#[\da-f]{6})` on it/))
+  assert.equal(colourOf('light', 'sidebar-foreground'), colourIn(/`(#[\da-f]{6})` in the left sidebar/))
+  assert.equal(colourOf('dark', 'backdrop'), colourIn(/white or `(#[\da-f]{6})` in the dark theme/))
+})
+
+/** A token drawn on another one, or on one that lies over another in part, such as `foreground/15 over muted`. */
 type Pair = [drawn: string, ground: string]
 
 /** Each text on each ground a page puts it on. */
@@ -68,6 +78,9 @@ const texts: Pair[] = [
   ['muted-foreground', 'background'],
   // On a Storey's Plan the lengths lie in the Footprints, and a switch's links on its track.
   ['muted-foreground', 'muted'],
+  // A Piece picked on a Plan, which a Fixture's length may lie on.
+  ['foreground', 'foreground/15 over muted'],
+  ['muted-foreground', 'foreground/15 over muted'],
   ['popover-foreground', 'popover'],
   ['muted-foreground', 'popover'],
   ['accent-foreground', 'accent'],
@@ -87,21 +100,31 @@ const focusRings: Pair[] = [
   ['sidebar-ring', 'sidebar']
 ]
 
-/** WCAG 2.2's relative luminance of a colour written as `#rrggbb`. */
-const luminanceOf = (colour: string): number => {
-  assert.match(colour, /^#[\da-f]{6}$/)
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5]
-    .map(start => Number.parseInt(colour.slice(start, start + 2), 16) / 255)
-    .map(channel => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4))
+/** The red, green and blue, from 0 to 1, of what a pair names. */
+const channelsOf = (theme: Theme, name: string): number[] => {
+  const [, veil, percent, under] = /^([\w-]+)\/(\d+) over ([\w-]+)$/.exec(name) ?? []
+  if (veil !== undefined && under !== undefined) {
+    const veiled = channelsOf(theme, under)
+    const share = Number(percent) / 100
+    return channelsOf(theme, veil).map((channel, i) => channel * share + (veiled[i] ?? 0) * (1 - share))
+  }
+  const colour = colourOf(theme, name) ?? ''
+  assert.match(colour, /^#[\da-f]{6}$/, name)
+  return [1, 3, 5].map(start => Number.parseInt(colour.slice(start, start + 2), 16) / 255)
+}
+
+/** WCAG 2.2's relative luminance. */
+const luminanceOf = (channels: number[]): number => {
+  const [red = 0, green = 0, blue = 0] = channels.map(channel =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+  )
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
 /** The contrast of each pair in the theme that has less than the least one, such as `ring on muted: 2.91`. */
 const tooWeak = (theme: Theme, pairs: Pair[], least: number): string[] =>
   pairs.flatMap(pair => {
-    const [darker = 0, lighter = 0] = pair
-      .map(token => luminanceOf(colourOf(theme, token) ?? ''))
-      .toSorted((a, b) => a - b)
+    const [darker = 0, lighter = 0] = pair.map(name => luminanceOf(channelsOf(theme, name))).toSorted((a, b) => a - b)
     const contrast = (lighter + 0.05) / (darker + 0.05)
     return contrast < least ? [`${pair.join(' on ')}: ${contrast.toFixed(2)}`] : []
   })

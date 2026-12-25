@@ -9,7 +9,7 @@ const buttonVariants = cva(
       variant: {
         ghost:
           'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
-        // A link among others on a muted track, as Tabs draw a trigger: the current page on the ruler's yellow.
+        // A link among others on a muted track, the current page on yellow, which `docs/identity.md` keeps for what is current, picked or measured.
         switch:
           'text-muted-foreground hover:text-foreground aria-[current=page]:bg-ruler-yellow aria-[current=page]:text-ruler-print'
       },

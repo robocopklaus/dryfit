@@ -79,7 +79,7 @@
   --primary-foreground: var(--background);
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
-  --muted: #eff2f1;
+  --muted: #f4f6f5;
   --muted-foreground: #565d62;
   --accent: var(--muted);
   --accent-foreground: var(--foreground);
@@ -102,7 +102,6 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  /* The left sidebar's; the right one takes the page's. */
   --sidebar: #0a4a3b;
   --sidebar-foreground: #f1f3f4;
   --sidebar-primary: var(--ruler-yellow);
@@ -142,7 +141,7 @@
     color-scheme: dark;
     --background: #111d19;
     --foreground: #eef3f0;
-    --muted: #1e2d27;
+    --muted: #192620;
     --muted-foreground: #a3b3ab;
     --border: #2c3f38;
     --mat: #0a4a3b;

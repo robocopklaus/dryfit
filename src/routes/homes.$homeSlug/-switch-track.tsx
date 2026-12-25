@@ -9,7 +9,7 @@ interface SwitchTrackProps {
   readonly children: ReactNode
 }
 
-/** The muted track a switch's links sit on, as Tabs draw their list, its current link on the ruler's yellow. */
+/** The muted track a switch's links sit on, as Tabs draw their list. */
 export const SwitchTrack = ({ label, isVertical, children }: SwitchTrackProps) => (
   <nav aria-label={label} className={cn('flex w-fit gap-0.5 rounded-lg bg-muted p-[3px]', isVertical && 'flex-col')}>
     {children}

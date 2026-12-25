@@ -4,7 +4,7 @@ function Alert(props: Omit<React.ComponentProps<'div'>, 'className'>) {
   return <div data-slot="alert" role="alert" className="grid w-full gap-2 text-left text-sm" {...props} />
 }
 
-/** White on red between two ends of barrier tape. */
+/** Barrier tape, as the Alert says only what does not fit, the one thing `docs/identity.md` keeps red for. */
 function AlertTitle({ children, ...props }: Omit<React.ComponentProps<'div'>, 'className'>) {
   return (
     <div

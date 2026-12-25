@@ -95,7 +95,7 @@ interface SideProps {
   side?: SidebarSide
 }
 
-/** The left sidebar has colours of its own, and the right one, which shows a page's details, the page's. */
+/** As `docs/identity.md` says, the left sidebar lies on the mat and the right one, a page's details, on the page. */
 const sideColours: Record<SidebarSide, string> = {
   left: 'border-sidebar-border bg-sidebar text-sidebar-foreground',
   right: 'bg-background text-foreground'
@@ -261,7 +261,7 @@ function SidebarMenuSubButton({ render, ...props }: Omit<useRender.ComponentProp
     props: mergeProps<'a'>(
       {
         className:
-          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-primary aria-[current=page]:font-medium aria-[current=page]:text-sidebar-primary-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground'
+          'flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-[current=page]:bg-sidebar-primary aria-[current=page]:font-medium aria-[current=page]:text-sidebar-primary-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0'
       },
       props
     ),
