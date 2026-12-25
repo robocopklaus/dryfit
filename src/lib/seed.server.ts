@@ -1,8 +1,10 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { z } from 'zod'
 import { hasFurnishing, slugOf, wholeHomeSchema } from '../domain/index.ts'
 import { db, deleteHome, loadHome, saveFurnishing, saveHome, saveProduct, saveRoom, saveStorey } from './db.server.ts'
 import { type ReadModel, readModels } from './product-models.server.ts'
 import { savedDifferences } from './saved-differences.ts'
-import type { Page, SeedResult } from './seed-result.ts'
+import { modelField, type Page, type SeedAnswer, type SeedResult } from './seed-result.ts'
 
 /**
  * Validates a whole Home and its Products' models, then saves it with its Products, their models and its Furnishings in
@@ -81,4 +83,38 @@ export const seedHome = async (input: unknown, readModel: ReadModel, shouldRepla
     }
   })
   return { outcome: 'saved', pages }
+}
+
+/** The fields of a request to seed; each model is a file of its own, named after its Product's path as `modelField` does. */
+const requestSchema = z.object({ home: z.string(), replace: z.literal('true').optional() })
+
+const statuses: Record<SeedAnswer['outcome'], number> = {
+  saved: 200,
+  invalid: 422,
+  differs: 409,
+  noTokenSet: 403,
+  wrongToken: 401
+}
+
+const answer = (body: SeedAnswer): Response => Response.json(body, { status: statuses[body.outcome] })
+
+const digest = (value: string): Buffer => createHash('sha256').update(value).digest()
+
+/**
+ * Seeds the Home a request carries, as `pnpm seed <file> --to <url>` sends it, and answers what became of it. It reads
+ * no request without the token, and none at all where no token is set.
+ */
+export const answerSeed = async (request: Request, token: string | undefined): Promise<Response> => {
+  if (token === undefined) return answer({ outcome: 'noTokenSet' })
+  // Digests, as they compare in the same time wherever they differ and whatever their length.
+  if (!timingSafeEqual(digest(request.headers.get('authorization') ?? ''), digest(`Bearer ${token}`)))
+    return answer({ outcome: 'wrongToken' })
+  const form = await request.formData()
+  const { home, replace } = requestSchema.parse(Object.fromEntries(form))
+  const readModel: ReadModel = async path => {
+    const model = form.get(modelField(path))
+    if (!(model instanceof File)) throw new Error(`The request holds no model ${path}`)
+    return new Uint8Array(await model.arrayBuffer())
+  }
+  return answer(await seedHome(JSON.parse(home), readModel, replace === 'true'))
 }

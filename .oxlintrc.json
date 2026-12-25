@@ -66,7 +66,7 @@
   },
   "overrides": [
     {
-      "files": ["src/lib/db.server.ts", "drizzle.config.ts"],
+      "files": ["src/lib/db.server.ts", "src/lib/seed-token.server.ts", "drizzle.config.ts"],
       "rules": {
         "node/no-process-env": "off"
       }

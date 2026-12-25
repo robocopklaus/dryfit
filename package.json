@@ -27,7 +27,7 @@
     "db:migrate": "drizzle-kit migrate",
     "test": "DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit_test node --test --test-global-setup=scripts/recreate-test-db.ts",
     "save": "node --env-file-if-exists=.env scripts/save.ts",
-    "seed": "docker compose up -d --wait >&2 && node --env-file-if-exists=.env scripts/seed.ts",
+    "seed": "sh -c 'case \" $* \" in *\" --to\"*) ;; *) docker compose up -d --wait >&2 || exit ;; esac; exec node --env-file-if-exists=.env scripts/seed.ts \"$@\"' seed",
     "check-home": "node scripts/check-home.ts",
     "fetch-ikea-model": "node scripts/fetch-ikea-model.ts",
     "diff-run": "node scripts/diff-run.ts",
@@ -37,6 +37,8 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "@fontsource-variable/geist": "5.3.1",
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@tanstack/react-router": "1.171.0",
@@ -44,6 +46,7 @@
     "class-variance-authority": "0.7.1",
     "clipper2-ts": "3.0.0",
     "cn": "0.5.2",
+    "draco3dgltf": "1.5.9",
     "drizzle-orm": "0.45.4",
     "lucide-react": "1.94.0",
     "polylabel": "2.1.0",
@@ -56,8 +59,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@gltf-transform/core": "4.5.1",
-    "@gltf-transform/extensions": "4.5.1",
     "@inlang/paraglide-js": "3.5.1",
     "@oxlint/plugins": "1.98.0",
     "@tailwindcss/vite": "4.3.5",
@@ -68,7 +69,6 @@
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.1",
-    "draco3dgltf": "1.5.9",
     "drizzle-kit": "0.31.11",
     "lint-staged": "17.7.0",
     "oxlint": "1.98.0",

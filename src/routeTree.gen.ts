@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SeedRouteImport } from './routes/seed'
 import { Route as HomesHomeSlugRouteRouteImport } from './routes/homes.$homeSlug/route'
 import { Route as HomesHomeSlugIndexRouteImport } from './routes/homes.$homeSlug/index'
 import { Route as HomesHomeSlugStoreysStoreySlugRouteRouteImport } from './routes/homes.$homeSlug/storeys.$storeySlug/route'
@@ -20,6 +21,11 @@ import { Route as HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRouteImport } from 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SeedRoute = SeedRouteImport.update({
+  id: '/seed',
+  path: '/seed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomesHomeSlugRouteRoute = HomesHomeSlugRouteRouteImport.update({
@@ -59,6 +65,7 @@ const HomesHomeSlugStoreysStoreySlugRoomsRoomSlugRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/seed': typeof SeedRoute
   '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
@@ -68,6 +75,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/seed': typeof SeedRoute
   '/homes/$homeSlug': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/products/$productSlug/model': typeof HomesHomeSlugProductsProductSlugModelRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugIndexRoute
@@ -76,6 +84,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/seed': typeof SeedRoute
   '/homes/$homeSlug': typeof HomesHomeSlugRouteRouteWithChildren
   '/homes/$homeSlug/': typeof HomesHomeSlugIndexRoute
   '/homes/$homeSlug/storeys/$storeySlug': typeof HomesHomeSlugStoreysStoreySlugRouteRouteWithChildren
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/seed'
     | '/homes/$homeSlug'
     | '/homes/$homeSlug/'
     | '/homes/$homeSlug/storeys/$storeySlug'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/seed'
     | '/homes/$homeSlug'
     | '/homes/$homeSlug/products/$productSlug/model'
     | '/homes/$homeSlug/storeys/$storeySlug'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/seed'
     | '/homes/$homeSlug'
     | '/homes/$homeSlug/'
     | '/homes/$homeSlug/storeys/$storeySlug'
@@ -113,6 +125,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SeedRoute: typeof SeedRoute
   HomesHomeSlugRouteRoute: typeof HomesHomeSlugRouteRouteWithChildren
 }
 
@@ -123,6 +136,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seed': {
+      id: '/seed'
+      path: '/seed'
+      fullPath: '/seed'
+      preLoaderRoute: typeof SeedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/homes/$homeSlug': {
@@ -207,6 +227,7 @@ const HomesHomeSlugRouteRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SeedRoute: SeedRoute,
   HomesHomeSlugRouteRoute: HomesHomeSlugRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
