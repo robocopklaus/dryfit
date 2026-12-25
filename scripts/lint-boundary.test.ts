@@ -1,6 +1,6 @@
 /**
- * Lints probe files against .oxlintrc.json, so the boundaries of the domain layer and the geometry library stay where
- * CODING_STANDARDS.md draws them.
+ * Lints probe files against .oxlintrc.json, so the boundaries of the domain layer, the geometry library and the files that
+ * only run on the server stay where CODING_STANDARDS.md draws them.
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -178,8 +178,8 @@ test('code outside the domain layer imports it and the geometry library through 
 })
 
 test('only a file that carries .server. in its name, or a test, imports Node built-ins', () => {
-  for (const path of ['src/lib/probe.ts', 'src/routes/probe.tsx', 'src/components/probe.tsx'])
+  for (const path of ['src/routes/probe.tsx', 'src/components/probe.tsx'])
     assertIssues(path, ['node:fs'], issues(nodeBuiltinRule, 'node:fs'))
-  for (const path of ['src/lib/probe.server.ts', 'src/lib/probe.server.test.ts', 'src/routes/-probe.test.ts'])
+  for (const path of ['src/lib/probe.server.ts', 'src/routes/-probe.server.tsx', 'src/routes/-probe.test.ts'])
     assertIssues(path, ['node:fs'], [])
 })

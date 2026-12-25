@@ -26,13 +26,13 @@ Category and state labels: see `docs/agents/triage-labels.md`.
 
 ### Pull requests
 
-Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier.
+Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier. The PR body and the report to the user both list each finding of that review the branch leaves unfixed, with the reason.
 
 Before opening a PR for a sub-issue, read **Close a spec** in `docs/agents/issue-tracker.md`.
 
 After opening a PR, wait for its CI with `gh pr checks <number> --watch` and report how it ended; rerun it while it says `no checks reported`, as the runs take some seconds to register.
 
-A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover. It also lists each finding of the review the branch leaves unfixed, with the reason, and so does the report to the user.
+A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
 
 After a PR is merged, wait for the CI run on `main`, which publishes the commit's image and updates the draft release, check each acceptance criterion the PR left to the merge, and report how the run and each of these ended.
 
