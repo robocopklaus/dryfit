@@ -29,7 +29,7 @@ pnpm save home <<< '{ "name": "My home" }'
 
 ## Running the image
 
-DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. The tag `latest` names the last published release, a version such as `0.1.0` that release, and a full commit hash the merge to `main` with that hash, released or not. The container needs only `DATABASE_URL`, applies pending migrations before it takes requests on port 3000, and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
+DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container needs only `DATABASE_URL`, applies pending migrations before it takes requests on port 3000, and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
 
 ```yaml
 services:
@@ -66,4 +66,4 @@ DryFit has no login: keep it on the home network. An older image does not undo a
 
 Every merge to `main` updates a draft on the [Releases page](https://github.com/robocopklaus/dryfit/releases) with the next version and its notes, unless nothing merged since the last release is a `feat`, a `fix` or marked `!`. Publish the draft there to give its commit's image the version and `latest`. Edit the notes only right before publishing, as the next merge overwrites them.
 
-When the Release workflow fails because the commit has no image yet, run it again once CI on `main` has published it.
+When the Release workflow fails because the commit has no image yet, run it again once CI on `main` has published it, but not after a newer release: that would move `latest` back.
