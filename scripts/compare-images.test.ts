@@ -38,6 +38,23 @@ test('compares only the images of two runs, by their bytes, and lists those only
   })
 })
 
+test('compares only the images whose name contains one of the parts asked for', () => {
+  const old = directoryWith({
+    'attic-plan.png': 'same',
+    'study.png': 'before',
+    'study-narrow.png': 'gone',
+    'homes.png': ''
+  })
+  const current = directoryWith({ 'attic-plan.png': 'same', 'study.png': 'after', 'bedroom.png': 'new' })
+  assert.deepEqual(compareImages(old, current, ['study', '-plan']), {
+    identical: ['attic-plan.png'],
+    different: ['study.png'],
+    new: [],
+    gone: ['study-narrow.png']
+  })
+  assert.throws(() => compareImages(old, current, ['png']), /No image's name contains any of png/)
+})
+
 let browser: Browser
 before(async () => {
   browser = await openChrome({ width: 200, height: 100 })

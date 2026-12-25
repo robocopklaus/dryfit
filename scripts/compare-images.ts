@@ -1,6 +1,6 @@
 /** Compares two screenshot runs, their images and their Plans' labels, for `pnpm screenshot <dir> --compare <before-dir>`. */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { z } from 'zod'
 import { openChrome } from './chrome.ts'
 import { comparePlanLabels } from './plan-labels.ts'
@@ -17,16 +17,22 @@ export interface Comparison {
   gone: string[]
 }
 
-/** The `.png` files in the directory, sorted: a run also leaves its log, the pages' HTML and the Plans' labels there. */
-const imagesIn = (directory: string): string[] =>
+/** The `.png` files asked for in the directory, sorted: a run also leaves its log, the pages' HTML and the Plans' labels there. */
+const imagesIn = (directory: string, parts: string[] | undefined): string[] =>
   readdirSync(directory)
-    .filter(name => name.endsWith('.png'))
+    .filter(file => file.endsWith('.png'))
+    .filter(file => parts === undefined || parts.some(part => basename(file, '.png').includes(part)))
     .toSorted()
 
-/** The images of the runs into the two directories, grouped by whether and how they differ. */
-export const compareImages = (before: string, after: string): Comparison => {
-  const beforeImages = imagesIn(before)
-  const afterImages = imagesIn(after)
+/**
+ * The images of the runs into the two directories, only those whose name contains one of the parts where given, grouped by
+ * whether and how they differ. Throws when the parts name no image, as a mistyped one would otherwise read as no change.
+ */
+export const compareImages = (before: string, after: string, parts?: string[]): Comparison => {
+  const beforeImages = imagesIn(before, parts)
+  const afterImages = imagesIn(after, parts)
+  if (parts && beforeImages.length + afterImages.length === 0)
+    throw new Error(`No image's name contains any of ${parts.join(',')}.`)
   const kept = afterImages.filter(name => beforeImages.includes(name))
   const identical = kept.filter(name => readFileSync(join(before, name)).equals(readFileSync(join(after, name))))
   return {
@@ -178,11 +184,11 @@ export const drawSheets = async (directory: string, names: string[], output: str
 }
 
 /**
- * Prints how the runs into the two directories differ, and writes into the later one each image that does into
- * `compared/` and sheets of these and the new ones into `sheets/`.
+ * Prints how the runs into the two directories differ, as `compareImages` compares them, and writes into the later one each
+ * image that does into `compared/` and sheets of these and the new ones into `sheets/`.
  */
-export const printComparison = async (before: string, after: string): Promise<void> => {
-  const comparison = compareImages(before, after)
+export const printComparison = async (before: string, after: string, parts?: string[]): Promise<void> => {
+  const comparison = compareImages(before, after, parts)
   // The names of those that differ follow by area; the identical ones are only counted.
   console.log(
     Object.entries(comparison)
