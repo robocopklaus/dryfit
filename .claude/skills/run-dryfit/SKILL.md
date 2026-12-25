@@ -1,6 +1,6 @@
 ---
 name: run-dryfit
-description: Run DryFit locally, screenshot a Home's pages and drive them by hand. Use to see a change in the running app, to take the screenshots a PR shows, or to click through a page in a hand check.
+description: Run DryFit locally, screenshot a Home's pages and drive them by hand. Use to see a change in the running app, to take the screenshots a PR shows, to click through a page in a hand check, or to check the built image.
 ---
 
 # Run DryFit
@@ -18,6 +18,26 @@ A hand check drives a page as a person would, with clicks and key presses, and r
 7. `curl` and `pnpm screenshot` load each page fresh. To see a 3D view draw again with what it kept from before, as a change to what it draws needs, reach its page by a link from another state of the same page, such as another Furnishing of its Room.
 8. To list the requests a page made, such as for a claim that none leaves its origin, read `performance.getEntriesByType('resource')` in the page: it holds up to 250 of the page's own requests, none a worker makes, while Claude in Chrome's network log records only from its first read.
 
+## Against the image
+
+The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, and what `src/server.ts` does only in production, such as applying migrations and stopping on a signal. CI already checks that it starts on an empty database and stops. For any other check of a server route, such as `/seed`, `SEED_TOKEN=<token> pnpm screenshot <scratchpad>/<dir> --serve` is enough.
+
+With Postgres running (`docker compose up -d --wait`), give the image, its container and its database the ticket's number, as other agents share Docker and Postgres, and delete all three once done:
+
+```sh
+docker build -q -t dryfit-<ticket> .
+docker exec dryfit-db-1 createdb -U dryfit dryfit_<ticket>
+docker run -d --name dryfit-<ticket> -p 127.0.0.1:0:3000 -e SEED_TOKEN=<token> \
+  -e DATABASE_URL=postgres://dryfit:dryfit@host.docker.internal:5432/dryfit_<ticket> dryfit-<ticket>
+timeout 60 sh -c 'until [ "$(docker inspect -f {{.State.Health.Status}} dryfit-<ticket>)" = healthy ]; do sleep 1; done'
+SEED_TOKEN=<token> pnpm seed --to "http://$(docker port dryfit-<ticket> 3000)" # The sample Home.
+docker logs dryfit-<ticket>
+
+docker rm -f dryfit-<ticket>
+docker exec dryfit-db-1 dropdb -U dryfit dryfit_<ticket>
+docker rmi dryfit-<ticket>
+```
+
 ## Screenshots
 
 Plan the runs before taking any:
@@ -26,6 +46,7 @@ Plan the runs before taking any:
 - A refactor that leaves the pages alone screenshots, at both refs, only the pages that run the code it changes, with `--only`, such as `--only=-with-,furnished` for the Room pages with a Furnishing and the Storey pages furnished, when it changes how Pieces get their boxes; when unsure which pages run it, it takes every page.
 - A change to the app shell, the frame every page shares, such as the header or a sidebar, first probes: it screenshots `--only homes,page-not-found` at the before ref and in the working tree and compares the two. The start and not-found pages stay identical unless the change means to alter them. The full run follows once the probe passes; on a branch that merges into an integration branch the probe is the branch's whole run, and the full run is the integration branch's tip's.
 - A `before` directory taken at the same ref with the same options is the before of every later comparison against that ref: reuse it.
+- Every page of a ref, wide and narrow, takes about 2 minutes, light and dark side by side.
 - Put the runs and the comparison into one background command and wait for its completion notice: one after the other, `pnpm screenshot <after> … && pnpm screenshot <before> <ref> … && pnpm screenshot <after> --compare <before>`, or, while nothing else loads the machine, both refs at once, `pnpm screenshot <after> … & a=$!; pnpm screenshot <before> <ref> … & b=$!; wait $a; ok=$?; wait $b && [ $ok = 0 ] && pnpm screenshot <after> --compare <before>`.
 
 `pnpm screenshot <scratchpad>/<dir> [ref]` screenshots every page of the sample Home in the working tree or at the ref, one image named after what each page shows, such as `study-with-sideboards.png` for the Study with its Furnishing Sideboards. The comment at the top of `scripts/screenshot.ts` lists its options and what a run saves. It needs Postgres running (`docker compose up -d --wait`) and no dev server. Beyond that comment:

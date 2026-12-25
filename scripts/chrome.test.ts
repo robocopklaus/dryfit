@@ -41,6 +41,9 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
       )
       // An expression with no value, such as a click, evaluates to `undefined`.
       assert.equal(await browser.evaluate(`document.querySelector('output').click()`), undefined)
+      assert.deepEqual(await browser.send('Runtime.evaluate', { expression: '1 + 1' }), {
+        result: { type: 'number', value: 2, description: '2' }
+      })
       await browser.press('b', 'Meta')
       assert.equal(await browser.evaluate(`document.querySelector('output').textContent`), 'Meta+b')
       await browser.press('Tab')
