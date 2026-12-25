@@ -7,12 +7,19 @@ const files = new Map([
   ['/tmp/images.md', '| ![wide](/tmp/a.png) | ![edge [1] "x"](/tmp/b.png "Narrow") |']
 ])
 
-const objection = (command: string): string | undefined =>
-  objectionTo(command, path => {
-    const text = files.get(path)
-    if (text === undefined) throw new Error(`ENOENT: ${path}`)
-    return text
-  })
+/** The refusal of the command on a pull request whose branch is the one given. */
+const objection = (command: string, branch?: string): string | undefined =>
+  objectionTo(
+    command,
+    path => {
+      const text = files.get(path)
+      if (text === undefined) throw new Error(`ENOENT: ${path}`)
+      return text
+    },
+    () => branch
+  )
+
+const showing = (branch: string): string => `gh pr create --body "![a](https://github.com/o/r/blob/${branch}/a.png)"`
 
 const missing = (...paths: string[]): string =>
   `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
@@ -31,6 +38,39 @@ test('an image that is not attached is named with the flag that attaches it', ()
   assert.equal(objection('gh pr create --body-file /tmp/images.md --attach /tmp/a.png'), missing('/tmp/b.png'))
   assert.equal(objection('gh -R o/r pr new \\\n  --draft -F /tmp/images.md'), missing('/tmp/a.png', '/tmp/b.png'))
   assert.equal(objection('git push; gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
+})
+
+test('an image linked on the branch of the pull request is refused, as merging deletes the branch', () => {
+  for (const url of [
+    'https://github.com/o/r/blob/docs/identity/docs/a.png?raw=true',
+    'https://github.com/o/r/raw/refs/heads/docs/identity/a.png',
+    'https://raw.githubusercontent.com/o/r/docs/identity/a.png'
+  ])
+    for (const command of ['create', 'edit 5', 'comment 5'])
+      assert.equal(
+        objection(`gh pr ${command} --body "![a](${url})"`, 'docs/identity'),
+        `Merging deletes the branch docs/identity and with it the image ${url}: show the file on this machine in its place, with --attach.`
+      )
+})
+
+test('an image linked on a branch that stays, such as main or a prototype, may be published', () => {
+  for (const branch of ['prototype/identity', 'docs/identity-boards', 'main'])
+    assert.equal(objection(showing(branch), 'docs/identity'), undefined, branch)
+  // As in `git switch --create docs/x && gh pr create`, checked while main is checked out.
+  assert.equal(objection(showing('main'), 'main'), undefined)
+  // Where gh finds no pull request.
+  assert.equal(objection(showing('docs/identity')), undefined)
+})
+
+test('the branch of the pull request is asked for only when its text shows an image on GitHub', () => {
+  assert.equal(
+    objectionTo(
+      'gh pr comment 5 --body "![a](https://example.com/a.png)"',
+      () => '',
+      () => assert.fail('asked for the branch')
+    ),
+    undefined
+  )
 })
 
 test('attachments in a variable count as missing, as the hook cannot tell what it holds', () => {
