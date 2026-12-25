@@ -40,8 +40,8 @@ export interface Browser {
   hasControl: (name: string) => Promise<boolean>
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
-   * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows and nothing covers
-   * it.
+   * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows, links to
+   * one address counting as one, and nothing covers it.
    */
   click: (name: string) => Promise<void>
   /**
@@ -89,7 +89,7 @@ const evaluationSchema = z.object({
   exceptionDetails: z.object({ text: z.string() }).optional()
 })
 
-/** How many elements show under a name in the page, and of the first the point to click and whether a click there hits it. */
+/** How many elements show under a name, as `click` counts them, and of the first the point to click and whether a click there hits it. */
 const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
 
 /** An expression for the links, buttons and menu items of the name that show in the page. */
@@ -238,7 +238,9 @@ export const openChrome = async ({
           const { x, y, width, height } = named[0]?.getClientRects()[0] ?? new DOMRect()
           const centre = { x: x + width / 2, y: y + height / 2 }
           const isHit = named[0]?.contains(document.elementFromPoint(centre.x, centre.y)) ?? false
-          return { count: named.length, ...centre, isHit }
+          // A link in the sidebar and one in the breadcrumb lead to the same page, so either will do.
+          const count = new Set(named.map(element => element.href || element)).size
+          return { count, ...centre, isHit }
         })()`)
       )
       if (count !== 1) throw new Error(`click found ${count} elements named ${name}.`)

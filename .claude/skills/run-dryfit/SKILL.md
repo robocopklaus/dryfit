@@ -39,7 +39,7 @@ Plan the runs before taking any:
 ### When a run fails
 
 - Read `<dir>/vite.log`; a failure of Chrome prints what Chrome wrote to stderr instead.
-- A run whose Chrome ends, such as when macOS refuses to launch it (#168), or whose page takes more than 30 s to hydrate, or then to draw its 3D view, its models and its boards' grain, fails: rerun `pnpm screenshot`, once no other screenshot run is running.
+- A run whose Chrome ends, such as when macOS refuses to launch it (#168), or whose page takes more than 30 s to hydrate, or then to draw its 3D view, fails: rerun `pnpm screenshot`, once no other screenshot run is running.
 
 ### Reading the images
 
