@@ -31,7 +31,6 @@ export interface Storey extends z.infer<typeof storeySchema> {
   rooms: SavedRoom[]
 }
 
-/** The point raised by the elevation. */
 const raisedPoint = ([x, y, height]: Point3, elevation: number): Point3 => [x, y, height + elevation]
 
 /** The points raised by the elevation. */

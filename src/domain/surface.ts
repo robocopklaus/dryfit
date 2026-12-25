@@ -52,11 +52,11 @@ const laidFrom = (edge: Segment | undefined, laidWith: LaidWith | undefined): Pi
   if (!edge || segmentLength(edge) === 0 || !laidWith) return {}
   const { kind, length, width } = laidWith
   const [a, b] = edge
-  const start: LaidInPlace['edge'] = [
+  const edgeOnFloor: LaidInPlace['edge'] = [
     [...a, 0],
     [...b, 0]
   ]
-  return { laidWith: { kind, length, width, edge: start } }
+  return { laidWith: { kind, length, width, edge: edgeOnFloor } }
 }
 
 /**

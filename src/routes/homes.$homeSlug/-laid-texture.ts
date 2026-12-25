@@ -1,19 +1,18 @@
 import { CanvasTexture, Color, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
 import type { LaidWith } from '@/domain/index.ts'
+
 /**
  * The wood grain the boards show: `oak_veneer_01` from Poly Haven (https://polyhaven.com/a/oak_veneer_01), licensed CC0,
  * a veneer without joints whose grain runs up, at 1024 × 1024 px, compressed further.
  */
-import grainUrl from './-oak-veneer.jpg'
-
-export { grainUrl }
+export { default as grainUrl } from './-oak-veneer.jpg'
 
 /** How wide and high the veneer in the grain's image is in reality, in millimetres. */
 const grainSize = 1830
 /** How strongly the grain shows: the power its brightness, as a ratio to its mean, is taken to. */
 const grainContrast = 0.55
 /** How wide a joint is, in millimetres. */
-const joint = 3
+const jointWidth = 3
 /** No side of a drawn image is longer, in pixels, whatever is laid: every browser with WebGL 2 can draw one this large. */
 const longestSide = 2048
 
@@ -71,17 +70,17 @@ const rowStart = (row: number): number => fractionOf(row * 0.382 + (row % 3) * 0
  */
 const drawnTexture = ({ kind, length, width }: LaidWith, colour: string, grain?: HTMLImageElement): Texture => {
   const [columns, rows] = kind === 'boards' ? [boardsPerRow, boardRows] : [1, 1]
-  const [along, across] = [columns * length, rows * width]
+  const [imageLength, imageWidth] = [columns * length, rows * width]
   const canvas = document.createElement('canvas')
-  canvas.width = Math.min(longestSide, along)
-  canvas.height = Math.min(longestSide, across)
+  canvas.width = Math.min(longestSide, imageLength)
+  canvas.height = Math.min(longestSide, imageWidth)
   const context = contextOf(canvas)
   // From here on in millimetres.
-  context.scale(canvas.width / along, canvas.height / across)
+  context.scale(canvas.width / imageLength, canvas.height / imageWidth)
   context.fillStyle = colour
-  context.fillRect(0, 0, along, across)
-  // The first board of each row is drawn again before it, as a row that starts late begins with the end of a board.
-  const boards = Array.from({ length: rows }, (_, row) =>
+  context.fillRect(0, 0, imageLength, imageWidth)
+  // The last board of each row is drawn once more before its first, as a row that starts late begins with its end.
+  const units = Array.from({ length: rows }, (_, row) =>
     Array.from({ length: columns + 1 }, (_board, i) => ({
       x: (i - 1 + rowStart(row)) * length,
       y: row * width,
@@ -93,7 +92,7 @@ const drawnTexture = ({ kind, length, width }: LaidWith, colour: string, grain?:
     // The image's grain runs up, so it is turned to run along the boards.
     pattern?.setTransform(new DOMMatrix().rotate(90).scale(grainSize / grain.naturalWidth))
     context.fillStyle = pattern ?? colour
-    for (const { x, y, index } of boards) {
+    for (const { x, y, index } of units) {
       const [fromX, fromY] = [fractionOf(index * 0.7549) * grainSize, fractionOf(index * 0.5698) * grainSize]
       context.save()
       context.translate(x - fromX, y - fromY)
@@ -104,15 +103,15 @@ const drawnTexture = ({ kind, length, width }: LaidWith, colour: string, grain?:
   // Filled at once, so the joints do not darken each other where they meet.
   context.fillStyle = 'rgb(0 0 0 / 40%)'
   context.beginPath()
-  for (const { x, y } of boards) {
-    context.rect(x, y, length, joint)
-    context.rect(x, y, joint, width)
+  for (const { x, y } of units) {
+    context.rect(x, y, length, jointWidth)
+    context.rect(x, y, jointWidth, width)
   }
   context.fill()
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.repeat.set(1 / along, 1 / across)
+  texture.repeat.set(1 / imageLength, 1 / imageWidth)
   // The canvas's first row is the one at the edge.
   texture.flipY = false
   // As sharp at a flat angle as the graphics card can: three lowers it to that.

@@ -4,7 +4,10 @@ import { letterOrDigit } from './name.ts'
 import type { Room } from './room.ts'
 import { length } from './tolerance.ts'
 
-/** A Finish: its colour and, optionally, what it is called, such as light oak parquet. */
+/**
+ * What every Finish has, and all a Ceiling's or a Fixture's does: its colour and, optionally, what it is called, such as
+ * light oak parquet.
+ */
 export const finishSchema = z.strictObject({
   colour: colourSchema,
   // A letter or digit, as a Name needs, but no Name: two Rooms may share one Finish.

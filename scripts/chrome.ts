@@ -32,7 +32,8 @@ export interface ChromeOptions {
 export interface Browser {
   /**
    * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
-   * each Piece whose Product has a model as that model and each board with its grain. Throws when either takes more than 30 s.
+   * each Piece whose Product has a model as that model and each board with its grain. Throws when either
+   * takes more than 30 s.
    */
   open: (url: string) => Promise<void>
   /** Whether a link, button or menu item of that name shows, named as for `click`. */
