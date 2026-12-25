@@ -67,4 +67,4 @@ Some changes show a run in their PR: a refactor that claims no behaviour change,
 
 ## Commits and PRs
 
-Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`.
+Write commit messages and PR titles as [Conventional Commits](https://www.conventionalcommits.org/) with a lowercase subject, e.g. `feat: add workout log`. PRs are squash-merged, so the PR title becomes the commit on `main`. It carries a `!`, as in `feat!: require a name for each storey`, only when whoever runs DryFit has to act after the update, such as adapting a Home's file that was valid before or setting a new environment variable; an internal refactor never does.

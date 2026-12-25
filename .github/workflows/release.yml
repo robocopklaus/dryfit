@@ -1,0 +1,19 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  packages: write
+
+jobs:
+  tag-image:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/robocopklaus/dryfit
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - run: echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io --username ${{ github.actor }} --password-stdin
+      # Fails when CI on `main` published no image for the release's commit.
+      - run: docker buildx imagetools create --tag $IMAGE:${TAG#v} --tag $IMAGE:latest $IMAGE:${{ github.sha }}
