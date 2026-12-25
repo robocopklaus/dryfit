@@ -83,6 +83,8 @@ interface LengthProps {
   readonly isUnmeasured?: boolean | undefined
   /** Whether it is printed on a ruler. */
   readonly isPrinted?: boolean
+  /** Whether it lies on a patch in the Footprint's colour, as a picked Piece may lie beneath. */
+  readonly isOnPatch?: boolean
 }
 
 /**
@@ -97,7 +99,8 @@ export const Length = ({
   linesAway,
   metreFormat,
   isUnmeasured,
-  isPrinted
+  isPrinted,
+  isOnPatch
 }: LengthProps) => (
   <SegmentLabel
     bounds={bounds}
@@ -106,7 +109,7 @@ export const Length = ({
     className={cn('font-medium tabular-nums', isPrinted ? 'text-ruler-print' : 'text-foreground')}
   >
     {/* On the mat's colour, so a line or a neighbouring Wall's ruler beneath leaves it readable. */}
-    <span className={isOutside && !isPrinted ? 'rounded-sm bg-mat' : undefined}>
+    <span className={cn(isOutside && !isPrinted && 'rounded-sm bg-mat', isOnPatch && 'rounded-sm bg-mat-inside')}>
       {lengthText(segment, metreFormat, isUnmeasured)}
     </span>
   </SegmentLabel>
@@ -129,7 +132,7 @@ export const ProductName = ({ bounds, box: { corners, product }, isPicked }: Pro
       distance="0px"
       className={cn('whitespace-nowrap', isPicked && 'text-ruler-print')}
     >
-      {product.name}
+      <span className={isPicked ? undefined : 'rounded-sm bg-mat-inside'}>{product.name}</span>
     </SegmentLabel>
   )
 }

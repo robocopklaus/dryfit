@@ -22,8 +22,8 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PieceLinks } from './-piece-links.tsx'
 import { BarrierTape, DistanceRuler, WallRulers } from './-plan-ruler.tsx'
-import { DistanceLength, Length, type PlanBounds, ProductName, placedAt } from './-plan-label.tsx'
-import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
+import { DistanceLength, Length, ProductName, placedAt } from './-plan-label.tsx'
+import { gridOf, PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'
@@ -43,19 +43,6 @@ const FixtureSymbol = (fixture: Fixture) =>
 
 /** Whether an Opening breaks the Room's edge with the index. */
 const isBroken = ({ openings }: SavedRoom, edge: number): boolean => openings.some(opening => isInWall(opening, edge))
-
-/** Each full metre between the two, in millimetres. */
-const metresFrom = (from: number, to: number) =>
-  Array.from({ length: Math.ceil((to - from) / 1000) }, (_, i) => (Math.ceil(from / 1000) + i) * 1000)
-
-/** The mat's lines, each 1 m of the Home's frame, far enough around the Plan to fill any page. */
-const gridOf = ({ left, top, width, height }: PlanBounds): string => {
-  const reach = 5 * Math.max(width, height)
-  return [
-    ...metresFrom(left - reach, left + width + reach).map(x => `M${x} ${-top - reach}V${height - top + reach}`),
-    ...metresFrom(-top - reach, height - top + reach).map(y => `M${left - reach} ${y}H${left + width + reach}`)
-  ].join('')
-}
 
 interface PlanViewProps {
   readonly homeSlug: string
@@ -202,14 +189,12 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                     linesAway={0}
                     metreFormat={metreFormat}
                     isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
+                    isOnPatch={roomAlone !== undefined}
                   />
                 ))
               )
             )}
           </div>
-          {distances.map((distance, i) => (
-            <DistanceRuler key={i} bounds={bounds} distance={distance} />
-          ))}
           {roomAlone && boxes && (
             <PieceLinks viewBox={viewBox} footprint={roomAlone.footprint} boxes={boxes} picked={picked} />
           )}
@@ -278,6 +263,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                   <span className="text-xs text-muted-foreground tabular-nums">{floorAreas[i]}</span>
                 </div>
               ))}
+          {distances.map((distance, i) => (
+            <DistanceRuler key={i} bounds={bounds} distance={distance} />
+          ))}
           {distances.map((distance, i) => (
             <DistanceLength key={i} bounds={bounds} distance={distance} metreFormat={metreFormat} />
           ))}

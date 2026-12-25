@@ -1,4 +1,5 @@
 import type { Point } from '@/lib/geometry/index.ts'
+import type { PlanBounds } from './-plan-label.tsx'
 
 /** Where the SVG draws a point of the Plan: SVG counts y downward, the Plan upward, so y is negated. */
 export const svgPoint = ([x, y]: Point): string => `${x},${-y}`
@@ -38,3 +39,16 @@ export const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => 
     className="fill-none stroke-foreground stroke-1"
   />
 )
+
+/** Each full metre between the two, in millimetres. */
+const metresFrom = (from: number, to: number) =>
+  Array.from({ length: Math.ceil((to - from) / 1000) }, (_, i) => (Math.ceil(from / 1000) + i) * 1000)
+
+/** The mat's lines, each 1 m of the Home's frame, far enough around the Plan to fill any page. */
+export const gridOf = ({ left, top, width, height }: PlanBounds): string => {
+  const reach = 5 * Math.max(width, height)
+  return [
+    ...metresFrom(left - reach, left + width + reach).map(x => `M${x} ${-top - reach}V${height - top + reach}`),
+    ...metresFrom(-top - reach, height - top + reach).map(y => `M${left - reach} ${y}H${left + width + reach}`)
+  ].join('')
+}
