@@ -170,8 +170,16 @@ test('code outside the domain layer imports it and the geometry library through 
       '@/lib/geometry/plane.ts'
     ],
     [
+      ...issues(nodeBuiltinRule, 'node:fs'),
       ...issues(throughIndexMessage, '../domain/room.ts', '@/domain/room.ts'),
       ...issues(throughGeometryIndexMessage, './geometry/plane.ts', '@/lib/geometry/plane.ts')
     ]
   )
+})
+
+test('only a file that carries .server. in its name, or a test, imports Node built-ins', () => {
+  for (const path of ['src/lib/probe.ts', 'src/routes/probe.tsx', 'src/components/probe.tsx'])
+    assertIssues(path, ['node:fs'], issues(nodeBuiltinRule, 'node:fs'))
+  for (const path of ['src/lib/probe.server.ts', 'src/lib/probe.server.test.ts', 'src/routes/-probe.test.ts'])
+    assertIssues(path, ['node:fs'], [])
 })

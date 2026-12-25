@@ -72,6 +72,20 @@
       }
     },
     {
+      "files": ["src/**"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.server.ts", "src/**/*.test.ts"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    },
+    {
       "files": ["scripts/*.test.ts"],
       "rules": {
         "no-restricted-imports": [

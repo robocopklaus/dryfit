@@ -18,6 +18,27 @@ A hand check drives a page as a person would, with clicks and key presses, and r
 7. `curl` and `pnpm screenshot` load each page fresh. To see a 3D view draw again with what it kept from before, as a change to what it draws needs, reach its page by a link from another state of the same page, such as another Furnishing of its Room.
 8. To list the requests a page made, such as for a claim that none leaves its origin, read `performance.getEntriesByType('resource')` in the page: it holds up to 250 of the page's own requests, none a worker makes, while Claude in Chrome's network log records only from its first read.
 
+## Against the image
+
+The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, the migrations `src/server.ts` applies, and what the server logs. For any other check of a server route, such as `/seed`, `SEED_TOKEN=<token> pnpm screenshot <scratchpad>/<dir> --serve` is enough.
+
+Give the image a database and a container named after the ticket, as other agents share Postgres and Docker, and delete all three once done:
+
+```sh
+docker build -q -t dryfit-<ticket> .
+docker exec dryfit-db-1 createdb -U dryfit dryfit_<ticket>
+docker run -d --name dryfit-<ticket> -p 127.0.0.1:0:3000 -e SEED_TOKEN=<token> \
+  -e DATABASE_URL=postgres://dryfit:dryfit@host.docker.internal:5432/dryfit_<ticket> dryfit-<ticket>
+docker port dryfit-<ticket> 3000 # The address it serves on.
+docker logs dryfit-<ticket>
+
+docker rm -f dryfit-<ticket>
+docker exec dryfit-db-1 dropdb -U dryfit dryfit_<ticket>
+docker rmi dryfit-<ticket>
+```
+
+`SEED_TOKEN=<token> pnpm seed --to http://<address>` saves the sample Home there. `pnpm seed` without `--to` would save it into the dev database.
+
 ## Screenshots
 
 Plan the runs before taking any:
