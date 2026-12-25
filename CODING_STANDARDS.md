@@ -33,7 +33,7 @@ Outside the layers, code lives where it is used (`docs/adr/0003-colocation.md`).
 
 ## UI and text
 
-Colours, type, the mark and what each is for follow `docs/identity.md`; `src/styles.test.ts` keeps its colours and the tokens of `src/styles.css` the same.
+Colours, type, the mark and what each is for follow `docs/identity.md`; `src/styles.test.ts` keeps its colours and the tokens of `src/styles.css` the same. Its contrast test knows only the pairs listed there, so text or a focus ring on a ground it does not list yet, a translucent fill included, joins the list with the change that draws it.
 
 Render user-facing text via `m.<key>()` (Paraglide), with the key added to every `messages/{locale}.json` (base locale `en`). `pnpm check` enforces matching camelCase keys. Format a number shown to the user in the page's locale with `Intl.NumberFormat`; a unit it lacks, such as m², comes from a message key that takes the formatted number, such as `"{area} m²"`. A size in millimetres groups its digits only from five digits on (`useGrouping: 'min2'`), so a 1200 mm size reads `1200` in every locale.
 
