@@ -130,7 +130,7 @@ _Avoid_: Gap, spacing
 ## Viewing
 
 **Alignment**:
-How a mixed-reality headset lays a **Room** over the real one, found by touching two corners of its **Footprint** there. It belongs to that headset and that **Room**, whoever wears the headset, and is no part of the **Home**.
+Where a **Room** lies in the real one it models, as a mixed-reality headset knows it from two corners of its **Footprint** touched there. It belongs to that headset and that **Room**, whoever wears the headset, and is no part of the **Home**.
 _Avoid_: Calibration, registration, positioning
 
 ## Measuring
