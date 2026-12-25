@@ -1,18 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
-import { slugOf, wholeHomeSchema, type Room, type SavedRoom, type Storey, type WholeHome } from '../src/domain/index.ts'
-import { loadHome } from '../src/lib/db.server.ts'
-
-/** A value saved past the file of a Home: one that differs from the file's, or that the file lacks. */
-export interface SavedDifference {
-  /**
-   * Where the value lies in the file, such as `at storeys[1].rooms[3]`, or for one the file lacks, its Name, its
-   * Storey's for a Room, and the list it belongs in.
-   */
-  where: string
-  isOnlySaved: boolean
-  /** The saved value, in the shape the file holds it. */
-  saved: unknown
-}
+import { slugOf, type Home, type Room, type SavedRoom, type Storey, type WholeHome } from '../domain/index.ts'
+import type { SavedDifference } from './seed-result.ts'
 
 const differs = (path: string, saved: unknown): SavedDifference => ({ where: `at ${path}`, isOnlySaved: false, saved })
 
@@ -47,15 +35,12 @@ const storeyDifferences = (
 }
 
 /**
- * Validates a whole Home, then compares it with the Home saved under its name, if there is one, and returns each saved
- * value that differs from the file's or that the file lacks. Storeys and Rooms are matched by Name and compared exactly;
+ * Compares the whole Home a file holds with the Home saved under its name and returns each saved value that differs from
+ * the file's or that the file lacks. Storeys and Rooms are matched by Name and compared exactly;
  * what only the file holds is new. Products and Furnishings are not compared: as nothing but seeding saves them, the
  * file's replace them.
  */
-export const savedDifferences = async (input: unknown): Promise<SavedDifference[]> => {
-  const home = wholeHomeSchema.parse(input)
-  const saved = await loadHome(slugOf(home.name))
-  if (!saved) return []
+export const savedDifferences = (home: WholeHome, saved: Home): SavedDifference[] => {
   const slugs = home.storeys.map(({ name }) => slugOf(name))
   return [
     ...(saved.name === home.name ? [] : [differs('name', saved.name)]),

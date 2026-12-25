@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { productSchema } from '../src/domain/index.ts'
+import { readModels } from '../src/lib/product-models.server.ts'
 import { fetchIkeaModel } from './fetch-ikea-model.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
-import { readModels } from './product-models.ts'
 
 /** A model as IKEA's 3D viewer loads one: compressed with Draco and textured with WebP, 800 × 870 × 450 mm. */
 const model = new Uint8Array(await dracoWebpGlbOfBoxes([boxOfSize(800, 870, 450)]))
@@ -81,7 +82,7 @@ test('the entry from a link is a Product whose model, in the Home file’s direc
   )
 
   const product = productSchema.parse(entry)
-  const { models, issues } = await readModels([product], directory)
+  const { models, issues } = await readModels([product], path => readFile(join(directory, path)))
   assert.deepEqual(issues, [])
   assert.deepEqual(models, [readFileSync(join(directory, 'hemnes-sideboard-weiss-gebeizt-80628667.glb'))])
 })

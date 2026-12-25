@@ -7,10 +7,11 @@
  * at once.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { boxesOf, type Conflict, wholeHomeSchema } from '../src/domain/index.ts'
-import { readModels } from './product-models.ts'
+import { readModels } from '../src/lib/product-models.server.ts'
 
 const { positionals } = parseArgs({ allowPositionals: true })
 const files =
@@ -39,7 +40,8 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
     return [{ isWarning: false, path: [], message: String(error) }]
   }
   const { data: home, error } = wholeHomeSchema.safeParse(json)
-  const issues = home ? (await readModels(home.products ?? [], dirname(file))).issues : (error?.issues ?? [])
+  const readModel = (path: string) => readFile(resolve(dirname(file), path))
+  const issues = home ? (await readModels(home.products ?? [], readModel)).issues : (error?.issues ?? [])
   if (!home || issues.length > 0) return issues.map(({ path, message }) => ({ isWarning: false, path, message }))
   // Every Piece of a valid Home has a box, so the boxes `boxesOf` gives come in the order of the Pieces.
   return home.storeys.flatMap((storey, i) =>
