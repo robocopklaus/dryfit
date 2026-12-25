@@ -5,7 +5,7 @@ from fontTools.varLib import instancer
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.transformPen import TransformPen
-FONTS, OUT = sys.argv[1:3]
+FONTS, OUT = (sys.argv[1:3] + ["../fonts", "."])[:2] if len(sys.argv) > 2 else ("../fonts", ".")
 IMG = {'light': '/_blob/040e428e25552f2b14b4b9ecd8272551', 'dark': '/_blob/5dda996fca57bf1989aaf639c42120f4'}
 
 # ---- type as outlines

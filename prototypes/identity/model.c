@@ -70,8 +70,8 @@ static int hitB(V o,V d,double*tt,V*nn){double best=1e9;int id=-1;V bn=v(0,0,1);
  if(d.z<0){double a=(-.3-o.z)/d.z;if(a>1e-5&&a<best){best=a;id=-2;bn=v(0,0,1);}}
  *tt=best;*nn=bn;return id;}
 int main(int c,char**a){dark=!strcmp(a[1],"dark");int W=atoi(a[2]),H=atoi(a[3]),spp=atoi(a[4]),r0=atoi(a[5]),r1=atoi(a[6]);
- // then nine colours: desk, walls, their cut edge, base, floor, tape, tape where a Piece does not fit, card, chimney; `mat` lays the model on a cutting mat ruled each 500 mm, `ruler` makes its walls a folding ruler
- for(int i=0;i<9;i++)C[i]=hex(strtol(a[7+i],0,16));mat=c>16&&a[16][0]=='m';rul=c>16&&a[16][0]=='r';
+ // then nine colours: desk, walls, their cut edge, base, floor, tape, tape where a Piece does not fit, card, chimney; `mat` lays the model on a cutting mat ruled each 500 mm, `ruler` makes its walls a folding ruler, `mat-ruler` does both
+ for(int i=0;i<9;i++)C[i]=hex(strtol(a[7+i],0,16));mat=c>16&&strstr(a[16],"mat");rul=c>16&&strstr(a[16],"ruler");
  double Z=.8,k=.1;
  if(mat||rul)box(-60,-60,-.3,60,60,0,CORK);else box(-.75,-.75,-.3,6.75,5.75,0,CORK);
  if(rul){FILE*f=fopen("ruler.tex","rb");for(int i=0;i<8;i++){int wh[2];fread(wh,4,2,f);tw[i]=wh[0];thh[i]=wh[1];tx[i]=malloc(3*wh[0]*wh[1]);fread(tx[i],3,wh[0]*wh[1],f);}fclose(f);

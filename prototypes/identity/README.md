@@ -13,4 +13,9 @@ The second round gives **Model and tape** more colour and takes the **Folding ru
 - **Coloured card** (`Card*`): blue walls on a pink base, a marigold ground and violet tape.
 - **Folding ruler** (`RulerBoard`, `RulerRoom`, `RulerFigures`): the ruler lies as the Room's Walls, printed with their lengths and open at its Doors, and folds into a figure for each empty page.
 
-`colours.sh 2048 1216 80 ''` path-traces the second round's models from `model.c` in about a minute; it needs clang and Pillow, and first `rulertex.py <fonts>` for the ruler's print. The first round's `model-light.jpg` and `model-dark.jpg` come from an earlier `model.c`. `boards.py <fonts> <out>` writes the first round's artboards and `colours.py <fonts> <out>`, run after it, the second's, with the ruler's from `folding.py`; they need fonttools and, from Google Fonts, `Archivo.ttf`, `Familjen.ttf` (both variable) and `Barlow-SemiBold.ttf`.
+The third takes up the **Folding ruler**, the direction picked:
+
+- `RulerMotion`: nine segments of one length that turn only at their hinges, from `poses.py`. The ruler opens, lays out a room, shows an armchair block its door and folds into the D of DryFit; `shots/RulerMotion.png` shows its frames, which `filmtest.py` lays out as `film.html`.
+- `RulerMatBoard`, `RulerMatRoom`: the ruler on the cutting mat, so yellow is left for what is picked or measured.
+
+`colours.sh 2048 1216 80 ''` path-traces the second round's models from `model.c` in about a minute; it needs clang and Pillow, and first `rulertex.py <fonts>` for the ruler's print. The first round's `model-light.jpg` and `model-dark.jpg` come from an earlier `model.c`. `boards.py <fonts> <out>` writes the first round's artboards and `colours.py <fonts> <out>`, run after it, the second's, with the ruler's from `folding.py` and `motion.py`; they need fonttools and, from Google Fonts, `Archivo.ttf`, `Familjen.ttf` (both variable) and `Barlow-SemiBold.ttf`.

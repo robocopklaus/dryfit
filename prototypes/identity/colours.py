@@ -1,6 +1,6 @@
 """Writes the second round, Model and tape in three colourways: python3 colours.py <fonts dir> <out dir>, after boards.py."""
 import json
-import folding
+import folding, motion
 from boards import *
 BLOB = dict(mat='/_blob/f6415827371e7535e447a93601a76b85', stage='/_blob/3ffb7206abd6f04dfe24160e41a08a6a', card='/_blob/ca68fadb295cc353ad32f17a71ecf6d9')
 W = dict(
@@ -71,6 +71,13 @@ if __name__ == '__main__':
         print(k, 'contrast', low or 'all at least 4.5', '| swatches', [round(max(cr(c, '#ffffff'), cr(c, t['ink'])), 1) for c, _, _ in t['sw']])
     x = 3*1360
     idx['notes']['c3'] = dict(x=x, y=-240, text='Folding ruler', kind='title1', maxW=1280, page='colour')
-    for file, title, body, y, h, extra in (('RulerBoard', 'Folding ruler: identity, round two', folding.board('/_blob/88e57d6840b784868d6b9de4d6c92bb6', barrier), 0, 1060, {}), ('RulerRoom', 'Folding ruler: Room page, round two', folding.room(barrier), 1140, 800, {'expand': 'fill'}), ('RulerFigures', 'Folding ruler: empty pages', folding.figures(), 2020, 440, {})):
+    for file, title, body, y, h, extra in (('RulerBoard', 'Folding ruler: identity, round two', folding.board('/_blob/88e57d6840b784868d6b9de4d6c92bb6', barrier, 'yellow'), 0, 1060, {}), ('RulerRoom', 'Folding ruler: Room page, round two', folding.room(barrier, 'yellow'), 1140, 800, {'expand': 'fill'}), ('RulerFigures', 'Folding ruler: empty pages', folding.figures(), 2020, 440, {})):
         open(f'{OUT}/project/{file}.dc.html', 'w').write(doc(title, 'r', body, 1280, h)); idx['boards'][f'{file}.dc.html'] = dict(x=x, y=y, w=1280, h=h, title=title, page='colour', **extra); idx['order'].append(f'{file}.dc.html')
+    # the picked direction: its animation, and the ruler on yellow's rival ground
+    idx['pages'].append(dict(id='ruler', name='Folding ruler')); idx['launch']['page'] = 'ruler'
+    idx['notes'] |= {'m0': dict(x=0, y=-240, text='It moves', kind='title1', maxW=1280, page='ruler'), 'm1': dict(x=1360, y=-240, text='On the cutting mat', kind='title1', maxW=1280, page='ruler')}
+    open(f'{OUT}/project/RulerMotion.dc.html', 'w').write(motion.file())
+    idx['boards']['RulerMotion.dc.html'] = dict(x=0, y=0, w=1280, h=860, title='Folding ruler: animation', page='ruler', expand='fill', is_interactive=True); idx['order'].append('RulerMotion.dc.html')
+    for file, title, body, y, h, extra in (('RulerMatBoard', 'Folding ruler on the mat: identity', folding.board('/_blob/da57cb649ae05e0c5df0f1c321fe2fe8', barrier, 'mat'), 0, 1060, {}), ('RulerMatRoom', 'Folding ruler on the mat: Room page', folding.room(barrier, 'mat'), 1140, 800, {'expand': 'fill'})):
+        open(f'{OUT}/project/{file}.dc.html', 'w').write(doc(title, 'r', body, 1280, h)); idx['boards'][f'{file}.dc.html'] = dict(x=1360, y=y, w=1280, h=h, title=title, page='ruler', **extra); idx['order'].append(f'{file}.dc.html')
     json.dump(idx, open(p, 'w'), indent=1)
