@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { slugOf, type Home, type Room, type SavedRoom, type Storey, type WholeHome } from '../domain/index.ts'
-import type { SavedDifference } from './seed-result.ts'
+import type { SavedDifference } from './seed-result.server.ts'
 
 const differs = (path: string, saved: unknown): SavedDifference => ({ where: `at ${path}`, isOnlySaved: false, saved })
 
@@ -36,9 +36,8 @@ const storeyDifferences = (
 
 /**
  * Compares the whole Home a file holds with the Home saved under its name and returns each saved value that differs from
- * the file's or that the file lacks. Storeys and Rooms are matched by Name and compared exactly;
- * what only the file holds is new. Products and Furnishings are not compared: as nothing but seeding saves them, the
- * file's replace them.
+ * the file's or that the file lacks. Storeys and Rooms are matched by Name and compared exactly; what only the file holds
+ * is new. Products and Furnishings are not compared: as nothing but seeding saves them, the file's replace them.
  */
 export const savedDifferences = (home: WholeHome, saved: Home): SavedDifference[] => {
   const slugs = home.storeys.map(({ name }) => slugOf(name))

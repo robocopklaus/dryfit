@@ -1,16 +1,15 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { z } from 'zod'
 import { hasFurnishing, slugOf, wholeHomeSchema } from '../domain/index.ts'
 import { db, deleteHome, loadHome, saveFurnishing, saveHome, saveProduct, saveRoom, saveStorey } from './db.server.ts'
 import { type ReadModel, readModels } from './product-models.server.ts'
-import { savedDifferences } from './saved-differences.ts'
-import { modelField, type Page, type SeedAnswer, type SeedResult } from './seed-result.ts'
+import { savedDifferences } from './saved-differences.server.ts'
+import { modelField, type Page, type SeedAnswer, seedRequestSchema, type SeedResult } from './seed-result.server.ts'
 
 /**
  * Validates a whole Home and its Products' models, then saves it with its Products, their models and its Furnishings in
- * place of any Home saved under its name and returns every page it has. An invalid Home or model comes back with every
- * issue, and, unless it should replace what is saved, a saved value that differs from the Home's or that it lacks with
- * where it lies; a Home the database refuses throws. Each of these saves nothing.
+ * place of any Home saved under its name, and returns every page it has. Nothing is saved, and the result says why, when
+ * the Home or a model is invalid or, unless it should replace it, when what is saved holds a value that differs from the
+ * Home's or that the Home lacks. A Home the database refuses throws, saving nothing either.
  *
  * The Home's page comes first, then the same cut away above each Storey but the highest, lowest first, and, when one of
  * its Rooms has a Furnishing, the same furnished. Then come each Storey's page in 3D, with its Plan and, when one of its
@@ -85,9 +84,6 @@ export const seedHome = async (input: unknown, readModel: ReadModel, shouldRepla
   return { outcome: 'saved', pages }
 }
 
-/** The fields of a request to seed; each model is a file of its own, named after its Product's path as `modelField` does. */
-const requestSchema = z.object({ home: z.string(), replace: z.literal('true').optional() })
-
 const statuses: Record<SeedAnswer['outcome'], number> = {
   saved: 200,
   invalid: 422,
@@ -110,7 +106,7 @@ export const answerSeed = async (request: Request, token: string | undefined): P
   if (!timingSafeEqual(digest(request.headers.get('authorization') ?? ''), digest(`Bearer ${token}`)))
     return answer({ outcome: 'wrongToken' })
   const form = await request.formData()
-  const { home, replace } = requestSchema.parse(Object.fromEntries(form))
+  const { home, replace } = seedRequestSchema.parse(Object.fromEntries(form))
   const readModel: ReadModel = async path => {
     const model = form.get(modelField(path))
     if (!(model instanceof File)) throw new Error(`The request holds no model ${path}`)

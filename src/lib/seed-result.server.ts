@@ -50,5 +50,11 @@ export const seedAnswerSchema = z.discriminatedUnion('outcome', [
 
 export type SeedAnswer = z.infer<typeof seedAnswerSchema>
 
-/** The field of a request to `/seed` that holds the model at the path a Product gives. */
-export const modelField = (path: string): string => `model:${path}`
+/** The fields of a request to `/seed` beside its models, each of which is a file in the field `modelField` names. */
+export const seedRequestSchema = z.object({ home: z.string(), replace: z.literal('true').optional() })
+
+/**
+ * The field of a request to `/seed` that holds the model at the path a Product gives. The path is encoded, as a form
+ * escapes some characters of a field's name without a way to tell them from the same escape in the name itself.
+ */
+export const modelField = (path: string): string => `model:${Buffer.from(path).toString('base64url')}`

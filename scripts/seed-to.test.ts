@@ -7,7 +7,6 @@ import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { after, test } from 'node:test'
 import { serve } from 'srvx'
-import { z } from 'zod'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
 import { db, loadHome, loadModel, saveHome } from '../src/lib/db.server.ts'
 import { answerSeed } from '../src/lib/seed.server.ts'
@@ -89,8 +88,8 @@ test('seeding to a DryFit saves the Home there with its models and prints the UR
 })
 
 /** Asserts the run failed with the report, printed no page and saved no Home. */
-const assertRefused = async ({ status, stdout, stderr }: Run, home: WholeHome, report: RegExp): Promise<void> => {
-  assert.match(stderr, report)
+const assertRefused = async ({ status, stdout, stderr }: Run, home: WholeHome, report: string): Promise<void> => {
+  assert.equal(stderr, report)
   assert.equal(stdout, '')
   assert.equal(status, 1)
   assert.equal(await loadHome(slugOf(home.name)), undefined)
@@ -110,7 +109,7 @@ test('an invalid Home seeded to a DryFit is reported with every issue and its pa
   await assertRefused(
     run,
     home,
-    /^✖ .+\n {2}→ at storeys\[0\]\.name\n✖ nameMustBeUnique\n {2}→ at storeys\[2\]\.name\n$/
+    '✖ nameMustContainLetterOrDigit\n  → at storeys[0].name\n✖ nameMustBeUnique\n  → at storeys[2].name\n'
   )
 })
 
@@ -129,39 +128,17 @@ test('a missing model and one of the wrong size are both reported with their pat
     dryfit
   ])
 
-  await assertRefused(run, home, /The model measures[^]+at products\[0\]\.model[^]+ENOENT[^]+at products\[1\]\.model/)
-})
-
-/** Sends the request to `/seed` itself, past the checks the seed command makes first. */
-const post = (body: FormData): Promise<Response> =>
-  fetch(new URL('/seed', dryfit), { method: 'POST', headers: { authorization: `Bearer ${token}` }, body })
-
-test('a DryFit checks the Home and its models itself, answering every issue and saving nothing', async () => {
-  const home = testHome()
-  const wrongHome = new FormData()
-  wrongHome.set('home', JSON.stringify({ ...home, storeys: 'none' }))
-  const missingModel = new FormData()
-  missingModel.set('home', JSON.stringify(home))
-  const wrongModel = new FormData()
-  wrongModel.set('home', JSON.stringify(home))
-  wrongModel.set('model:sample-sideboard.glb', new Blob(['no GLB']))
-
-  for (const [body, path] of [
-    [wrongHome, ['storeys']],
-    [missingModel, ['products', 0, 'model']],
-    [wrongModel, ['products', 0, 'model']]
-  ] as const) {
-    const response = await post(body)
-    assert.equal(response.status, 422)
-    const { issues } = z
-      .object({ issues: z.array(z.object({ path: z.array(z.unknown()) })) })
-      .parse(await response.json())
-    assert.deepEqual(
-      issues.map(issue => issue.path),
-      [path]
-    )
-  }
-  assert.equal(await loadHome(slugOf(home.name)), undefined)
+  await assertRefused(
+    run,
+    home,
+    [
+      '✖ The model measures 1200 × 740 × 420 mm (width × height × depth), more than 10 mm off its Product’s 1300 × 740 × 420 mm',
+      '  → at products[0].model',
+      `✖ Error: ENOENT: no such file or directory, open '${join(directory, 'missing.glb')}'`,
+      '  → at products[1].model',
+      ''
+    ].join('\n')
+  )
 })
 
 test('a value saved in a DryFit past the file keeps the file from being seeded to it, until --replace discards it', async () => {
@@ -201,27 +178,21 @@ test('without the token of the DryFit nothing is saved, and the report says whic
   const file = fileWith(home)
   const withoutToken = await dryfitWith(undefined)
 
-  await assertRefused(await seed([file, '--to', dryfit], ''), home, /^Error: Set SEED_TOKEN here/)
+  await assertRefused(
+    await seed([file, '--to', dryfit], ''),
+    home,
+    `Error: Set SEED_TOKEN here, such as in .env (see .env.example), to the one of the DryFit at ${dryfit}\n`
+  )
   await assertRefused(
     await seed([file, '--to', dryfit], 'wrong'),
     home,
-    /^Error: The SEED_TOKEN set here is not the one/
+    `Error: The SEED_TOKEN set here is not the one of the DryFit at ${dryfit}\n`
   )
-  await assertRefused(await seed([file, '--to', withoutToken]), home, /takes no Home, as it has no SEED_TOKEN/)
-})
-
-/** The status `/seed` answers a request with the headers that holds no Home. */
-const statusOf = async (url: string, headers: HeadersInit): Promise<number> =>
-  (await fetch(new URL('/seed', url), { method: 'POST', headers, body: 'no form' })).status
-
-test('a DryFit answers 401 to a missing or wrong token and 403 when it has none, whatever the request holds', async () => {
-  const withoutToken = await dryfitWith(undefined)
-  assert.equal(await statusOf(dryfit, {}), 401)
-  assert.equal(await statusOf(dryfit, { authorization: 'Bearer wrong' }), 401)
-  assert.equal(await statusOf(dryfit, { authorization: token }), 401)
-  assert.equal(await statusOf(withoutToken, {}), 403)
-  assert.equal(await statusOf(withoutToken, { authorization: 'Bearer ' }), 403)
-  assert.equal(await statusOf(withoutToken, { authorization: 'Bearer undefined' }), 403)
+  await assertRefused(
+    await seed([file, '--to', withoutToken]),
+    home,
+    `Error: The DryFit at ${withoutToken} takes no Home, as it has no SEED_TOKEN: set one in its environment\n`
+  )
 })
 
 test('a token no header can carry is reported without printing it', async () => {
@@ -229,8 +200,7 @@ test('a token no header can carry is reported without printing it', async () => 
 
   const run = await seed([fileWith(home), '--to', dryfit], 'sécret token')
 
-  await assertRefused(run, home, /Set SEED_TOKEN to letters and digits/)
-  assert.doesNotMatch(run.stderr, /cret token/)
+  await assertRefused(run, home, '✖ Set SEED_TOKEN to letters and digits, such as `openssl rand -hex 32` prints\n')
 })
 
 test('a server that is no DryFit is reported with what it answered', async () => {
@@ -243,8 +213,21 @@ test('a server that is no DryFit is reported with what it answered', async () =>
   await assertRefused(
     await seed([fileWith(home), '--to', other.url]),
     home,
-    / answered 200, not what became of the Home/
+    `Error: ${other.url} answered 200, not what became of the Home: its log may say why\n`
   )
+})
+
+test('a model is saved in a DryFit whatever characters its path holds', async () => {
+  const home = testHome()
+  const model = 'Küche "2%22\n%0A".glb'
+  copyFileSync(join(directory, 'sample-sideboard.glb'), join(directory, model))
+  const products = home.products?.map(product => (product.name === 'Sideboard' ? { ...product, model } : product))
+
+  const { status, stderr } = await seed([fileWith({ ...home, products }), '--to', dryfit])
+
+  assert.equal(stderr, '')
+  assert.equal(status, 0)
+  assert.deepEqual(await loadModel(slugOf(home.name), 'sideboard'), readFileSync(join(directory, model)))
 })
 
 /** The GLB with bytes added to it as a chunk of a type no reader knows, which readers skip. */

@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { wholeHomeSchema } from '../src/domain/index.ts'
 import { type ReadModel, readModels } from '../src/lib/product-models.server.ts'
-import { modelField, seedAnswerSchema, type SeedResult } from '../src/lib/seed-result.ts'
+import { modelField, seedAnswerSchema, type SeedResult } from '../src/lib/seed-result.server.ts'
 import { readSeedToken } from '../src/lib/seed-token.server.ts'
 import { sampleHome } from './sample-home.ts'
 
