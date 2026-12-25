@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { colourSchema } from './colour.ts'
 import { letterOrDigit } from './name.ts'
 import type { Room } from './room.ts'
+import { length } from './tolerance.ts'
 
 /** A Finish: its colour and, optionally, what it is called, such as light oak parquet. */
 export const finishSchema = z.strictObject({
@@ -12,8 +13,26 @@ export const finishSchema = z.strictObject({
 
 export type Finish = z.infer<typeof finishSchema>
 
+/**
+ * The boards or tiles a surface is laid with, and the size of one: `length` runs along the edge their rows start at,
+ * boards with their ends offset from row to row, tiles in a straight grid.
+ */
+const laidWithSchema = z.strictObject({ kind: z.enum(['boards', 'tiles']), length, width: length })
+
+export type LaidWith = z.infer<typeof laidWithSchema>
+
+/** A Wall's Finish: its boards or tiles run level, their rows starting at the Floor. */
+export const wallFinishSchema = finishSchema.extend({ laidWith: laidWithSchema.optional() })
+
+export type WallFinish = z.infer<typeof wallFinishSchema>
+
+/** A Floor's Finish: its boards or tiles run along an edge of the Footprint, named by its index. */
+export const floorFinishSchema = finishSchema.extend({ laidWith: laidWithSchema.extend({ along: z.int() }).optional() })
+
+export type FloorFinish = z.infer<typeof floorFinishSchema>
+
 /** By edge of the Footprint, the Finish of the Wall above it: its own, or else the one for all Walls. */
-export const wallFinishesOf = ({ edges, wallFinish }: Pick<Room, 'edges' | 'wallFinish'>): (Finish | undefined)[] =>
+export const wallFinishesOf = ({ edges, wallFinish }: Pick<Room, 'edges' | 'wallFinish'>): (WallFinish | undefined)[] =>
   edges.map(edge => (edge.kind === 'wall' ? (edge.finish ?? wallFinish) : undefined))
 
 /** What a Room's Finishes are called, by the surfaces that show them. */

@@ -258,6 +258,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'isCutToCeiling',
     'isFootprintMeasured',
     'isMeasured',
+    'laidWith',
     'model',
     'railing',
     'sides',

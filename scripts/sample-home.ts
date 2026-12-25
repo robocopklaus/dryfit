@@ -21,7 +21,7 @@ import {
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
  * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
- * Study's Finishes. The Storey's and the Home's pages show each Room's first Furnishing by Name, so one added to a furnished
+ * Study's and the Kitchen's Finishes. The Storey's and the Home's pages show each Room's first Furnishing by Name, so one added to a furnished
  * Room takes a Name that sorts after the others', which keeps those pages as they are.
  */
 export const sampleHome: WholeHome = {
@@ -34,7 +34,29 @@ export const sampleHome: WholeHome = {
       name: 'Ground floor',
       elevation: 0,
       rooms: [
-        { ...kitchen, furnishings: [pantry, smallTable, tightPantry] },
+        {
+          ...kitchen,
+          floorFinish: {
+            colour: '#b8b4aa',
+            description: 'Stone tiles',
+            laidWith: { kind: 'tiles', length: 600, width: 600, along: 0 }
+          },
+          // Its Wall with the Door, which a 3D view shows from where its camera starts.
+          edges: [
+            wall,
+            wall,
+            {
+              kind: 'wall',
+              finish: {
+                colour: '#f2f2ee',
+                description: 'White tiles',
+                laidWith: { kind: 'tiles', length: 600, width: 300 }
+              }
+            },
+            wall
+          ],
+          furnishings: [pantry, smallTable, tightPantry]
+        },
         { ...coveredBalcony, furnishings: [bench] },
         { ...livingRoom, furnishings: [stoveShelf, summerSeating] },
         kitchenDiner
@@ -46,7 +68,7 @@ export const sampleHome: WholeHome = {
       rooms: [
         {
           ...atticStudy,
-          floorFinish: lightOak,
+          floorFinish: { ...lightOak, laidWith: { kind: 'boards', length: 2200, width: 180, along: 0 } },
           wallFinish: whitePaint,
           ceilingFinish: whitePaint,
           edges: [wall, wall, wall, { kind: 'wall', finish: sageGreenPaint }],

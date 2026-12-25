@@ -1,5 +1,5 @@
 export { type Distance, distancesOf } from './distance.ts'
-export { type Finish, finishDescriptionsOf } from './finish.ts'
+export { type Finish, finishDescriptionsOf, type FloorFinish, type LaidWith, type WallFinish } from './finish.ts'
 export { type Fixture, fixtureEdgesShowingLength, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
 export {
@@ -29,5 +29,5 @@ export {
   type Storey
 } from './storey.ts'
 export { stretchesOf } from './stretch.ts'
-export { surfacesOf, type Surface } from './surface.ts'
+export { type LaidInPlace, surfacesOf, type Surface } from './surface.ts'
 export { hasUnmeasuredSizeOnPlan, unmeasuredSizesOf } from './unmeasured.ts'

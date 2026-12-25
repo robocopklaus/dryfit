@@ -11,11 +11,17 @@ import {
   type Point3,
   type Segment
 } from '../lib/geometry/index.ts'
-import { type Finish, wallFinishesOf } from './finish.ts'
+import { type Finish, type LaidWith, wallFinishesOf } from './finish.ts'
 import type { Fixture } from './fixture.ts'
 import { bottomOf, topOf, type WallOpening } from './opening.ts'
 import type { Room } from './room.ts'
 import { tolerance } from './tolerance.ts'
+
+/** The boards or tiles a surface is laid with, in place on it. */
+export interface LaidInPlace extends LaidWith {
+  /** The edge their rows start at, at its first corner, in the frame of the surface's corners. */
+  edge: [Point3, Point3]
+}
 
 /** A surface of a Room, or the ground at a Home's Ground level, as a viewer sees it. */
 export interface Surface {
@@ -23,6 +29,8 @@ export interface Surface {
   term: 'floor' | 'wall' | 'ceiling' | 'fixture' | 'railing' | 'groundLevel'
   /** The colour of the surface's Finish, if it has one. */
   colour?: string
+  /** What the surface is laid with, if its Finish says so. */
+  laidWith?: LaidInPlace
   /**
    * Corners in millimetres, x and y as in the Footprint, z up from the Floor or, in the Home's frame, from the Home's
    * reference level, counterclockwise seen from inside the Room, or the ground from above.
@@ -38,6 +46,18 @@ export interface Surface {
 /** The surfaces in the Finish's colour, or as they are without one. */
 const finished = (surfaces: Surface[], finish: Finish | undefined): Surface[] =>
   finish ? surfaces.map(surface => ({ ...surface, colour: finish.colour })) : surfaces
+
+/** What a Finish lays from the edge, nothing from one that is missing or of no length. */
+const laidFrom = (edge: Segment | undefined, laidWith: LaidWith | undefined): Pick<Surface, 'laidWith'> => {
+  if (!edge || segmentLength(edge) === 0 || !laidWith) return {}
+  const { kind, length, width } = laidWith
+  const [a, b] = edge
+  const start: LaidInPlace['edge'] = [
+    [...a, 0],
+    [...b, 0]
+  ]
+  return { laidWith: { kind, length, width, edge: start } }
+}
 
 /**
  * The hole an Opening leaves in the Wall above the edge, its top sloping where a Window's does, running the other way
@@ -84,7 +104,8 @@ const fixtureSurfaces = (fixture: Fixture, ceiling: Point3[][]): Surface[] => {
  * Tolerance above its highest corner or below its lowest. Each Opening is a hole in its Wall or its Ceiling face as
  * measured, so it may reach as far beyond the surface as the Tolerance lets it. A loaded Room is not validated again
  * (ADR 0002), so this reads any Room without throwing, though one today's criteria reject may look odd: an Opening
- * whose Wall or face is missing leaves no hole, and a Footprint edge of no length gets no Wall or Railing.
+ * whose Wall or face is missing leaves no hole, a Floor laid along an edge that is missing or of no length shows its
+ * colour alone, and a Footprint edge of no length gets no Wall or Railing.
  */
 export const surfacesOf = ({
   footprint,
@@ -106,7 +127,9 @@ export const surfacesOf = ({
     const holes = openings.flatMap(opening =>
       'face' in opening || opening.edge !== i ? [] : [inward(holeIn(edge, opening))]
     )
-    return finished([{ term: 'wall', corners: inward([[...b, 0], [...a, 0], ...top]), holes }], wallFinishes[i])
+    const finish = wallFinishes[i]
+    const corners = inward([[...b, 0], [...a, 0], ...top])
+    return finished([{ term: 'wall', corners, holes, ...laidFrom(edge, finish?.laidWith) }], finish)
   })
   const railings = segmentsOf(footprint).flatMap(([a, b], i): Surface[] => {
     const edge = edges[i]
@@ -119,7 +142,13 @@ export const surfacesOf = ({
     ]
     return [{ term: 'railing', corners: inward(corners), holes: [] }]
   })
-  const floor: Surface = { term: 'floor', corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])), holes: [] }
+  const laidOnFloor = floorFinish?.laidWith
+  const floor: Surface = {
+    term: 'floor',
+    corners: inward(footprint.map(([x, y]): Point3 => [x, y, 0])),
+    holes: [],
+    ...(laidOnFloor && laidFrom(segmentsOf(footprint)[laidOnFloor.along], laidOnFloor))
+  }
   const ceilingSurfaces = [
     // A Ceiling face faces down, so it runs clockwise seen from above, and its holes counterclockwise.
     ...ceiling.map((corners, i): Surface => {

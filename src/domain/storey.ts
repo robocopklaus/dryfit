@@ -31,16 +31,24 @@ export interface Storey extends z.infer<typeof storeySchema> {
   rooms: SavedRoom[]
 }
 
+/** The point raised by the elevation. */
+const raisedPoint = ([x, y, height]: Point3, elevation: number): Point3 => [x, y, height + elevation]
+
 /** The points raised by the elevation. */
-const raised = (points: Point3[], elevation: number): Point3[] =>
-  points.map(([x, y, height]): Point3 => [x, y, height + elevation])
+const raised = (points: Point3[], elevation: number): Point3[] => points.map(point => raisedPoint(point, elevation))
 
 /** The surfaces of the Storey's Rooms in the Home's frame, z up from the Home's reference level: raised by its elevation. */
 export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] =>
-  rooms.flatMap(surfacesOf).map(surface => ({
+  rooms.flatMap(surfacesOf).map(({ laidWith, ...surface }) => ({
     ...surface,
     corners: raised(surface.corners, elevation),
-    holes: surface.holes.map(hole => raised(hole, elevation))
+    holes: surface.holes.map(hole => raised(hole, elevation)),
+    ...(laidWith && {
+      laidWith: {
+        ...laidWith,
+        edge: [raisedPoint(laidWith.edge[0], elevation), raisedPoint(laidWith.edge[1], elevation)]
+      }
+    })
   }))
 
 /** Whether one of the Rooms has a Furnishing, so they show furnished otherwise than empty. */
