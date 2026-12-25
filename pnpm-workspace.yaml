@@ -1,4 +1,7 @@
 saveExact: true
+# Without this, `pnpm add` of a version younger than a day exempts it from the release-age policy in this file, which CI
+# rejects.
+minimumReleaseAgeStrict: true
 allowBuilds:
   simple-git-hooks: false
   esbuild: false
