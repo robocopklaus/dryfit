@@ -55,7 +55,8 @@ export interface Browser {
   evaluate: (expression: string) => Promise<unknown>
   /**
    * Sends a command of the DevTools protocol, for what no other function here does, such as `CSS.getPlatformFontsForNode`
-   * for the fonts a text is drawn in, and resolves to its result. Throws without one after 30 s.
+   * for the fonts a text is drawn in, and resolves to its result. Throws on an error, or without a result after 30 s;
+   * the events a command turns on go unread.
    */
   send: (method: string, params?: object) => Promise<unknown>
   /** Saves an image of the page's window as a PNG. */
