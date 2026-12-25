@@ -1,135 +1,111 @@
 /**
- * `pnpm seed [file] [--replace]`: saves the Home in the JSON file, or without one the sample Home, in place of any Home
- * saved under its name, with its Products' models, and prints the path and name of each of its pages. A model's path
- * resolves against the file's directory, or for the sample Home against `scripts/`. An invalid Home, or one whose model
- * is missing, is no GLB or does not measure its Product, is reported with every issue and its path. A file is first
- * compared with the saved Home: without --replace, a saved value that differs from the file's or that the file lacks is
- * reported with where it lies and its saved value instead, and nothing is saved.
+ * `pnpm seed [file] [--replace] [--to <url>]`: saves the Home in the JSON file, or without one the sample Home, in place
+ * of any Home saved under its name, with its Products' models, and prints the path and name of each of its pages. A
+ * model's path resolves against the file's directory, or for the sample Home against `scripts/`. An invalid Home, or one
+ * whose model is missing, is no GLB or does not measure its Product, is reported with every issue and its path. A file
+ * is first compared with the saved Home: without --replace, a saved value that differs from the file's or that the file
+ * lacks is reported with where it lies and its saved value instead, and nothing is saved. With --to it does all this in
+ * the DryFit at the URL, given the SEED_TOKEN set there, and prints each page's URL in place of its path.
  */
 import { readFileSync } from 'node:fs'
-import { dirname } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { hasFurnishing, slugOf, wholeHomeSchema } from '../src/domain/index.ts'
-import {
-  db,
-  deleteHome,
-  loadHome,
-  saveFurnishing,
-  saveHome,
-  saveProduct,
-  saveRoom,
-  saveStorey
-} from '../src/lib/db.server.ts'
-import { readModels } from './product-models.ts'
-import { savedDifferences } from './saved-differences.ts'
+import { wholeHomeSchema } from '../src/domain/index.ts'
+import { type ReadModel, readModels } from '../src/lib/product-models.server.ts'
+import { modelField, seedAnswerSchema, type SeedResult } from '../src/lib/seed-result.server.ts'
+import { readSeedToken } from '../src/lib/seed-token.server.ts'
 import { sampleHome } from './sample-home.ts'
 
-interface Page {
-  /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
-   * ` furnished` when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts
-   * away the Storeys above that one, and ` with ` and a Furnishing's name at the end when a Room's page shows that
-   * Furnishing, then ` piece ` and a Piece's number when that Piece is picked on its Plan.
-   */
-  name: string
-  path: string
+/** Seeds the Home into the database `DATABASE_URL` names. */
+const seedHere = async (home: unknown, readModel: ReadModel, shouldReplace: boolean): Promise<SeedResult> => {
+  // Imported here, as they need DATABASE_URL, which seeding into another DryFit does not.
+  const { db } = await import('../src/lib/db.server.ts')
+  const { seedHome } = await import('../src/lib/seed.server.ts')
+  try {
+    return await seedHome(home, readModel, shouldReplace)
+  } finally {
+    await db.$client.end()
+  }
 }
 
-/**
- * Validates a whole Home and its Products' models, read from the directory, then saves it with its Products, their
- * models and its Furnishings in place of any Home saved under its name and returns the path of every page it has: its
- * own, its Storeys' and their Rooms'. An invalid Home or model throws with every issue, one the database refuses throws
- * as well, and either saves nothing. The Home's page comes first, then the same cut away above each Storey but the
- * highest, lowest first, and, when one of its Rooms has a Furnishing, the same furnished. Then come each Storey's page
- * in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its Rooms', each in 3D
- * and with its Plan, both empty and then with each of its Furnishings, followed by the Plan with that one's last Piece
- * picked.
- */
-const seedHome = async (input: unknown, directory: string): Promise<Page[]> => {
-  const home = wholeHomeSchema.parse(input)
-  const products = home.products ?? []
-  const { models, issues } = await readModels(products, directory)
-  if (issues.length > 0) throw new z.ZodError(issues)
-  const homeSlug = slugOf(home.name)
-  const homePath = `/homes/${homeSlug}`
-  const pages: Page[] = [
-    { name: home.name, path: homePath },
-    // Cut away above the highest Storey, the Home shows whole, as on its own page.
-    ...home.storeys
-      .toSorted((a, b) => a.elevation - b.elevation)
-      .slice(0, -1)
-      .map(({ name }) => ({ name: `${home.name} up to ${name}`, path: `${homePath}?upTo=${slugOf(name)}` })),
-    ...(hasFurnishing(home.storeys.flatMap(storey => storey.rooms))
-      ? [{ name: `${home.name} furnished`, path: `${homePath}?furnished=true` }]
-      : [])
-  ]
-  const saved = await loadHome(homeSlug)
-  await db.transaction(async executor => {
-    if (saved) await deleteHome(saved.id, executor)
-    const homeId = await saveHome({ name: home.name, groundLevel: home.groundLevel }, executor)
-    // The Home is saved anew, so an id the file gives a Product, Room or Furnishing names nothing saved.
-    for (const [i, product] of products.entries())
-      await saveProduct(homeId, { ...product, id: undefined }, models[i], executor)
-    for (const { rooms, ...storey } of home.storeys) {
-      const storeyId = await saveStorey(homeId, storey, executor)
-      const storeyPath = `${homePath}/storeys/${slugOf(storey.name)}`
-      pages.push(
-        { name: storey.name, path: storeyPath },
-        { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
-      )
-      if (hasFurnishing(rooms))
-        pages.push(
-          { name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` },
-          { name: `${storey.name} plan furnished`, path: `${storeyPath}?view=plan&furnished=true` }
-        )
-      for (const room of rooms) {
-        const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
-        const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
-        pages.push({ name: room.name, path: roomPath }, { name: `${room.name} plan`, path: `${roomPath}?view=plan` })
-        for (const furnishing of room.furnishings ?? []) {
-          await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
-          const furnishingSlug = slugOf(furnishing.name)
-          pages.push(
-            { name: `${room.name} with ${furnishing.name}`, path: `${roomPath}?furnishing=${furnishingSlug}` },
-            {
-              name: `${room.name} plan with ${furnishing.name}`,
-              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}`
-            }
-          )
-          const last = furnishing.pieces.length
-          if (last > 0)
-            pages.push({
-              name: `${room.name} plan with ${furnishing.name} piece ${last}`,
-              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
-            })
-        }
-      }
-    }
+/** Seeds the Home into the DryFit at the URL, which gets no request for a Home or model that is invalid. */
+const seedTo = async (
+  url: string,
+  home: unknown,
+  readModel: ReadModel,
+  shouldReplace: boolean
+): Promise<SeedResult> => {
+  const token = readSeedToken()
+  if (token === undefined)
+    throw new Error(`Set SEED_TOKEN here, such as in .env (see .env.example), to the one of the DryFit at ${url}`)
+  const parsed = wholeHomeSchema.safeParse(home)
+  if (!parsed.success) return { outcome: 'invalid', issues: parsed.error.issues }
+  const products = parsed.data.products ?? []
+  const { models, issues } = await readModels(products, readModel)
+  if (issues.length > 0) return { outcome: 'invalid', issues }
+  const body = new FormData()
+  body.set('home', JSON.stringify(home))
+  if (shouldReplace) body.set('replace', 'true')
+  for (const [i, { model }] of products.entries()) {
+    const bytes = models[i]
+    if (model !== undefined && bytes) body.set(modelField(model), new Blob([bytes]))
+  }
+  const response = await fetch(new URL('/seed', url), {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}` },
+    body,
+    // A redirect, such as from http to https, would turn the request into a GET.
+    redirect: 'error'
   })
-  return pages
+  const { data: answer } = seedAnswerSchema.safeParse(await response.json().catch(() => undefined))
+  if (!answer) throw new Error(`${url} answered ${response.status}, not what became of the Home: its log may say why`)
+  if (answer.outcome === 'noTokenSet')
+    throw new Error(`The DryFit at ${url} takes no Home, as it has no SEED_TOKEN: set one in its environment`)
+  if (answer.outcome === 'wrongToken') throw new Error(`The SEED_TOKEN set here is not the one of the DryFit at ${url}`)
+  if (answer.outcome !== 'saved') return answer
+  return { ...answer, pages: answer.pages.map(({ name, path }) => ({ name, path: new URL(path, url).href })) }
 }
 
-try {
-  const { positionals, values } = parseArgs({ allowPositionals: true, options: { replace: { type: 'boolean' } } })
-  const [file] = z.array(z.string().min(1)).max(1).parse(positionals)
-  const home: unknown = file === undefined ? sampleHome : JSON.parse(readFileSync(file, 'utf8'))
-  const differences = file === undefined || values.replace ? [] : await savedDifferences(home)
-  for (const { where, isOnlySaved, saved } of differences)
+/** Prints each page of the saved Home, or why it was not saved, failing the run. */
+const report = (result: SeedResult): void => {
+  if (result.outcome === 'saved') {
+    for (const { path, name } of result.pages) console.log(`${path} ${name}`)
+    return
+  }
+  process.exitCode = 1
+  if (result.outcome === 'invalid') {
+    console.error(z.prettifyError(result))
+    return
+  }
+  for (const { where, isOnlySaved, saved } of result.differences)
     console.error(
       `✖ ${isOnlySaved ? 'Only saved' : 'The saved value differs'}\n  → ${where}\n  saved: ${JSON.stringify(saved)}`
     )
-  if (differences.length > 0) {
-    console.error('Copy each saved value into the file, or seed with --replace to discard it.')
-    process.exitCode = 1
-  } else
-    for (const { path, name } of await seedHome(home, file === undefined ? import.meta.dirname : dirname(file)))
-      console.log(`${path} ${name}`)
+  console.error('Copy each saved value into the file, or seed with --replace to discard it.')
+}
+
+try {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    options: { replace: { type: 'boolean', default: false }, to: { type: 'string' } }
+  })
+  const [file] = z.array(z.string().min(1)).max(1).parse(positionals)
+  const to = z
+    .url({ protocol: /^https?$/, error: '--to takes the URL of a DryFit' })
+    .optional()
+    .parse(values.to)
+  const home: unknown = file === undefined ? sampleHome : JSON.parse(readFileSync(file, 'utf8'))
+  const directory = file === undefined ? import.meta.dirname : dirname(file)
+  const readModel: ReadModel = path => readFile(resolve(directory, path))
+  const shouldReplace = file === undefined || values.replace
+  report(
+    await (to === undefined ? seedHere(home, readModel, shouldReplace) : seedTo(to, home, readModel, shouldReplace))
+  )
 } catch (error) {
   console.error(error instanceof z.ZodError ? z.prettifyError(error) : String(error))
-  // A failed query hides why, such as a database that is down, in its cause.
+  // A failed query or request hides why, such as a database or DryFit that is down, in its cause.
   if (error instanceof Error && error.cause !== undefined) console.error(error.cause)
   process.exitCode = 1
-} finally {
-  await db.$client.end()
 }

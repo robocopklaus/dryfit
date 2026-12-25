@@ -1,10 +1,8 @@
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
 import { getBounds, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions'
 import draco3d from 'draco3dgltf'
 import type { z } from 'zod'
-import type { Product } from '../src/domain/index.ts'
+import type { Product } from '../domain/index.ts'
 
 /**
  * How far a model may measure off its Product, in millimetres: makers round their sizes by a few, while a model in
@@ -50,17 +48,20 @@ export const measureModel = async (bytes: Uint8Array): Promise<ModelSize> => {
   return { width, height, depth }
 }
 
+/** Reads a model's bytes by the path its Product gives, failing on one that is missing. */
+export type ReadModel = (path: string) => Promise<Uint8Array<ArrayBuffer>>
+
 /**
- * Reads the model of each Product, resolving its path against the directory, and checks it is a GLB, compressed or
- * not, whose bounds measure the Product's width along x, height along y and depth along z within 10 mm.
+ * Reads the model of each Product and checks it is a GLB, compressed or not, whose bounds measure the Product's width
+ * along x, height along y and depth along z within 10 mm.
  */
-export const readModels = async (products: Product[], directory: string): Promise<ProductModels> => {
+export const readModels = async (products: Product[], readModel: ReadModel): Promise<ProductModels> => {
   // For each Product, its model's bytes, or what is wrong with them.
   const results = await Promise.all(
     products.map(async ({ model, width, height, depth }): Promise<Uint8Array<ArrayBuffer> | string | undefined> => {
       if (model === undefined) return undefined
       try {
-        const bytes = await readFile(resolve(directory, model))
+        const bytes = await readModel(model)
         const size = await measureModel(bytes)
         const measured = [size.width, size.height, size.depth]
         const expected = [width, height, depth]

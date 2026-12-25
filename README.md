@@ -29,7 +29,7 @@ pnpm save home <<< '{ "name": "My home" }'
 
 ## Running the image
 
-DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container needs only `DATABASE_URL`, applies pending migrations before it takes requests on port 3000, and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
+DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container needs only `DATABASE_URL`, and `SEED_TOKEN` to take a Home ([Seeding into a DryFit that runs elsewhere](#seeding-into-a-dryfit-that-runs-elsewhere)). It applies pending migrations before it takes requests on port 3000 and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
 
 ```yaml
 services:
@@ -37,6 +37,7 @@ services:
     image: ghcr.io/robocopklaus/dryfit
     environment:
       DATABASE_URL: postgres://dryfit:<password>@db/dryfit
+      SEED_TOKEN: <token>
     ports:
       - 3000:3000
     depends_on:
@@ -61,6 +62,18 @@ volumes:
 ```
 
 DryFit has no login: keep it on the home network. An older image does not undo a newer one's migrations.
+
+### Seeding into a DryFit that runs elsewhere
+
+`pnpm seed <file> --to <url>` saves the Home into the DryFit at the URL, with its Products' models, and prints the URL and name of each of its pages. Everything else is as without `--to`: an invalid Home or model is reported, the file is compared with the Home saved there, and `--replace` discards what was saved. It needs neither Docker nor `DATABASE_URL`.
+
+Both sides need the same `SEED_TOKEN`, such as `openssl rand -hex 32` prints: the DryFit in its environment, `pnpm seed` in `.env`. A DryFit without one takes no Home.
+
+```sh
+pnpm seed local/my-home.json --to https://dryfit.example.com
+```
+
+Give an `https` URL, as the token crosses the network readable over `http`. All models go in one request, so a proxy in front of DryFit must let one of their size through.
 
 ## Publishing a release
 

@@ -29,7 +29,7 @@ import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { type Product, slugOf } from '../src/domain/index.ts'
-import { measureModel } from './product-models.ts'
+import { measureModel } from '../src/lib/product-models.server.ts'
 
 /** A Product entry for a Home file, whose Name is left out when none is proposed. */
 interface ProductEntry extends Omit<Product, 'name'> {
