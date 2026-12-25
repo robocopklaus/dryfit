@@ -49,12 +49,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag $IMAGE .
-      - name: The image turns healthy on an empty database and serves the start page's assets
+      - name: The image turns healthy on an empty database, serves the start page's assets and stops when asked to
         shell: bash # Fails a pipe when any of its commands does, such as when the page names no asset.
         run: |
           docker run --detach --name dryfit --network host --env DATABASE_URL=postgres://dryfit:dryfit@localhost:5432/dryfit $IMAGE
           timeout 60 sh -c 'until [ "$(docker inspect --format {{.State.Health.Status}} dryfit)" = healthy ]; do sleep 1; done' || { docker logs dryfit; exit 1; }
           curl -s http://localhost:3000/ | grep -o '/assets/[^"]*' | sort -u | xargs -I{} curl -sf -o /dev/null -w '%{http_code} {}\n' http://localhost:3000{}
+          docker stop dryfit
+          # 137 when Docker had to kill it.
+          [ "$(docker inspect --format {{.State.ExitCode}} dryfit)" = 0 ]
       - name: Publish the image
         if: github.event_name == 'push'
         run: |

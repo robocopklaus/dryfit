@@ -59,7 +59,7 @@ test('a heredoc that is the body or writes the body file is read, whatever apost
 test('a body file the hook cannot read, such as one behind a variable, is refused', () => {
   assert.equal(
     objection('gh pr create --body-file $DIR/pr.md'),
-    'Cannot read the body file $DIR/pr.md: give its full path, without a variable.'
+    'Cannot read the body file $DIR/pr.md: give its full path, without a variable, also where this command writes it.'
   )
 })
 
