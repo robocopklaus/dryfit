@@ -32,7 +32,8 @@ export interface ChromeOptions {
 export interface Browser {
   /**
    * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
-   * each Piece whose Product has a model as that model. Throws when either takes more than 30 s.
+   * each Piece whose Product has a model as that model and each board with its grain. Throws when either
+   * takes more than 30 s.
    */
   open: (url: string) => Promise<void>
   /** Whether a link, button or menu item of that name shows, named as for `click`. */
@@ -203,11 +204,11 @@ export const openChrome = async ({
       `${page} had not hydrated or loaded`
     )
     await nextFrame()
-    // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model is still loading.
+    // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model or the boards' grain is still loading.
     await waitUntil(
       `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width')) &&
         document.querySelector('[aria-busy=true]') === null`,
-      `The 3D view of ${page} had not drawn or was still loading a model`
+      `The 3D view of ${page} had not drawn or was still loading a model or the boards' grain`
     )
     await nextFrame()
   }

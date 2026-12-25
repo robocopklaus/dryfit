@@ -6,7 +6,7 @@ import {
   segmentLength,
   segmentsOf
 } from '../lib/geometry/index.ts'
-import { finishSchema } from './finish.ts'
+import { wallFinishSchema } from './finish.ts'
 import { length, millimetres, tolerance } from './tolerance.ts'
 
 export const footprintCorner = z.tuple([millimetres, millimetres])
@@ -17,7 +17,7 @@ export const footprintSchema = z.array(footprintCorner).min(3)
  */
 export const edgesSchema = z.array(
   z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('wall'), finish: finishSchema.optional() }),
+    z.strictObject({ kind: z.literal('wall'), finish: wallFinishSchema.optional() }),
     z.strictObject({ kind: z.literal('open'), railing: length.optional() })
   ])
 )

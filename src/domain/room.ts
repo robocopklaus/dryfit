@@ -10,7 +10,7 @@ import {
   segmentsOf
 } from '../lib/geometry/index.ts'
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
-import { finishSchema } from './finish.ts'
+import { finishSchema, floorFinishSchema, wallFinishSchema } from './finish.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
 import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
 import { readingOf, shapeIssuesOf } from './issue.ts'
@@ -104,9 +104,9 @@ export type RoomGeometry = z.infer<typeof geometryShape>
 const roomShape = geometryShape.safeExtend({
   id: z.uuid().optional(),
   name: nameSchema,
-  floorFinish: finishSchema.optional(),
+  floorFinish: floorFinishSchema.optional(),
   /** That of each Wall whose edge gives none of its own. */
-  wallFinish: finishSchema.optional(),
+  wallFinish: wallFinishSchema.optional(),
   /** That of every face of the Ceiling and the steps between them. */
   ceilingFinish: finishSchema.optional(),
   // Optional, so a Home file from before Furnishings stays valid.
@@ -120,12 +120,12 @@ type RoomShape = z.infer<typeof roomShape>
  * containing it is left out, and so is a value an earlier criterion found unusable.
  */
 const checkCriteria = (
-  { footprint, edges, ceiling, openings, fixtures, furnishings = [] }: RoomShape,
+  { footprint, edges, ceiling, openings, fixtures, floorFinish, furnishings = [] }: RoomShape,
   issues: z.core.$ZodIssue[],
   report: (path: PropertyKey[], message: string) => void
 ): void => {
   // An unknown key leaves the rest intact, as the criteria read the Room as it came.
-  // No criterion reads a Finish, so one with an issue leaves the rest of its edge or Fixture to read.
+  // No criterion reads a Wall's or a Fixture's Finish, so one with an issue leaves the rest of its edge or Fixture to read.
   const { isReadable, isWhole } = readingOf(shapeIssuesOf(issues).filter(({ path }) => !path?.includes('finish')))
 
   const isFootprintUsable =
@@ -199,7 +199,14 @@ const checkCriteria = (
   if (isReadable('furnishings'))
     for (const i of indicesOfRepeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
 
-  // A Piece's edge counts along the Footprint's corners, whether or not the Footprint is usable.
+  // The edge a Floor is laid along, as a Piece's, counts along the Footprint's corners, whether or not the Footprint is
+  // usable.
+  if (isWhole('footprint') && isWhole('floorFinish', 'laidWith', 'along')) {
+    const along = floorFinish?.laidWith?.along
+    if (along !== undefined && footprint[along] === undefined)
+      report(['floorFinish', 'laidWith', 'along'], 'floorFinishMustReferenceExistingEdge')
+  }
+
   if (isReadable('furnishings') && isWhole('footprint'))
     for (const [i, furnishing] of furnishings.entries())
       if (isReadable('furnishings', i, 'pieces'))
