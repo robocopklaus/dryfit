@@ -21,11 +21,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TITLE: ${{ github.event.pull_request.title }}
-        # The title decides the next release's version and enters its notes. What runs DryFit is the image, and the scripts that save a Home from a checkout.
+        # The title decides the next release's version and enters its notes. What runs DryFit is the image and the scripts for a Home's file; the sample Home is test material.
         run: |
           echo "$TITLE" | grep -qE '^(feat|fix)[(!:]' || exit 0
-          gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[] | .filename, .previous_filename // empty' |
-            grep -vE '\.test\.tsx?$|/tests/' |
-            grep -qE '^(src|messages|drizzle|project\.inlang)/|^(Dockerfile|vite\.config\.ts|package\.json|pnpm-lock\.yaml)$|^scripts/(seed|save|saved-differences|product-models|check-home|fetch-ikea-model)\.ts$' && exit 0
+          files=$(gh api --paginate repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files --jq '.[] | .filename, .previous_filename // empty')
+          echo "$files" | grep -vE '\.test\.tsx?$|/tests/' |
+            grep -qE '^(src|messages|drizzle|project\.inlang)/|^(Dockerfile|\.dockerignore|\.gitignore|compose\.yaml|vite\.config\.ts|tsconfig\.json|package\.json|pnpm-(lock|workspace)\.yaml)$|^scripts/(seed|save|saved-differences|product-models|check-home|fetch-ikea-model)\.ts$' && exit 0
           echo "::error title=The title's type does not match the changes::This PR changes nothing that runs DryFit, so a release would hold nothing new. Use another type, such as chore, ci, docs or test."
           exit 1
