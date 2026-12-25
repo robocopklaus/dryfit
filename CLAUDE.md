@@ -4,6 +4,8 @@
 
 Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key; its `oxlint` run shows early, through `max-lines`, whether a file must split. After adding, moving or deleting a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
 
+Run a dependency's command with `pnpm exec`, such as `pnpm exec prettier --write <file>`: `npx` fails on `devEngines`.
+
 Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 10 s: `home.test.ts` checks every value the sample Home holds.
 
 Commit a prototype, also one tried in passing while grilling, to a `prototype/<name>` branch, push it and link it from its issue before you clean the working tree, so whoever builds the ticket can look it up.
@@ -38,4 +40,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### shadcn
 
-`.claude/skills/shadcn/` is shadcn-ui/ui's skill, pinned in `skills-lock.json`, with one line changed, so `pnpm dlx skills check` reports it as changed: its `!` line runs `pnpm dlx` where upstream runs `npx`, which fails on `devEngines` here and so aborts the skill. Update it with `DO_NOT_TRACK=1 pnpm dlx skills update shadcn`, then set that line to `pnpm dlx` again.
+`.claude/skills/shadcn/` is shadcn-ui/ui's skill, pinned in `skills-lock.json`, with one line changed, so `pnpm dlx skills check` reports it as changed: its `!` line runs `pnpm dlx` where upstream runs `npx`, which aborts the skill. Update it with `DO_NOT_TRACK=1 pnpm dlx skills update shadcn`, then set that line to `pnpm dlx` again.

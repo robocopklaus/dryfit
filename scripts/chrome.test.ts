@@ -56,10 +56,11 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
     }
   }))
 
-test('clicks the one link, button or menu item that shows under a name with the mouse, unless something covers it', () =>
+test('clicks the one link, button or menu item that shows under a name with the mouse, links to one address counting as one, unless something covers it', () =>
   servePage(
     `<!doctype html><title>Clicked</title>
     <button>Twice</button><button>Twice</button><button hidden>Pick</button><button style="visibility: hidden">Pick</button>
+    <a href="#attic">Attic</a><a href="#attic">Attic</a><a href="#here">Apart</a><a href="#there">Apart</a>
     <p style="width: 6em">Some text <a href="#wrapped">wrapped link</a></p>
     <button aria-label="Pick" style="margin-top: 2000px">x</button><button id="under">Under</button><p>Text</p>
     <div style="position: fixed; inset: 0" hidden></div>
@@ -76,6 +77,9 @@ test('clicks the one link, button or menu item that shows under a name with the 
         // The middle of the box around both its lines lies on neither.
         await browser.click('wrapped link')
         assert.equal(await browser.evaluate('location.hash'), '#wrapped')
+        await browser.click('Attic')
+        assert.equal(await browser.evaluate('location.hash'), '#attic')
+        await assert.rejects(browser.click('Apart'), { message: 'click found 2 elements named Apart.' })
         await assert.rejects(browser.click('Twice'), { message: 'click found 2 elements named Twice.' })
         await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
         await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
