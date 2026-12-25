@@ -10,6 +10,7 @@ import {
   slugOf,
   storeySchema,
   type Home,
+  type RoomGeometry,
   type SavedFurnishing,
   type SavedProduct,
   type SavedRoom
@@ -127,7 +128,8 @@ export const saveRoom = async (storeyId: string, input: unknown, executor: Execu
     storeyId,
     slug: slugOf(name),
     name,
-    geometry,
+    // A field of a Room that is no part of its geometry and is not taken out above fails the typecheck here.
+    geometry: geometry satisfies { [TKey in keyof typeof geometry]: TKey extends keyof RoomGeometry ? unknown : never },
     floorFinish: floorFinish ?? null,
     wallFinish: wallFinish ?? null,
     ceilingFinish: ceilingFinish ?? null

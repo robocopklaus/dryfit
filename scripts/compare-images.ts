@@ -183,12 +183,12 @@ export const drawSheets = async (directory: string, names: string[], output: str
  */
 export const printComparison = async (before: string, after: string): Promise<void> => {
   const comparison = compareImages(before, after)
-  // The names of those that differ follow by area.
+  // The names of those that differ follow by area, and every image not named is identical.
   console.log(
     Object.entries(comparison)
       .flatMap(([group, names]: [string, string[]]) => [
         `${names.length} ${group}`,
-        ...(group === 'different' ? [] : names.map(name => `  ${name}`))
+        ...(group === 'identical' || group === 'different' ? [] : names.map(name => `  ${name}`))
       ])
       .join('\n')
   )

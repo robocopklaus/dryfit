@@ -11,7 +11,7 @@
 // the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages
 // it takes the start page and the not-found page, and beside each image it saves the page's HTML as the server renders
 // it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows, as `<image>.labels.json`.
-// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints which images of two runs are
+// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many images of two runs are
 // identical, which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`,
 // and which labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after
 // side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/. `pnpm screenshot <dir>
