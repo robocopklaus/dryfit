@@ -1,4 +1,5 @@
 /** What the PreToolUse hooks on pull requests (`.claude/settings.json`) read from the Bash command about to run. */
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 
@@ -92,3 +93,27 @@ export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
     const next = args[args.indexOf(action) + 1]
     return next === '--help' || next === '-h' ? [] : [{ action, selector, flags }]
   })
+
+/**
+ * The arguments of `gh pr view` that select the pull request the command names: its number, URL or branch, and the
+ * repository gh is given, or none for the current branch's.
+ */
+export const selectorOf = ({ selector, flags }: PullRequestCommand): string[] => {
+  const repo = flags.findLast(({ name }) => name === '-R' || name === '--repo')?.value
+  return [...(selector ? [selector.replace(/^#/, '')] : []), ...(repo ? ['--repo', repo] : [])]
+}
+
+/**
+ * A field of the pull request the arguments select, or undefined where gh finds none, as on a branch without one, or
+ * fails, as without a network.
+ */
+export const pullRequestField = (selector: string[], field: 'state' | 'headRefName'): string | undefined => {
+  try {
+    return execFileSync('gh', ['pr', 'view', ...selector, '--json', field, '--jq', `.${field}`], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
+    }).trim()
+  } catch {
+    return undefined
+  }
+}

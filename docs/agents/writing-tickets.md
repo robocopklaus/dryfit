@@ -8,7 +8,7 @@ What to check before an idea is grilled into a ticket, what the ticket's body ho
 
 ## The body
 
-Shape a ticket from a grilling like #127: what to build, its decisions with their reasons, acceptance criteria, and out of scope split into what is ruled out and what is deferred, as **Follow-up work** says. Write each decision and acceptance criterion so that `CODING_STANDARDS.md`, which the review of its PR applies, agrees with it, and each criterion so that the PR's evidence can show it. The seams a `ready-for-agent` ticket's acceptance criteria name count as pre-agreed for `/tdd`.
+Shape a ticket from a grilling like #127: what to build, its decisions with their reasons, acceptance criteria, and out of scope split into what is ruled out and what is deferred, as **Follow-up work** says. Write each decision and acceptance criterion so that `CODING_STANDARDS.md`, which the review of its PR applies, agrees with it, and each criterion so that the PR's evidence can show it.
 
 - **A criterion about what a page shows** names the sample Room or part that shows it, and names the part's edges by the corners its sample file in `scripts/` gives it, such as an edge whose length shows on a wide screen and is hidden on a narrow one, and when none does, the ticket asks for one in the sample data.
 - **Something placed on a page** goes where each screen `pnpm screenshot` takes shows it, as `screens` in `scripts/screenshot.ts` sizes them.
@@ -25,4 +25,4 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 ## Before it is labelled
 
 - **A draft that awaits confirmation** goes up at once as a comment on its issue that starts with `Draft, not confirmed:`, clear of anything from `local/`, and moves into the body, with the label, once it is confirmed: a session's own files go with it, as #339's draft had when its build began.
-- **Before a ticket gets `ready-for-agent`**, a subagent with a fresh context checks it against the code and the tests its decisions touch, the docs it cites and its sibling tickets, and each contradiction it finds is fixed or listed under **Open**, which keeps the ticket at `needs-triage`. #387 to #390 got the label first, and the check then found a test that one of them breaks and colours that two of them contradicted.
+- **Before a ticket gets `ready-for-agent`**, a confirmed draft included, a subagent with a fresh context checks it against the code and the tests its decisions touch, the docs it cites and its sibling tickets, and each contradiction it finds is fixed or listed under **Open**. #387 to #390 got the label first, and the check then found a test that one of them breaks and colours that two of them contradicted.

@@ -3,13 +3,15 @@
  * an image on this machine that it does not attach, as gh then publishes the path, the user's name in it, in place of
  * the image, or one it links on the pull request's own branch, which GitHub deletes on merge.
  */
-import { spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { normalize } from 'node:path'
 import {
   commandFromStdin,
   heredocsIn,
   pullRequestCommandsIn,
+  pullRequestField,
+  selectorOf,
   type PullRequestCommand
 } from './pull-request-commands.ts'
 
@@ -26,25 +28,22 @@ const imagesIn = (markdown: string): string[] =>
 
 const isOnThisMachine = (image: string): boolean => !/^https?:/.test(image)
 
-/** Whether the URL shows a file as it is on the branch, on GitHub's page for it or as the bare file. */
-const isOnBranch = (url: string, branch: string): boolean => {
-  const file =
-    /^https:\/\/(?:github\.com(?:\/[^/]+){2}\/(?:blob|raw)|raw\.githubusercontent\.com(?:\/[^/]+){2})\/(?:refs\/heads\/)?(.+)/.exec(
-      url
-    )?.[1]
-  return branch !== '' && file !== undefined && file.startsWith(`${branch}/`)
-}
+/** The branch and path of a file on GitHub the URL shows, on its page or as the bare file, as in `docs/x/a.png`. */
+const branchAndPathOf = (url: string): string | undefined =>
+  /^https:\/\/(?:github\.com(?:\/[^/]+){2}\/(?:blob|raw)|raw\.githubusercontent\.com(?:\/[^/]+){2})\/(?:refs\/heads\/)?(.+)/.exec(
+    url
+  )?.[1]
 
 /**
  * Why the command may not run, or undefined where it may. It expands no variable: a path counts as attached where it is
  * written the same way in both places. Each heredoc counts as text of the pull request, as it may be the body or write
- * the body file; a body from another program, such as `"$(cat body.md)"`, goes unread. The pull request's branch is the
- * one its `--head` names, otherwise the current one, given as empty where there is none.
+ * the body file; a body from another program, such as `"$(cat body.md)"`, goes unread. It
+ * asks for the pull request's branch only when the text shows an image on GitHub.
  */
 export const objectionTo = (
   command: string,
   read: (path: string) => string,
-  currentBranch: () => string
+  branchOf: (published: PullRequestCommand) => string | undefined
 ): string | undefined => {
   const redirected = new Set([...command.matchAll(/>\s*["']?([^\s"']+)/g)].map(([, path]) => path))
   for (const published of pullRequestCommandsIn(command).filter(({ action }) => publishingActions.has(action))) {
@@ -59,10 +58,12 @@ export const objectionTo = (
     }
     const attached = new Set(valuesOf(published, '--attach').map(value => normalize(value.replace(/#.*/, ''))))
     const images = texts.flatMap(imagesIn)
-    const branch = valuesOf(published, '--head', '-H')[0] ?? currentBranch()
-    const doomed = images.find(image => isOnBranch(image, branch))
-    if (doomed !== undefined)
-      return `Merging deletes the branch ${branch} and with it the image ${doomed}: show the file on this machine in its place, with --attach.`
+    const onGitHub = images.filter(image => branchAndPathOf(image) !== undefined)
+    const branch = onGitHub.length > 0 ? branchOf(published) : undefined
+    // `main` stays, also where the command creates the branch it then opens the pull request from.
+    const onBranch = branch && branch !== 'main' && onGitHub.find(url => branchAndPathOf(url)?.startsWith(`${branch}/`))
+    if (onBranch)
+      return `Merging deletes the branch ${branch} and with it the image ${onBranch}: show the file on this machine in its place, with --attach.`
     const missing = new Set(images.filter(isOnThisMachine).filter(path => !attached.has(normalize(path))))
     if (missing.size > 0) {
       const flags = [...missing].map(path => `--attach '${path}'`).join(' ')
@@ -72,13 +73,17 @@ export const objectionTo = (
   return undefined
 }
 
+/** The branch a new pull request is opened from, or that of the one the command names. */
+const branchOf = (published: PullRequestCommand): string | undefined => {
+  if (published.action !== 'create' && published.action !== 'new')
+    return pullRequestField(selectorOf(published), 'headRefName')
+  const [head] = valuesOf(published, '--head', '-H')
+  // A fork's branch comes after its owner and a colon.
+  return head?.replace(/^[^:]*:/, '') ?? execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim()
+}
+
 if (import.meta.main) {
-  const objection = objectionTo(
-    commandFromStdin(),
-    path => readFileSync(path, 'utf8'),
-    // Empty outside a repository too, where git fails.
-    () => spawnSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).stdout.trim()
-  )
+  const objection = objectionTo(commandFromStdin(), path => readFileSync(path, 'utf8'), branchOf)
   if (objection !== undefined) {
     console.error(objection)
     process.exit(2)
