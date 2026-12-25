@@ -40,4 +40,4 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### shadcn
 
-`.claude/skills/shadcn/` is shadcn-ui/ui's skill, pinned in `skills-lock.json`, with one line changed, so `pnpm dlx skills check` reports it as changed: its `!` line runs `pnpm dlx` where upstream runs `npx`, which fails on `devEngines` here and so aborts the skill. Update it with `DO_NOT_TRACK=1 pnpm dlx skills update shadcn`, then set that line to `pnpm dlx` again.
+`.claude/skills/shadcn/` is shadcn-ui/ui's skill, pinned in `skills-lock.json`, with one line changed, so `pnpm dlx skills check` reports it as changed: its `!` line runs `pnpm dlx` where upstream runs `npx`, which aborts the skill. Update it with `DO_NOT_TRACK=1 pnpm dlx skills update shadcn`, then set that line to `pnpm dlx` again.
