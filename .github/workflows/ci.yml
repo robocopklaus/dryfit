@@ -11,7 +11,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    services:
+    services: &postgres
       db:
         image: postgres:19-alpine
         env:
@@ -45,15 +45,7 @@ jobs:
       packages: write
     env:
       IMAGE: ghcr.io/robocopklaus/dryfit
-    services:
-      db:
-        image: postgres:19-alpine
-        env:
-          POSTGRES_USER: dryfit
-          POSTGRES_PASSWORD: dryfit
-        ports:
-          - 5432:5432
-        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    services: *postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build --tag $IMAGE:latest --tag $IMAGE:${{ github.sha }} .

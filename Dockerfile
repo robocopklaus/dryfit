@@ -3,7 +3,7 @@ FROM node:26-alpine AS build
 RUN npm install --global pnpm
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# Without scripts, as `prepare` installs git hooks.
+# Without scripts, as `prepare` installs git hooks and compiles the messages, which the build does too.
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
 RUN pnpm build && pnpm prune --prod --ignore-scripts
