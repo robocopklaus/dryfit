@@ -28,25 +28,28 @@ static T t[40];static int tn;
 static void strip(double x0,double y0,double x1,double y1,int red){t[tn++]=(T){x0,y0,x1,y1,.105,red};}
 static void outline(double x0,double y0,double x1,double y1,int red){double o=.1,k=.012; // four strips, each running past one corner
  strip(x0-o,y0+k,x1+.03,y0-k,red);strip(x1-k,y0-o,x1+k,y1+.03,red);strip(x1+o,y1-k,x0-.03,y1+k,red);strip(x0+k,y1+o,x0-k,y0-.03,red);}
-static int dark;
+static int dark,mat;static V C[9];enum{DESKC,WALL,TOP,BASE,FLOOR,TAPE,NOFIT,CARDC,CHIM};
 static int inRoom(double x,double y){return x>0&&y>0&&x<6&&(y<3||(x<3.5&&y<5));}
 static V albedo(int m,V p,V nn){
  double u=fabs(nn.z)>.5?p.x:(fabs(nn.x)>.5?p.y:p.x),w=fabs(nn.z)>.5?p.y:p.z;
- if(m==DESK)return dark?hex(0x25282b):hex(0xdfe1e0);
- if(m==CARD)return mul(hex(0xf6f5f2),.97+.03*ns(u*60,w*60,3));
- if(m==LEAF)return hex(0xf1efea);
- if(m==DARK)return mul(hex(0x56534e),.9+.15*ns(u*90,w*90,4));
- if(m==BOARD){double f=.93+.05*ns(u*30,w*120,1)+.05*ns(u*140,w*140,2);V c=hex(0xb9b6af);if(nn.z>.5)c=hex(0x8f8b84);return mul(c,f);}
+ if(m==DESK)return C[DESKC];
+ if(m==CARD)return mul(C[CARDC],.97+.03*ns(u*60,w*60,3));
+ if(m==LEAF)return C[CARDC];
+ if(m==DARK)return mul(C[CHIM],.9+.15*ns(u*90,w*90,4));
+ if(m==BOARD){double f=.93+.05*ns(u*30,w*120,1)+.05*ns(u*140,w*140,2);V c=C[WALL];if(nn.z>.5)c=C[TOP];return mul(c,f);}
  // cork, and on it the floor's card and the tape
  V c;
- if(nn.z>.5&&inRoom(p.x,p.y)){c=mul(hex(0xeeece7),.98+.02*ns(p.x*50,p.y*50,8));
-  int hit=0,red=0;double e=1;
+ if(nn.z>.5&&inRoom(p.x,p.y)){c=mul(C[FLOOR],.98+.02*ns(p.x*50,p.y*50,8));if(mat){double gx=fabs(p.x-round(p.x*2)/2),gy=fabs(p.y-round(p.y*2)/2);if(gx<.008||gy<.008)c=add(mul(c,.62),mul(hex(0xf3f0c0),.38));}
+  int hit=0,red=0,st=0;double e=1;
   for(int i=0;i<tn;i++){T q=t[i];double dx=q.x1-q.x0,dy=q.y1-q.y0,L=sqrt(dx*dx+dy*dy);dx/=L;dy/=L;double a=(p.x-q.x0)*dx+(p.y-q.y0)*dy,d=-(p.x-q.x0)*dy+(p.y-q.y0)*dx;
    double j=.012*(ns(d*160,i*7,21)-.5)+.008*(ns(d*500,i*7,22)-.5);
-   if(fabs(d)<q.w/2&&a>j&&a<L+j){hit++;red=q.red;e*=.94+.1*ns(a*9,d*260,30+i);}}
-  if(hit){V k=red?hex(0xd63a2f):hex(0x2c7cc4);c=mul(had(k,hit>1?mul(k,1.15):v(1,1,1)),e);if(hit>1)c=add(mul(c,.75),mul(k,.22));}
+   if(fabs(d)<q.w/2&&a>j&&a<L+j){hit++;red=q.red;st=fmod(a+d+9,.13)<.065;e*=.94+.1*ns(a*9,d*260,30+i);}}
+  if(hit){V k=red?(st?C[NOFIT]:v(.93,.93,.92)):C[TAPE];if(red){c=mul(k,e);return c;}c=mul(had(k,hit>1?mul(k,1.15):v(1,1,1)),e);if(hit>1)c=add(mul(c,.75),mul(k,.22));}
   return c;}
- double g=.62*ns(u*16,w*16,5)+.38*ns(u*42,w*42,6);c=mul(hex(0xcdb594),.78+.36*g);
+ if(mat){double gx=fabs(p.x-round(p.x*2)/2),gy=fabs(p.y-round(p.y*2)/2);int mx=((int)lround(p.x*2))&1,my=((int)lround(p.y*2))&1;c=C[BASE];
+  if(gx<(mx?.005:.012)||gy<(my?.005:.012))c=add(mul(c,.62),mul(hex(0xf3f0c0),.38));return mul(c,.98+.03*ns(p.x*60,p.y*60,12));}
+ if(C[BASE].x!=hex(0xcdb594).x)return mul(C[BASE],.96+.05*ns(u*50,w*50,12));
+ double g=.62*ns(u*16,w*16,5)+.38*ns(u*42,w*42,6);c=mul(C[BASE],.78+.36*g);
  if(ns(u*34,w*34,9)>.8)c=mul(c,.55);if(ns(u*70,w*70,10)>.88)c=mul(c,.7);if(ns(u*52,w*52,11)>.86)c=mul(c,1.22);
  return c;}
 static int hitB(V o,V d,double*tt,V*nn){double best=1e9;int id=-1;V bn=v(0,0,1);
@@ -59,8 +62,10 @@ static int hitB(V o,V d,double*tt,V*nn){double best=1e9;int id=-1;V bn=v(0,0,1);
  if(d.z<0){double a=(-.3-o.z)/d.z;if(a>1e-5&&a<best){best=a;id=-2;bn=v(0,0,1);}}
  *tt=best;*nn=bn;return id;}
 int main(int c,char**a){dark=!strcmp(a[1],"dark");int W=atoi(a[2]),H=atoi(a[3]),spp=atoi(a[4]),r0=atoi(a[5]),r1=atoi(a[6]);
+ // then nine colours: desk, walls, their cut edge, base, floor, tape, tape where a Piece does not fit, card, chimney; `mat` lays the model on a cutting mat ruled each 500 mm
+ for(int i=0;i<9;i++)C[i]=hex(strtol(a[7+i],0,16));mat=c>16;
  double Z=.8,k=.1;
- box(-.75,-.75,-.3,6.75,5.75,0,CORK);
+ if(mat)box(-60,-60,-.3,60,60,0,CORK);else box(-.75,-.75,-.3,6.75,5.75,0,CORK);
  box(-k,-k,0,3.6,0,Z,BOARD);box(4.5,-k,0,6+k,0,Z,BOARD);box(6,0,0,6+k,3+k,Z,BOARD);box(3.5+k,3,0,6,3+k,Z,BOARD);box(3.5,3,0,3.5+k,5+k,Z,BOARD);
  box(3,5,0,3.5,5+k,Z,BOARD);box(-k,5,0,1.8,5+k,Z,BOARD);box(-k,0,0,0,5,Z,BOARD);
  leaf(4.5,0.02,.9,92,Z);leaf(3,4.98,.8,-110,Z);leaf(1.8,4.98,.4,-62,Z);
