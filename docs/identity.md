@@ -4,7 +4,7 @@ How DryFit itself looks, moves and sounds. It is called Identity, as a **Brand**
 
 It says how DryFit is to look; #386 brings it into the app and the README.
 
-![The Living room's page of the sample Home: its Walls are a white folding ruler on a green cutting mat](identity/room-page.png)
+![A drawing of the Living room's page of the sample Home: its Walls are a white folding ruler on a green cutting mat](identity/room-page.png)
 
 ## Idea
 
@@ -24,42 +24,43 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 
 ## Colours
 
-| Name         | Light     | Dark      | Use                                                            |
-| ------------ | --------- | --------- | -------------------------------------------------------------- |
-| Mat          | `#0f6b55` | `#0a4a3b` | The ground of a **Plan**                                       |
-| Mat, inside  | `#137259` | `#0d5746` | A **Footprint** on it                                          |
-| Mat, lines   | `#5f9f86` | `#3b7a66` | The mat's grid                                                 |
-| Mat, shaded  | `#0a4a3b` | `#062f26` | The left sidebar                                               |
-| Page         | `#ffffff` | `#111d19` | The header and the right sidebar                               |
-| Print        | `#1d2124` | `#eef3f0` | Text on a page                                                 |
-| Print, quiet | `#565d62` | `#a3b3ab` | Text that says less, on a page                                 |
-| Page, lines  | `#d3d7d9` | `#2c3f38` | Borders on a page                                              |
-| Ruler        | `#ffffff` | `#ffffff` | The ruler, with `#1d2124` for what is printed on it            |
-| Ruler yellow | `#f6c700` | `#f6c700` | What is picked or measured, with `#1d2124` on it, and the mark |
-| Barrier      | `#c4201d` | `#c4201d` | Barrier tape, with white: a **Piece** that does not fit        |
+| Name         | Light     | Dark      | Use                                                                              |
+| ------------ | --------- | --------- | -------------------------------------------------------------------------------- |
+| Mat          | `#0f6b55` | `#0a4a3b` | The ground of a **Plan**                                                         |
+| Mat, inside  | `#137259` | `#0d5746` | A **Footprint** on it                                                            |
+| Mat, lines   | `#5f9f86` | `#3b7a66` | The mat's grid, its lines 1 m apart in the **Home**'s own scale                  |
+| Mat, shaded  | `#0a4a3b` | `#062f26` | The left sidebar                                                                 |
+| Page         | `#ffffff` | `#111d19` | The header and the right sidebar                                                 |
+| Print        | `#1d2124` | `#eef3f0` | Text on a page                                                                   |
+| Print, quiet | `#565d62` | `#a3b3ab` | Text that says less, on a page                                                   |
+| Page, lines  | `#d3d7d9` | `#2c3f38` | Borders on a page                                                                |
+| Ruler        | `#ffffff` | `#ffffff` | The ruler, with `#1d2124` for what is printed on it and `#b98a3c` for its hinges |
+| Ruler yellow | `#f6c700` | `#f6c700` | What is current, picked or measured, with `#1d2124` on it, and the mark          |
+| Barrier      | `#c4201d` | `#c4201d` | Barrier tape, with white: a **Piece** that does not fit                          |
 
 - **Only the surroundings follow the theme.** The ruler, the yellow and the barrier tape keep their colours in the dark one, as the model in 3D does.
 - **Text on the mat is white**, `#f1f3f4` in the left sidebar. Yellow on the light mat is too weak for text, so there it is only ever a surface.
-- **Red means one thing.** On a page, nothing but what does not fit is red, and it is striped red and white, so it reads without its colour too. The red numbers on a real folding ruler belong in pictures, such as the README's.
-- **In 3D, Finishes and Products keep their own colours** on a neutral background, which a green one would tint to the eye. Only the ground around a **Home** is the mat.
+- **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; in 3D the **Piece** glows red. The red numbers on a real folding ruler belong in pictures, such as the README's.
+- **3D views keep their colours.** Their background stays neutral, white or `#0a0a0a` in the dark theme, as a green one would tint **Finishes** and **Products** to the eye. The ground around a **Home** is the mat, in its light colours in both themes, as it is part of the model.
 
 ## Type
 
-Barlow, whose letters come from road signs and number plates: 400 for text, 600 for names, headings and lengths. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset.
+Barlow, from `@fontsource/barlow`, whose letters come from road signs and number plates: 400 for text, 600 for names, headings and lengths. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset, which it has from version 6 on.
 
 ## Ruler
 
-- **On a Room's own Plan, the ruler lies along its Walls**, outside the **Footprint**, with a tick each 100 mm, a longer one each 500 mm and its length printed on it. It says nothing about how thick a wall is.
-- **It opens where the Wall does**, at each **Opening**, and an **Open edge** has none.
+- **On a Room's own Plan, the ruler lies along its Walls**, outside the **Footprint**. It says nothing about how thick a wall is.
+- **It opens where the Wall does**, at each **Opening** in it, so each **Stretch** has a ruler of its own with its length printed on it. An **Open edge** has none.
+- **Its ticks measure**: one each 100 mm from the start of the **Wall** or the **Stretch**, a longer one each 500 mm.
 - **A Distance is a length of yellow ruler** between the **Piece** and what is nearest to it, with the same ticks.
-- **A Storey's Plan has the mat but no ruler**: neighbouring **Rooms** touch, so two rulers would lie on one another. Its lines stay plain.
+- **A Storey's Plan has the mat but no ruler**: neighbouring **Rooms** touch or lie a wall's thickness apart, so their rulers would overlap. Its lines stay plain.
 - **In 3D there is none**, as a **Wall** there shows its **Finish**.
 
 Its figures are a house where there are no **Homes**, a stair where a **Home** has no **Storeys**, a room with an open door where there are no **Rooms**, and a tangle for a page not found.
 
 ## Motion
 
-The ruler turns only at its hinges, and its segments keep their length. It moves in two places: in the film at the top of the README, in which it opens, lays out a room and folds into the logo, and small, while a 3D view loads. Anywhere else, and wherever a person asks for reduced motion, it stands still.
+The ruler turns only at its hinges, and its segments keep one length, however near the view is. It moves in two places: in the film at the top of the README, in which it opens, lays out a room and folds into the logo, and small, while a 3D view loads. Anywhere else, and wherever a person asks for reduced motion, it stands still.
 
 ## Voice
 
