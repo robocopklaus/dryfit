@@ -17,10 +17,7 @@ export interface Comparison {
   gone: string[]
 }
 
-/**
- * The `.png` files in the directory whose name contains one of the parts, or all of them without parts, sorted: a run also
- * leaves its log, the pages' HTML and the Plans' labels there.
- */
+/** The `.png` files asked for in the directory, sorted: a run also leaves its log, the pages' HTML and the Plans' labels there. */
 const imagesIn = (directory: string, parts: string[] | undefined): string[] =>
   readdirSync(directory)
     .filter(file => file.endsWith('.png'))
@@ -187,8 +184,8 @@ export const drawSheets = async (directory: string, names: string[], output: str
 }
 
 /**
- * Prints how the runs into the two directories differ, as `compareImages` compares them, and writes into the later one each image that does into
- * `compared/` and sheets of these and the new ones into `sheets/`.
+ * Prints how the runs into the two directories differ, as `compareImages` compares them, and writes into the later one each
+ * image that does into `compared/` and sheets of these and the new ones into `sheets/`.
  */
 export const printComparison = async (before: string, after: string, parts?: string[]): Promise<void> => {
   const comparison = compareImages(before, after, parts)

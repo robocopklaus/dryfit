@@ -14,8 +14,9 @@
 // `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many images of two runs are
 // identical, which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`,
 // and which labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after
-// side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/; `--only` limits all of it to
-// the images whose name contains one of the parts, such as after a second run of only some pages. `pnpm screenshot <dir>
+// side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/. `--only` limits all of it to
+// the images whose whole name contains one of the parts, a suffix such as `-narrow` included, where a run looks for them in
+// the page's name alone. `pnpm screenshot <dir>
 // [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it serves the Home's
 // pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand check such as
 // with the driver in `scripts/chrome.ts`.
