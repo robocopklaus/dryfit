@@ -1,4 +1,7 @@
 saveExact: true
+# `pnpm add` fails on a version younger than a day. Without this it adds the version to `minimumReleaseAgeExclude`, which CI
+# rejects, and goes on.
+minimumReleaseAgeStrict: true
 allowBuilds:
   simple-git-hooks: false
   esbuild: false

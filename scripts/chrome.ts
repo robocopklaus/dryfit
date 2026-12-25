@@ -53,6 +53,11 @@ export interface Browser {
   settle: () => Promise<void>
   /** The value of a JavaScript expression in the page, awaited if it is a promise. */
   evaluate: (expression: string) => Promise<unknown>
+  /**
+   * Sends a command of the DevTools protocol, for what no other function here does, such as `CSS.getPlatformFontsForNode`
+   * for the fonts a text is drawn in, and resolves to its result. Throws without one after 30 s.
+   */
+  send: (method: string, params?: object) => Promise<unknown>
   /** Saves an image of the page's window as a PNG. */
   screenshot: (file: string) => Promise<void>
   close: () => Promise<void>
@@ -157,7 +162,6 @@ export const openChrome = async ({
     if (message.id !== undefined) pending.get(message.id)?.(message)
   })
   let lastId = 0
-  /** Sends the DevTools protocol's command and resolves to its result, or throws without one after 30 s. */
   const send = (method: string, params: object = {}): Promise<unknown> => {
     const answered = new Promise((resolve, reject) => {
       const id = ++lastId
@@ -268,6 +272,7 @@ export const openChrome = async ({
     },
     settle,
     evaluate,
+    send,
     screenshot: async file => {
       const { data } = z.object({ data: z.base64() }).parse(await send('Page.captureScreenshot', { format: 'png' }))
       writeFileSync(file, Buffer.from(data, 'base64'))
