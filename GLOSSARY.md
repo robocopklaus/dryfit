@@ -127,6 +127,12 @@ _Avoid_: Free space, swing area, walkway
 How far a **Piece** stands from what is nearest to it, seen from above, in one of four directions: either way along the edge it is set out from, and either way square to that edge. It is the shortest way in that direction from anywhere on the **Piece** to an edge of the **Footprint**, whether a **Wall** or an **Open edge**, to a **Fixture** or to another **Piece**. An edge counts only where it runs more across the direction than along it, and a **Fixture** or a **Piece** only where the two share some height, so not a cabinet hanging above a sideboard, and where they do not overlap. What the **Piece** touches is at no **Distance**.
 _Avoid_: Gap, spacing
 
+## Viewing
+
+**Alignment**:
+Where a **Room** lies in the real one it models, as a mixed-reality headset knows it from two corners of its **Footprint** touched there. It belongs to that headset and that **Room**, whoever wears the headset, and is no part of the **Home**.
+_Avoid_: Calibration, registration, positioning
+
 ## Measuring
 
 **Tolerance**:
