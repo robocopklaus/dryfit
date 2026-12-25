@@ -62,7 +62,7 @@ export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProp
           <polygon
             points={corners.map(svgPoint).join(' ')}
             vectorEffect="non-scaling-stroke"
-            className={`group-focus-visible:stroke-ring group-focus-visible:stroke-3 ${isPicked ? 'fill-foreground/15' : 'fill-transparent hover:fill-foreground/5'}`}
+            className={`group-focus-visible:stroke-ring group-focus-visible:stroke-3 ${isPicked ? 'fill-transparent' : 'fill-transparent hover:fill-foreground/10'}`}
           />
         </Link>
       ))}

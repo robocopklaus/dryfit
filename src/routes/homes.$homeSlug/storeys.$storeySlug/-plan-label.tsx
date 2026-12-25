@@ -6,7 +6,7 @@ import { m } from '@/paraglide/messages.js'
 import { readingOf } from './-reading-angle.ts'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
-interface PlanBounds {
+export interface PlanBounds {
   readonly left: number
   readonly top: number
   readonly width: number
@@ -81,6 +81,8 @@ interface LengthProps {
   readonly metreFormat: Intl.NumberFormat
   /** Whether an Unmeasured part enters the length, which then reads ≈ before its number. */
   readonly isUnmeasured?: boolean | undefined
+  /** Whether it is printed on a ruler. */
+  readonly isPrinted?: boolean
 }
 
 /**
@@ -88,24 +90,36 @@ interface LengthProps {
  * segment, so outside a Fixture whose edge it is, or outside its Room. It shows only while it fits along its segment, ≈
  * included.
  */
-export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => (
+export const Length = ({
+  bounds,
+  segment,
+  isOutside,
+  linesAway,
+  metreFormat,
+  isUnmeasured,
+  isPrinted
+}: LengthProps) => (
   <SegmentLabel
     bounds={bounds}
     segment={segment}
-    distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
-    className="text-muted-foreground tabular-nums"
+    distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway} * ${isOutside ? '1.375rem' : '1lh'})`}
+    className={cn('font-medium tabular-nums', isPrinted ? 'text-ruler-print' : 'text-foreground')}
   >
-    {lengthText(segment, metreFormat, isUnmeasured)}
+    {/* On the mat's colour, so a line or a neighbouring Wall's ruler beneath leaves it readable. */}
+    <span className={cn('self-center leading-3', isOutside && !isPrinted && 'rounded-sm bg-mat px-0.5')}>
+      {lengthText(segment, metreFormat, isUnmeasured)}
+    </span>
   </SegmentLabel>
 )
 
 interface ProductNameProps {
   readonly bounds: PlanBounds
   readonly box: PieceBox
+  readonly isPicked: boolean
 }
 
 /** The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. */
-export const ProductName = ({ bounds, box: { corners, product } }: ProductNameProps) => {
+export const ProductName = ({ bounds, box: { corners, product }, isPicked }: ProductNameProps) => {
   const [backStart, backEnd, frontEnd, frontStart] = corners
   if (!backStart || !backEnd || !frontEnd || !frontStart) return null
   return (
@@ -113,7 +127,7 @@ export const ProductName = ({ bounds, box: { corners, product } }: ProductNamePr
       bounds={bounds}
       segment={[midwayBetween(backStart, frontStart), midwayBetween(backEnd, frontEnd)]}
       distance="0px"
-      className="whitespace-nowrap"
+      className={cn('whitespace-nowrap', isPicked && 'text-ruler-print')}
     >
       {product.name}
     </SegmentLabel>
@@ -145,7 +159,7 @@ export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, m
         transform: `translateY(-50%) rotate(${isReversed ? angle + 180 : angle}deg)`
       }}
     >
-      <span className={cn('rounded-sm bg-primary px-1 text-primary-foreground', isReversed && 'rotate-180')}>
+      <span className={cn('rounded-sm bg-ruler-yellow px-0.5 text-ruler-print', isReversed && 'rotate-180')}>
         {lengthText([from, to], metreFormat, isUnmeasured)}
       </span>
     </span>

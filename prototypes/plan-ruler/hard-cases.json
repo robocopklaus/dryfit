@@ -1,0 +1,267 @@
+{
+  "name": "Hard cases",
+  "products": [],
+  "storeys": [
+    {
+      "name": "Hard",
+      "elevation": 0,
+      "rooms": [
+        {
+          "name": "Notch",
+          "footprint": [
+            [0, 0],
+            [5000, 0],
+            [5000, 4000],
+            [3200, 4000],
+            [3200, 3500],
+            [2800, 3500],
+            [2800, 4000],
+            [1500, 4000],
+            [1500, 3700],
+            [1200, 3700],
+            [1200, 4000],
+            [0, 4000]
+          ],
+          "edges": [
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" }
+          ],
+          "ceiling": [
+            [
+              [0, 0, 2500],
+              [5000, 0, 2500],
+              [5000, 4000, 2500],
+              [3200, 4000, 2500],
+              [3200, 3500, 2500],
+              [2800, 3500, 2500],
+              [2800, 4000, 2500],
+              [1500, 4000, 2500],
+              [1500, 3700, 2500],
+              [1200, 3700, 2500],
+              [1200, 4000, 2500],
+              [0, 4000, 2500]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 300,
+              "width": 800,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            },
+            { "kind": "window", "edge": 2, "offset": 200, "width": 1200, "sill": 900, "height": 1100 }
+          ],
+          "fixtures": []
+        },
+        {
+          "name": "Bay",
+          "footprint": [
+            [10000, 0],
+            [14500, 0],
+            [14500, 3500],
+            [13500, 3500],
+            [12900, 4100],
+            [11600, 4100],
+            [11000, 3500],
+            [10000, 3500]
+          ],
+          "edges": [
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" }
+          ],
+          "ceiling": [
+            [
+              [10000, 0, 2500],
+              [14500, 0, 2500],
+              [14500, 3500, 2500],
+              [13500, 3500, 2500],
+              [12900, 4100, 2500],
+              [11600, 4100, 2500],
+              [11000, 3500, 2500],
+              [10000, 3500, 2500]
+            ]
+          ],
+          "openings": [
+            { "kind": "window", "edge": 3, "offset": 100, "width": 650, "sill": 900, "height": 1100 },
+            { "kind": "window", "edge": 4, "offset": 150, "width": 1000, "sill": 900, "height": 1100 },
+            { "kind": "window", "edge": 5, "offset": 100, "width": 650, "sill": 900, "height": 1100 },
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 2000,
+              "width": 800,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            }
+          ],
+          "fixtures": []
+        },
+        {
+          "name": "Hall",
+          "footprint": [
+            [0, 10000],
+            [14000, 10000],
+            [14000, 15000],
+            [0, 15000]
+          ],
+          "edges": [{ "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }],
+          "ceiling": [
+            [
+              [0, 10000, 2500],
+              [14000, 10000, 2500],
+              [14000, 15000, 2500],
+              [0, 15000, 2500]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 6000,
+              "width": 1800,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            },
+            { "kind": "window", "edge": 2, "offset": 1000, "width": 3000, "sill": 900, "height": 1100 },
+            { "kind": "window", "edge": 2, "offset": 6000, "width": 3000, "sill": 900, "height": 1100 }
+          ],
+          "fixtures": []
+        },
+        {
+          "name": "Toilet",
+          "footprint": [
+            [20000, 0],
+            [20900, 0],
+            [20900, 1300],
+            [20000, 1300]
+          ],
+          "edges": [{ "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }],
+          "ceiling": [
+            [
+              [20000, 0, 2500],
+              [20900, 0, 2500],
+              [20900, 1300, 2500],
+              [20000, 1300, 2500]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 50,
+              "width": 700,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            }
+          ],
+          "fixtures": []
+        },
+        {
+          "name": "Sharp",
+          "footprint": [
+            [24000, 0],
+            [28000, 0],
+            [28000, 1500]
+          ],
+          "edges": [{ "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }],
+          "ceiling": [
+            [
+              [24000, 0, 2500],
+              [28000, 0, 2500],
+              [28000, 1500, 2500]
+            ]
+          ],
+          "openings": [],
+          "fixtures": []
+        },
+        {
+          "name": "Turned",
+          "footprint": [
+            [34000, 0],
+            [37464, 2000],
+            [35964, 4598],
+            [32500, 2598]
+          ],
+          "edges": [{ "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }, { "kind": "wall" }],
+          "ceiling": [
+            [
+              [34000, 0, 2500],
+              [37464, 2000, 2500],
+              [35964, 4598, 2500],
+              [32500, 2598, 2500]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 1000,
+              "width": 800,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            }
+          ],
+          "fixtures": []
+        },
+        {
+          "name": "Re-entrant",
+          "footprint": [
+            [44000, 0],
+            [46600, 0],
+            [46600, -3000],
+            [49200, -3000],
+            [49200, 3000],
+            [44000, 3000]
+          ],
+          "edges": [
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" },
+            { "kind": "wall" }
+          ],
+          "ceiling": [
+            [
+              [44000, 0, 2500],
+              [46600, 0, 2500],
+              [46600, -3000, 2500],
+              [49200, -3000, 2500],
+              [49200, 3000, 2500],
+              [44000, 3000, 2500]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 0,
+              "offset": 1700,
+              "width": 800,
+              "height": 2000,
+              "leaf": { "kind": "hinged", "hinge": "left", "swing": "in" }
+            }
+          ],
+          "fixtures": []
+        }
+      ]
+    }
+  ]
+}

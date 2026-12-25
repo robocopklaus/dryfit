@@ -21,7 +21,8 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PieceLinks } from './-piece-links.tsx'
-import { DistanceLength, Length, ProductName, placedAt } from './-plan-label.tsx'
+import { BarrierTape, DistanceRuler, WallRulers } from './-plan-ruler.tsx'
+import { DistanceLength, Length, type PlanBounds, ProductName, placedAt } from './-plan-label.tsx'
 import { PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -42,6 +43,19 @@ const FixtureSymbol = (fixture: Fixture) =>
 
 /** Whether an Opening breaks the Room's edge with the index. */
 const isBroken = ({ openings }: SavedRoom, edge: number): boolean => openings.some(opening => isInWall(opening, edge))
+
+/** Each full metre between the two, in millimetres. */
+const metresFrom = (from: number, to: number) =>
+  Array.from({ length: Math.ceil((to - from) / 1000) }, (_, i) => (Math.ceil(from / 1000) + i) * 1000)
+
+/** The mat's lines, each 1 m of the Home's frame, far enough around the Plan to fill any page. */
+const gridOf = ({ left, top, width, height }: PlanBounds): string => {
+  const reach = 5 * Math.max(width, height)
+  return [
+    ...metresFrom(left - reach, left + width + reach).map(x => `M${x} ${-top - reach}V${height - top + reach}`),
+    ...metresFrom(-top - reach, height - top + reach).map(y => `M${left - reach} ${y}H${left + width + reach}`)
+  ].join('')
+}
 
 interface PlanViewProps {
   readonly homeSlug: string
@@ -89,6 +103,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const width = Math.max(...xs) - left
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
+  const pickedBox = picked === undefined ? undefined : boxes?.[picked]
   const viewBox = `${left} ${-top} ${width} ${height}`
   const stretchesByRoom = rooms.map(stretchesOf)
   const unmeasuredByRoom = rooms.map(unmeasuredSizesOf)
@@ -106,12 +121,12 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const isOutside = roomAlone !== undefined
   const partLinesAway = isOutside ? 0 : 1
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch p-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col self-stretch overflow-hidden bg-mat pb-4 text-foreground on-mat">
       {/* The Room's Plan keeps a margin as wide as the two lines of lengths outside the Room. */}
       <div
         className={cn(
           '[container-type:size] flex min-h-0 w-full flex-1 items-center justify-center',
-          roomAlone && 'p-9'
+          roomAlone ? 'p-12' : 'p-4'
         )}
       >
         {/* As wide as the space allows at the Plan's proportions, so the names and lengths laid over it by percentage
@@ -121,15 +136,26 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
         >
           {/* SVG counts y downward, the Plan upward, so y is negated to show the Storey from above, not mirrored. */}
-          <svg viewBox={viewBox} className="size-full overflow-visible" role="img" aria-label={m.plan()}>
+          <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible" aria-hidden>
+            <path d={gridOf(bounds)} vectorEffect="non-scaling-stroke" className="stroke-mat-lines stroke-1" />
+          </svg>
+          {roomAlone && <WallRulers bounds={bounds} room={roomAlone} />}
+          <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible" aria-hidden>
+            {rooms.map(room => (
+              <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-mat-inside" />
+            ))}
+            {pickedBox && <polygon points={pickedBox.corners.map(svgPoint).join(' ')} className="fill-ruler-yellow" />}
+          </svg>
+          {boxes?.map((box, i) => box.conflicts.length > 0 && <BarrierTape key={i} bounds={bounds} box={box} />)}
+          <svg viewBox={viewBox} className="relative size-full overflow-visible" role="img" aria-label={m.plan()}>
             {/* Every Footprint comes first, so a neighbour's hides no line of a Room, and the Beams last, above all else.
                 The Pieces are furniture beneath the cut, so they lie above the Footprints and under every line. */}
-            {rooms.map(room => (
-              <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-muted" />
-            ))}
-            {boxes?.map(({ corners, bottom, conflicts }, i) => (
-              <PlanOutline key={i} corners={corners} isDashed={bottom > 0} isFitting={conflicts.length === 0} />
-            ))}
+            {boxes?.map(
+              ({ corners, bottom, conflicts }, i) =>
+                (bottom === 0 || conflicts.length === 0) && (
+                  <PlanOutline key={i} corners={corners} isDashed={bottom > 0} />
+                )
+            )}
             {rooms.flatMap(room =>
               room.fixtures
                 .filter(({ kind }) => kind !== 'beam')
@@ -140,9 +166,11 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
               return (
                 <g key={room.id}>
                   {segmentsOf(room.footprint).flatMap((edge, i) =>
-                    (isBroken(room, i) ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
-                      <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={room.edges[i]?.kind !== 'open'} />
-                    ))
+                    roomAlone && room.edges[i]?.kind !== 'open'
+                      ? []
+                      : (isBroken(room, i) ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
+                          <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={room.edges[i]?.kind !== 'open'} />
+                        ))
                   )}
                   {room.openings.map((opening, i) => (
                     <OpeningSymbol key={i} rooms={rooms} room={room} opening={opening} />
@@ -155,10 +183,33 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                 .filter(({ kind }) => kind === 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
-            {distances.map(({ from, to }, i) => (
-              <PlanLine key={i} from={from} to={to} />
-            ))}
           </svg>
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={
+              roomAlone && {
+                clipPath: `polygon(${roomAlone.footprint.map(([x, y]) => `${((x - left) / width) * 100}% ${((top - y) / height) * 100}%`).join(', ')})`
+              }
+            }
+          >
+            {rooms.flatMap((room, roomIndex) =>
+              fixtureEdgesShowingLength(room).flatMap((edges, i) =>
+                edges.map((edge, j) => (
+                  <Length
+                    key={`${room.id}-${i}-${j}`}
+                    bounds={bounds}
+                    segment={edge}
+                    linesAway={0}
+                    metreFormat={metreFormat}
+                    isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
+                  />
+                ))
+              )
+            )}
+          </div>
+          {distances.map((distance, i) => (
+            <DistanceRuler key={i} bounds={bounds} distance={distance} />
+          ))}
           {roomAlone && boxes && (
             <PieceLinks viewBox={viewBox} footprint={roomAlone.footprint} boxes={boxes} picked={picked} />
           )}
@@ -172,6 +223,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                 linesAway={isOutside && isBroken(room, i) ? 1 : 0}
                 metreFormat={metreFormat}
                 isUnmeasured={unmeasuredByRoom[roomIndex]?.isEdgeLengthUnmeasured}
+                isPrinted={isOutside && !isBroken(room, i) && room.edges[i]?.kind !== 'open'}
               />,
               ...room.openings.flatMap((opening, j) =>
                 isInWall(opening, i)
@@ -201,26 +253,13 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                   linesAway={partLinesAway}
                   metreFormat={metreFormat}
                   isUnmeasured={unmeasuredByRoom[roomIndex]?.isStretchLengthUnmeasured[i]?.[j]}
-                />
-              ))
-            )
-          )}
-          {rooms.flatMap((room, roomIndex) =>
-            fixtureEdgesShowingLength(room).flatMap((edges, i) =>
-              edges.map((edge, j) => (
-                <Length
-                  key={`${room.id}-${i}-${j}`}
-                  bounds={bounds}
-                  segment={edge}
-                  linesAway={0}
-                  metreFormat={metreFormat}
-                  isUnmeasured={unmeasuredByRoom[roomIndex]?.isFixtureEdgeLengthUnmeasured[i]}
+                  isPrinted={isOutside}
                 />
               ))
             )
           )}
           {roomAlone
-            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} />)
+            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} isPicked={i === picked} />)
             : rooms.map((room, i) => (
                 <div
                   key={room.id}
@@ -245,7 +284,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
         </div>
       </div>
       {(roomAlone || hasLegend) && (
-        <p className="flex flex-wrap justify-center gap-x-4 text-center text-xs text-muted-foreground">
+        <p className="z-10 flex flex-wrap justify-center gap-x-4 self-center rounded-sm bg-mat px-2 text-center text-xs text-muted-foreground">
           {/* Here, not in the Room's middle, clear of its Pieces. */}
           {roomAlone && <span className="tabular-nums">{floorAreas[0]}</span>}
           {roomAlone?.floorFinish?.description !== undefined && (

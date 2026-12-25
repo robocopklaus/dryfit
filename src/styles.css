@@ -21,6 +21,10 @@
   --font-sans: 'Barlow', sans-serif;
   /* Barlow is loaded in 400 and 600 alone, and a browser would draw 500 with 400. */
   --font-weight-medium: 600;
+  --color-mat: var(--mat);
+  --color-mat-inside: var(--mat-inside);
+  --color-mat-lines: var(--mat-lines);
+  --color-ruler: var(--ruler);
   --color-ruler-yellow: var(--ruler-yellow);
   --color-ruler-print: var(--ruler-print);
   --color-backdrop: var(--backdrop);
@@ -176,4 +180,11 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Lines, lettering and focus rings on the mat are white. */
+@utility on-mat {
+  --foreground: #ffffff;
+  --muted-foreground: #ffffff;
+  --ring: #ffffff;
 }
