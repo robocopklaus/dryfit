@@ -26,3 +26,38 @@ Homes are written with `pnpm seed` and `pnpm save`; the app shows them.
 ```sh
 pnpm save home <<< '{ "name": "My home" }'
 ```
+
+## Running the image
+
+Every merge to `main` publishes DryFit for `linux/amd64` as `ghcr.io/robocopklaus/dryfit:latest`, and under the merge's full commit hash, a tag to go back to. The container needs only `DATABASE_URL`, applies pending migrations before it takes requests on port 3000, and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
+
+```yaml
+services:
+  app:
+    image: ghcr.io/robocopklaus/dryfit
+    environment:
+      DATABASE_URL: postgres://dryfit:<password>@db/dryfit
+    ports:
+      - 3000:3000
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_USER: dryfit
+      POSTGRES_PASSWORD: <password>
+    healthcheck:
+      test: pg_isready -h localhost -U dryfit
+      interval: 1s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql
+    restart: unless-stopped
+
+volumes:
+  db-data:
+```
+
+DryFit has no login: keep it on the home network. An older image does not undo a newer one's migrations.

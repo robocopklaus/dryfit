@@ -1,0 +1,14 @@
+# Lists what the build needs, so nothing else on a developer's machine, such as `.env` or `local/`, gets into it.
+*
+# Tailwind skips what this names: without it the server's build scans the client's in `dist/` and links a stylesheet of
+# another hash, which does not exist.
+!.gitignore
+!drizzle/
+!messages/
+!project.inlang/
+!src/
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.json
+!vite.config.ts
