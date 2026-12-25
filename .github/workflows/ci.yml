@@ -44,11 +44,11 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/robocopklaus/dryfit
+      IMAGE: ghcr.io/robocopklaus/dryfit:${{ github.sha }}
     services: *postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker build --tag $IMAGE:latest --tag $IMAGE:${{ github.sha }} .
+      - run: docker build --tag $IMAGE .
       - name: The image turns healthy on an empty database, serves the start page's assets and stops when asked to
         shell: bash # Fails a pipe when any of its commands does, such as when the page names no asset.
         run: |
@@ -62,4 +62,47 @@ jobs:
         if: github.event_name == 'push'
         run: |
           echo '${{ secrets.GITHUB_TOKEN }}' | docker login ghcr.io --username ${{ github.actor }} --password-stdin
-          docker push --all-tags $IMAGE
+          docker push $IMAGE
+
+  draft-release:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Two runs at once could each create a draft.
+    concurrency: draft-release
+    permissions:
+      contents: write
+    steps:
+      - uses: 21stdigital/savr-action@26c543c20de44d8b12573b4a1b811d984c8572b1 # v2.3.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          initial-version: 0.1.0
+          bump-minor-pre-major: true
+          # `scopes` lists a breaking feature or fix once, under Breaking Changes. Without `scope-titles` it holds a single entry.
+          release-notes-template: |
+            {{#each scopes}}
+            {{#if breaking}}
+            ### Breaking Changes
+
+            {{#each breaking}}
+            - {{{subject}}}
+            {{/each}}
+
+            {{/if}}
+            {{#if features}}
+            ### Features
+
+            {{#each features}}
+            - {{{subject}}}
+            {{/each}}
+
+            {{/if}}
+            {{#if fixes}}
+            ### Fixes
+
+            {{#each fixes}}
+            - {{{subject}}}
+            {{/each}}
+
+            {{/if}}
+            {{/each}}

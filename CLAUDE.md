@@ -34,7 +34,7 @@ After opening a PR, wait for its CI with `gh pr checks <number> --watch` and rep
 
 A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
 
-After a PR is merged, wait for the CI run on `main`, whose `image` job publishes the image, check each acceptance criterion the PR left to the merge, and report how the run and each of these ended.
+After a PR is merged, wait for the CI run on `main`, which publishes the commit's image and updates the draft release, check each acceptance criterion the PR left to the merge, and report how the run and each of these ended.
 
 ### Domain docs
 
