@@ -72,6 +72,21 @@
       }
     },
     {
+      "files": ["src/**"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-unassigned-import": "off",
+        "import/no-nodejs-modules": "error"
+      }
+    },
+    {
+      "files": ["src/**/*.server.*", "src/**/*.test.ts"],
+      "plugins": ["import"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
+    },
+    {
       "files": ["scripts/*.test.ts"],
       "rules": {
         "no-restricted-imports": [
@@ -103,6 +118,7 @@
       "plugins": ["import"],
       "rules": {
         "import/no-nodejs-modules": "error",
+        "import/no-unassigned-import": "error",
         "no-restricted-imports": [
           "error",
           {
