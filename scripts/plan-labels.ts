@@ -24,7 +24,10 @@ export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
       const plan = document.querySelector('main svg[role=img]')?.parentElement.parentElement.parentElement
       return [...(plan?.querySelectorAll('span, a') ?? [])]
         .filter(({ childElementCount, textContent }) => childElementCount === 0 && textContent !== '')
-        .filter(label => getComputedStyle(label).overflowY !== 'hidden' || label.scrollHeight <= label.clientHeight)
+        .filter(label => {
+          const box = label.closest('[aria-hidden]') ?? label
+          return getComputedStyle(box).overflowY !== 'hidden' || box.scrollHeight <= box.clientHeight
+        })
         .map(({ textContent }) => textContent)
         .sort()
     })()`)

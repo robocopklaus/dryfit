@@ -106,7 +106,7 @@ export const Length = ({
     className={cn('font-medium tabular-nums', isPrinted ? 'text-ruler-print' : 'text-foreground')}
   >
     {/* On the mat's colour, so a line or a neighbouring Wall's ruler beneath leaves it readable. */}
-    <span className={cn('self-center leading-3', isOutside && !isPrinted && 'rounded-sm bg-mat px-0.5')}>
+    <span className={isOutside && !isPrinted ? 'rounded-sm bg-mat' : undefined}>
       {lengthText(segment, metreFormat, isUnmeasured)}
     </span>
   </SegmentLabel>
