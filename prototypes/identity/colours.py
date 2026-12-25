@@ -1,5 +1,6 @@
 """Writes the second round, Model and tape in three colourways: python3 colours.py <fonts dir> <out dir>, after boards.py."""
 import json
+import folding
 from boards import *
 BLOB = dict(mat='/_blob/f6415827371e7535e447a93601a76b85', stage='/_blob/3ffb7206abd6f04dfe24160e41a08a6a', card='/_blob/ca68fadb295cc353ad32f17a71ecf6d9')
 W = dict(
@@ -58,7 +59,7 @@ def board(k):
 </div>'''
 if __name__ == '__main__':
     p = f'{OUT}/project/canvas.json'; idx = json.load(open(p))
-    idx['pages'] = [dict(id='directions', name='Directions'), dict(id='colour', name='Model and tape in colour')]; idx['launch'] = dict(view='canvas', page='colour')
+    idx['pages'] = [dict(id='directions', name='Directions'), dict(id='colour', name='Round two')]; idx['launch'] = dict(view='canvas', page='colour')
     for i, (k, t) in enumerate(W.items()):
         x = i*1360; K = k.capitalize()
         idx['notes'][f'c{i}'] = dict(x=x, y=-240, text=t['name'], kind='title1', maxW=1280, page='colour')
@@ -68,4 +69,8 @@ if __name__ == '__main__':
         low = [(a, b, round(cr(t[a], t[b]), 2)) for a, b in pairs if cr(t[a], t[b]) < 4.5] + ([('red', round(cr(t['red'], '#ffffff'), 2))] if cr(t['red'], '#ffffff') < 4.5 else [])
         assert not [c for c, _, _ in t['sw'] if max(cr(c, '#ffffff') if cr(c, '#ffffff') >= 4.5 else 0, cr(c, t['ink'])) < 4.5], k
         print(k, 'contrast', low or 'all at least 4.5', '| swatches', [round(max(cr(c, '#ffffff'), cr(c, t['ink'])), 1) for c, _, _ in t['sw']])
+    x = 3*1360
+    idx['notes']['c3'] = dict(x=x, y=-240, text='Folding ruler', kind='title1', maxW=1280, page='colour')
+    for file, title, body, y, h, extra in (('RulerBoard', 'Folding ruler: identity, round two', folding.board('/_blob/88e57d6840b784868d6b9de4d6c92bb6', barrier), 0, 1060, {}), ('RulerRoom', 'Folding ruler: Room page, round two', folding.room(barrier), 1140, 800, {'expand': 'fill'}), ('RulerFigures', 'Folding ruler: empty pages', folding.figures(), 2020, 440, {})):
+        open(f'{OUT}/project/{file}.dc.html', 'w').write(doc(title, 'r', body, 1280, h)); idx['boards'][f'{file}.dc.html'] = dict(x=x, y=y, w=1280, h=h, title=title, page='colour', **extra); idx['order'].append(f'{file}.dc.html')
     json.dump(idx, open(p, 'w'), indent=1)

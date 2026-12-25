@@ -57,7 +57,7 @@ def rule(x0, y0, x1, y1, w, fill, ink, sw, ticks=10, pin=True):
     return s + '</g>'
 D = [(20, 11), (20, 89), (57, 84), (82, 50), (57, 16)]
 def rulermark(px, fill, ink, ticks=True, extra=''):
-    w, sw = (17, 2.2) if ticks else (19, 4)
+    w, sw = (17, 2.2) if ticks else (20, 2.6)
     p = ''.join(rule(*D[(i+1) % 5], *D[i], w, fill, ink, sw, (10 if i == 0 else 5) if ticks else 0, ticks) for i in (1, 3, 0, 2, 4))
     return f'<svg role="img" aria-label="DryFit mark" width="{px}" height="{px}" viewBox="4 -2 94 104" style="display: block; flex: none; {extra}">{p}</svg>'
 
