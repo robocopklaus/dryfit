@@ -3,25 +3,12 @@
  * hydrate after they load.
  */
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { z } from 'zod'
 import { openChrome } from './chrome.ts'
-import { saveFrames } from './frames.ts'
 import { newDirectory } from './new-directory.ts'
-
-/** Serves the page on a port of its own and gives its URL to the function, until that is done with it. */
-const servePage = async (html: string, visit: (url: string) => Promise<void>): Promise<void> => {
-  const server = createServer((_request, response) => response.end(html)).listen(0)
-  const { port } = z.object({ port: z.int() }).parse(server.address())
-  try {
-    await visit(`http://localhost:${port}/`)
-  } finally {
-    server.close()
-  }
-}
+import { servePage } from './serve-page.ts'
 
 // Shows the last key pressed, with ⌘ if held.
 const page = `<!doctype html><title>Driven</title><output></output><script>
@@ -125,40 +112,27 @@ test('opens a page only once nothing in it is busy, such as a 3D view loading a 
     }
   ))
 
-// Unfolds from 0 to 100 px in a second, and is as wide as 50 px where a person asks for reduced motion.
-const moving = `<!doctype html><title>Moving</title><style>
-  @keyframes unfold { from { width: 0 } to { width: 100px } }
-  body { margin: 0 } div { width: 50px; height: 100px; background: #000 }
-  @media (prefers-reduced-motion: no-preference) { div { animation: unfold 1s linear infinite } }
-</style><div></div><script>document.title = 'Scripted'</script>`
-
-/** What the page shows of the moving one: how wide it is, its title and whether it is dark. */
-const shown = `[document.querySelector('div').offsetWidth, document.title, matchMedia('(prefers-color-scheme: dark)').matches]`
-
-test('saves a page at each time of its animations, also with its scripts turned off', () =>
-  servePage(moving, async url => {
-    const directory = newDirectory()
-    const browser = await openChrome({ width: 200, height: 100, hasScripts: false })
-    try {
-      await browser.open(url)
-      await saveFrames(browser, directory, [250, 750])
-      assert.deepEqual(readdirSync(directory).toSorted(), ['250ms.png', '750ms.png', 'sheets'])
-      assert.deepEqual(readdirSync(join(directory, 'sheets')), ['sheet-1.png'])
-      assert.deepEqual(await browser.evaluate(shown), [75, 'Moving', false])
-      const [early, late] = ['250ms.png', '750ms.png'].map(name => readFileSync(join(directory, name)))
-      assert.notDeepEqual(early, late)
-    } finally {
-      await browser.close()
+test('opens a page with its scripts turned off, and as a person who asks for reduced motion sees it, in the colour scheme asked for', () =>
+  servePage(
+    `<!doctype html><title>Served</title><main aria-busy="true"></main><script>document.title = 'Scripted'</script>`,
+    async url => {
+      const browser = await openChrome({
+        width: 200,
+        height: 100,
+        isDark: true,
+        isReducedMotion: true,
+        hasScripts: false
+      })
+      try {
+        await browser.open(url)
+        assert.deepEqual(
+          await browser.evaluate(
+            `[document.title, ...['prefers-reduced-motion: reduce', 'prefers-color-scheme: dark'].map(query => matchMedia('(' + query + ')').matches)]`
+          ),
+          ['Served', true, true]
+        )
+      } finally {
+        await browser.close()
+      }
     }
-  }))
-
-test('opens a page as a person who asks for reduced motion sees it, in the colour scheme asked for', () =>
-  servePage(moving, async url => {
-    const browser = await openChrome({ width: 200, height: 100, isDark: true, isReducedMotion: true })
-    try {
-      await browser.open(url)
-      assert.deepEqual(await browser.evaluate(shown), [50, 'Scripted', true])
-    } finally {
-      await browser.close()
-    }
-  }))
+  ))

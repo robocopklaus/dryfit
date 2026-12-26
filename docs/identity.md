@@ -61,7 +61,7 @@ Its figures are a house where there are no **Homes**, a stair where a **Home** h
 
 ## Motion
 
-The ruler's segments turn against each other only at its hinges, and keep one length, however near the view is; the ruler as a whole may turn too. It moves in two places: in the film at the top of the README, in which it opens, lays out a room and folds into the logo, and small, while a 3D view loads, where all hinges turn in step, so it stays level. Anywhere else, and wherever a person asks for reduced motion, it stands still.
+The ruler's segments turn against each other only at its hinges, and keep one length, however near the view is; the ruler as a whole may turn too. It moves in two places: in the film at the top of the README, in which it opens, lays out a room and folds into the logo, and small, while a 3D view loads, where all hinges turn in step and the whole by half as much, so it stays level. Anywhere else, and wherever a person asks for reduced motion, it stands still.
 
 ## Voice
 

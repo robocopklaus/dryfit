@@ -29,7 +29,10 @@ export interface ChromeOptions {
   isDark?: boolean
   /** Whether the person asks for reduced motion. */
   isReducedMotion?: boolean
-  /** Whether the pages' scripts run, by default true; without them a page stays as the server renders it. */
+  /**
+   * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits only
+   * until it has loaded, and `click` and `settle` do not work, as they wait for a frame.
+   */
   hasScripts?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
   locale?: string
