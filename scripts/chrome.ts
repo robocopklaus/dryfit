@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
+import type { Clip } from './clip.ts'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
 const chromePath =
@@ -59,8 +60,8 @@ export interface Browser {
    * the events a command turns on go unread.
    */
   send: (method: string, params?: object) => Promise<unknown>
-  /** Saves an image of the page's window as a PNG. */
-  screenshot: (file: string) => Promise<void>
+  /** Saves an image of the page's window, or of a clip of it, as a PNG. */
+  screenshot: (file: string, clip?: Clip) => Promise<void>
   close: () => Promise<void>
 }
 
@@ -274,8 +275,9 @@ export const openChrome = async ({
     settle,
     evaluate,
     send,
-    screenshot: async file => {
-      const { data } = z.object({ data: z.base64() }).parse(await send('Page.captureScreenshot', { format: 'png' }))
+    screenshot: async (file, clip) => {
+      const image = await send('Page.captureScreenshot', { format: 'png', clip })
+      const { data } = z.object({ data: z.base64() }).parse(image)
       writeFileSync(file, Buffer.from(data, 'base64'))
     },
     close: async () => {

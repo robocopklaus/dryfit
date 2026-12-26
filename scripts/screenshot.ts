@@ -4,22 +4,24 @@
 // server of its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if
 // it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file
 // <path>` takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose
-// image name contains one of the parts, `--narrow` each page a second time on a phone's screen, 390 px wide, as
-// `<name>-narrow.png`, and one with details, such as a Room's with a Furnishing, a third time with them open, as
-// `<name>-narrow-details.png`, `--locale <locale>` each page in that locale in place of the base locale, as
-// `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of
-// the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Beside the Home's pages
-// it takes the start page and the not-found page, and beside each image it saves the page's HTML as the server renders
-// it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows, as `<image>.labels.json`.
-// `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many images of two runs are
-// identical, which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`,
-// and which labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after
-// side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/. `--only` limits all of it to
-// the images whose whole name contains one of the parts, a suffix such as `-narrow` included, where a run looks for them in
-// the page's name alone. `pnpm screenshot <dir>
-// [ref] --serve` takes no screenshots either, nor `--only`, `--narrow`, `--dark` or `--locale`: it serves the Home's
-// pages until stopped, printing the server's URL on a line of its own and then the pages', for a hand check such as
-// with the driver in `scripts/chrome.ts`.
+// image name contains one of the parts, `--path <path>` the page at that path alone, for a state that has no page of
+// its own, such as another Piece picked than a Furnishing's last, `--clip <x>,<y>,<width>,<height>` that part of each
+// page, its details closed on a phone's screen, a second time, four times as large, as `<image>-clip.png`, `--narrow`
+// each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details, such as a
+// Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`, `--locale <locale>` each page
+// in that locale in place of the base locale, as `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark`
+// each page in the dark colour scheme in place of the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or
+// `<name>-<locale>-dark.png`. Without `--path` it takes the start page and the not-found page too. Beside each image it
+// saves the page's HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the
+// labels it shows, as `<image>.labels.json`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
+// prints how many images of two runs are identical, which differ and in which area, which are new in <dir> and which
+// are gone from it, counting only `*.png`, and which labels each Plan lost and gained, and writes each image that
+// differs into <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled down,
+// into <dir>/sheets/. `--only` limits all of it to the images whose whole name contains one of the parts, a suffix such
+// as `-narrow` included, where a run looks for them in the page's name alone. `pnpm screenshot <dir> [ref] --serve`
+// takes no screenshots either, nor an option that picks pages or how to show them: it serves the Home's pages until
+// stopped, printing the server's URL on a line of its own and then the pages', for a hand check such as with the driver
+// in `scripts/chrome.ts`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -27,18 +29,18 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { parseArgs } from 'node:util'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
 import { slugOf } from '../src/domain/index.ts'
 import { databaseUrl } from '../src/lib/db.server.ts'
 import { m } from '../src/paraglide/messages.js'
-import { baseLocale, locales } from '../src/paraglide/runtime.js'
+import { baseLocale } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
 import { printComparison } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 import { labelsFileOf, savePlanLabels } from './plan-labels.ts'
+import { readOptions } from './screenshot-options.ts'
 
 /** A port no server listens on now, as the system picks one. */
 const freePort = async (): Promise<number> => {
@@ -66,36 +68,18 @@ const databaseUrlNamed = (name: string): string => {
   return url.href
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    file: { type: 'string' },
-    only: { type: 'string' },
-    narrow: { type: 'boolean', default: false },
-    dark: { type: 'boolean', default: false },
-    locale: { type: 'string' },
-    compare: { type: 'string' },
-    serve: { type: 'boolean', default: false }
-  }
-})
-// A browser that opens a served page picks its size, colour scheme and locale.
-if (values.serve)
-  for (const option of ['only', 'narrow', 'dark', 'locale'] as const)
-    if (values[option] !== undefined && values[option] !== false)
-      throw new Error(`--serve takes no --${option}: it serves every page, for the browser to pick how to show it.`)
-const locale = z.enum(locales).optional().parse(values.locale)
+const options = readOptions()
+const { directory, ref, parts, locale } = options
 /** Follows the page's name in its image's name, before the screen's suffix. */
 const localeSuffix = locale === undefined ? '' : `-${locale}`
 /** Follows the locale's suffix in a dark image's name. */
-const colourSchemeSuffix = values.dark ? '-dark' : ''
-const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
-const parts = values.only?.split(',')
-if (values.compare !== undefined) {
-  await printComparison(resolve(values.compare), resolve(directory), parts)
+const colourSchemeSuffix = options.isDark ? '-dark' : ''
+if (options.compare !== undefined) {
+  await printComparison(resolve(options.compare), resolve(directory), parts)
   process.exit()
 }
 // Resolved here, as `scripts/seed.ts` runs in the code's own directory.
-const seedArguments = values.file === undefined ? [] : [resolve(values.file)]
+const seedArguments = options.file === undefined ? [] : [resolve(options.file)]
 const output = resolve(directory)
 const log = join(output, 'vite.log')
 // Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
@@ -116,6 +100,8 @@ interface Page {
 interface RenderedPage {
   status: number
   html: string
+  /** Where the page's URL leads, after any redirect. */
+  url: string
 }
 
 interface Screen {
@@ -130,21 +116,25 @@ interface Screen {
 const screens: Screen[] = [
   { suffix: '', width: 1280, height: 800, hasClosedDetails: false },
   // A phone's.
-  ...(values.narrow ? [{ suffix: '-narrow', width: 390, height: 844, hasClosedDetails: true }] : [])
+  ...(options.isNarrow ? [{ suffix: '-narrow', width: 390, height: 844, hasClosedDetails: true }] : [])
 ]
+
+for (const { suffix, width, height } of screens)
+  if (options.clip && (options.clip.x + options.clip.width > width || options.clip.y + options.clip.height > height))
+    throw new Error(`--clip reaches past the ${width} × ${height} px of the ${suffix ? 'narrow' : 'wide'} screen.`)
 
 /**
  * The page at the URL as the server renders it in the run's locale, once it answers with the status, after at most a
- * minute, as the dev server starts up.
+ * minute, as the dev server starts up, or that there is none.
  */
 const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> => {
-  let rendered: RenderedPage = { status: 0, html: '' }
-  for (let attempt = 0; attempt < 60 && rendered.status !== status; attempt++) {
+  let rendered: RenderedPage = { status: 0, html: '', url }
+  for (let attempt = 0; attempt < 60 && ![status, 404].includes(rendered.status); attempt++) {
     rendered = await fetch(url, { headers: { 'Accept-Language': locale ?? baseLocale } }).then(
-      async response => ({ status: response.status, html: await response.text() }),
-      () => ({ status: 0, html: '' })
+      async response => ({ status: response.status, html: await response.text(), url: response.url }),
+      () => ({ status: 0, html: '', url })
     )
-    if (rendered.status !== status) await sleep(1000)
+    if (![status, 404].includes(rendered.status)) await sleep(1000)
   }
   return rendered
 }
@@ -154,24 +144,30 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
   const browsers = new Map<Screen, Browser>()
   const toggle = m.toggleDetails({}, { locale: locale ?? baseLocale })
   try {
-    for (const screen of screens) browsers.set(screen, await openChrome({ ...screen, isDark: values.dark, locale }))
+    for (const screen of screens) browsers.set(screen, await openChrome({ ...screen, isDark: options.isDark, locale }))
     for (const page of pages) {
       const url = `http://localhost:${port}${page.path}`
       // The first answer also warms the server up.
-      const { status, html } = await renderOnceUp(url, page.status)
+      const { status, html, url: shown } = await renderOnceUp(url, page.status)
       if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
+      // The route drops a search param that names nothing, such as a Piece the Furnishing lacks.
+      if (options.path !== undefined && shown !== url) throw new Error(`${url} leads to ${shown}`)
       const name = `${slugOf(page.name)}${localeSuffix}`
       writeFileSync(join(output, `${name}.html`), html)
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
         const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
-        const [file, detailsFile] = [`${image}.png`, `${image}-details.png`]
+        const [file, clipFile, detailsFile] = [`${image}.png`, `${image}-clip.png`, `${image}-details.png`]
         // What an earlier run saved must not stand in for what this run fails to.
-        for (const old of [file, labelsFileOf(image), ...(hasClosedDetails ? [detailsFile] : [])])
+        for (const old of [file, clipFile, labelsFileOf(image), ...(hasClosedDetails ? [detailsFile] : [])])
           rmSync(old, { force: true })
         await browser.open(url)
         await browser.screenshot(file)
         await savePlanLabels(browser, image)
         console.log(file)
+        if (options.clip) {
+          await browser.screenshot(clipFile, options.clip)
+          console.log(clipFile)
+        }
         if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
         await browser.click(toggle)
         await browser.screenshot(detailsFile)
@@ -256,17 +252,20 @@ const screenshotOrServe = async (root: string): Promise<void> => {
       if (path === undefined || name === undefined) throw new Error(`\`scripts/seed.ts\` printed no page: ${line}`)
       return { name, path, status: 200 }
     })
-  if (values.serve) {
+  if (options.shouldServe) {
     await serve(root, port => serveUntilStopped(homePages, port))
     return
   }
   // The run's database holds only the Home, so the start page lists it alone.
-  const pages = [
-    { name: 'Homes', path: '/', status: 200 },
-    ...homePages,
-    { name: 'Page not found', path: '/homes/no-such-home', status: 404 }
-  ].filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
-  if (pages.length === 0) throw new Error(`No page's image name contains any of ${values.only}.`)
+  const pages =
+    options.path === undefined
+      ? [
+          { name: 'Homes', path: '/', status: 200 },
+          ...homePages,
+          { name: 'Page not found', path: '/homes/no-such-home', status: 404 }
+        ].filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
+      : [{ name: slugOf(options.path) || 'Homes', path: options.path, status: 200 }]
+  if (pages.length === 0) throw new Error(`No page's image name contains any of ${parts?.join(',')}.`)
   await serve(root, port => screenshotPages(pages, port))
 }
 
