@@ -5,7 +5,8 @@ import { type ComponentRef, type ReactNode, Suspense, useLayoutEffect, useRef } 
 import { Box3, ImageLoader, Matrix4, Path, Shape, type Texture, Vector2, Vector3, type Vector3Tuple } from 'three'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
-import { grainUrl, laidTextureOf } from './-laid-texture.ts'
+import { FoldingRuler } from './-folding-ruler.tsx'
+import { grainUrl, laidTextureOf, matTextureOf } from './-laid-texture.ts'
 import { Loading, LoadingCount } from './-loading.tsx'
 
 interface SurfacesViewProps {
@@ -27,7 +28,7 @@ interface FlatShape {
 }
 
 /** The stylesheet's tokens the 3D views draw with, beside a Product's or a Finish's own colour, each named in kebab case there. */
-type ColourToken = Surface['term'] | 'edge' | 'neutral' | 'conflict'
+type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict'
 
 /**
  * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
@@ -143,9 +144,12 @@ const BoardedSurface = ({ surface, laidWith, colour }: BoardedSurfaceProps) => {
   return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour, grain)} />
 }
 
-/** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded. */
+/** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded, or the ground as the mat. */
 const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
-  const { laidWith, colour } = surface
+  const { term, laidWith, colour } = surface
+  // The ground has no edge it is laid from, so its texture coordinates, and the mat's lines, are the Home's x and y.
+  if (term === 'groundLevel')
+    return <SurfaceMesh surface={surface} map={matTextureOf(tokenColour(term), tokenColour('groundLevelLines'))} />
   if (!laidWith || colour === undefined) return <SurfaceMesh surface={surface} />
   if (laidWith.kind === 'tiles') return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour)} />
   return (
@@ -216,7 +220,13 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   return (
     <div className="absolute inset-0 bg-backdrop">
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
-      <ClientOnly fallback={<div aria-busy="true" />}>
+      <ClientOnly
+        fallback={
+          <div aria-busy="true" className="absolute inset-0 grid place-items-center">
+            <FoldingRuler />
+          </div>
+        }
+      >
         {/* `flat` turns off tone mapping, which would shift the planned colours. */}
         <Canvas flat camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
           {/* Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}

@@ -83,10 +83,13 @@ test('serves the sample Home from a database of its own until stopped, then drop
         }
       }
     })
-    await t.test('a 3D view is busy from the server on, until its canvas shows', async () => {
-      const room = await fetch(`${url}/homes/sample-home/storeys/attic/rooms/study`)
-      assert.match(await room.text(), /<div aria-busy="true"><\/div>/)
-    })
+    await t.test(
+      'a 3D view is busy from the server on, with a ruler no screen reader reads, until its canvas shows',
+      async () => {
+        const room = await fetch(`${url}/homes/sample-home/storeys/attic/rooms/study`)
+        assert.match(await room.text(), /<div aria-busy="true"[^>]*><svg [^>]*aria-hidden="true"/)
+      }
+    )
     await t.test('a 3D view is busy while a Piece shows its box in place of its model', async () => {
       const browser = await openChrome({ width: 1280, height: 800 })
       try {
