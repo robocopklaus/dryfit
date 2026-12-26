@@ -1,18 +1,9 @@
 import type { CSSProperties } from 'react'
-import { type Distance, isInWall, type PieceBox, type SavedRoom, stretchesOf } from '@/domain/index.ts'
-import { type Point, type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
+import type { Distance, PieceBox, SavedRoom } from '@/domain/index.ts'
+import { type Segment, segmentLength, segmentsOf } from '@/lib/geometry/index.ts'
 import { clippedTo, lengthInset, type PlanBounds, placedAt } from './-plan-label.tsx'
 import { angleOf } from './-reading-angle.ts'
-
-/** Whether an Opening breaks the Room's edge with the index. */
-export const isBroken = ({ openings }: SavedRoom, edge: number): boolean =>
-  openings.some(opening => isInWall(opening, edge))
-
-/** By edge of the Room's Footprint, the parts of it no Opening breaks: its Stretches, or the whole edge. */
-export const unbrokenPartsOf = (room: SavedRoom): Segment[][] => {
-  const stretches = stretchesOf(room)
-  return segmentsOf(room.footprint).map((edge, i) => (isBroken(room, i) ? (stretches[i] ?? []) : [edge]))
-}
+import { wallRulersOf } from './-wall-rulers.ts'
 
 /** How broad the ruler along a Wall is on screen, in pixels, so the length closest to the Wall lies in its middle. */
 const rulerBreadth = 2 * lengthInset
@@ -71,19 +62,6 @@ const Ticks = ({ bounds, length }: TicksProps) => {
   ))
 }
 
-/**
- * How far two rulers reach past the corner they meet at, so their round ends lap about the point where their middle lines
- * cross. Past a turn of 120° that point runs away from the corner, so each ends as it does at 120°.
- */
-const lapAt = (ruler: Segment, next: Segment): number => {
-  const turn = ((angleOf(ruler) - angleOf(next) + 540) % 360) - 180
-  const bounded = Math.max(-120, Math.min(120, turn))
-  return lengthInset * (1 + Math.tan((bounded * Math.PI) / 360))
-}
-
-/** Whether both are the same corner of a Footprint, but for rounding. */
-const isSameCorner = (a: Point, b: Point): boolean => segmentLength([a, b]) < 1
-
 interface HingeProps {
   /** The end of the ruler it lies at, in the middle of the end's round. */
   readonly at: 'left' | 'right'
@@ -107,27 +85,20 @@ interface WallRulersProps {
  * other end, beside an Opening or an Open edge, is round without one.
  */
 export const WallRulers = ({ bounds, room }: WallRulersProps) => {
-  const rulers = unbrokenPartsOf(room)
-    .filter((_, i) => room.edges[i]?.kind !== 'open')
-    .flat()
-  return rulers.map((ruler, i) => {
-    const [start, end] = ruler
-    const previous = rulers.find(other => isSameCorner(other[1], start))
-    const next = rulers.find(other => isSameCorner(other[0], end))
-    const before = previous ? lapAt(previous, ruler) : 0
-    const after = next ? lapAt(ruler, next) : 0
+  return wallRulersOf(room).map(({ segment, laps: [before, after] }, i) => {
+    const [left, right] = [before, after].map(lap => ((lap ?? 0) * rulerBreadth) / 2)
     return (
       <div
         key={i}
         // It cuts off the ticks beside its round ends.
         className="absolute overflow-clip rounded-full bg-ruler inset-ring inset-ring-ruler-print"
-        style={stripAlong(bounds, ruler, { breadth: rulerBreadth, across: 0, laps: [before, after] })}
+        style={stripAlong(bounds, segment, { breadth: rulerBreadth, across: 0, laps: [left, right] })}
       >
-        <div className="absolute inset-y-0" style={{ left: before, right: after }}>
-          <Ticks bounds={bounds} length={segmentLength(ruler)} />
+        <div className="absolute inset-y-0" style={{ left, right }}>
+          <Ticks bounds={bounds} length={segmentLength(segment)} />
         </div>
-        {previous && <Hinge at="left" />}
-        {next && <Hinge at="right" />}
+        {before !== undefined && <Hinge at="left" />}
+        {after !== undefined && <Hinge at="right" />}
       </div>
     )
   })

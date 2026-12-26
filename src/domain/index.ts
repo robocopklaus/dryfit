@@ -28,6 +28,6 @@ export {
   surfacesInHome,
   type Storey
 } from './storey.ts'
-export { stretchesOf } from './stretch.ts'
+export { isEdgeBroken, stretchesOf, unbrokenPartsOf } from './stretch.ts'
 export { type LaidInPlace, surfacesOf, type Surface } from './surface.ts'
 export { hasUnmeasuredSizeOnPlan, unmeasuredSizesOf } from './unmeasured.ts'
