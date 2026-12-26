@@ -16,7 +16,8 @@ export const labelsFileOf = (image: string): string => `${image}.labels.json`
 /**
  * The labels the page's Plan shows, sorted, those of the line below it included; none on a page without one. The
  * whole Plan lies three elements above its drawing (`-plan-view.tsx`). A label too long for its segment wraps onto a line
- * its box cuts off (`-plan-label.tsx`), so that box holds more than it shows. One that another label covers counts as shown.
+ * its box cuts off (`-plan-label.tsx`), so that box, the element around it hidden from assistive technology, holds more
+ * than it shows. One that another label covers counts as shown.
  */
 export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
   labelsSchema.parse(
@@ -24,7 +25,10 @@ export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
       const plan = document.querySelector('main svg[role=img]')?.parentElement.parentElement.parentElement
       return [...(plan?.querySelectorAll('span, a') ?? [])]
         .filter(({ childElementCount, textContent }) => childElementCount === 0 && textContent !== '')
-        .filter(label => getComputedStyle(label).overflowY !== 'hidden' || label.scrollHeight <= label.clientHeight)
+        .filter(label => {
+          const box = label.closest('[aria-hidden]') ?? label
+          return getComputedStyle(box).overflowY !== 'hidden' || box.scrollHeight <= box.clientHeight
+        })
         .map(({ textContent }) => textContent)
         .sort()
     })()`)

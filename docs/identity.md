@@ -39,8 +39,8 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 | Barrier      | `#c4201d` | `#c4201d` | Barrier tape, with white: a **Piece** that does not fit                          |
 
 - **Only the surroundings follow the theme.** The ruler, the yellow and the barrier tape keep their colours in the dark one, as the model in 3D does.
-- **Text on the mat is white**, `#f1f3f4` in the left sidebar. Yellow on the light mat is too weak for text, so there it is only ever a surface.
-- **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; in 3D the **Piece** glows red. The red numbers on a real folding ruler belong in pictures, such as the README's.
+- **Text on the mat is white**, `#f1f3f4` in the left sidebar, and so is what a **Plan** draws on it, its **Fixtures** included. Yellow on the light mat is too weak for text, so there it is only ever a surface.
+- **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; around a **Piece** hanging above the **Floor** the tape has gaps, as its outline is dashed. In 3D the **Piece** glows red. The red numbers on a real folding ruler belong in pictures, such as the README's.
 - **3D views keep their colours.** Their background stays neutral, white or `#0a0a0a` in the dark theme, as a green one would tint **Finishes** and **Products** to the eye. The ground around a **Home** is the mat, in its light colours in both themes, as it is part of the model.
 
 ## Type
@@ -51,7 +51,8 @@ Barlow, from `@fontsource/barlow`, whose letters come from road signs and number
 
 - **On a Room's own Plan, the ruler lies along its Walls**, outside the **Footprint**. It says nothing about how thick a wall is.
 - **It opens where the Wall does**, at each **Opening** in it, so each **Stretch** has a ruler of its own with its length printed on it. An **Open edge** has none.
-- **Its ticks measure**: one each 100 mm from the start of the **Wall** or the **Stretch**, a longer one each 500 mm.
+- **Its hinges are where two Walls meet**, and only there. An end beside an **Opening** or an **Open edge** is round, without one. Where the **Wall** turns by more than 120° the two rulers do not meet, so each has a hinge of its own.
+- **Its ticks measure**: one each 100 mm from the start of the **Wall** or the **Stretch**, a longer one each 500 mm. The 100 mm ones go where they would lie closer than 4 px.
 - **A Distance is a length of yellow ruler** between the **Piece** and what is nearest to it, with the same ticks.
 - **A Storey's Plan has the mat but no ruler**: neighbouring **Rooms** touch or lie a wall's thickness apart, so their rulers would overlap. Its lines stay plain.
 - **In 3D there is none**, as a **Wall** there shows its **Finish**.
