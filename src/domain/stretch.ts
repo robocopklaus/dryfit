@@ -42,3 +42,13 @@ export const boundedStretchesOf = ({ footprint, openings }: RoomGeometry): Bound
  */
 export const stretchesOf = (room: RoomGeometry): Segment[][] =>
   boundedStretchesOf(room).map(stretches => stretches.map(({ stretch }) => stretch))
+
+/** Whether an Opening breaks the Room's edge with the index. */
+export const isEdgeBroken = ({ openings }: RoomGeometry, edge: number): boolean =>
+  openings.some(opening => isInWall(opening, edge))
+
+/** For each edge of the Room's Footprint, in order, the parts of it no Opening breaks: its Stretches, or the whole edge. */
+export const unbrokenPartsOf = (room: RoomGeometry): Segment[][] => {
+  const stretches = stretchesOf(room)
+  return segmentsOf(room.footprint).map((edge, i) => (isEdgeBroken(room, i) ? (stretches[i] ?? []) : [edge]))
+}

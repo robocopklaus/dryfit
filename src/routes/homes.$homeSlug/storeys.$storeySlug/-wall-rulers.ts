@@ -1,19 +1,10 @@
-import { isInWall, type Room, stretchesOf } from '../../../domain/index.ts'
-import { type Point, type Segment, segmentLength, segmentsOf } from '../../../lib/geometry/index.ts'
+import { type Room, unbrokenPartsOf } from '../../../domain/index.ts'
+import { type Point, type Segment, segmentLength } from '../../../lib/geometry/index.ts'
 import { angleOf } from './-reading-angle.ts'
 
-/** Whether an Opening breaks the Room's edge with the index. */
-export const isBroken = ({ openings }: Room, edge: number): boolean => openings.some(opening => isInWall(opening, edge))
-
-/** By edge of the Room's Footprint, the parts of it no Opening breaks: its Stretches, or the whole edge. */
-export const unbrokenPartsOf = (room: Room): Segment[][] => {
-  const stretches = stretchesOf(room)
-  return segmentsOf(room.footprint).map((edge, i) => (isBroken(room, i) ? (stretches[i] ?? []) : [edge]))
-}
-
 /**
- * How far two rulers reach past the corner they meet at, so their round ends lap about the point where their middle lines
- * cross. Past a turn of 120° that point runs away from the corner, so each ends as it does at 120°.
+ * How far two rulers reach past the corner they meet at, in halves of their breadth, so their round ends lap about the
+ * point where their middle lines cross. Past a turn of 120° that point runs away from the corner, so each ends as it does at 120°.
  */
 const lapAt = (ruler: Segment, next: Segment): number => {
   const turn = ((angleOf(ruler) - angleOf(next) + 540) % 360) - 180

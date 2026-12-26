@@ -11,6 +11,7 @@ import {
   type PieceBox,
   type SavedRoom,
   type Storey,
+  unbrokenPartsOf,
   unmeasuredSizesOf
 } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
@@ -22,7 +23,6 @@ import { DistanceLength, ProductName, placedAt } from './-plan-label.tsx'
 import { RoomLengths } from './-plan-lengths.tsx'
 import { MatLines, PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 import { BarrierTape, DistanceRuler, WallRulers } from './-plan-ruler.tsx'
-import { unbrokenPartsOf } from './-wall-rulers.ts'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'

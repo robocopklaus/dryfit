@@ -1,7 +1,13 @@
-import { fixtureEdgesShowingLength, isInWall, type SavedRoom, stretchesOf, unmeasuredSizesOf } from '@/domain/index.ts'
+import {
+  fixtureEdgesShowingLength,
+  isEdgeBroken,
+  isInWall,
+  type SavedRoom,
+  stretchesOf,
+  unmeasuredSizesOf
+} from '@/domain/index.ts'
 import { pointAlong, segmentsOf } from '@/lib/geometry/index.ts'
 import { clippedTo, Length, type PlanBounds } from './-plan-label.tsx'
-import { isBroken } from './-wall-rulers.ts'
 
 interface RoomLengthsProps {
   readonly bounds: PlanBounds
@@ -32,9 +38,9 @@ export const RoomLengths = ({ bounds, room, isAlone, metreFormat }: RoomLengthsP
           {...shared}
           segment={edge}
           isOutside={isAlone}
-          linesAway={isAlone && isBroken(room, i) ? 1 : 0}
+          linesAway={isAlone && isEdgeBroken(room, i) ? 1 : 0}
           isUnmeasured={unmeasured.isEdgeLengthUnmeasured}
-          ground={isAlone && !isBroken(room, i) && room.edges[i]?.kind !== 'open' ? 'ruler' : patch}
+          ground={isAlone && !isEdgeBroken(room, i) && room.edges[i]?.kind !== 'open' ? 'ruler' : patch}
         />,
         ...room.openings.flatMap((opening, j) =>
           isInWall(opening, i)

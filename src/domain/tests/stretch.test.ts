@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { coveredBalcony, livingRoom } from '../../../scripts/sample-data.ts'
-import { stretchesOf, type WallOpening } from '../index.ts'
+import { stretchesOf, unbrokenPartsOf, type WallOpening } from '../index.ts'
 
 /**
  * The Stretches of the "Living room"'s edge from [0, 0] to [6000, 0], 6000 mm long, with Passages in its Wall in place
@@ -112,4 +112,38 @@ test('a Wall without an Opening and an Open edge have no Stretches', () => {
   // [5500, -1500].
   assert.deepEqual(stretchesOf(livingRoom)[1], [])
   assert.deepEqual(stretchesOf(coveredBalcony)[0], [])
+})
+
+test('the parts of an edge no Opening breaks are its Stretches, or the whole edge, an Open one too', () => {
+  // Only the edge from (5500, 0) to (2500, 0) holds a Door, 900 mm wide.
+  assert.deepEqual(unbrokenPartsOf(coveredBalcony), [
+    [
+      [
+        [2500, -1500],
+        [5500, -1500]
+      ]
+    ],
+    [
+      [
+        [5500, -1500],
+        [5500, 0]
+      ]
+    ],
+    [
+      [
+        [5500, 0],
+        [4500, 0]
+      ],
+      [
+        [3600, 0],
+        [2500, 0]
+      ]
+    ],
+    [
+      [
+        [2500, 0],
+        [2500, -1500]
+      ]
+    ]
+  ])
 })

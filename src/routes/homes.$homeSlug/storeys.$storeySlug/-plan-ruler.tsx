@@ -86,7 +86,7 @@ interface WallRulersProps {
  */
 export const WallRulers = ({ bounds, room }: WallRulersProps) => {
   return wallRulersOf(room).map(({ segment, laps: [before, after] }, i) => {
-    const [left, right] = [(before ?? 0) * lengthInset, (after ?? 0) * lengthInset]
+    const [left, right] = [before, after].map(lap => ((lap ?? 0) * rulerBreadth) / 2)
     return (
       <div
         key={i}
