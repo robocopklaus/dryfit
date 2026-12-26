@@ -59,7 +59,7 @@ interface ConflictListProps {
 export const ConflictList = ({ boxes }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
-    <Alert variant="destructive">
+    <Alert>
       <AlertTitle>{m.doesNotFit()}</AlertTitle>
       <AlertDescription>
         <ul>

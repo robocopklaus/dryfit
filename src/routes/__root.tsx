@@ -35,6 +35,8 @@ import { loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import appCss from '@/styles.css?url'
+// A file of its own, as Vite would put one this small into the page.
+import markUrl from '@/mark.svg?no-inline'
 
 const pickedThemeSchema = z.enum(['light', 'dark']).optional().catch(undefined)
 
@@ -168,7 +170,8 @@ const AppSidebar = () => {
   return (
     // Following a link closes the sheet on a narrow screen, which would otherwise cover the page the link opens.
     <Sidebar onClick={({ target }) => target instanceof Element && target.closest('a') && setOpenMobile(false)}>
-      <SidebarHeader className="h-12 justify-center border-b">
+      <SidebarHeader className="h-12 flex-row items-center border-b border-sidebar-border">
+        <img src={markUrl} alt="" className="size-7" />
         {home ? (
           <HomeSwitcher home={home} homes={homes} />
         ) : (
@@ -258,7 +261,10 @@ const NotFound = () => <PageHeader above={[homesCrumb()]} current={m.pageNotFoun
 export const Route = createRootRoute({
   head: () => ({
     meta: [{ charSet: 'utf-8' }, { name: 'viewport', content: 'width=device-width, initial-scale=1' }],
-    links: [{ rel: 'stylesheet', href: appCss }]
+    links: [
+      { rel: 'stylesheet', href: appCss },
+      { rel: 'icon', type: 'image/svg+xml', href: markUrl }
+    ]
   }),
   loader: () => getShell(),
   shellComponent: RootDocument,

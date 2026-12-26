@@ -214,7 +214,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const distance = radius / Math.sin(halfFieldOfView)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
-    <div className="absolute inset-0">
+    <div className="absolute inset-0 bg-backdrop">
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
       <ClientOnly fallback={<div aria-busy="true" />}>
         {/* `flat` turns off tone mapping, which would shift the planned colours. */}
