@@ -17,6 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import type { Clip } from './clip.ts'
+import { namedKeys } from './named-keys.ts'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
 const chromePath =
@@ -26,6 +27,10 @@ export interface ChromeOptions {
   width: number
   height: number
   isDark?: boolean
+  /** Whether the person asks for reduced motion. */
+  isReducedMotion?: boolean
+  /** Whether the pages' scripts run, by default true; without them a page stays as the server renders it. */
+  hasScripts?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
   locale?: string
 }
@@ -65,22 +70,6 @@ export interface Browser {
   close: () => Promise<void>
 }
 
-interface NamedKey {
-  keyCode: number
-  /** The text the key types, if any. */
-  text?: string
-}
-
-/** The keys a hand check has pressed whose name is no character they type, by their name. */
-const namedKeys: Record<string, NamedKey> = {
-  Tab: { keyCode: 9 },
-  Enter: { keyCode: 13, text: '\r' },
-  Escape: { keyCode: 27 },
-  End: { keyCode: 35 },
-  Home: { keyCode: 36 },
-  ArrowUp: { keyCode: 38 },
-  ArrowDown: { keyCode: 40 }
-}
 /** ⌘'s bit in the DevTools protocol's modifiers. */
 const metaBit = 4
 
@@ -110,6 +99,8 @@ export const openChrome = async ({
   width,
   height,
   isDark = false,
+  isReducedMotion = false,
+  hasScripts = true,
   locale = baseLocale
 }: ChromeOptions): Promise<Browser> => {
   const profile = mkdtempSync(join(tmpdir(), 'dryfit-chrome-'))
@@ -123,7 +114,8 @@ export const openChrome = async ({
       '--enable-unsafe-swiftshader',
       '--hide-scrollbars',
       // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
-      `--blink-settings=preferredColorScheme=${isDark ? 0 : 1}`,
+      `--blink-settings=preferredColorScheme=${isDark ? 0 : 1},scriptEnabled=${hasScripts}`,
+      ...(isReducedMotion ? ['--force-prefers-reduced-motion'] : []),
       // The app shows the locale the browser prefers, as a new profile holds no locale cookie yet.
       `--accept-lang=${locale}`,
       // Port 0 lets Chrome pick a free port, which it writes to stderr.
@@ -209,6 +201,8 @@ export const openChrome = async ({
       `document.readyState === 'complete' && !('$_TSR' in window) && window.__TSR_ROUTER__?.state.status !== 'pending'`,
       `${page} had not hydrated or loaded`
     )
+    // Without scripts no frame can be waited for, and a 3D view stays busy.
+    if (!hasScripts) return
     await nextFrame()
     // The canvas gets its `width` in the same task as `aria-busy`, if a Piece's model or the boards' grain is still loading.
     await waitUntil(

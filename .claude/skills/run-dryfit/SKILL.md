@@ -55,6 +55,7 @@ Plan the runs before taking any:
 - It takes the pages `pnpm seed` prints (step 2), so a page every later run must show, such as one a new search param opens, enters `seedHome` first; `--path` takes one that a single PR asks for.
 - `--only floor-plan,attic-plan` takes the Ground floor's and the Attic's Plans alone. A part that starts with `-` is joined to the option by `=`, such as `--only=-with-`.
 - A message key change shows its German with `--locale de`, a change to the page's colours its dark images with `--dark`.
+- What moves, on a page or in an SVG file, a PR shows as the sheet `saveFrames` in `scripts/frames.ts` draws, its time under each frame. `openChrome` opens the page with its scripts turned off or for a person who asks for reduced motion.
 - A page that renders the same gives the same bytes, so `--compare` is the differential run of a refactor that leaves the pages alone, and a PR quotes its counts. The exception is a page with a Draco-compressed model, which the sample Home has none of: its images may differ in their bytes while they look the same.
 
 ### When a run fails
