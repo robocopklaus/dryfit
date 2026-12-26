@@ -4,24 +4,24 @@
 // server of its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if
 // it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone. `--file
 // <path>` takes the Home in that JSON file in place of the sample Home, `--only <part>,<part>` only the pages whose
-// image name contains one of the parts, `--path <path>` the page at that path in place of the Home's, for a state that
-// has no page of its own, such as another Piece picked than a Furnishing's last, `--clip <x>,<y>,<width>,<height>` that
-// part of each page a second time, four times as large, as `<image>-clip.png`, `--narrow` each page a second time on a
-// phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details, such as a Room's with a Furnishing, a
-// third time with them open, as `<name>-narrow-details.png`, `--locale <locale>` each page in that locale in place of
-// the base locale, as `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour
-// scheme in place of the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`.
-// Beside the Home's pages it takes the start page and the not-found page, and beside each image it saves the page's
-// HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows,
-// as `<image>.labels.json`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many
-// images of two runs are identical, which differ and in which area, which are new in <dir> and which are gone from it,
-// counting only `*.png`, and which labels each Plan lost and gained, and writes each image that differs into
-// <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled down, into
-// <dir>/sheets/. `--only` limits all of it to the images whose whole name contains one of the parts, a suffix such as
-// `-narrow` included, where a run looks for them in the page's name alone. `pnpm screenshot <dir> [ref] --serve` takes
-// no screenshots either, nor an option that picks pages or how to show them: it serves the Home's pages until stopped,
-// printing the server's URL on a line of its own and then the pages', for a hand check such as with the driver in
-// `scripts/chrome.ts`.
+// image name contains one of the parts, `--path <path>` the page at that path alone, for a state that has no page of
+// its own, such as another Piece picked than a Furnishing's last, `--clip <x>,<y>,<width>,<height>` that part of each
+// page, its details closed on a phone's screen, a second time, four times as large, as `<image>-clip.png`, `--narrow`
+// each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details, such as a
+// Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`, `--locale <locale>` each page
+// in that locale in place of the base locale, as `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark`
+// each page in the dark colour scheme in place of the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or
+// `<name>-<locale>-dark.png`. Without `--path` it takes the start page and the not-found page too. Beside each image it
+// saves the page's HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the
+// labels it shows, as `<image>.labels.json`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
+// prints how many images of two runs are identical, which differ and in which area, which are new in <dir> and which
+// are gone from it, counting only `*.png`, and which labels each Plan lost and gained, and writes each image that
+// differs into <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled down,
+// into <dir>/sheets/. `--only` limits all of it to the images whose whole name contains one of the parts, a suffix such
+// as `-narrow` included, where a run looks for them in the page's name alone. `pnpm screenshot <dir> [ref] --serve`
+// takes no screenshots either, nor an option that picks pages or how to show them: it serves the Home's pages until
+// stopped, printing the server's URL on a line of its own and then the pages', for a hand check such as with the driver
+// in `scripts/chrome.ts`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -37,7 +37,6 @@ import { databaseUrl } from '../src/lib/db.server.ts'
 import { m } from '../src/paraglide/messages.js'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
-import { saveClip } from './clip.ts'
 import { printComparison } from './compare-images.ts'
 import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 import { labelsFileOf, savePlanLabels } from './plan-labels.ts'
@@ -120,18 +119,22 @@ const screens: Screen[] = [
   ...(options.isNarrow ? [{ suffix: '-narrow', width: 390, height: 844, hasClosedDetails: true }] : [])
 ]
 
+for (const { suffix, width, height } of screens)
+  if (options.clip && (options.clip.x + options.clip.width > width || options.clip.y + options.clip.height > height))
+    throw new Error(`--clip reaches past the ${width} × ${height} px of the ${suffix ? 'narrow' : 'wide'} screen.`)
+
 /**
  * The page at the URL as the server renders it in the run's locale, once it answers with the status, after at most a
- * minute, as the dev server starts up.
+ * minute, as the dev server starts up, or that there is none.
  */
 const renderOnceUp = async (url: string, status: number): Promise<RenderedPage> => {
   let rendered: RenderedPage = { status: 0, html: '', url }
-  for (let attempt = 0; attempt < 60 && rendered.status !== status; attempt++) {
+  for (let attempt = 0; attempt < 60 && ![status, 404].includes(rendered.status); attempt++) {
     rendered = await fetch(url, { headers: { 'Accept-Language': locale ?? baseLocale } }).then(
       async response => ({ status: response.status, html: await response.text(), url: response.url }),
       () => ({ status: 0, html: '', url })
     )
-    if (rendered.status !== status) await sleep(1000)
+    if (![status, 404].includes(rendered.status)) await sleep(1000)
   }
   return rendered
 }
@@ -162,7 +165,7 @@ const screenshotPages = async (pages: Page[], port: number): Promise<void> => {
         await savePlanLabels(browser, image)
         console.log(file)
         if (options.clip) {
-          await saveClip(browser, options.clip, clipFile)
+          await browser.screenshot(clipFile, options.clip)
           console.log(clipFile)
         }
         if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
@@ -261,7 +264,7 @@ const screenshotOrServe = async (root: string): Promise<void> => {
           ...homePages,
           { name: 'Page not found', path: '/homes/no-such-home', status: 404 }
         ].filter(({ name }) => parts === undefined || parts.some(part => slugOf(name).includes(part)))
-      : [{ name: options.path, path: options.path, status: 200 }]
+      : [{ name: slugOf(options.path) || 'Homes', path: options.path, status: 200 }]
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${parts?.join(',')}.`)
   await serve(root, port => screenshotPages(pages, port))
 }

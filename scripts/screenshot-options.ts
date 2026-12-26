@@ -35,13 +35,17 @@ export const readOptions = (): ScreenshotOptions => {
       serve: { type: 'boolean', default: false }
     }
   })
-  // A browser that opens a served page picks its size, colour scheme and locale.
+  const takesNo = (option: string, others: (keyof typeof values)[], reason: string): void => {
+    for (const other of others)
+      if (values[other] !== undefined && values[other] !== false)
+        throw new Error(`--${option} takes no --${other}: ${reason}.`)
+  }
+  const howToShow = ['clip', 'narrow', 'dark', 'locale'] as const
   if (values.serve)
-    for (const option of ['only', 'path', 'clip', 'narrow', 'dark', 'locale'] as const)
-      if (values[option] !== undefined && values[option] !== false)
-        throw new Error(`--serve takes no --${option}: it serves every page, for the browser to pick how to show it.`)
-  if (values.path !== undefined && values.only !== undefined)
-    throw new Error('--path names the one page to take, so it takes no --only.')
+    takesNo('serve', ['only', 'path', ...howToShow], 'it serves every page, for the browser to pick how to show it')
+  if (values.compare !== undefined)
+    takesNo('compare', ['path', ...howToShow], 'it compares the images two runs saved, or those --only names')
+  if (values.path !== undefined) takesNo('path', ['only'], 'it names the one page to take')
   const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
   return {
     directory,

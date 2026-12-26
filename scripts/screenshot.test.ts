@@ -175,14 +175,40 @@ test('a path that leads to another page fails, as its image would show that one'
   assert.match(stderr, /Error: .*piece=9 leads to .*furnishing=reading-corner$/m)
 })
 
-test('--path takes no --only beside it', () => {
+test('a path without a page fails at once, though a page may take a minute to come up', () => {
   const { status, stderr } = spawnSync(
     process.execPath,
-    ['scripts/screenshot.ts', 'unused', '--path', '/', '--only', 'homes'],
-    { encoding: 'utf8', timeout: 30_000 }
+    ['scripts/screenshot.ts', newDirectory(), '--path', '/homes/no-such-home'],
+    { encoding: 'utf8', timeout: 45_000 }
   )
   assert.equal(status, 1)
-  assert.match(stderr, /Error: --path names the one page to take/)
+  assert.match(stderr, /Error: .*\/homes\/no-such-home answers 404/)
+})
+
+test('the start page, whose path names nothing, is saved in the directory as by a run of every page', async () => {
+  const directory = join(newDirectory(), 'run')
+  const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', directory, '--path', '/'], {
+    encoding: 'utf8',
+    timeout: 150_000
+  })
+  assert.equal(status, 0, stderr)
+  assert.deepEqual(readdirSync(directory).toSorted(), ['homes.html', 'homes.png', 'vite.log'])
+})
+
+test('options that contradict each other fail before a run starts', () => {
+  for (const [options, message] of [
+    [['--path', '/', '--only', 'homes'], '--path takes no --only'],
+    [['--compare', 'before', '--path', '/'], '--compare takes no --path'],
+    [['--compare', 'before', '--narrow'], '--compare takes no --narrow'],
+    [['--narrow', '--clip', '700,400,120,60'], '--clip reaches past the 390 × 844 px of the narrow screen']
+  ] as const) {
+    const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', ...options], {
+      encoding: 'utf8',
+      timeout: 30_000
+    })
+    assert.equal(status, 1, options.join(' '))
+    assert.ok(stderr.includes(`Error: ${message}`), stderr)
+  }
 })
 
 test('--serve takes none of the options that pick which pages to screenshot and how', () => {

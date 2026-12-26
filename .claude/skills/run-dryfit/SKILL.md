@@ -52,7 +52,7 @@ Plan the runs before taking any:
 `pnpm screenshot <scratchpad>/<dir> [ref]` screenshots every page of the sample Home in the working tree or at the ref, one image named after what each page shows, such as `study-with-sideboards.png` for the Study with its Furnishing Sideboards. The comment at the top of `scripts/screenshot.ts` lists its options and what a run saves. It needs Postgres running (`docker compose up -d --wait`) and no dev server. Beyond that comment:
 
 - Take the before screenshots a PR shows at `origin/main`, the ref a worktree's branch starts from and a local `main` may lag behind. A ref shows its own sample Home, so a sample Room a branch adds has no before screenshot.
-- It takes the pages `pnpm seed` prints (step 2), so a page every later run must show, such as one a new search param opens, enters `seedHome` first; `--path` takes one that a single PR asks for, such as another Piece picked than a Furnishing's last.
+- It takes the pages `pnpm seed` prints (step 2), so a page every later run must show, such as one a new search param opens, enters `seedHome` first; `--path` takes one that a single PR asks for.
 - `--only floor-plan,attic-plan` takes the Ground floor's and the Attic's Plans alone. A part that starts with `-` is joined to the option by `=`, such as `--only=-with-`.
 - A message key change shows its German with `--locale de`, a change to the page's colours its dark images with `--dark`.
 - A page that renders the same gives the same bytes, so `--compare` is the differential run of a refactor that leaves the pages alone, and a PR quotes its counts. The exception is a page with a Draco-compressed model, which the sample Home has none of: its images may differ in their bytes while they look the same.
@@ -64,7 +64,7 @@ Plan the runs before taking any:
 
 ### Reading the images
 
-Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip` of the page, as an image at its own size hides whether they touch. Read each image, or after `--compare` each one that differs or is new. Of more than 20 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt. An image passes when it shows:
+Read each image, or after `--compare` each one that differs or is new. Of more than 20 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt. Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip`, as an image at its own size hides whether they touch. An image passes when it shows:
 
 - **The start page:** the sample Home alone.
 - **The not-found page:** its breadcrumb's link to the Homes.

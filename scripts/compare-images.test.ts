@@ -113,3 +113,21 @@ test('draws as many images onto a sheet as fit it whole, and the others onto the
   // An image is drawn 330 px high, so two stand side by side, in three rows.
   assert.deepEqual([...(await groupByArea(allWhite, lastOfFirstRed, different)).keys()], ['660 × 330 px at 668, 784'])
 })
+
+test('draws an image too wide for a sheet at that height across the whole of one', async () => {
+  const [white, red] = [newDirectory(), newDirectory()]
+  for (const [directory, colour] of [
+    [white, 'white'],
+    [red, 'red']
+  ] as const) {
+    const images = newDirectory()
+    await browser.evaluate(
+      `void (document.body.innerHTML = '<div style="position: fixed; inset: 0; background: ${colour}"></div>')`
+    )
+    await browser.screenshot(join(images, 'strip.png'), { x: 0, y: 0, width: 200, height: 10, scale: 4 })
+    await drawSheets(images, ['strip.png'], directory)
+  }
+  assert.deepEqual(readdirSync(red), ['sheet-1.png'])
+  // In the middle of the 330 px below its caption, 36 px high.
+  assert.deepEqual([...(await groupByArea(white, red, ['sheet-1.png'])).keys()], ['1600 × 80 px at 0, 161'])
+})

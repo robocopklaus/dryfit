@@ -155,7 +155,8 @@ export const drawSheets = async (directory: string, names: string[], output: str
   const byWidth = new Map<number, string[]>()
   for (const name of names) {
     const [fullWidth, fullHeight] = sizeOf(join(directory, name))
-    const imageWidth = Math.round((fullWidth * imageHeight) / fullHeight)
+    // A strip, such as a clip along a ruler, lies across the whole sheet, less high.
+    const imageWidth = Math.min(width, Math.round((fullWidth * imageHeight) / fullHeight))
     byWidth.set(imageWidth, [...(byWidth.get(imageWidth) ?? []), name])
   }
   const browser = await openChrome({ width, height: rows * (captionHeight + imageHeight + gap) - gap })
@@ -168,7 +169,7 @@ export const drawSheets = async (directory: string, names: string[], output: str
           .slice(first, first + perSheet)
           .map(
             name =>
-              `<figure style="margin: 0; width: ${imageWidth}px"><figcaption style="height: ${captionHeight}px; overflow-wrap: anywhere">${name}</figcaption><img src="${dataUrl(join(directory, name))}" style="display: block; width: 100%; height: ${imageHeight}px"></figure>`
+              `<figure style="margin: 0; width: ${imageWidth}px"><figcaption style="height: ${captionHeight}px; overflow-wrap: anywhere">${name}</figcaption><img src="${dataUrl(join(directory, name))}" style="display: block; width: 100%; height: ${imageHeight}px; object-fit: contain"></figure>`
           )
         const html = `<div style="position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: start; gap: ${gap}px; background: #888; font: 11px/12px sans-serif">${figures.join('')}</div>`
         await browser.evaluate(`(async () => {
