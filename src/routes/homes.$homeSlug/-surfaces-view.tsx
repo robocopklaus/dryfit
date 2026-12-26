@@ -5,7 +5,8 @@ import { type ComponentRef, type ReactNode, Suspense, useLayoutEffect, useRef } 
 import { Box3, ImageLoader, Matrix4, Path, Shape, type Texture, Vector2, Vector3, type Vector3Tuple } from 'three'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
-import { grainUrl, laidTextureOf } from './-laid-texture.ts'
+import { FoldingRuler } from './-folding-ruler.tsx'
+import { grainUrl, laidTextureOf, matTextureOf } from './-laid-texture.ts'
 import { Loading, LoadingCount } from './-loading.tsx'
 
 interface SurfacesViewProps {
@@ -27,7 +28,7 @@ interface FlatShape {
 }
 
 /** The stylesheet's tokens the 3D views draw with, beside a Product's or a Finish's own colour, each named in kebab case there. */
-type ColourToken = Surface['term'] | 'edge' | 'neutral' | 'conflict'
+type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict'
 
 /**
  * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
@@ -161,6 +162,11 @@ const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
   )
 }
 
+/** The ground as the cutting mat. No edge lays it, so its texture coordinates, and the mat's lines, are the Home's x and y. */
+const Ground = ({ surface }: FinishedSurfaceProps) => (
+  <SurfaceMesh surface={surface} map={matTextureOf(tokenColour('groundLevel'), tokenColour('groundLevelLines'))} />
+)
+
 interface OrbitProps {
   /**
    * The centre of the framed surfaces in three's frame, in metres. A tuple, not a Vector3: R3F compares an object prop
@@ -216,7 +222,13 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   return (
     <div className="absolute inset-0 bg-backdrop">
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
-      <ClientOnly fallback={<div aria-busy="true" />}>
+      <ClientOnly
+        fallback={
+          <div aria-busy="true" className="absolute inset-0 grid place-items-center">
+            <FoldingRuler />
+          </div>
+        }
+      >
         {/* `flat` turns off tone mapping, which would shift the planned colours. */}
         <Canvas flat camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
           {/* Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}
@@ -224,9 +236,13 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
           <directionalLight position={[4, 10, 7]} intensity={0.95} />
           <LoadingCount>
             <group rotation-x={-Math.PI / 2} scale={0.001}>
-              {surfaces.map((surface, i) => (
-                <FinishedSurface key={i} surface={surface} />
-              ))}
+              {surfaces.map((surface, i) =>
+                surface.term === 'groundLevel' ? (
+                  <Ground key={i} surface={surface} />
+                ) : (
+                  <FinishedSurface key={i} surface={surface} />
+                )
+              )}
               {children}
             </group>
           </LoadingCount>

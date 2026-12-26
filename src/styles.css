@@ -68,6 +68,26 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* Hidden until its delay has passed, so what is replaced at once does not flash. */
+  --animate-appear-late: appear-late 0s 300ms backwards;
+  @keyframes appear-late {
+    from {
+      visibility: hidden;
+    }
+  }
+  /* A part of the folding ruler turning from its angle when folded, `--folded`, to straight and back, from when the ruler
+     appears: the delay is that of `--animate-appear-late`. */
+  --animate-unfold: unfold 1.2s 300ms ease-in-out infinite alternate backwards;
+  @keyframes unfold {
+    from,
+    10% {
+      rotate: var(--folded);
+    }
+    90%,
+    to {
+      rotate: 0deg;
+    }
+  }
 }
 
 :root {
@@ -125,8 +145,9 @@
   --ceiling: #d1d1d1;
   --fixture: #a3a3a3;
   --railing: #8a8a8a;
-  /* Cork, as an architect's model stands on, so the ground reads apart from the greys of the Home. */
-  --ground-level: #c9b79c;
+  /* The cutting mat and its lines, its light colours in both themes. */
+  --ground-level: #0f6b55;
+  --ground-level-lines: #5f9f86;
   /* The edges drawn on surfaces and on Pieces. */
   --edge: #262626;
   /* A Piece's box whose Product has no colour of its own. */

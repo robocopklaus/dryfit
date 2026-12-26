@@ -18,8 +18,21 @@ const longestSide = 2048
 
 const contextOf = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('The browser gives no 2D canvas to draw a Finish on.')
+  if (!context) throw new Error('The browser gives no 2D canvas to draw a texture on.')
   return context
+}
+
+/** The canvas repeated over a surface whose texture coordinates are millimetres, given how long and wide it is in reality. */
+const repeating = (canvas: HTMLCanvasElement, length: number, width: number): Texture => {
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.wrapS = texture.wrapT = RepeatWrapping
+  texture.repeat.set(1 / length, 1 / width)
+  // The canvas's first row is the one at the edge.
+  texture.flipY = false
+  // As sharp at a flat angle as the graphics card can: three lowers it to that.
+  texture.anisotropy = 16
+  return texture
 }
 
 /** The grain in the colour, which stays its colour on average, as only the ratio of its brightness to its mean counts. */
@@ -108,25 +121,42 @@ const drawnTexture = ({ kind, length, width }: LaidWith, colour: string, grain?:
     context.rect(x, y, jointWidth, width)
   }
   context.fill()
-  const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
-  texture.wrapS = texture.wrapT = RepeatWrapping
-  texture.repeat.set(1 / imageLength, 1 / imageWidth)
-  // The canvas's first row is the one at the edge.
-  texture.flipY = false
-  // As sharp at a flat angle as the graphics card can: three lowers it to that.
-  texture.anisotropy = 16
-  return texture
+  return repeating(canvas, imageLength, imageWidth)
 }
 
-/** Each texture drawn so far, as a Home's surfaces share few Finishes and an image takes megabytes. */
+/** Each texture drawn so far, as a Home's surfaces share few and an image takes megabytes. */
 const drawnTextures = new Map<string, Texture>()
+
+/** The texture of the key, drawn when it is first asked for. */
+const drawnOnce = (key: string, draw: () => Texture): Texture => {
+  const texture = drawnTextures.get(key) ?? draw()
+  drawnTextures.set(key, texture)
+  return texture
+}
 
 /** What `drawnTexture` draws, once for each size and colour: boards are given the loaded grain, tiles none. */
 export const laidTextureOf = (laidWith: LaidWith, colour: string, grain?: HTMLImageElement): Texture => {
   const { kind, length, width } = laidWith
-  const key = [kind, length, width, colour].join(' ')
-  const texture = drawnTextures.get(key) ?? drawnTexture(laidWith, colour, grain)
-  drawnTextures.set(key, texture)
-  return texture
+  return drawnOnce([kind, length, width, colour].join(' '), () => drawnTexture(laidWith, colour, grain))
 }
+
+/** How far the mat's lines lie apart, in millimetres. */
+const matLinesApart = 1000
+/** How wide a line of the mat is, in millimetres: about a pixel where a whole Home fits the view. */
+const matLineWidth = 20
+
+/** The cutting mat in the colour, its lines through the origin of the surface's texture coordinates. */
+export const matTextureOf = (colour: string, lineColour: string): Texture =>
+  drawnOnce(['mat', colour, lineColour].join(' '), () => {
+    const canvas = document.createElement('canvas')
+    // One pixel a millimetre.
+    canvas.width = canvas.height = matLinesApart
+    const context = contextOf(canvas)
+    context.fillStyle = colour
+    context.fillRect(0, 0, matLinesApart, matLinesApart)
+    context.strokeStyle = lineColour
+    // Half of each line falls outside the canvas, where the canvas repeated beside it draws it.
+    context.lineWidth = matLineWidth
+    context.strokeRect(0, 0, matLinesApart, matLinesApart)
+    return repeating(canvas, matLinesApart, matLinesApart)
+  })

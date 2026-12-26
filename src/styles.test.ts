@@ -75,6 +75,13 @@ test('each colour the text of the Identity names is its token in the stylesheet'
   assert.equal(colourOf('dark', 'backdrop'), colourIn(/white or `(#[\da-f]{6})` in the dark theme/))
 })
 
+test('the ground around a Home is the mat in its light colours, in both themes', () => {
+  for (const theme of ['light', 'dark'] as const) {
+    assert.equal(colourOf(theme, 'ground-level'), colourOf('light', 'mat'))
+    assert.equal(colourOf(theme, 'ground-level-lines'), colourOf('light', 'mat-lines'))
+  }
+})
+
 /** A token drawn on another one, or on one that lies over another in part, such as `foreground/10 over mat-inside`. */
 type Pair = [drawn: string, ground: string]
 
