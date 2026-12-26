@@ -18,7 +18,7 @@ const longestSide = 2048
 
 const contextOf = (canvas: HTMLCanvasElement): CanvasRenderingContext2D => {
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('The browser gives no 2D canvas to draw a Finish on.')
+  if (!context) throw new Error('The browser gives no 2D canvas to draw a texture on.')
   return context
 }
 
@@ -124,7 +124,7 @@ const drawnTexture = ({ kind, length, width }: LaidWith, colour: string, grain?:
   return repeating(canvas, imageLength, imageWidth)
 }
 
-/** Each texture drawn so far, as a Home's surfaces share few Finishes and an image takes megabytes. */
+/** Each texture drawn so far, as a Home's surfaces share few and an image takes megabytes. */
 const drawnTextures = new Map<string, Texture>()
 
 /** The texture of the key, drawn when it is first asked for. */

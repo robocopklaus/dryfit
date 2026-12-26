@@ -68,14 +68,15 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  /* Hidden until its delay has passed. */
+  /* Hidden until its delay has passed, so what is replaced at once does not flash. */
   --animate-appear-late: appear-late 0s 300ms backwards;
   @keyframes appear-late {
     from {
       visibility: hidden;
     }
   }
-  /* A part of the folding ruler turning from its angle when folded, `--folded`, to straight and back. */
+  /* A part of the folding ruler turning from its angle when folded, `--folded`, to straight and back, from when the ruler
+     appears: the delay is that of `--animate-appear-late`. */
   --animate-unfold: unfold 1.2s 300ms ease-in-out infinite alternate backwards;
   @keyframes unfold {
     from,

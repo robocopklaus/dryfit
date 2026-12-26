@@ -144,12 +144,9 @@ const BoardedSurface = ({ surface, laidWith, colour }: BoardedSurfaceProps) => {
   return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour, grain)} />
 }
 
-/** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded, or the ground as the mat. */
+/** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded. */
 const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
-  const { term, laidWith, colour } = surface
-  // The ground has no edge it is laid from, so its texture coordinates, and the mat's lines, are the Home's x and y.
-  if (term === 'groundLevel')
-    return <SurfaceMesh surface={surface} map={matTextureOf(tokenColour(term), tokenColour('groundLevelLines'))} />
+  const { laidWith, colour } = surface
   if (!laidWith || colour === undefined) return <SurfaceMesh surface={surface} />
   if (laidWith.kind === 'tiles') return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour)} />
   return (
@@ -164,6 +161,11 @@ const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
     </Suspense>
   )
 }
+
+/** The ground as the cutting mat. No edge lays it, so its texture coordinates, and the mat's lines, are the Home's x and y. */
+const Ground = ({ surface }: FinishedSurfaceProps) => (
+  <SurfaceMesh surface={surface} map={matTextureOf(tokenColour('groundLevel'), tokenColour('groundLevelLines'))} />
+)
 
 interface OrbitProps {
   /**
@@ -234,9 +236,13 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
           <directionalLight position={[4, 10, 7]} intensity={0.95} />
           <LoadingCount>
             <group rotation-x={-Math.PI / 2} scale={0.001}>
-              {surfaces.map((surface, i) => (
-                <FinishedSurface key={i} surface={surface} />
-              ))}
+              {surfaces.map((surface, i) =>
+                surface.term === 'groundLevel' ? (
+                  <Ground key={i} surface={surface} />
+                ) : (
+                  <FinishedSurface key={i} surface={surface} />
+                )
+              )}
               {children}
             </group>
           </LoadingCount>

@@ -5,11 +5,12 @@ const [segmentLength, lap, outline] = [100, 16, 4]
 /** How many segments lie on each side of the middle one. */
 const segmentsBeside = 4
 
-/** Folded to the angle, straight, or halfway between the two where a person asks for reduced motion. */
-const foldedTo = (degrees: number, x = 0): CSSProperties & Record<'--folded', string> => ({
-  '--folded': `${degrees}deg`,
-  translate: `${x}px`
-})
+interface TurningStyle extends CSSProperties {
+  /** The angle a part has when the ruler is folded; at 0° the ruler is straight. */
+  readonly '--folded': string
+}
+
+/** Turns a part between its two angles, or, where a person asks for reduced motion, holds it halfway. */
 const turning = 'rotate-[calc(var(--folded)/2)] motion-safe:animate-unfold'
 
 interface SegmentProps {
@@ -45,10 +46,14 @@ interface ArmProps {
 
 /** The segments of one side from the index on, each turning at the hinge it shares with the one before it. */
 const Arm = ({ side, index = 1 }: ArmProps) => {
+  // Every other segment lies under its neighbours, and turns the other way.
   const isUnder = index % 2 === 1
   const segment = <Segment x={(side * segmentLength) / 2} />
+  // From the hinge before it, or for the first from the middle of the middle segment.
+  const hinge = side * (index === 1 ? segmentLength / 2 : segmentLength)
+  const style: TurningStyle = { '--folded': isUnder ? '-180deg' : '180deg', translate: `${hinge}px` }
   return (
-    <g className={turning} style={foldedTo(isUnder ? -180 : 180, (side * segmentLength) / (index === 1 ? 2 : 1))}>
+    <g className={turning} style={style}>
       {isUnder && segment}
       {index < segmentsBeside && <Arm side={side} index={index + 1} />}
       {!isUnder && segment}
@@ -58,19 +63,21 @@ const Arm = ({ side, index = 1 }: ArmProps) => {
 
 /**
  * A small folding ruler that unfolds and folds up again on CSS alone, so it moves in the page the server renders before
- * any script runs. It appears only after 300 ms. Every other segment lies under its neighbours. It grows from its middle
- * segment, about which it is the same on both sides, so it stays centred however far it is unfolded.
+ * any script runs. It grows from its middle segment, about which it is the same on both sides, so it stays centred however
+ * far it is unfolded.
  */
 export const FoldingRuler = () => {
   const width = (2 * segmentsBeside + 1) * segmentLength + 2 * lap + outline
   const height = segmentLength + 2 * lap + outline
+  // The whole ruler turns by half of what its hinges do, so it unfolds level.
+  const style: TurningStyle = { '--folded': '90deg' }
   return (
     <svg
       viewBox={`${-width / 2} ${-height / 2} ${width} ${height}`}
       className="w-[min(20rem,100%-2rem)] animate-appear-late"
       aria-hidden
     >
-      <g className={turning} style={foldedTo(90)}>
+      <g className={turning} style={style}>
         <Arm side={-1} />
         <Arm side={1} />
         <Segment x={0} />
