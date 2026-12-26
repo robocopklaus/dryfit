@@ -53,7 +53,7 @@ const toVectors = (polygon: Point[]): Vector2[] => polygon.map(([x, y]) => new V
 /** A polygon with holes as a shape three can triangulate. */
 const toShape = ({ outline, holes }: PolygonWithHoles): Shape => {
   const shape = new Shape(toVectors(outline))
-  shape.holes = holes.map(hole => new Path(toVectors(hole)))
+  shape.holes.push(...holes.map(hole => new Path(toVectors(hole))))
   return shape
 }
 
