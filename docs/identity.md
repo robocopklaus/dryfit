@@ -45,7 +45,7 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 
 ## Type
 
-Barlow, from `@fontsource/barlow`, whose letters come from road signs and number plates: 400 for text, 600 for names, headings and lengths. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset, which it has from version 6 on.
+Barlow, from `@fontsource/barlow`, whose letters come from road signs and number plates: 400 for text, 600 for names, headings and lengths. A **Product**'s Name is 400, in a list as on a **Plan**, where a wider one would fit fewer **Pieces**. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset, which it has from version 6 on.
 
 ## Ruler
 

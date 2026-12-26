@@ -145,8 +145,55 @@ test('screenshots a page asked for, narrow with its details closed and open, bes
   await assertDropped(pid)
 })
 
+test('screenshots the page at a path alone, and a part of it magnified', async () => {
+  const directory = newDirectory()
+  // The Armchair, no Furnishing's last Piece, so no page `pnpm seed` prints shows it picked.
+  const path = '/homes/sample-home/storeys/attic/rooms/study?view=plan&furnishing=reading-corner&piece=2'
+  const { pid, status, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', directory, '--path', path, '--clip', '700,400,120,60'],
+    { encoding: 'utf8', timeout: 150_000 }
+  )
+  assert.equal(status, 0, stderr)
+  const name = 'homes-sample-home-storeys-attic-rooms-study-view-plan-furnishing-reading-corner-piece-2'
+  assert.deepEqual(
+    readdirSync(directory).toSorted(),
+    [`${name}-clip.png`, `${name}.html`, `${name}.labels.json`, `${name}.png`, 'vite.log'].toSorted()
+  )
+  const clip = readFileSync(join(directory, `${name}-clip.png`))
+  assert.deepEqual([clip.readUInt32BE(16), clip.readUInt32BE(20)], [480, 240])
+  await assertDropped(pid)
+})
+
+test('a path that leads to another page fails, as its image would show that one', () => {
+  const path = '/homes/sample-home/storeys/attic/rooms/study?view=plan&furnishing=reading-corner&piece=9'
+  const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', newDirectory(), '--path', path], {
+    encoding: 'utf8',
+    timeout: 150_000
+  })
+  assert.equal(status, 1)
+  assert.match(stderr, /Error: .*piece=9 leads to .*furnishing=reading-corner$/m)
+})
+
+test('--path takes no --only beside it', () => {
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', 'unused', '--path', '/', '--only', 'homes'],
+    { encoding: 'utf8', timeout: 30_000 }
+  )
+  assert.equal(status, 1)
+  assert.match(stderr, /Error: --path names the one page to take/)
+})
+
 test('--serve takes none of the options that pick which pages to screenshot and how', () => {
-  for (const option of [['--only', 'homes'], ['--narrow'], ['--dark'], ['--locale', 'de']]) {
+  for (const option of [
+    ['--only', 'homes'],
+    ['--path', '/'],
+    ['--clip', '0,0,1,1'],
+    ['--narrow'],
+    ['--dark'],
+    ['--locale', 'de']
+  ]) {
     const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', '--serve', ...option], {
       encoding: 'utf8',
       // A run that took the option would serve until stopped.
