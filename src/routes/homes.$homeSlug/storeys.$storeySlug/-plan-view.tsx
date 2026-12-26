@@ -11,10 +11,9 @@ import {
   type PieceBox,
   type SavedRoom,
   type Storey,
-  stretchesOf,
   unmeasuredSizesOf
 } from '@/domain/index.ts'
-import { type Point, segmentsOf } from '@/lib/geometry/index.ts'
+import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { OpeningSymbol } from './-opening-symbol.tsx'
@@ -22,7 +21,7 @@ import { PieceLinks } from './-piece-links.tsx'
 import { DistanceLength, ProductName, placedAt } from './-plan-label.tsx'
 import { RoomLengths } from './-plan-lengths.tsx'
 import { MatLines, PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
-import { BarrierTape, DistanceRuler, isBroken, WallRulers } from './-plan-ruler.tsx'
+import { BarrierTape, DistanceRuler, unbrokenPartsOf, WallRulers } from './-plan-ruler.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
 const isCut = ({ kind }: Fixture): boolean => kind === 'chimney' || kind === 'column'
@@ -68,9 +67,9 @@ const namePointOf = ({ footprint, fixtures }: SavedRoom): Point => {
 }
 
 /**
- * The Storey's Plan, or that of one of its Rooms alone, on the cutting mat, which fills the space the page leaves it. Lines keep their width
- * and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured part enters reads ≈; its
- * lines stay as they are.
+ * The Storey's Plan, or that of one of its Rooms alone, on the cutting mat, which fills the space the page leaves
+ * it. Lines keep their width and lettering its size on screen at any scale, as in a drawing. A size that an Unmeasured
+ * part enters reads ≈; its lines stay as they are.
  */
 export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances = [] }: PlanViewProps) => {
   const rooms = roomAlone ? [roomAlone] : storey.rooms
@@ -98,8 +97,8 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const pickedBox = picked === undefined ? undefined : boxes?.[picked]
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch overflow-hidden bg-mat p-4 text-foreground on-mat">
-      {/* The Room's Plan keeps 48 px of the mat around the Room, the page's padding and gap included: as wide as a ruler and
-          the line of lengths outside it. */}
+      {/* The Room's Plan keeps 48 px of the mat around the Room, this padding and gap included: as wide as a ruler and the
+          line of lengths outside it. */}
       <div
         className={cn(
           '[container-type:size] flex min-h-0 w-full flex-1 items-center justify-center',
@@ -112,12 +111,11 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           className="relative"
           style={{ width: `min(100cqw, 100cqh * ${width / height})`, aspectRatio: `${width} / ${height}` }}
         >
-          {/* SVG counts y downward, the Plan upward, so y is negated to show the Storey from above, not mirrored. The
-              rulers lie between two drawings, as a Footprint hides what reaches into its Room, and the tape between the
-              yellow of the Piece picked and the outlines. */}
+          {/* SVG counts y downward, the Plan upward, so y is negated to show the Storey from above, not mirrored. */}
           <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible" aria-hidden>
             <MatLines bounds={bounds} />
           </svg>
+          {/* Beneath the Footprint, which hides what of them reaches into the Room. */}
           {roomAlone && <WallRulers bounds={bounds} room={roomAlone} />}
           <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible" aria-hidden>
             {rooms.map(room => (
@@ -125,6 +123,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             ))}
             {pickedBox && <polygon points={pickedBox.corners.map(svgPoint).join(' ')} className="fill-ruler-yellow" />}
           </svg>
+          {/* Above the yellow of the Piece picked and beneath the outlines. */}
           {boxes?.map((box, i) => box.conflicts.length > 0 && <BarrierTape key={i} bounds={bounds} box={box} />)}
           <svg viewBox={viewBox} className="relative size-full overflow-visible" role="img" aria-label={m.plan()}>
             {/* The Beams come last, above all else. The Pieces are furniture beneath the cut, so they lie under every line.
@@ -140,24 +139,21 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                 .filter(({ kind }) => kind !== 'beam')
                 .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
             )}
-            {rooms.map(room => {
-              const stretches = stretchesOf(room)
-              return (
-                <g key={room.id}>
-                  {/* On the Room's own Plan its ruler shows a Wall. */}
-                  {segmentsOf(room.footprint).flatMap((edge, i) => {
-                    const isWall = room.edges[i]?.kind !== 'open'
-                    if (roomAlone && isWall) return []
-                    return (isBroken(room, i) ? (stretches[i] ?? []) : [edge]).map(([from, to], j) => (
-                      <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={isWall} />
-                    ))
-                  })}
-                  {room.openings.map((opening, i) => (
-                    <OpeningSymbol key={i} rooms={rooms} room={room} opening={opening} />
-                  ))}
-                </g>
-              )
-            })}
+            {rooms.map(room => (
+              <g key={room.id}>
+                {/* On the Room's own Plan its ruler shows a Wall. */}
+                {unbrokenPartsOf(room).flatMap((parts, i) => {
+                  const isWall = room.edges[i]?.kind !== 'open'
+                  if (roomAlone && isWall) return []
+                  return parts.map(([from, to], j) => (
+                    <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={isWall} />
+                  ))
+                })}
+                {room.openings.map((opening, i) => (
+                  <OpeningSymbol key={i} rooms={rooms} room={room} opening={opening} />
+                ))}
+              </g>
+            ))}
             {rooms.flatMap(room =>
               room.fixtures
                 .filter(({ kind }) => kind === 'beam')

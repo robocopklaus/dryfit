@@ -8,10 +8,16 @@ import { angleOf } from './-reading-angle.ts'
 export const isBroken = ({ openings }: SavedRoom, edge: number): boolean =>
   openings.some(opening => isInWall(opening, edge))
 
+/** By edge of the Room's Footprint, the parts of it no Opening breaks: its Stretches, or the whole edge. */
+export const unbrokenPartsOf = (room: SavedRoom): Segment[][] => {
+  const stretches = stretchesOf(room)
+  return segmentsOf(room.footprint).map((edge, i) => (isBroken(room, i) ? (stretches[i] ?? []) : [edge]))
+}
+
 /** How broad the ruler along a Wall is on screen, in pixels, so the length closest to the Wall lies in its middle. */
 const rulerBreadth = 2 * lengthInset
 
-interface StripProps {
+interface Strip {
   /** How broad it is on screen, in pixels. */
   readonly breadth: number
   /** How far to the right of its segment, as that runs, it starts on screen, in pixels. */
@@ -20,11 +26,11 @@ interface StripProps {
   readonly laps?: [before: number, after: number]
 }
 
-/** A strip along a segment, as CSS: it runs from left to right as the segment does, its top to the left of it. */
+/** A strip along a segment, as CSS: its left end lies at the segment's start and its top towards the segment's left. */
 const stripAlong = (
   bounds: PlanBounds,
   segment: Segment,
-  { breadth, across, laps: [before, after] = [0, 0] }: StripProps
+  { breadth, across, laps: [before, after] = [0, 0] }: Strip
 ): CSSProperties => ({
   ...placedAt(bounds, segment[0]),
   width: `calc(${(segmentLength(segment) / bounds.width) * 100}% + ${before + after}px)`,
@@ -50,8 +56,8 @@ const Ticks = ({ bounds, length }: TicksProps) => {
       viewBox={`0 0 ${length} 1`}
       preserveAspectRatio="none"
       className="absolute inset-x-0 top-0 w-full"
-      // The factor makes the short ones' height all or nothing.
-      style={{ height: isLong ? 7 : `clamp(0px, (${apart} - 4px) * 999, 4px)` }}
+      // The long ones end short of the number's foot, and the factor makes the short ones' height all or nothing.
+      style={{ height: isLong ? 6 : `clamp(0px, (${apart} - 4px) * 999, 4px)` }}
     >
       <path
         d={marks
@@ -97,15 +103,13 @@ interface WallRulersProps {
 
 /**
  * A ruler outside the Room's Footprint along each Stretch, and along each Wall no Opening breaks. Its inner edge is the
- * Wall; its breadth says nothing about how thick the wall is. Rulers that meet at a corner share a hinge there, and any
+ * Wall; its breadth says nothing about how thick the wall is. Rulers that meet at a corner have their hinge there, and any
  * other end, beside an Opening or an Open edge, is round without one.
  */
 export const WallRulers = ({ bounds, room }: WallRulersProps) => {
-  const stretches = stretchesOf(room)
-  const rulers = segmentsOf(room.footprint).flatMap((edge, i) => {
-    if (room.edges[i]?.kind === 'open') return []
-    return isBroken(room, i) ? (stretches[i] ?? []) : [edge]
-  })
+  const rulers = unbrokenPartsOf(room)
+    .filter((_, i) => room.edges[i]?.kind !== 'open')
+    .flat()
   return rulers.map((ruler, i) => {
     const [start, end] = ruler
     const previous = rulers.find(other => isSameCorner(other[1], start))

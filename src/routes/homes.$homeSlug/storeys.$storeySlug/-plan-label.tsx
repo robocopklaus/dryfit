@@ -13,7 +13,7 @@ export interface PlanBounds {
   readonly height: number
 }
 
-/** Where an element laid over the Plan lies so its middle lands on a point of the Plan, as CSS. */
+/** Where a point of the Plan lies in an element laid over it, as CSS. */
 export const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point): CSSProperties => ({
   left: `${((x - left) / width) * 100}%`,
   top: `${((top - y) / height) * 100}%`

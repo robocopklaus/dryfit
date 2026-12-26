@@ -101,8 +101,6 @@ const texts: Pair[] = [
 const textsOnMat: Pair[] = [
   ['foreground', 'mat'],
   ['foreground', 'mat-inside'],
-  // A Piece the pointer lies on.
-  ['foreground', 'foreground/10 over mat-inside'],
   ['muted-foreground', 'mat'],
   ['muted-foreground', 'mat-inside'],
   ['ruler-print', 'ruler'],
@@ -120,7 +118,9 @@ const focusRings: Pair[] = [
 /** Each focus ring on each ground of a Plan it shows on. */
 const focusRingsOnMat: Pair[] = [
   ['ring', 'mat'],
-  ['ring', 'mat-inside']
+  ['ring', 'mat-inside'],
+  // A Piece the pointer lies on.
+  ['ring', 'foreground/10 over mat-inside']
 ]
 
 /** The red, green and blue, from 0 to 1, of what a pair names. */
