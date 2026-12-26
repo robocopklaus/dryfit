@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource/barlow": "6.0.0",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@react-three/drei": "10.7.9",
