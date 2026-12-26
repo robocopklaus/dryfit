@@ -6,7 +6,7 @@ import { m } from '@/paraglide/messages.js'
 import { readingOf } from './-reading-angle.ts'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
-interface PlanBounds {
+export interface PlanBounds {
   readonly left: number
   readonly top: number
   readonly width: number
@@ -18,6 +18,12 @@ export const placedAt = ({ left, top, width, height }: PlanBounds, [x, y]: Point
   left: `${((x - left) / width) * 100}%`,
   top: `${((top - y) / height) * 100}%`
 })
+
+/** Cuts what an element as large as the Plan holds off at the outline, as CSS. */
+export const clippedTo = (bounds: PlanBounds, outline: Point[]): CSSProperties => {
+  const corners = outline.map(corner => placedAt(bounds, corner)).map(({ left, top }) => `${left} ${top}`)
+  return { clipPath: `polygon(${corners.join(', ')})` }
+}
 
 const midwayBetween = (from: Point, to: Point): Point => pointAlong([from, to], segmentLength([from, to]) / 2)
 
@@ -57,8 +63,17 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
   )
 }
 
-/** How far the middle of the length closest to a segment lies from it on screen, clear of a Wall's heavy line. */
-const lengthInset = '0.75rem'
+/** How far the middle of the length closest to a segment lies from it on screen, in pixels, clear of a Wall's heavy line. */
+export const lengthInset = 12
+/** How much further out the next length outside a Room lies on screen, in pixels, clear of the ruler along the Wall. */
+const outerLineStep = 22
+
+/** What a length lies on: the print of a ruler, or a patch in one of the mat's colours, which hides what lies beneath. */
+const groundStyles = {
+  ruler: 'text-ruler-print',
+  mat: 'rounded-sm bg-mat',
+  'mat-inside': 'rounded-sm bg-mat-inside'
+}
 
 /** A segment's length in metres, after ≈ where it is Unmeasured. */
 const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured = false): string => {
@@ -81,6 +96,8 @@ interface LengthProps {
   readonly metreFormat: Intl.NumberFormat
   /** Whether an Unmeasured part enters the length, which then reads ≈ before its number. */
   readonly isUnmeasured?: boolean | undefined
+  /** Without one, it lies on what the Plan shows there. */
+  readonly ground?: keyof typeof groundStyles | undefined
 }
 
 /**
@@ -88,24 +105,25 @@ interface LengthProps {
  * segment, so outside a Fixture whose edge it is, or outside its Room. It shows only while it fits along its segment, ≈
  * included.
  */
-export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured }: LengthProps) => (
+export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isUnmeasured, ground }: LengthProps) => (
   <SegmentLabel
     bounds={bounds}
     segment={segment}
-    distance={`${isOutside ? -1 : 1} * (${lengthInset} + ${linesAway}lh)`}
-    className="text-muted-foreground tabular-nums"
+    distance={`${isOutside ? -1 : 1} * (${lengthInset}px + ${linesAway} * ${isOutside ? `${outerLineStep}px` : '1lh'})`}
+    className="font-medium tabular-nums"
   >
-    {lengthText(segment, metreFormat, isUnmeasured)}
+    <span className={ground && groundStyles[ground]}>{lengthText(segment, metreFormat, isUnmeasured)}</span>
   </SegmentLabel>
 )
 
 interface ProductNameProps {
   readonly bounds: PlanBounds
   readonly box: PieceBox
+  readonly isPicked: boolean
 }
 
 /** The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. */
-export const ProductName = ({ bounds, box: { corners, product } }: ProductNameProps) => {
+export const ProductName = ({ bounds, box: { corners, product }, isPicked }: ProductNameProps) => {
   const [backStart, backEnd, frontEnd, frontStart] = corners
   if (!backStart || !backEnd || !frontEnd || !frontStart) return null
   return (
@@ -115,7 +133,8 @@ export const ProductName = ({ bounds, box: { corners, product } }: ProductNamePr
       distance="0px"
       className="whitespace-nowrap"
     >
-      {product.name}
+      {/* Dark on the yellow of the Piece picked; any other lies on a patch, as that yellow may lie beneath it. */}
+      <span className={isPicked ? groundStyles.ruler : groundStyles['mat-inside']}>{product.name}</span>
     </SegmentLabel>
   )
 }
@@ -128,8 +147,8 @@ interface DistanceLengthProps {
 }
 
 /**
- * A Distance's length in metres in the middle of its line, after ≈ where it is Unmeasured. It always shows, unlike the
- * Plan's other lengths: on a line too short for it, it starts at the Piece and reaches past the line's end.
+ * A Distance's length in metres in the middle of its ruler, after ≈ where it is Unmeasured. It always shows, unlike the
+ * Plan's other lengths: on a ruler too short for it, it starts at the Piece and reaches past the ruler's end.
  */
 export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, metreFormat }: DistanceLengthProps) => {
   const { angle, isReversed } = readingOf([from, to])
@@ -140,12 +159,12 @@ export const DistanceLength = ({ bounds, distance: { from, to, isUnmeasured }, m
       style={{
         ...placedAt(bounds, from),
         width: `${(segmentLength([from, to]) / bounds.width) * 100}%`,
-        // Turned the way the line runs, so it grows from the Piece; the number inside is turned back where that is upside
+        // Turned the way the ruler runs, so it grows from the Piece; the number inside is turned back where that is upside
         // down.
         transform: `translateY(-50%) rotate(${isReversed ? angle + 180 : angle}deg)`
       }}
     >
-      <span className={cn('rounded-sm bg-primary px-1 text-primary-foreground', isReversed && 'rotate-180')}>
+      <span className={cn('rounded-sm bg-ruler-yellow px-0.5 text-ruler-print', isReversed && 'rotate-180')}>
         {lengthText([from, to], metreFormat, isUnmeasured)}
       </span>
     </span>

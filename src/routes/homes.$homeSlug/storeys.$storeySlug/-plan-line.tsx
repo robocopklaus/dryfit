@@ -1,4 +1,5 @@
 import type { Point } from '@/lib/geometry/index.ts'
+import type { PlanBounds } from './-plan-label.tsx'
 
 /** Where the SVG draws a point of the Plan: SVG counts y downward, the Plan upward, so y is negated. */
 export const svgPoint = ([x, y]: Point): string => `${x},${-y}`
@@ -27,16 +28,40 @@ interface PlanOutlineProps {
   readonly corners: Point[]
   /** The outline of a part above the Plan, such as a roof Window, a Beam or a Piece hanging above the Floor, is dashed. */
   readonly isDashed?: boolean
-  /** The outline of a Piece that does not fit is as heavy as a Wall's line, in red. */
-  readonly isFitting?: boolean
 }
 
-/** A thin outline on the Plan, or a heavy one for a Piece that does not fit, as wide on screen at any scale. */
-export const PlanOutline = ({ corners, isDashed = false, isFitting = true }: PlanOutlineProps) => (
+/** A thin outline on the Plan, as wide on screen at any scale. */
+export const PlanOutline = ({ corners, isDashed = false }: PlanOutlineProps) => (
   <polygon
     points={corners.map(svgPoint).join(' ')}
     vectorEffect="non-scaling-stroke"
     strokeDasharray={isDashed ? '4 3' : undefined}
-    className={`fill-none ${isFitting ? 'stroke-foreground stroke-1' : 'stroke-plan-conflict stroke-3'}`}
+    className="fill-none stroke-foreground stroke-1"
   />
 )
+
+/** Each full metre between the two, in millimetres. */
+const metresBetween = (from: number, to: number): number[] => {
+  const first = Math.ceil(from / 1000)
+  return Array.from({ length: Math.floor(to / 1000) - first + 1 }, (_, i) => (first + i) * 1000)
+}
+
+interface MatLinesProps {
+  readonly bounds: PlanBounds
+}
+
+/** The mat's lines, 1 m apart along the Home's x and y axes, reaching far enough around the Plan to fill any page. */
+export const MatLines = ({ bounds: { left, top, width, height } }: MatLinesProps) => {
+  const reach = 5 * Math.max(width, height)
+  const [west, east, north, south] = [left - reach, left + width + reach, -top - reach, height - top + reach]
+  return (
+    <path
+      d={[
+        ...metresBetween(west, east).map(x => `M${x} ${north}V${south}`),
+        ...metresBetween(north, south).map(y => `M${west} ${y}H${east}`)
+      ].join('')}
+      vectorEffect="non-scaling-stroke"
+      className="stroke-mat-lines stroke-1"
+    />
+  )
+}

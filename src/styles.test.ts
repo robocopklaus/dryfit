@@ -12,22 +12,29 @@ const stylesheet = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8')
 
 type Theme = 'light' | 'dark'
 
+/** A theme, or what the mat of a Plan makes of it. */
+type Ground = Theme | `${Theme}, on the mat`
+
 const tokensIn = (css: string): Map<string, string> =>
   new Map([...css.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, token = '', value = '']) => [token, value]))
 
-const [lightCss = '', darkCss = ''] = stylesheet.split('@variant dark')
+const [lightCss = '', darkCss = '', matCss = ''] = stylesheet.split(/@variant dark|@utility on-mat/)
 const lightTokens = tokensIn(lightCss)
-const tokens: Record<Theme, Map<string, string>> = {
+// A token without a dark value keeps its light one, and one the mat does not set anew that of its theme.
+const darkTokens = new Map([...lightTokens, ...tokensIn(darkCss)])
+const matTokens = tokensIn(matCss)
+const tokens: Record<Ground, Map<string, string>> = {
   light: lightTokens,
-  // A token without a dark value keeps its light one.
-  dark: new Map([...lightTokens, ...tokensIn(darkCss)])
+  dark: darkTokens,
+  'light, on the mat': new Map([...lightTokens, ...matTokens]),
+  'dark, on the mat': new Map([...darkTokens, ...matTokens])
 }
 
-/** The token's colour in the theme, that of another token where its value names one. */
-const colourOf = (theme: Theme, token: string): string | undefined => {
-  const value = tokens[theme].get(token)
+/** The token's colour on the ground, that of another token where its value names one. */
+const colourOf = (ground: Ground, token: string): string | undefined => {
+  const value = tokens[ground].get(token)
   const [, named] = /^var\(--([\w-]+)\)$/.exec(value ?? '') ?? []
-  return named === undefined ? value : colourOf(theme, named)
+  return named === undefined ? value : colourOf(ground, named)
 }
 
 /** The token that holds each colour of the guide's table. */
@@ -63,24 +70,22 @@ const colourIn = (sentence: RegExp): string | undefined => sentence.exec(guide)?
 test('each colour the text of the Identity names is its token in the stylesheet', () => {
   assert.equal(colourOf('light', 'ruler-print'), colourIn(/with `(#[\da-f]{6})` for what is printed on it/))
   assert.equal(colourOf('light', 'ruler-print'), colourIn(/with `(#[\da-f]{6})` on it/))
+  assert.equal(colourOf('light', 'ruler-hinge'), colourIn(/and `(#[\da-f]{6})` for its hinges/))
   assert.equal(colourOf('light', 'sidebar-foreground'), colourIn(/`(#[\da-f]{6})` in the left sidebar/))
   assert.equal(colourOf('dark', 'backdrop'), colourIn(/white or `(#[\da-f]{6})` in the dark theme/))
 })
 
-/** A token drawn on another one, or on one that lies over another in part, such as `foreground/15 over muted`. */
+/** A token drawn on another one, or on one that lies over another in part, such as `foreground/10 over mat-inside`. */
 type Pair = [drawn: string, ground: string]
 
-/** Each text on each ground a page puts it on. */
+/** Each text on each ground a page puts it on, but for a Plan's. */
 const texts: Pair[] = [
   ['foreground', 'background'],
   ['foreground', 'muted'],
   ['foreground', 'backdrop'],
   ['muted-foreground', 'background'],
-  // On a Storey's Plan the lengths lie in the Footprints, and a switch's links on its track.
+  // A switch's links on its track.
   ['muted-foreground', 'muted'],
-  // A Piece picked on a Plan, which a Fixture's length may lie on.
-  ['foreground', 'foreground/15 over muted'],
-  ['muted-foreground', 'foreground/15 over muted'],
   ['popover-foreground', 'popover'],
   ['muted-foreground', 'popover'],
   ['accent-foreground', 'accent'],
@@ -92,7 +97,19 @@ const texts: Pair[] = [
   ['sidebar-primary-foreground', 'sidebar-primary']
 ]
 
-/** Each focus ring on each ground it shows on. */
+/** Each text on each ground a Plan puts it on. */
+const textsOnMat: Pair[] = [
+  ['foreground', 'mat'],
+  ['foreground', 'mat-inside'],
+  // A Piece the pointer lies on.
+  ['foreground', 'foreground/10 over mat-inside'],
+  ['muted-foreground', 'mat'],
+  ['muted-foreground', 'mat-inside'],
+  ['ruler-print', 'ruler'],
+  ['ruler-print', 'ruler-yellow']
+]
+
+/** Each focus ring on each ground it shows on, but for a Plan's. */
 const focusRings: Pair[] = [
   ['ring', 'background'],
   ['ring', 'muted'],
@@ -100,15 +117,21 @@ const focusRings: Pair[] = [
   ['sidebar-ring', 'sidebar']
 ]
 
+/** Each focus ring on each ground of a Plan it shows on. */
+const focusRingsOnMat: Pair[] = [
+  ['ring', 'mat'],
+  ['ring', 'mat-inside']
+]
+
 /** The red, green and blue, from 0 to 1, of what a pair names. */
-const channelsOf = (theme: Theme, name: string): number[] => {
+const channelsOf = (ground: Ground, name: string): number[] => {
   const [, veil, percent, under] = /^([\w-]+)\/(\d+) over ([\w-]+)$/.exec(name) ?? []
   if (veil !== undefined && under !== undefined) {
-    const veiled = channelsOf(theme, under)
+    const veiled = channelsOf(ground, under)
     const share = Number(percent) / 100
-    return channelsOf(theme, veil).map((channel, i) => channel * share + (veiled[i] ?? 0) * (1 - share))
+    return channelsOf(ground, veil).map((channel, i) => channel * share + (veiled[i] ?? 0) * (1 - share))
   }
-  const colour = colourOf(theme, name) ?? ''
+  const colour = colourOf(ground, name) ?? ''
   assert.match(colour, /^#[\da-f]{6}$/, name)
   return [1, 3, 5].map(start => Number.parseInt(colour.slice(start, start + 2), 16) / 255)
 }
@@ -121,10 +144,10 @@ const luminanceOf = (channels: number[]): number => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
 }
 
-/** The contrast of each pair in the theme that has less than the least one, such as `ring on muted: 2.91`. */
-const tooWeak = (theme: Theme, pairs: Pair[], least: number): string[] =>
+/** The contrast of each pair on the ground that has less than the least one, such as `ring on muted: 2.91`. */
+const tooWeak = (ground: Ground, pairs: Pair[], least: number): string[] =>
   pairs.flatMap(pair => {
-    const [darker = 0, lighter = 0] = pair.map(name => luminanceOf(channelsOf(theme, name))).toSorted((a, b) => a - b)
+    const [darker = 0, lighter = 0] = pair.map(name => luminanceOf(channelsOf(ground, name))).toSorted((a, b) => a - b)
     const contrast = (lighter + 0.05) / (darker + 0.05)
     return contrast < least ? [`${pair.join(' on ')}: ${contrast.toFixed(2)}`] : []
   })
@@ -133,4 +156,6 @@ for (const theme of ['light', 'dark'] as const)
   test(`text has a contrast of 4.5:1 to its ground and a focus ring one of 3:1, ${theme}`, () => {
     assert.deepEqual(tooWeak(theme, texts, 4.5), [])
     assert.deepEqual(tooWeak(theme, focusRings, 3), [])
+    assert.deepEqual(tooWeak(`${theme}, on the mat`, textsOnMat, 4.5), [])
+    assert.deepEqual(tooWeak(`${theme}, on the mat`, focusRingsOnMat, 3), [])
   })
