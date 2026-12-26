@@ -1,7 +1,7 @@
 import { fixtureEdgesShowingLength, isInWall, type SavedRoom, stretchesOf, unmeasuredSizesOf } from '@/domain/index.ts'
 import { pointAlong, segmentsOf } from '@/lib/geometry/index.ts'
 import { clippedTo, Length, type PlanBounds } from './-plan-label.tsx'
-import { isBroken } from './-plan-ruler.tsx'
+import { isBroken } from './-wall-rulers.ts'
 
 interface RoomLengthsProps {
   readonly bounds: PlanBounds
