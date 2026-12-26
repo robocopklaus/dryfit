@@ -1,5 +1,5 @@
 import { and, asc, eq, getTableColumns, inArray, sql, type SQL } from 'drizzle-orm'
-import type { AnyPgColumn, PgInsertValue, PgTable } from 'drizzle-orm/pg-core'
+import type { AnyPgColumn, PgInsertValue, PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import { z } from 'zod'
 import {
@@ -54,7 +54,7 @@ const saveRow = async <TTable extends TableWithId>(
   kind: string,
   table: TTable,
   id: string | undefined,
-  values: PgInsertValue<TTable>,
+  values: PgInsertValue<TTable> & PgUpdateSetSource<TTable>,
   executor: Executor,
   inParent?: SQL
 ): Promise<string> => {
