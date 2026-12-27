@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { coveredBalcony, livingRoom } from '../../../scripts/sample-data.ts'
-import { stretchesOf, unbrokenPartsOf, type WallOpening } from '../index.ts'
+import { planLengthsOf, type Room, unbrokenPartsOf, type WallOpening } from '../index.ts'
+
+/** The segments of the Room's Stretches. */
+const stretchesOf = (room: Room) =>
+  planLengthsOf(room)
+    .filter(({ kind }) => kind === 'stretch')
+    .map(({ segment }) => segment)
 
 /**
  * The Stretches of the "Living room"'s edge from [0, 0] to [6000, 0], 6000 mm long, with Passages in its Wall in place
@@ -17,7 +23,7 @@ const stretchesWith = (...passages: [number, number][]) =>
       width,
       height: 2000
     }))
-  })[0]
+  })
 
 test("a Wall with one Opening midway has two Stretches, which with the Opening's width make up its edge", () => {
   // 3600 mm, the Passage's 900 mm and 1500 mm make up the edge's 6000 mm.
@@ -108,10 +114,36 @@ test('an Opening reaching 3 mm past a corner, within the Tolerance, leaves no St
 })
 
 test('a Wall without an Opening and an Open edge have no Stretches', () => {
-  // The "Living room"'s edge from [6000, 0] to [6000, 3000], and the "Balcony"'s Open edge from [2500, -1500] to
-  // [5500, -1500].
-  assert.deepEqual(stretchesOf(livingRoom)[1], [])
-  assert.deepEqual(stretchesOf(coveredBalcony)[0], [])
+  // Of the "Living room"'s six Walls, only those from [0, 0] and from [3500, 5000] hold a Door.
+  assert.deepEqual(stretchesOf(livingRoom), [
+    [
+      [0, 0],
+      [3600, 0]
+    ],
+    [
+      [4500, 0],
+      [6000, 0]
+    ],
+    [
+      [3500, 5000],
+      [3000, 5000]
+    ],
+    [
+      [1800, 5000],
+      [0, 5000]
+    ]
+  ])
+  // Of the "Balcony"'s edges, only the one that is a Wall, which holds its Door.
+  assert.deepEqual(stretchesOf(coveredBalcony), [
+    [
+      [5500, 0],
+      [4500, 0]
+    ],
+    [
+      [3600, 0],
+      [2500, 0]
+    ]
+  ])
 })
 
 test('the parts of an edge no Opening breaks are its Stretches, or the whole edge, an Open one too', () => {

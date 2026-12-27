@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../../scripts/sample-data.ts'
-import { type Fixture, hasUnmeasuredSizeOnPlan, roomSchema, unmeasuredSizesOf } from '../index.ts'
+import { type Fixture, hasUnmeasuredSizeOnPlan, isFloorAreaUnmeasured, roomSchema } from '../index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -98,43 +98,21 @@ test('a Ceiling face cannot be marked Unmeasured, as a face is a bare list of co
   )
 })
 
-test("an Unmeasured Footprint makes its edge lengths, its Stretches and its Floor area Unmeasured, but not its Openings' widths", () => {
-  assert.deepEqual(unmeasuredSizesOf(kitchenDiner), {
-    isEdgeLengthUnmeasured: true,
-    isOpeningWidthUnmeasured: [false],
-    // Both beside the sliding Door on edge 0.
-    isStretchLengthUnmeasured: [[true, true], [], [], []],
-    isFixtureEdgeLengthUnmeasured: [],
-    isFloorAreaUnmeasured: true
-  })
+test('an Unmeasured Footprint or Plinth makes the Floor area Unmeasured', () => {
+  // The "Kitchen-diner"'s Footprint, and the "Living room"'s tiled stove.
+  assert.equal(isFloorAreaUnmeasured(kitchenDiner), true)
+  assert.equal(isFloorAreaUnmeasured(livingRoom), true)
 })
 
-test('an Unmeasured Door makes its width and the Stretches beside it Unmeasured, and an Unmeasured Plinth its edge lengths and the Floor area', () => {
-  assert.deepEqual(unmeasuredSizesOf(livingRoom), {
-    isEdgeLengthUnmeasured: false,
-    // The Door to the balcony on edge 0, then the Door of two Leaves on edge 4.
-    isOpeningWidthUnmeasured: [false, true],
-    isStretchLengthUnmeasured: [[false, false], [], [], [], [true, true], []],
-    // The chimney, the Stair and the tiled stove.
-    isFixtureEdgeLengthUnmeasured: [false, false, true],
-    isFloorAreaUnmeasured: true
-  })
+test('the Floor area of a Room whose parts are all measured is not Unmeasured', () => {
+  assert.equal(isFloorAreaUnmeasured(kitchen), false)
+  assert.equal(isFloorAreaUnmeasured(coveredBalcony), false)
 })
 
-test('a Room whose parts are all measured has no Unmeasured size', () => {
-  for (const room of [kitchen, coveredBalcony]) {
-    const sizes = unmeasuredSizesOf(room)
+test('an Unmeasured Beam alone leaves the Floor area measured, as it covers no Floor', () => {
+  const [beam] = kitchen.fixtures
 
-    assert.equal(sizes.isEdgeLengthUnmeasured, false)
-    assert.equal(sizes.isFloorAreaUnmeasured, false)
-    assert.ok(
-      ![
-        ...sizes.isOpeningWidthUnmeasured,
-        ...sizes.isStretchLengthUnmeasured.flat(),
-        ...sizes.isFixtureEdgeLengthUnmeasured
-      ].some(Boolean)
-    )
-  }
+  assert.equal(isFloorAreaUnmeasured({ ...kitchen, fixtures: [{ ...beam, isMeasured: false }] }), false)
 })
 
 test('a Room with an Unmeasured part shows a size on the Plan that reads ≈, and one whose parts are all measured none', () => {

@@ -13,7 +13,6 @@ import {
 import { finishSchema } from './finish.ts'
 import { type Corner, footprintCorner } from './footprint.ts'
 import type { Solid } from './piece.ts'
-import type { RoomGeometry } from './room.ts'
 import { length, tolerance, unmeasured } from './tolerance.ts'
 
 /** A Fixture's outline seen from above, whether it is Unmeasured, and its Finish. */
@@ -59,24 +58,26 @@ export const checkFixtureOutline = (outline: Corner[], report: (message: string)
 }
 
 /**
- * For each of the Room's Fixtures, in order, the edges of its outline that show their length on the Plan: none of a
- * Beam's, as what matters of one is how low it hangs, and of any other Fixture those whose midpoint, where the length
- * sits, lies farther than the Tolerance from the Room's Footprint and from every other Fixture's outline, so the length
- * sits neither outside the Room nor on the other Fixture. Each runs clockwise around its Fixture, so the Room lies to
- * its left as it does of a Footprint's edge.
+ * The edges of the Fixture's outline that show their length on the Plan: none of a Beam's, as what matters of one is how
+ * low it hangs, and of any other Fixture those whose midpoint, where the length sits, lies farther than the Tolerance
+ * from its Room's Footprint and from every other Fixture's outline, so the length sits neither outside the Room nor on
+ * the other Fixture. Each runs clockwise around its Fixture, so the Room lies to its left as it does of a Footprint's
+ * edge.
  */
-export const fixtureEdgesShowingLength = ({ footprint, fixtures }: RoomGeometry): Segment[][] =>
-  fixtures.map(({ kind, outline }, i) =>
-    kind === 'beam'
-      ? []
-      : segmentsOf(signedArea(outline) > 0 ? outline.toReversed() : outline).filter(edge => {
-          const midpoint = pointAlong(edge, segmentLength(edge) / 2)
-          return (
-            distanceToBoundary(midpoint, footprint) > tolerance &&
-            fixtures.every((other, j) => j === i || distanceToRegion(midpoint, other.outline) > tolerance)
-          )
-        })
-  )
+export const fixtureEdgesShowingLength = (
+  { kind, outline }: Fixture,
+  footprint: Corner[],
+  others: Fixture[]
+): Segment[] =>
+  kind === 'beam'
+    ? []
+    : segmentsOf(signedArea(outline) > 0 ? outline.toReversed() : outline).filter(edge => {
+        const midpoint = pointAlong(edge, segmentLength(edge) / 2)
+        return (
+          distanceToBoundary(midpoint, footprint) > tolerance &&
+          others.every(other => distanceToRegion(midpoint, other.outline) > tolerance)
+        )
+      })
 
 /**
  * The space a Fixture takes up: a chimney, a column or a Stair from the Floor up to the Ceiling, a Beam from its lower

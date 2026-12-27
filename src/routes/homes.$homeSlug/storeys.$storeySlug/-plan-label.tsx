@@ -76,7 +76,7 @@ const groundStyles = {
 }
 
 /** A segment's length in metres, after ≈ where it is Unmeasured. */
-const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured = false): string => {
+const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured: boolean): string => {
   const size = metreFormat.format(segmentLength(segment) / 1000)
   return isUnmeasured ? m.unmeasuredSize({ size }) : size
 }
@@ -95,9 +95,9 @@ interface LengthProps {
   /** Formats metres to the centimetre in the page's locale. */
   readonly metreFormat: Intl.NumberFormat
   /** Whether an Unmeasured part enters the length, which then reads ≈ before its number. */
-  readonly isUnmeasured?: boolean | undefined
+  readonly isUnmeasured: boolean
   /** Without one, it lies on what the Plan shows there. */
-  readonly ground?: keyof typeof groundStyles | undefined
+  readonly ground?: keyof typeof groundStyles
 }
 
 /**
