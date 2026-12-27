@@ -3,7 +3,7 @@
  * drawings of the Identity in its colours, and each text and focus ring readable on its ground.
  */
 import assert from 'node:assert/strict'
-import { globSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -82,15 +82,16 @@ test('the ground around a Home is the mat in its light colours, in both themes',
   }
 })
 
-test('the logos, the mark and the film are drawn in colours of the Identity alone', () => {
-  const root = join(import.meta.dirname, '..')
-  const drawings = globSync(['docs/identity/*.svg', 'src/*.svg'], { cwd: root })
-  assert.ok(drawings.length > 0)
+test('each hex colour of the logos, the mark and the film is one of the Identity', () => {
+  const drawings = ['docs/identity/logo.svg', 'docs/identity/logo-on-mat.svg', 'docs/identity/film.svg', 'src/mark.svg']
   assert.deepEqual(
     drawings.flatMap(file =>
-      [...readFileSync(join(root, file), 'utf8').matchAll(/#(?:[\da-f]{6}|[\da-f]{3})\b/gi)]
+      [...readFileSync(join(import.meta.dirname, '..', file), 'utf8').matchAll(/#[\da-f]{3,8}\b/gi)]
         .map(([colour]) => colour.toLowerCase())
-        .filter(colour => !guide.includes(colour.length === 4 ? colour.replaceAll(/[\da-f]/g, '$&$&') : colour))
+        // The guide writes `#fff` as `#ffffff`.
+        .filter(
+          colour => !guide.includes(`\`${colour.length === 4 ? colour.replaceAll(/[\da-f]/g, '$&$&') : colour}\``)
+        )
         .map(colour => `${file}: ${colour}`)
     ),
     []
