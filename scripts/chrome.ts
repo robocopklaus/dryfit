@@ -49,8 +49,8 @@ export interface Browser {
   hasControl: (name: string) => Promise<boolean>
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
-   * the page it leads to has drawn, as `open` does, and has settled. Throws unless exactly one shows, links to
-   * one address counting as one, and nothing covers it.
+   * the page it leads to has drawn, as `open` does, and has settled. An error in that
+   * page goes unnoticed. Throws unless exactly one shows, links to one address counting as one, and nothing covers it.
    */
   click: (name: string) => Promise<void>
   /**
@@ -233,9 +233,11 @@ export const openChrome = async ({
   return {
     open: async url => {
       await send('Page.navigate', { url })
-      await waitUntilDrawn(url)
-      const uncaughtError = await evaluate('window.uncaughtError')
-      if (typeof uncaughtError === 'string') throw new Error(`${url} threw: ${uncaughtError}`)
+      // Also when the wait fails, as the error may be what keeps the page from hydrating.
+      await waitUntilDrawn(url).finally(async () => {
+        const uncaughtError = await evaluate('window.uncaughtError')
+        if (typeof uncaughtError === 'string') throw new Error(`${url} threw: ${uncaughtError}`)
+      })
     },
     hasControl: async name => (await evaluate(`${controlsNamed(name)}.length > 0`)) === true,
     click: async name => {
