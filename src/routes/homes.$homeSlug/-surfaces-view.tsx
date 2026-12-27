@@ -3,9 +3,9 @@ import { Canvas, useLoader, useThree } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
 import { type ComponentRef, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
 import { Box3, ImageLoader, Matrix4, Path, Shape, type Texture, Vector2, Vector3, type Vector3Tuple } from 'three'
+import { UnfoldingRuler } from '@/components/folding-ruler.tsx'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
-import { FoldingRuler } from './-folding-ruler.tsx'
 import { grainUrl, laidTextureOf, matTextureOf } from './-laid-texture.ts'
 import { Loading, LoadingCount } from './-loading.tsx'
 
@@ -225,7 +225,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
       <ClientOnly
         fallback={
           <div aria-busy="true" className="absolute inset-0 grid place-items-center">
-            <FoldingRuler />
+            <UnfoldingRuler />
           </div>
         }
       >

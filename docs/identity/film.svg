@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" width="1280" height="560" role="img" aria-label="A folding ruler opens, lays out a room and folds into DryFit's logo">
+<title>A folding ruler opens, lays out a room and folds into DryFit's logo</title>
+<!-- The film of the README. Without the animations at the end of the style it is `logo-on-mat.svg` on the mat, which is all
+     that shows where a person asks for reduced motion. The ruler is drawn from the start of its middle segment, which lies
+     on a crossing of the mat's lines, as every corner of the room then does: a segment is 1 m long there,
+     while its numbers are those of a real folding ruler, 20 cm to a segment. -->
+<style>
+  .view { transform: translate(286.24px, 150.73px) scale(.68); }
+  .hinge { transform: translate(var(--at)) rotate(var(--logo)); }
+  .edge, .face { stroke-linecap: round; }
+  .edge { stroke: #1d2124; stroke-width: 55; }
+  .face { stroke: #fff; stroke-width: 49; }
+  .number { fill: #1d2124; }
+  .red { fill: #c4201d; }
+  .number, .room, .tape { opacity: 0; }
+  .armchair { transform: translate(43px, 131px); }
+  .leaf { transform: translate(84px, 200px) rotate(180deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* 1% is 0.16 s. A keyframe left out at the start or the end is the logo. */
+    .view, .hinge, .edge, .face, .ticks, .number, .word, .room, .armchair, .leaf, .tape {
+      animation: 16s cubic-bezier(.65, 0, .35, 1) infinite;
+    }
+    .view { animation-name: view; }
+    /* A hinge runs a little past its stop and clicks back, the outer ones later. */
+    .hinge { animation-name: hinge; animation-timing-function: cubic-bezier(.6, 0, .3, 1.3); animation-delay: var(--late); }
+    .edge { animation-name: edge; }
+    .face { animation-name: face; }
+    .ticks { animation-name: ticks; }
+    .number { animation-name: number; }
+    .word { animation-name: word; }
+    .room { animation-name: room; }
+    .armchair { animation-name: armchair; }
+    .leaf { animation-name: leaf; }
+    .tape { animation-name: tape; }
+  }
+
+  /* Folded, straight, the room, the logo: the segments keep one length, and the view comes nearer or moves away, early
+     enough to hold the whole ruler while it folds or opens. */
+  @keyframes view {
+    3% { transform: translate(590px, 240px) scale(.8); }
+    7.5%, 9% { transform: translate(525px, 280px) scale(2.3); }
+    13%, 21% { transform: translate(579px, 280px) scale(1.22); }
+    26% { transform: translate(579px, 90px) scale(1.22); }
+    31%, 64% { transform: translate(550px, 100px) scale(1.8); }
+    74% { transform: translate(286.24px, 150.73px) scale(.68); }
+  }
+  @keyframes hinge {
+    7%, 9% { transform: translate(var(--at)) rotate(var(--folded)); }
+    18%, 21% { transform: translate(var(--at)) rotate(0deg); }
+    31%, 64% { transform: translate(var(--at)) rotate(var(--room)); }
+    74% { transform: translate(var(--at)) rotate(var(--logo)); }
+  }
+  /* The ruler is broader in the logo, as broad as the letters' stems, and has no numbers there. */
+  @keyframes edge { 7%, 64% { stroke-width: 35; } 74% { stroke-width: 55; } }
+  @keyframes face { 7%, 64% { stroke-width: 29; } 74% { stroke-width: 49; } }
+  @keyframes ticks { 7%, 64% { transform: translateY(-10px); } 74% { transform: none; } }
+  @keyframes number { 3% { opacity: 0; } 7%, 64% { opacity: 1; } 70% { opacity: 0; } }
+  @keyframes word { 1%, 73% { opacity: 0; } 77% { opacity: 1; } }
+  /* The door opens onto the armchair, tape shows round it, it moves up and into the corner, and the door opens. */
+  @keyframes room { 32% { opacity: 0; } 34%, 62% { opacity: 1; } 64% { opacity: 0; } }
+  @keyframes leaf {
+    37% { transform: translate(84px, 200px) rotate(180deg); }
+    39% { transform: translate(84px, 200px) rotate(214deg); }
+    39.7% { transform: translate(84px, 200px) rotate(209deg); }
+    40.6%, 50% { transform: translate(84px, 200px) rotate(214deg); }
+    55%, 64% { transform: translate(84px, 200px) rotate(270deg); }
+  }
+  @keyframes tape { 38.8% { opacity: 0; } 39.3%, 45% { opacity: 1; } 46% { opacity: 0; } }
+  @keyframes armchair {
+    46% { transform: translate(43px, 131px); }
+    50% { transform: translate(43px, 49px); }
+    54%, 64% { transform: translate(-49px, 49px); }
+  }
+</style>
+<defs>
+  <pattern id="mat" x="-50" y="-50" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M50 0V100M0 50H100" stroke="#5f9f86" stroke-width="2"/></pattern>
+  <pattern id="barrier" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path fill="#fff" d="M0 0H12V12H0z"/><path fill="#c4201d" d="M0 0H6V12H0z"/></pattern>
+  <path id="ticks" d="M10 26v-7.5M20 26v-7.5M30 26v-7.5M40 26v-7.5M50 26v-13M60 26v-7.5M70 26v-7.5M80 26v-7.5M90 26v-7.5" stroke="#1d2124" stroke-width="1.8"/>
+  <path id="hinges" d="M0 0h0M100 0h0" stroke="#b98a3c" stroke-width="8" stroke-linecap="round"/>
+</defs>
+<path fill="#0f6b55" d="M0 0H1280V560H0z"/>
+<g class="view">
+  <path fill="url(#mat)" d="M-1000 -1000H2000V1000H-1000z"/>
+  <g class="room" fill="#fff" stroke="#1d2124" stroke-width="2.4">
+    <g class="armchair">
+      <rect x="-31" y="-31" width="62" height="62" rx="5"/><path d="M-31 -17H31M-19 -17V31M19 -17V31"/>
+      <path class="tape" d="M-36 -36H36V36H-36z" fill="none" stroke="url(#barrier)" stroke-width="8"/>
+    </g>
+    <path class="leaf" d="M0 -3H68V3H0z"/>
+  </g>
+  <g class="hinge" style="--at:0px;--folded:0deg;--room:0deg;--logo:35deg;--late:0s">
+      <g class="hinge" style="--at:0px;--folded:180deg;--room:0deg;--logo:-30deg;--late:0.07s">
+        <g transform="translate(-100)"><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path class="red" d="M44.8 -1.7 47.6 -9.2Q47.7 -9.3 47.6 -9.3H44.8Q44.7 -9.3 44.7 -9.2V-8.6Q44.7 -8.6 44.7 -8.5Q44.6 -8.5 44.6 -8.5H43.6Q43.6 -8.5 43.5 -8.5Q43.5 -8.6 43.5 -8.6V-10.4Q43.5 -10.5 43.5 -10.6Q43.6 -10.6 43.6 -10.6H49.1Q49.2 -10.6 49.2 -10.6Q49.3 -10.5 49.3 -10.4V-9.4Q49.3 -9.3 49.2 -9.2L46.4 -1.6Q46.3 -1.5 46.2 -1.5H44.9Q44.7 -1.5 44.8 -1.7ZM50.2 -4.2V-7.9Q50.2 -9.2 51 -9.9Q51.8 -10.7 53.2 -10.7Q54.5 -10.7 55.3 -9.9Q56.1 -9.2 56.1 -7.9V-4.2Q56.1 -2.9 55.3 -2.1Q54.5 -1.4 53.2 -1.4Q51.8 -1.4 51 -2.1Q50.2 -2.9 50.2 -4.2ZM54.6 -4.1V-7.9Q54.6 -8.6 54.2 -9Q53.8 -9.4 53.2 -9.4Q52.5 -9.4 52.1 -9Q51.7 -8.6 51.7 -7.9V-4.1Q51.7 -3.5 52.1 -3.1Q52.5 -2.7 53.2 -2.7Q53.8 -2.7 54.2 -3.1Q54.6 -3.5 54.6 -4.1Z"/></g><use href="#hinges"/></g>
+        <g class="hinge" style="--at:-100px;--folded:-180deg;--room:-90deg;--logo:-95deg;--late:0.14s">
+          <g class="hinge" style="--at:-100px;--folded:180deg;--room:0deg;--logo:0deg;--late:0.21s">
+            <g transform="translate(-100)"><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path class="red" d="M49.1 -4.4Q49.1 -3.7 48.9 -3.1Q48.6 -2.3 47.9 -1.8Q47.2 -1.4 46.2 -1.4Q45.3 -1.4 44.6 -1.9Q43.8 -2.4 43.5 -3.2Q43.4 -3.6 43.4 -4.3Q43.4 -4.4 43.5 -4.4H44.7Q44.9 -4.4 44.9 -4.3Q44.9 -3.8 45 -3.6Q45.1 -3.2 45.4 -2.9Q45.8 -2.7 46.2 -2.7Q47.1 -2.7 47.4 -3.5Q47.6 -3.9 47.6 -4.5Q47.6 -5.1 47.4 -5.5Q47 -6.3 46.2 -6.3Q46 -6.3 45.6 -6Q45.6 -6 45.5 -6Q45.5 -6 45.4 -6.1L44.8 -6.9Q44.8 -7 44.8 -7Q44.8 -7.1 44.8 -7.1L47 -9.2Q47 -9.2 47 -9.3Q47 -9.3 46.9 -9.3H43.7Q43.6 -9.3 43.6 -9.3Q43.5 -9.4 43.5 -9.5V-10.4Q43.5 -10.5 43.6 -10.6Q43.6 -10.6 43.7 -10.6H48.8Q48.9 -10.6 49 -10.6Q49 -10.5 49 -10.4V-9.3Q49 -9.2 48.9 -9.1L47.1 -7.2Q47 -7.2 47.1 -7.2Q48.3 -7 48.8 -5.8Q49.1 -5.2 49.1 -4.4ZM50.5 -4.2V-7.9Q50.5 -9.2 51.3 -9.9Q52.1 -10.7 53.4 -10.7Q54.8 -10.7 55.6 -9.9Q56.4 -9.2 56.4 -7.9V-4.2Q56.4 -2.9 55.6 -2.1Q54.8 -1.4 53.4 -1.4Q52.1 -1.4 51.3 -2.1Q50.5 -2.9 50.5 -4.2ZM54.9 -4.1V-7.9Q54.9 -8.6 54.5 -9Q54.1 -9.4 53.4 -9.4Q52.8 -9.4 52.4 -9Q52 -8.6 52 -7.9V-4.1Q52 -3.5 52.4 -3.1Q52.8 -2.7 53.4 -2.7Q54.1 -2.7 54.5 -3.1Q54.9 -3.5 54.9 -4.1Z"/></g><use href="#hinges"/></g>
+            <g class="hinge" style="--at:-100px;--folded:-180deg;--room:-90deg;--logo:0deg;--late:0.28s">
+              <g transform="translate(-100)"><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path d="M46.3 -10.6H47.5Q47.6 -10.6 47.6 -10.6Q47.7 -10.5 47.7 -10.4V-1.7Q47.7 -1.6 47.6 -1.5Q47.6 -1.5 47.5 -1.5H46.3Q46.3 -1.5 46.2 -1.5Q46.2 -1.6 46.2 -1.7V-9Q46.2 -9.1 46.2 -9.1Q46.1 -9.1 46.1 -9.1L44.8 -8.7Q44.8 -8.7 44.7 -8.7Q44.7 -8.7 44.7 -8.7Q44.6 -8.8 44.6 -8.8L44.6 -9.7Q44.6 -9.8 44.7 -9.9L46.1 -10.6Q46.2 -10.6 46.3 -10.6ZM49.3 -4.2V-7.9Q49.3 -9.2 50.1 -9.9Q50.9 -10.7 52.3 -10.7Q53.6 -10.7 54.5 -9.9Q55.3 -9.2 55.3 -7.9V-4.2Q55.3 -2.9 54.5 -2.1Q53.6 -1.4 52.3 -1.4Q50.9 -1.4 50.1 -2.1Q49.3 -2.9 49.3 -4.2ZM53.8 -4.1V-7.9Q53.8 -8.6 53.4 -9Q53 -9.4 52.3 -9.4Q51.6 -9.4 51.2 -9Q50.8 -8.6 50.8 -7.9V-4.1Q50.8 -3.5 51.2 -3.1Q51.6 -2.7 52.3 -2.7Q53 -2.7 53.4 -3.1Q53.8 -3.5 53.8 -4.1Z"/></g><use href="#hinges"/></g>
+            </g>
+          </g>
+          <g transform="translate(-100)"><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path d="M49.2 -4.4Q49.2 -3.8 49.1 -3.2Q48.8 -2.4 48.1 -1.9Q47.3 -1.4 46.4 -1.4Q45.4 -1.4 44.7 -1.9Q44 -2.4 43.7 -3.2Q43.6 -3.5 43.5 -3.8V-3.8Q43.5 -4 43.7 -4H44.9Q45 -4 45.1 -3.8Q45.1 -3.8 45.2 -3.6Q45.3 -3.2 45.6 -2.9Q45.9 -2.7 46.4 -2.7Q46.8 -2.7 47.1 -3Q47.5 -3.2 47.6 -3.7Q47.7 -4 47.7 -4.4Q47.7 -4.8 47.6 -5.1Q47.5 -5.5 47.2 -5.8Q46.9 -6 46.4 -6Q46 -6 45.6 -5.8Q45.2 -5.6 45.1 -5.3Q45.1 -5.1 45 -5.1H43.7Q43.6 -5.1 43.6 -5.2Q43.5 -5.2 43.5 -5.3V-10.4Q43.5 -10.5 43.6 -10.6Q43.6 -10.6 43.7 -10.6H48.8Q48.8 -10.6 48.9 -10.6Q48.9 -10.5 48.9 -10.4V-9.5Q48.9 -9.4 48.9 -9.3Q48.8 -9.3 48.8 -9.3H45.1Q45 -9.3 45 -9.2L45 -6.9Q45 -6.8 45.1 -6.8Q45.1 -6.8 45.1 -6.9Q45.7 -7.3 46.6 -7.3Q47.5 -7.3 48.2 -6.8Q48.8 -6.4 49.1 -5.6Q49.2 -5 49.2 -4.4ZM50.5 -4.2V-7.9Q50.5 -9.2 51.3 -9.9Q52.1 -10.7 53.4 -10.7Q54.8 -10.7 55.6 -9.9Q56.4 -9.2 56.4 -7.9V-4.2Q56.4 -2.9 55.6 -2.1Q54.8 -1.4 53.4 -1.4Q52.1 -1.4 51.3 -2.1Q50.5 -2.9 50.5 -4.2ZM54.9 -4.1V-7.9Q54.9 -8.6 54.5 -9Q54.1 -9.4 53.4 -9.4Q52.8 -9.4 52.4 -9Q52 -8.6 52 -7.9V-4.1Q52 -3.5 52.4 -3.1Q52.8 -2.7 53.4 -2.7Q54.1 -2.7 54.5 -3.1Q54.9 -3.5 54.9 -4.1Z"/></g><use href="#hinges"/></g>
+        </g>
+      </g>
+      <g class="hinge" style="--at:100px;--folded:180deg;--room:90deg;--logo:22.06deg;--late:0.07s">
+        <g><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path class="red" d="M44 -10.6H45.2Q45.3 -10.6 45.4 -10.6Q45.4 -10.5 45.4 -10.4V-1.7Q45.4 -1.6 45.4 -1.5Q45.3 -1.5 45.2 -1.5H44Q44 -1.5 43.9 -1.5Q43.9 -1.6 43.9 -1.7V-9Q43.9 -9.1 43.9 -9.1Q43.8 -9.1 43.8 -9.1L42.5 -8.7Q42.5 -8.7 42.4 -8.7Q42.4 -8.7 42.4 -8.7Q42.3 -8.8 42.3 -8.8L42.3 -9.7Q42.3 -9.8 42.4 -9.9L43.8 -10.6Q43.9 -10.6 44 -10.6ZM48.6 -10.6H49.8Q49.9 -10.6 49.9 -10.6Q50 -10.5 50 -10.4V-1.7Q50 -1.6 49.9 -1.5Q49.9 -1.5 49.8 -1.5H48.6Q48.6 -1.5 48.5 -1.5Q48.5 -1.6 48.5 -1.7V-9Q48.5 -9.1 48.5 -9.1Q48.4 -9.1 48.4 -9.1L47.1 -8.7Q47.1 -8.7 47 -8.7Q47 -8.7 47 -8.7Q46.9 -8.8 46.9 -8.8L46.9 -9.7Q46.9 -9.8 47 -9.9L48.4 -10.6Q48.5 -10.6 48.6 -10.6ZM51.6 -4.2V-7.9Q51.6 -9.2 52.4 -9.9Q53.2 -10.7 54.6 -10.7Q55.9 -10.7 56.8 -9.9Q57.6 -9.2 57.6 -7.9V-4.2Q57.6 -2.9 56.8 -2.1Q55.9 -1.4 54.6 -1.4Q53.2 -1.4 52.4 -2.1Q51.6 -2.9 51.6 -4.2ZM56.1 -4.1V-7.9Q56.1 -8.6 55.7 -9Q55.3 -9.4 54.6 -9.4Q53.9 -9.4 53.5 -9Q53.1 -8.6 53.1 -7.9V-4.1Q53.1 -3.5 53.5 -3.1Q53.9 -2.7 54.6 -2.7Q55.3 -2.7 55.7 -3.1Q56.1 -3.5 56.1 -4.1Z"/></g><use href="#hinges"/></g>
+        <g class="hinge" style="--at:100px;--folded:-180deg;--room:-90deg;--logo:65.88deg;--late:0.14s">
+          <g class="hinge" style="--at:100px;--folded:180deg;--room:90deg;--logo:22.06deg;--late:0.21s">
+            <g><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path class="red" d="M42.8 -10.6H44.1Q44.2 -10.6 44.2 -10.6Q44.2 -10.5 44.2 -10.4V-1.7Q44.2 -1.6 44.2 -1.5Q44.2 -1.5 44.1 -1.5H42.9Q42.8 -1.5 42.8 -1.5Q42.7 -1.6 42.7 -1.7V-9Q42.7 -9.1 42.7 -9.1Q42.7 -9.1 42.7 -9.1L41.4 -8.7Q41.3 -8.7 41.3 -8.7Q41.2 -8.7 41.2 -8.7Q41.2 -8.8 41.2 -8.8L41.1 -9.7Q41.1 -9.8 41.2 -9.9L42.6 -10.6Q42.8 -10.6 42.8 -10.6ZM51.5 -4.4Q51.5 -3.8 51.4 -3.2Q51.1 -2.4 50.4 -1.9Q49.6 -1.4 48.7 -1.4Q47.7 -1.4 47 -1.9Q46.3 -2.4 46 -3.2Q45.9 -3.5 45.8 -3.8V-3.8Q45.8 -4 46 -4H47.2Q47.3 -4 47.4 -3.8Q47.4 -3.8 47.4 -3.6Q47.6 -3.2 47.9 -2.9Q48.2 -2.7 48.7 -2.7Q49.1 -2.7 49.4 -3Q49.8 -3.2 49.9 -3.7Q50 -4 50 -4.4Q50 -4.8 49.9 -5.1Q49.8 -5.5 49.5 -5.8Q49.2 -6 48.7 -6Q48.3 -6 47.9 -5.8Q47.5 -5.6 47.4 -5.3Q47.4 -5.1 47.3 -5.1H46Q45.9 -5.1 45.9 -5.2Q45.8 -5.2 45.8 -5.3V-10.4Q45.8 -10.5 45.9 -10.6Q45.9 -10.6 46 -10.6H51Q51.1 -10.6 51.2 -10.6Q51.2 -10.5 51.2 -10.4V-9.5Q51.2 -9.4 51.2 -9.3Q51.1 -9.3 51 -9.3H47.4Q47.3 -9.3 47.3 -9.2L47.3 -6.9Q47.3 -6.8 47.4 -6.8Q47.4 -6.8 47.4 -6.9Q48 -7.3 48.9 -7.3Q49.8 -7.3 50.5 -6.8Q51.1 -6.4 51.4 -5.6Q51.5 -5 51.5 -4.4ZM52.8 -4.2V-7.9Q52.8 -9.2 53.6 -9.9Q54.4 -10.7 55.7 -10.7Q57.1 -10.7 57.9 -9.9Q58.7 -9.2 58.7 -7.9V-4.2Q58.7 -2.9 57.9 -2.1Q57.1 -1.4 55.7 -1.4Q54.4 -1.4 53.6 -2.1Q52.8 -2.9 52.8 -4.2ZM57.2 -4.1V-7.9Q57.2 -8.6 56.8 -9Q56.4 -9.4 55.7 -9.4Q55.1 -9.4 54.7 -9Q54.3 -8.6 54.3 -7.9V-4.1Q54.3 -3.5 54.7 -3.1Q55.1 -2.7 55.7 -2.7Q56.4 -2.7 56.8 -3.1Q57.2 -3.5 57.2 -4.1Z"/></g><use href="#hinges"/></g>
+            <g class="hinge" style="--at:100px;--folded:-180deg;--room:90deg;--logo:30deg;--late:0.28s">
+              <g><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path d="M43.1 -10.6H44.4Q44.4 -10.6 44.5 -10.6Q44.5 -10.5 44.5 -10.4V-1.7Q44.5 -1.6 44.5 -1.5Q44.4 -1.5 44.4 -1.5H43.2Q43.1 -1.5 43.1 -1.5Q43 -1.6 43 -1.7V-9Q43 -9.1 43 -9.1Q43 -9.1 42.9 -9.1L41.6 -8.7Q41.6 -8.7 41.6 -8.7Q41.5 -8.7 41.5 -8.7Q41.5 -8.8 41.5 -8.8L41.4 -9.7Q41.4 -9.8 41.5 -9.9L42.9 -10.6Q43 -10.6 43.1 -10.6ZM47.1 -1.7 49.9 -9.2Q50 -9.3 49.9 -9.3H47.1Q47 -9.3 47 -9.2V-8.6Q47 -8.6 47 -8.5Q46.9 -8.5 46.9 -8.5H45.9Q45.9 -8.5 45.8 -8.5Q45.8 -8.6 45.8 -8.6V-10.4Q45.8 -10.5 45.8 -10.6Q45.9 -10.6 45.9 -10.6H51.4Q51.5 -10.6 51.5 -10.6Q51.6 -10.5 51.6 -10.4V-9.4Q51.6 -9.3 51.5 -9.2L48.7 -1.6Q48.6 -1.5 48.5 -1.5H47.2Q47 -1.5 47.1 -1.7ZM52.5 -4.2V-7.9Q52.5 -9.2 53.3 -9.9Q54.1 -10.7 55.5 -10.7Q56.8 -10.7 57.6 -9.9Q58.4 -9.2 58.4 -7.9V-4.2Q58.4 -2.9 57.6 -2.1Q56.8 -1.4 55.5 -1.4Q54.1 -1.4 53.3 -2.1Q52.5 -2.9 52.5 -4.2ZM56.9 -4.1V-7.9Q56.9 -8.6 56.5 -9Q56.1 -9.4 55.5 -9.4Q54.8 -9.4 54.4 -9Q54 -8.6 54 -7.9V-4.1Q54 -3.5 54.4 -3.1Q54.8 -2.7 55.5 -2.7Q56.1 -2.7 56.5 -3.1Q56.9 -3.5 56.9 -4.1Z"/></g><use href="#hinges"/></g>
+            </g>
+          </g>
+          <g><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path d="M42.8 -10.6H44.1Q44.1 -10.6 44.2 -10.6Q44.2 -10.5 44.2 -10.4V-1.7Q44.2 -1.6 44.2 -1.5Q44.1 -1.5 44.1 -1.5H42.9Q42.8 -1.5 42.8 -1.5Q42.7 -1.6 42.7 -1.7V-9Q42.7 -9.1 42.7 -9.1Q42.7 -9.1 42.7 -9.1L41.4 -8.7Q41.3 -8.7 41.3 -8.7Q41.2 -8.7 41.2 -8.7Q41.2 -8.8 41.2 -8.8L41.1 -9.7Q41.1 -9.8 41.2 -9.9L42.6 -10.6Q42.7 -10.6 42.8 -10.6ZM51.4 -4.4Q51.4 -3.7 51.2 -3.1Q50.9 -2.3 50.2 -1.8Q49.5 -1.4 48.5 -1.4Q47.6 -1.4 46.8 -1.9Q46.1 -2.4 45.8 -3.2Q45.7 -3.6 45.7 -4.3Q45.7 -4.4 45.8 -4.4H47Q47.2 -4.4 47.2 -4.3Q47.2 -3.8 47.3 -3.6Q47.4 -3.2 47.7 -2.9Q48.1 -2.7 48.5 -2.7Q49.4 -2.7 49.7 -3.5Q49.9 -3.9 49.9 -4.5Q49.9 -5.1 49.7 -5.5Q49.3 -6.3 48.5 -6.3Q48.3 -6.3 47.9 -6Q47.9 -6 47.8 -6Q47.8 -6 47.7 -6.1L47.1 -6.9Q47 -7 47 -7Q47 -7.1 47.1 -7.1L49.2 -9.2Q49.3 -9.2 49.3 -9.3Q49.2 -9.3 49.2 -9.3H46Q45.9 -9.3 45.8 -9.3Q45.8 -9.4 45.8 -9.5V-10.4Q45.8 -10.5 45.8 -10.6Q45.9 -10.6 46 -10.6H51.1Q51.2 -10.6 51.3 -10.6Q51.3 -10.5 51.3 -10.4V-9.3Q51.3 -9.2 51.2 -9.1L49.4 -7.2Q49.3 -7.2 49.4 -7.2Q50.6 -7 51.1 -5.8Q51.4 -5.2 51.4 -4.4ZM52.8 -4.2V-7.9Q52.8 -9.2 53.6 -9.9Q54.4 -10.7 55.7 -10.7Q57.1 -10.7 57.9 -9.9Q58.7 -9.2 58.7 -7.9V-4.2Q58.7 -2.9 57.9 -2.1Q57.1 -1.4 55.7 -1.4Q54.4 -1.4 53.6 -2.1Q52.8 -2.9 52.8 -4.2ZM57.2 -4.1V-7.9Q57.2 -8.6 56.8 -9Q56.4 -9.4 55.7 -9.4Q55.1 -9.4 54.7 -9Q54.3 -8.6 54.3 -7.9V-4.1Q54.3 -3.5 54.7 -3.1Q55.1 -2.7 55.7 -2.7Q56.4 -2.7 56.8 -3.1Q57.2 -3.5 57.2 -4.1Z"/></g><use href="#hinges"/></g>
+        </g>
+      </g>
+      <g><path class="edge" d="M0 0H100"/><path class="face" d="M0 0H100"/><use class="ticks" href="#ticks"/><g class="number"><path d="M49.1 -7.7V-3.7Q49.1 -3 48.7 -2.5Q48.4 -2 47.8 -1.7Q47.1 -1.4 46.3 -1.4Q45.5 -1.4 44.9 -1.7Q44.3 -2 43.9 -2.5Q43.6 -3 43.6 -3.7V-4Q43.6 -4 43.6 -4.1Q43.7 -4.1 43.7 -4.1H44.9Q45 -4.1 45 -4.1Q45.1 -4 45.1 -4V-3.9Q45.1 -3.4 45.4 -3Q45.8 -2.7 46.3 -2.7Q46.9 -2.7 47.2 -3Q47.6 -3.4 47.6 -3.9V-5.4Q47.6 -5.4 47.5 -5.4Q47.5 -5.4 47.5 -5.4Q46.9 -4.9 46 -4.9Q45.2 -4.9 44.6 -5.2Q44.1 -5.5 43.7 -6.1Q43.4 -6.8 43.4 -7.7Q43.4 -8.5 43.6 -9.1Q43.9 -9.9 44.6 -10.3Q45.3 -10.7 46.2 -10.7Q47.2 -10.7 47.9 -10.2Q48.6 -9.8 48.9 -9Q49.1 -8.4 49.1 -7.7ZM47.6 -7.8Q47.6 -8.3 47.4 -8.7Q47.1 -9.4 46.2 -9.4Q45.4 -9.4 45.1 -8.7Q44.9 -8.2 44.9 -7.8Q44.9 -7.2 45.1 -6.8Q45.5 -6.1 46.2 -6.1Q47 -6.1 47.4 -6.8Q47.6 -7.2 47.6 -7.8ZM50.4 -4.2V-7.9Q50.4 -9.2 51.2 -9.9Q52 -10.7 53.4 -10.7Q54.8 -10.7 55.6 -9.9Q56.4 -9.2 56.4 -7.9V-4.2Q56.4 -2.9 55.6 -2.1Q54.8 -1.4 53.4 -1.4Q52 -1.4 51.2 -2.1Q50.4 -2.9 50.4 -4.2ZM54.9 -4.1V-7.9Q54.9 -8.6 54.5 -9Q54.1 -9.4 53.4 -9.4Q52.7 -9.4 52.4 -9Q52 -8.6 52 -7.9V-4.1Q52 -3.5 52.4 -3.1Q52.7 -2.7 53.4 -2.7Q54.1 -2.7 54.5 -3.1Q54.9 -3.5 54.9 -4.1Z"/></g><use href="#hinges"/></g>
+  </g>
+</g>
+<path class="word" fill="#fff" transform="translate(406.5 366.5) scale(.3429)" d="M356 -504Q364 -500 362 -489L345 -399Q344 -387 331 -392Q316 -397 296 -397Q283 -397 276 -396Q234 -394 206 -366Q178 -339 178 -295V-12Q178 -7 174 -4Q171 0 166 0H74Q69 0 66 -4Q62 -7 62 -12V-499Q62 -504 66 -508Q69 -511 74 -511H166Q171 -511 174 -508Q178 -504 178 -499V-454Q178 -450 180 -450Q181 -449 183 -452Q225 -517 300 -517Q332 -517 356 -504ZM415 187V115Q415 110 418 106Q422 103 427 103H428Q469 102 492 94Q515 87 530 66Q545 45 557 3Q558 1 557 -3L392 -498Q391 -500 391 -503Q391 -512 401 -512H499Q510 -512 513 -502L613 -150Q614 -147 616 -147Q618 -147 619 -150L719 -502Q722 -512 733 -512H828Q834 -512 836 -508Q839 -505 837 -498L661 28Q636 99 612 134Q588 169 546 184Q505 199 429 199H422Q419 199 417 196Q415 192 415 187ZM1387 -600H1047Q1042 -600 1042 -595V-408Q1042 -403 1047 -403H1276Q1281 -403 1284 -400Q1288 -396 1288 -391V-315Q1288 -310 1284 -306Q1281 -303 1276 -303H1047Q1042 -303 1042 -298V-12Q1042 -7 1038 -4Q1035 0 1030 0H938Q933 0 930 -4Q926 -7 926 -12V-688Q926 -693 930 -696Q933 -700 938 -700H1387Q1392 -700 1396 -696Q1399 -693 1399 -688V-612Q1399 -607 1396 -604Q1392 -600 1387 -600ZM1467 -652Q1467 -683 1487 -703Q1507 -723 1538 -723Q1569 -723 1589 -703Q1609 -683 1609 -652Q1609 -621 1589 -601Q1569 -581 1538 -581Q1507 -581 1487 -601Q1467 -621 1467 -652ZM1478 -12V-500Q1478 -505 1482 -508Q1485 -512 1490 -512H1582Q1587 -512 1590 -508Q1594 -505 1594 -500V-12Q1594 -7 1590 -4Q1587 0 1582 0H1490Q1485 0 1482 -4Q1478 -7 1478 -12ZM1980 -417H1878Q1873 -417 1873 -412V-171Q1873 -133 1890 -116Q1906 -99 1942 -99H1972Q1977 -99 1980 -96Q1984 -92 1984 -87V-12Q1984 -1 1972 1L1920 2Q1841 2 1802 -25Q1763 -52 1762 -127V-412Q1762 -417 1757 -417H1700Q1695 -417 1692 -420Q1688 -424 1688 -429V-499Q1688 -504 1692 -508Q1695 -511 1700 -511H1757Q1762 -511 1762 -516V-633Q1762 -638 1766 -642Q1769 -645 1774 -645H1861Q1866 -645 1870 -642Q1873 -638 1873 -633V-516Q1873 -511 1878 -511H1980Q1985 -511 1988 -508Q1992 -504 1992 -499V-429Q1992 -424 1988 -420Q1985 -417 1980 -417Z"/>
+</svg>

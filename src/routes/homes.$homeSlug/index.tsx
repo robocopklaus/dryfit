@@ -67,7 +67,7 @@ const HomePage = () => {
       home={home}
       view={
         home.storeys.length === 0 ? (
-          <EmptyMessage>{m.noStoreys()}</EmptyMessage>
+          <EmptyMessage figure="stair">{m.noStoreys()}</EmptyMessage>
         ) : rooms.length > 0 ? (
           <SurfacesView
             surfaces={[...shown.flatMap(surfacesInHome), ...groundOf(home)]}
@@ -78,7 +78,7 @@ const HomePage = () => {
             )}
           </SurfacesView>
         ) : (
-          <EmptyMessage>{m.noHomeRooms()}</EmptyMessage>
+          <EmptyMessage figure="room">{m.noHomeRooms()}</EmptyMessage>
         )
       }
       switches={hasFurnishing(rooms) && <FurnishedSwitch from={Route.fullPath} />}

@@ -1,3 +1,5 @@
+![A folding ruler opens on a green cutting mat and lays out a room. Its door opens onto an armchair, which barrier tape marks until it moves aside. Then the ruler folds into the D of DryFit's logo.](docs/identity/film.svg)
+
 # DryFit
 
 ## Getting started

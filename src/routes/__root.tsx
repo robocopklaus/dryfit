@@ -4,6 +4,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { ChevronsUpDownIcon } from 'lucide-react'
 import { getCookie } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { EmptyMessage } from '@/components/empty-message.tsx'
 import { homesCrumb, PageHeader } from '@/components/page-header.tsx'
 import { applyPickedTheme, SettingsMenu, THEME_COOKIE_NAME } from '@/components/settings-menu.tsx'
 import {
@@ -256,7 +257,12 @@ const AppShell = () => {
   )
 }
 
-const NotFound = () => <PageHeader above={[homesCrumb()]} current={m.pageNotFound()} />
+const NotFound = () => (
+  <>
+    <PageHeader above={[homesCrumb()]} current={m.pageNotFound()} />
+    <EmptyMessage figure="tangle">{m.pageNotFound()}</EmptyMessage>
+  </>
+)
 
 export const Route = createRootRoute({
   head: () => ({

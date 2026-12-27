@@ -12,7 +12,7 @@ const Homes = () => {
     <>
       <PageHeader above={[]} current={m.homesTitle()} />
       <div className="flex flex-1 flex-col gap-6 p-4">
-        {homes.length === 0 && <EmptyMessage>{m.noHomes()}</EmptyMessage>}
+        {homes.length === 0 && <EmptyMessage figure="house">{m.noHomes()}</EmptyMessage>}
         {homes.length > 0 && (
           <ul className="flex flex-col gap-2 text-lg [&_a]:underline [&_a]:underline-offset-4">
             {homes.map(home => (
