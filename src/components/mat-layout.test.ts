@@ -106,7 +106,7 @@ const boundsOf = (points: Vector3[]) => {
 
 /** Where the Home's model shows on the page, its Storeys raised or not. */
 const shownBoundsOf = ({ home, at }: PlacedHome, size: Size, zoom: number) =>
-  boundsOf(cornersOf(home).map(([x = 0, y = 0, z = 0]) => shownAt([x + at[0], y + at[1], z], size, zoom)))
+  boundsOf(cornersOf(home).map(([x = 0, y = 0, z = 0]) => shownAt([x + at[0] / 1000, y + at[1] / 1000, z], size, zoom)))
 
 const isFitting = (homes: Home[], columns: number, { width, height }: Size, zoom: number): boolean => {
   const sizes = homes.map(home => {
@@ -132,6 +132,7 @@ for (const [screen, size] of Object.entries(screens))
     const { zoom, placed } = layOut(homes, size)
 
     test(`${title} each Home has a frame within the page, at least 150 px wide, in their order, and none overlaps another`, () => {
+      assert.ok(zoom <= 60)
       assert.deepEqual(
         placed.map(({ home }) => home),
         homes
@@ -153,7 +154,7 @@ for (const [screen, size] of Object.entries(screens))
 
     test(`${title} each Home stands moved by whole metres, its Storeys raised, within its frame to within 1 m`, () => {
       for (const model of placed) {
-        assert.ok(model.at.every(Number.isInteger))
+        assert.ok(model.at.every(length => Number.isInteger(length / 1000)))
         if (model.home.storeys.length === 0) continue
         const { left, right, top, bottom } = shownBoundsOf(model, size, zoom)
         const { frame } = model
@@ -185,9 +186,25 @@ for (const [screen, size] of Object.entries(screens))
   }
 
 test('twelve Homes as large as the sample Home fit the narrow screen', () => {
+  const { width, height } = screens.narrow
   const { placed } = layOut(Array<Home>(12).fill(sample), screens.narrow)
   assert.equal(placed.length, 12)
-  for (const { frame } of placed) assert.ok(frame.top >= 0 && frame.top + frame.height <= screens.narrow.height)
+  for (const { frame } of placed) {
+    assert.ok(frame.left >= 0 && frame.left + frame.width <= width)
+    assert.ok(frame.top >= 0 && frame.top + frame.height <= height)
+  }
+})
+
+test('more Homes than fit the page run out of it above and below alone, in as many columns as it is wide enough for', () => {
+  for (const [{ width, height }, columns] of [
+    [screens.narrow, 2],
+    [screens.wide, 6]
+  ] as const) {
+    const { placed } = layOut(Array<Home>(100).fill(sample), { width, height })
+    const [first] = placed
+    assert.equal(placed.filter(({ frame }) => frame.top === first?.frame.top).length, columns)
+    assert.ok(placed.every(({ frame }) => frame.left >= 0 && frame.left + frame.width <= width))
+  }
 })
 
 test('a small Home alone is drawn at 60 px a metre at most', () => {

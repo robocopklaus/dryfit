@@ -6,15 +6,7 @@ import type { Group, Vector3Tuple } from 'three'
 import { FinishedSurface, Ground, Light } from '@/components/finished-surface.tsx'
 import { UnfoldingRuler } from '@/components/folding-ruler.tsx'
 import { LoadingCount } from '@/components/loading.tsx'
-import {
-  foreshortening,
-  layOut,
-  nameHeight,
-  type PlacedHome,
-  riseOf,
-  type Size,
-  towardsCamera
-} from '@/components/mat-layout.ts'
+import { layOut, nameHeight, type PlacedHome, riseOf, type Size, towardsCamera } from '@/components/mat-layout.ts'
 import { groundOf, type Home, type Storey, surfacesInHome } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -42,7 +34,7 @@ const Mat = memo(({ placed, reach }: MatProps) => (
       holes: placed.flatMap(({ home, at }) =>
         groundOf(home)
           .flatMap(({ holes }) => holes)
-          .map(hole => hole.map(([holeX, holeY]): Point3 => [holeX + at[0] * 1000, holeY + at[1] * 1000, 0]))
+          .map(hole => hole.map(([holeX, holeY]): Point3 => [holeX + at[0], holeY + at[1], 0]))
       )
     }}
   />
@@ -137,7 +129,7 @@ export const ModelsOnMat = ({ homes }: ModelsOnMatProps) => {
       aria-busy={!layout}
       className={`relative min-h-0 flex-1 bg-(--ground-level) text-foreground on-mat ${layout ? 'overflow-hidden' : 'overflow-y-auto'}`}
     >
-      {size && layout ? (
+      {layout ? (
         // `flat` turns off tone mapping, which would shift the planned colours.
         <Canvas flat frameloop="demand" className="absolute! inset-0">
           {/* Not the canvas's own, which keeps the zoom it starts with when the page changes its size. */}
@@ -152,12 +144,9 @@ export const ModelsOnMat = ({ homes }: ModelsOnMatProps) => {
           <Light />
           <LoadingCount>
             <group rotation-x={-Math.PI / 2} scale={0.001}>
-              <Mat
-                placed={layout.placed}
-                reach={((size.width + size.height / foreshortening) / 2 / layout.zoom) * 1000}
-              />
+              <Mat placed={layout.placed} reach={layout.reach} />
               {layout.placed.map(({ home, base, at }) => (
-                <group key={home.id} position={[at[0] * 1000, at[1] * 1000, -base]}>
+                <group key={home.id} position={[...at, -base]}>
                   {home.storeys.map((storey, i) => (
                     <Rising key={storey.id} height={home.id === pointedAt || home.id === focused ? riseOf(i) : 0}>
                       <StoreySurfaces storey={storey} />
@@ -183,9 +172,14 @@ export const ModelsOnMat = ({ homes }: ModelsOnMatProps) => {
         {homes.map((home, i) => (
           <li key={home.id} className={layout && 'absolute'} style={layout?.placed[i]?.frame}>
             <Link
+              // It may have the focus since before the page hydrated, and keeps it as the models take the list's place.
+              ref={link => {
+                if (link?.matches(':focus-visible')) setFocused(home.id)
+              }}
               to="/homes/$homeSlug"
               params={{ homeSlug: home.slug }}
-              onPointerEnter={() => setPointedAt(home.id)}
+              // Each move, as the pointer may lie on it since before the page hydrated.
+              onPointerMove={() => setPointedAt(home.id)}
               onPointerLeave={() => setPointedAt(undefined)}
               onFocus={({ currentTarget }) => currentTarget.matches(':focus-visible') && setFocused(home.id)}
               onBlur={() => setFocused(undefined)}

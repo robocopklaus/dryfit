@@ -145,14 +145,18 @@ export const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
   )
 }
 
-/** The ground as the cutting mat. No edge lays it, so its texture coordinates, and the mat's lines, are the Home's x and y. */
+/**
+ * The ground as the cutting mat. No edge lays it, so its texture coordinates, and the mat's lines, are the x and y it is
+ * given in.
+ */
 export const Ground = ({ surface }: FinishedSurfaceProps) => (
   <SurfaceMesh surface={surface} map={matTextureOf(tokenColour('groundLevel'), tokenColour('groundLevelLines'))} />
 )
 
-/** The light on a Home. Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */
+/** The light in every 3D view. */
 export const Light = () => (
   <>
+    {/* Most of it, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}
     <ambientLight intensity={2.3} />
     <directionalLight position={[4, 10, 7]} intensity={0.95} />
   </>

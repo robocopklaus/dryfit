@@ -10,7 +10,7 @@ const up = towardsCamera.clone().cross(right)
 /** The way along the mat that shows as straight up on the page. */
 const away = new Vector3(0, 0, 1).cross(right)
 /** How long a metre along `away` shows, in metres on the page. */
-export const foreshortening = away.dot(up)
+const foreshortening = away.dot(up)
 
 /** Between two Homes and around them, in metres on the page: more than whole metres move two neighbours together. */
 const gap = 1.5
@@ -39,14 +39,14 @@ interface Frame extends Size {
 /** A Home and what it takes on the page with its Storeys as they stand and raised, in metres from where its origin shows. */
 interface Model extends Size {
   readonly home: Home
-  /** The height at which it stands in the mat, in millimetres in its own frame. */
+  /** The height of the mat, in millimetres from its reference level. */
   readonly base: number
   readonly left: number
   readonly bottom: number
 }
 
 export interface PlacedHome extends Pick<Model, 'home' | 'base'> {
-  /** Where its origin stands on the mat, in whole metres, so the mat's lines are those of its own x and y. */
+  /** Where its origin stands on the mat, in millimetres: whole metres, so the mat's lines are those of its own x and y. */
   readonly at: readonly [x: number, y: number]
   /** What it takes on the page, its Name included, in pixels. */
   readonly frame: Frame
@@ -55,6 +55,8 @@ export interface PlacedHome extends Pick<Model, 'home' | 'base'> {
 interface Layout {
   /** Pixels a metre. */
   readonly zoom: number
+  /** How far from the middle of the page the mat shows at most, in millimetres. */
+  readonly reach: number
   readonly placed: PlacedHome[]
 }
 
@@ -96,10 +98,14 @@ const rowsOf = (models: Model[], columns: number, zoom: number): Row[] =>
 const heightOf = (rows: Row[], zoom: number): number =>
   rows.reduce((sum, row) => sum + row.height + gap * zoom, gap * zoom)
 
-/** The largest zoom at which the Homes fit the page in that many columns, or 1 where none does. */
+/**
+ * The largest zoom at which the Homes fit the page in that many columns: 1 where the rows run out of its height even so,
+ * and 0 where they run out of its width, but in one column.
+ */
 const zoomFor = (models: Model[], columns: number, { width, height }: Size): number => {
   let [fitting, tooLarge] = [1, largestZoom]
-  // Halved until less than a thousandth of a pixel is left between the two.
+  if (columns > 1 && rowsOf(models, columns, fitting).some(row => row.width > width)) return 0
+  // Halved until they lie less than a thousandth of a pixel a metre apart.
   while (tooLarge - fitting > 0.001) {
     const zoom = (fitting + tooLarge) / 2
     const rows = rowsOf(models, columns, zoom)
@@ -117,7 +123,7 @@ export const layOut = (homes: Home[], size: Size): Layout => {
   const models = homes.map(modelOf)
   const zooms = models.map((_, i) => zoomFor(models, i + 1, size))
   const zoom = Math.max(...zooms)
-  const rows = rowsOf(models, zooms.indexOf(zoom) + 1, zoom)
+  const rows = rowsOf(models, zooms.lastIndexOf(zoom) + 1, zoom)
   const placed: PlacedHome[] = []
   let top = (size.height - heightOf(rows, zoom)) / 2 + gap * zoom
   for (const row of rows) {
@@ -135,12 +141,12 @@ export const layOut = (homes: Home[], size: Size): Layout => {
       placed.push({
         home: model.home,
         base: model.base,
-        at: [spot.x, spot.y],
+        at: [spot.x * 1000, spot.y * 1000],
         frame: { left, top, width, height: row.height }
       })
       left += width + gap * zoom
     }
     top += row.height + gap * zoom
   }
-  return { zoom, placed }
+  return { zoom, reach: ((size.width + size.height / foreshortening) / 2 / zoom) * 1000, placed }
 }
