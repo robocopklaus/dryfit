@@ -5,6 +5,7 @@ What to check before an idea is grilled into a ticket, what the ticket's body ho
 ## Before grilling
 
 - **Related tickets**: before grilling an idea that has no issue, list the titles of all open issues with `gh issue list --limit 200` and read each one it touches: a search for "release" and "deploy" missed #375, which publishes the image. Before grilling an issue, read the tickets it names and, for each criterion it touches, the ticket `docs/adr/0001-geometric-tolerance.md` cites with it, their Out of scope above all; a decision that lifts an Out-of-scope item says so and names its ticket.
+- **An option turned down for its cost**, such as how long it loads, is measured first or built as one of the prototype's variants: #428's grilling ruled out 3D as slow without a measurement and tried two fills of a flat picture instead, until the user asked why, and 3D won.
 
 ## The body
 
