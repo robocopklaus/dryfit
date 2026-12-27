@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
@@ -98,6 +99,24 @@ test('a Furnishing whose Name another Furnishing of its Room holds, but for case
     code: 'custom',
     message: 'nameMustBeUnique'
   })
+})
+
+test('an id is rejected at the Product, the Furnishing or the Room that has one, as only what is saved has an id', () => {
+  const id = randomUUID()
+  const [product, ...products] = sampleProducts
+  assert.ok(product)
+  const issue = { code: 'unrecognized_keys', message: 'Unrecognized key: "id"' }
+  const roomPath = ['storeys', 2, 'rooms', 0]
+
+  rejectsWith(
+    {
+      ...sampleHomeWith([atticStudy, { id, furnishings: [{ ...sideboards, id }] }]),
+      products: [{ ...product, id }, ...products]
+    },
+    { path: ['products', 0], ...issue },
+    { path: [...roomPath, 'furnishings', 0], ...issue },
+    { path: roomPath, ...issue }
+  )
 })
 
 test('a negative offset, distance or elevation of a Piece is rejected with Zod’s own code', () => {

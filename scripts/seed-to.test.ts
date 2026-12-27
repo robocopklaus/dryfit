@@ -8,11 +8,13 @@ import { text } from 'node:stream/consumers'
 import { after, test } from 'node:test'
 import { serve } from 'srvx'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
-import { db, loadHome, loadModel, saveHome } from '../src/lib/db.server.ts'
+import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
 import { answerSeed } from '../src/lib/seed.server.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
+import { atticStudy } from './sample-attic.ts'
 import { sampleHome } from './sample-home.ts'
+import { sampleHomeWith } from './sample-home-with.ts'
 
 const token = 'a-token-of-this-test'
 
@@ -141,36 +143,36 @@ test('a missing model and one of the wrong size are both reported with their pat
   )
 })
 
-test('a value saved in a DryFit past the file keeps the file from being seeded to it, until --replace discards it', async () => {
+test('a changed file seeded to a DryFit again replaces the Home saved there with the file’s', async () => {
   const home = testHome()
-  const file = fileWith(home)
-  const slug = slugOf(home.name)
-  await seed([file, '--to', dryfit])
-  const saved = await loadHome(slug)
-  assert.ok(saved)
-  await saveHome({ id: saved.id, name: home.name, groundLevel: -800 })
+  assert.equal((await seed([fileWith(home), '--to', dryfit])).status, 0)
+  // Other ground, the Attic raised, the Study without its Floor's Finish and no Kitchen-diner.
+  const [cellar, groundFloor, attic] = sampleHomeWith([atticStudy, { floorFinish: undefined }]).storeys
+  assert.ok(cellar && groundFloor && attic)
+  const groundFloorRooms = groundFloor.rooms.filter(({ name }) => name !== 'Kitchen-diner')
+  const storeys = [cellar, { ...groundFloor, rooms: groundFloorRooms }, { ...attic, elevation: 2850 }]
 
-  const refused = await seed([file, '--to', dryfit])
+  const { status, stderr } = await seed([fileWith({ ...home, groundLevel: -800, storeys }), '--to', dryfit])
 
-  assert.equal(
-    refused.stderr,
-    [
-      '✖ The saved value differs',
-      '  → at groundLevel',
-      '  saved: -800',
-      'Copy each saved value into the file, or seed with --replace to discard it.',
-      ''
-    ].join('\n')
+  assert.equal(stderr, '')
+  assert.equal(status, 0)
+  const saved = await loadHome(slugOf(home.name))
+  assert.equal(saved?.groundLevel, -800)
+  assert.deepEqual(
+    saved.storeys.map(({ elevation }) => elevation),
+    [cellar.elevation, groundFloor.elevation, 2850]
   )
-  assert.equal(refused.stdout, '')
-  assert.equal(refused.status, 1)
-  assert.equal((await loadHome(slug))?.groundLevel, -800)
-
-  const replaced = await seed([file, '--to', dryfit, '--replace'])
-
-  assert.equal(replaced.stderr, '')
-  assert.equal(replaced.status, 0)
-  assert.equal((await loadHome(slug))?.groundLevel, home.groundLevel)
+  assert.deepEqual(
+    saved.storeys[1]?.rooms.map(({ name }) => name),
+    ['Balcony', 'Kitchen', 'Living room']
+  )
+  assert.deepEqual(
+    saved.storeys[2]?.rooms.map(({ name, floorFinish }) => [name, floorFinish]),
+    [
+      ['Bedroom', undefined],
+      ['Study', undefined]
+    ]
+  )
 })
 
 test('without the token of the DryFit nothing is saved, and the report says which side lacks it', async () => {

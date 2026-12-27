@@ -102,7 +102,6 @@ const geometryShape = z.strictObject({
 export type RoomGeometry = z.infer<typeof geometryShape>
 
 const roomShape = geometryShape.safeExtend({
-  id: z.uuid().optional(),
   name: nameSchema,
   floorFinish: floorFinishSchema.optional(),
   /** That of each Wall whose edge gives none of its own. */

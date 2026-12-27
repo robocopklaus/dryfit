@@ -1,33 +1,24 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { hasFurnishing, slugOf, wholeHomeSchema } from '../domain/index.ts'
-import { db, deleteHome, loadHome, saveFurnishing, saveHome, saveProduct, saveRoom, saveStorey } from './db.server.ts'
-import { type ReadModel, readModels } from './product-models.server.ts'
-import { savedDifferences } from './saved-differences.server.ts'
+import { hasFurnishing, slugOf } from '../domain/index.ts'
+import { saveHome } from './db.server.ts'
+import { type ReadModel, validateHome } from './product-models.server.ts'
 import { modelField, type Page, type SeedAnswer, seedRequestSchema, type SeedResult } from './seed-result.server.ts'
 
 /**
- * Validates a whole Home and its Products' models, then saves it with its Products, their models and its Furnishings in
- * place of any Home saved under its name, and returns every page it has. Nothing is saved, and the result says why, when
- * the Home or a model is invalid or, unless it should replace it, when what is saved holds a value that differs from the
- * Home's or that the Home lacks. A Home the database refuses throws, saving nothing either.
+ * Validates a whole Home and its Products' models, then saves it in place of any Home saved under its name, and returns
+ * every page it has. Nothing is saved, and the result says why, when the Home or a model is invalid. A Home the database
+ * refuses throws, saving nothing either.
  *
  * The Home's page comes first, then the same cut away above each Storey but the highest, lowest first, and, when one of
  * its Rooms has a Furnishing, the same furnished. Then come each Storey's page in 3D, with its Plan and, when one of its
  * Rooms has a Furnishing, both furnished, followed by its Rooms', each in 3D and with its Plan, both empty and then with
  * each of its Furnishings, followed by the Plan with that one's last Piece picked.
  */
-export const seedHome = async (input: unknown, readModel: ReadModel, shouldReplace: boolean): Promise<SeedResult> => {
-  const parsed = wholeHomeSchema.safeParse(input)
-  if (!parsed.success) return { outcome: 'invalid', issues: parsed.error.issues }
-  const home = parsed.data
-  const homeSlug = slugOf(home.name)
-  const saved = await loadHome(homeSlug)
-  const differences = saved && !shouldReplace ? savedDifferences(home, saved) : []
-  if (differences.length > 0) return { outcome: 'differs', differences }
-  const products = home.products ?? []
-  const { models, issues } = await readModels(products, readModel)
-  if (issues.length > 0) return { outcome: 'invalid', issues }
-  const homePath = `/homes/${homeSlug}`
+export const seedHome = async (input: unknown, readModel: ReadModel): Promise<SeedResult> => {
+  const result = await validateHome(input, readModel)
+  if (!result.isValid) return { outcome: 'invalid', issues: result.issues }
+  const { home, models } = result
+  const homePath = `/homes/${slugOf(home.name)}`
   const pages: Page[] = [
     { name: home.name, path: homePath },
     // Cut away above the highest Storey, the Home shows whole, as on its own page.
@@ -39,55 +30,42 @@ export const seedHome = async (input: unknown, readModel: ReadModel, shouldRepla
       ? [{ name: `${home.name} furnished`, path: `${homePath}?furnished=true` }]
       : [])
   ]
-  await db.transaction(async executor => {
-    if (saved) await deleteHome(saved.id, executor)
-    const homeId = await saveHome({ name: home.name, groundLevel: home.groundLevel }, executor)
-    // The Home is saved anew, so an id the file gives a Product, Room or Furnishing names nothing saved.
-    for (const [i, product] of products.entries())
-      await saveProduct(homeId, { ...product, id: undefined }, models[i], executor)
-    for (const { rooms, ...storey } of home.storeys) {
-      const storeyId = await saveStorey(homeId, storey, executor)
-      const storeyPath = `${homePath}/storeys/${slugOf(storey.name)}`
+  for (const { name, rooms } of home.storeys) {
+    const storeyPath = `${homePath}/storeys/${slugOf(name)}`
+    pages.push({ name, path: storeyPath }, { name: `${name} plan`, path: `${storeyPath}?view=plan` })
+    if (hasFurnishing(rooms))
       pages.push(
-        { name: storey.name, path: storeyPath },
-        { name: `${storey.name} plan`, path: `${storeyPath}?view=plan` }
+        { name: `${name} furnished`, path: `${storeyPath}?furnished=true` },
+        { name: `${name} plan furnished`, path: `${storeyPath}?view=plan&furnished=true` }
       )
-      if (hasFurnishing(rooms))
+    for (const room of rooms) {
+      const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
+      pages.push({ name: room.name, path: roomPath }, { name: `${room.name} plan`, path: `${roomPath}?view=plan` })
+      for (const furnishing of room.furnishings ?? []) {
+        const furnishingSlug = slugOf(furnishing.name)
         pages.push(
-          { name: `${storey.name} furnished`, path: `${storeyPath}?furnished=true` },
-          { name: `${storey.name} plan furnished`, path: `${storeyPath}?view=plan&furnished=true` }
+          { name: `${room.name} with ${furnishing.name}`, path: `${roomPath}?furnishing=${furnishingSlug}` },
+          {
+            name: `${room.name} plan with ${furnishing.name}`,
+            path: `${roomPath}?view=plan&furnishing=${furnishingSlug}`
+          }
         )
-      for (const room of rooms) {
-        const roomId = await saveRoom(storeyId, { ...room, id: undefined }, executor)
-        const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`
-        pages.push({ name: room.name, path: roomPath }, { name: `${room.name} plan`, path: `${roomPath}?view=plan` })
-        for (const furnishing of room.furnishings ?? []) {
-          await saveFurnishing(roomId, { ...furnishing, id: undefined }, executor)
-          const furnishingSlug = slugOf(furnishing.name)
-          pages.push(
-            { name: `${room.name} with ${furnishing.name}`, path: `${roomPath}?furnishing=${furnishingSlug}` },
-            {
-              name: `${room.name} plan with ${furnishing.name}`,
-              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}`
-            }
-          )
-          const last = furnishing.pieces.length
-          if (last > 0)
-            pages.push({
-              name: `${room.name} plan with ${furnishing.name} piece ${last}`,
-              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
-            })
-        }
+        const last = furnishing.pieces.length
+        if (last > 0)
+          pages.push({
+            name: `${room.name} plan with ${furnishing.name} piece ${last}`,
+            path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
+          })
       }
     }
-  })
+  }
+  await saveHome(home, models)
   return { outcome: 'saved', pages }
 }
 
 const statuses: Record<SeedAnswer['outcome'], number> = {
   saved: 200,
   invalid: 422,
-  differs: 409,
   noTokenSet: 403,
   wrongToken: 401
 }
@@ -106,11 +84,11 @@ export const answerSeed = async (request: Request, token: string | undefined): P
   if (!timingSafeEqual(digest(request.headers.get('authorization') ?? ''), digest(`Bearer ${token}`)))
     return answer({ outcome: 'wrongToken' })
   const form = await request.formData()
-  const { home, replace } = seedRequestSchema.parse(Object.fromEntries(form))
+  const { home } = seedRequestSchema.parse(Object.fromEntries(form))
   const readModel: ReadModel = async path => {
     const model = form.get(modelField(path))
     if (!(model instanceof File)) throw new Error(`The request holds no model ${path}`)
     return new Uint8Array(await model.arrayBuffer())
   }
-  return answer(await seedHome(JSON.parse(home), readModel, replace === 'true'))
+  return answer(await seedHome(JSON.parse(home), readModel))
 }

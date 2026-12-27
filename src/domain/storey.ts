@@ -19,7 +19,6 @@ import { type Surface, surfacesOf } from './surface.ts'
 import { tolerance } from './tolerance.ts'
 
 export const storeySchema = z.strictObject({
-  id: z.uuid().optional(),
   name: nameSchema,
   elevation: z.int32()
 })
@@ -229,7 +228,7 @@ const checkOpeningsInBothRooms = (rooms: Room[], context: z.core.$RefinementCtx<
 }
 
 /** A Storey with its Rooms, before any of them is saved. */
-export const wholeStoreySchema = storeySchema.omit({ id: true }).extend({
+export const wholeStoreySchema = storeySchema.extend({
   rooms: withUniqueNames(roomSchema)
     .superRefine(checkFootprintsApart, { when: isList })
     .superRefine(checkOpeningsInBothRooms, { when: isList })

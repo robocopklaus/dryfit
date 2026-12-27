@@ -10,8 +10,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { boxesOf, type Conflict, wholeHomeSchema } from '../src/domain/index.ts'
-import { readModels } from '../src/lib/product-models.server.ts'
+import { boxesOf, type Conflict } from '../src/domain/index.ts'
+import { validateHome } from '../src/lib/product-models.server.ts'
 
 const { positionals } = parseArgs({ allowPositionals: true })
 const files =
@@ -39,10 +39,9 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
   } catch (error) {
     return [{ isWarning: false, path: [], message: String(error) }]
   }
-  const { data: home, error } = wholeHomeSchema.safeParse(json)
-  const readModel = (path: string) => readFile(resolve(dirname(file), path))
-  const issues = home ? (await readModels(home.products ?? [], readModel)).issues : (error?.issues ?? [])
-  if (!home || issues.length > 0) return issues.map(({ path, message }) => ({ isWarning: false, path, message }))
+  const result = await validateHome(json, path => readFile(resolve(dirname(file), path)))
+  if (!result.isValid) return result.issues.map(({ path, message }) => ({ isWarning: false, path, message }))
+  const { home } = result
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
       (room.furnishings ?? []).flatMap((furnishing, k) => {

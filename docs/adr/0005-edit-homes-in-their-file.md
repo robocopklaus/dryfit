@@ -6,10 +6,10 @@ What the app owes the person instead is the words to say it with: which **Piece*
 
 ## Considered Options
 
-- **An editor in the browser**, in which **Pieces** are dragged. An earlier planner of ours had one. It would be the largest single part of the app, and what it saves lives in the database alone: the next `pnpm seed` of the file replaces the **Furnishings** there without comparing them.
+- **An editor in the browser**, in which **Pieces** are dragged. An earlier planner of ours had one. It would be the largest single part of the app, and what it saves lives in the database alone: the next `pnpm seed` of the file replaces it.
 - **Moving Pieces in the headset**, which that planner had too. It was soon set to open for looking only, as a **Room** was prepared at the desk and looked at in place. Writing from the headset would bring the second state back, and with it keeping several viewers in step.
+- **`pnpm seed` compares the file with the saved Home** and refuses when a saved value differs, as it did until #398. It cannot tell which of the two is newer, so it refused after every change to a **Room** in the file, the normal case, and `--replace`, the only way on, skipped it altogether. Comparing the saved **Home** with the one last seeded instead would let such a change through, but DryFit would have to keep that one, or the user pass the old file, and an older copy of the file would get through as well. Either comparison guards only against a value saved past the file, which nothing does since `pnpm save` is gone. The price is that an older copy of the file, or another **Home** of the same **Name**, replaces a newer **Home** without a word; the file can be seeded again.
 
 ## Consequences
 
 - A viewer needs only to learn that a **Home** was saved anew, never to send a change back.
-- `pnpm save` still saves a single **Home**, **Storey** or **Room** past the file, for scripts; the app offers no such way.
