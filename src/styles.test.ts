@@ -101,7 +101,7 @@ test('each hex colour of the logos, the mark and the film is one of the Identity
 /** A token drawn on another one, or on one that lies over another in part, such as `foreground/10 over mat-inside`. */
 type Pair = [drawn: string, ground: string]
 
-/** Each text on each ground a page puts it on, but for a Plan's. */
+/** Each text on each ground a page puts it on, but for those on the mat. */
 const texts: Pair[] = [
   ['foreground', 'background'],
   ['foreground', 'muted'],
@@ -120,17 +120,19 @@ const texts: Pair[] = [
   ['sidebar-primary-foreground', 'sidebar-primary']
 ]
 
-/** Each text on each ground a Plan puts it on. */
+/** Each text on each ground a Plan, or the start page's mat, puts it on. */
 const textsOnMat: Pair[] = [
   ['foreground', 'mat'],
   ['foreground', 'mat-inside'],
   ['muted-foreground', 'mat'],
   ['muted-foreground', 'mat-inside'],
   ['ruler-print', 'ruler'],
-  ['ruler-print', 'ruler-yellow']
+  ['ruler-print', 'ruler-yellow'],
+  // A Home's Name on the start page.
+  ['foreground', 'ground-level']
 ]
 
-/** Each focus ring on each ground it shows on, but for a Plan's. */
+/** Each focus ring on each ground it shows on, but for those on the mat. */
 const focusRings: Pair[] = [
   ['ring', 'background'],
   ['ring', 'muted'],
@@ -138,12 +140,15 @@ const focusRings: Pair[] = [
   ['sidebar-ring', 'sidebar']
 ]
 
-/** Each focus ring on each ground of a Plan it shows on. */
+/** Each focus ring on each ground of a Plan, or of the start page's mat, it shows on. */
 const focusRingsOnMat: Pair[] = [
   ['ring', 'mat'],
   ['ring', 'mat-inside'],
   // A Piece the pointer lies on.
-  ['ring', 'foreground/10 over mat-inside']
+  ['ring', 'foreground/10 over mat-inside'],
+  // The links until the models stand, and then the patch under the Name of the Home focused.
+  ['ring', 'ground-level'],
+  ['ruler-yellow', 'ground-level']
 ]
 
 /** The red, green and blue, from 0 to 1, of what a pair names. */

@@ -135,17 +135,17 @@
   --sidebar-accent-foreground: var(--sidebar-foreground);
   --sidebar-border: var(--mat);
   --sidebar-ring: #ffffff;
-  /* Behind the 3D views, neutral, as a tint would shift how Finishes and Products look. */
+  /* Behind the 3D views but the start page's, neutral, as a tint would shift how Finishes and Products look. */
   --backdrop: #ffffff;
   /* The 3D views' colours, in a format three reads, as it does not read oklch(). They have no dark values: a Home stands
      as an architect's model on a dark desk in the dark theme, so it reads the same in both; only the background around it
-     follows the theme. */
+     follows the theme, and on the start page, where the mat fills the view, nothing does. */
   --floor: #bdbdbd;
   --wall: #e5e5e5;
   --ceiling: #d1d1d1;
   --fixture: #a3a3a3;
   --railing: #8a8a8a;
-  /* The cutting mat and its lines, its light colours in both themes. */
+  /* The cutting mat in 3D and on the start page, and its lines, its light colours in both themes. */
   --ground-level: #0f6b55;
   --ground-level-lines: #5f9f86;
   /* The edges drawn on surfaces and on Pieces. */

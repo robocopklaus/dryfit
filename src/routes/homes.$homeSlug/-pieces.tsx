@@ -4,10 +4,10 @@ import { Suspense, useMemo } from 'react'
 import { Box3, Shape, Vector2 } from 'three'
 import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { FlatMesh, tokenColour } from '@/components/finished-surface.tsx'
+import { Loading } from '@/components/loading.tsx'
 import type { PieceBox, SavedProduct } from '@/domain/index.ts'
 import type { Point3 } from '@/lib/geometry/index.ts'
-import { Loading } from './-loading.tsx'
-import { FlatMesh, tokenColour } from './-surfaces-view.tsx'
 
 interface PieceBoxMeshProps {
   readonly box: PieceBox

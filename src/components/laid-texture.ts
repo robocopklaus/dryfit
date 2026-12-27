@@ -5,7 +5,7 @@ import type { LaidWith } from '@/domain/index.ts'
  * The wood grain the boards show: `oak_veneer_01` from Poly Haven (https://polyhaven.com/a/oak_veneer_01), licensed CC0,
  * a veneer without joints whose grain runs up, at 1024 × 1024 px, compressed further.
  */
-export { default as grainUrl } from './-oak-veneer.jpg'
+export { default as grainUrl } from './oak-veneer.jpg'
 
 /** How wide and high the veneer in the grain's image is in reality, in millimetres. */
 const grainSize = 1830

@@ -1,34 +1,33 @@
-import { Link, createFileRoute, getRouteApi, rootRouteId } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { createServerFn } from '@tanstack/react-start'
 import { EmptyMessage } from '@/components/empty-message.tsx'
+import { ModelsOnMat } from '@/components/models-on-mat.tsx'
 import { PageHeader } from '@/components/page-header.tsx'
+import { loadHome, loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
 
-const rootRoute = getRouteApi(rootRouteId)
+/** Every saved Home whole, ordered by Name, leaving out one deleted in between. */
+const getHomes = createServerFn({ method: 'GET' }).handler(async () =>
+  (await Promise.all((await loadHomes()).map(({ slug }) => loadHome(slug)))).filter(home => home !== undefined)
+)
 
-/** Every saved Home, as the root route loads them for the sidebar too, each linking to its page. */
 const Homes = () => {
-  const { homes } = rootRoute.useLoaderData()
+  const homes = Route.useLoaderData()
   return (
     <>
       <PageHeader above={[]} current={m.homesTitle()} />
-      <div className="flex flex-1 flex-col gap-6 p-4">
-        {homes.length === 0 && <EmptyMessage figure="house">{m.noHomes()}</EmptyMessage>}
-        {homes.length > 0 && (
-          <ul className="flex flex-col gap-2 text-lg [&_a]:underline [&_a]:underline-offset-4">
-            {homes.map(home => (
-              <li key={home.id}>
-                <Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }}>
-                  {home.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {homes.length > 0 ? (
+        <ModelsOnMat homes={homes} />
+      ) : (
+        <div className="flex flex-1 flex-col p-4">
+          <EmptyMessage figure="house">{m.noHomes()}</EmptyMessage>
+        </div>
+      )}
     </>
   )
 }
 
 export const Route = createFileRoute('/')({
+  loader: () => getHomes(),
   component: Homes
 })

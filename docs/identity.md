@@ -40,6 +40,8 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 - **Text on the mat is white**, `#f1f3f4` in the left sidebar, and so is what a **Plan** draws on it, its **Fixtures** included. Yellow on the light mat is too weak for text, so there it is only ever a surface.
 - **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; around a **Piece** hanging above the **Floor** the tape has gaps, as its outline is dashed. In 3D the **Piece** glows red. The red numbers on a real folding ruler belong in pictures, such as the README's.
 - **3D views keep their colours.** Their background stays neutral, white or `#0a0a0a` in the dark theme, as a green one would tint **Finishes** and **Products** to the eye. The ground around a **Home** is the mat, in its light colours in both themes, as it is part of the model.
+- **On the start page the mat fills the view**, in those same light colours, with every **Home** standing on it to one scale: there a person picks a **Home** and judges no **Finish**.
+- **Yellow also names the Home pointed at**, or focused from the keyboard, on the start page alone, as it says which model rises. Any other link stays without yellow when it is pointed at.
 
 ## Type
 
@@ -60,6 +62,8 @@ Its figures are a house where there are no **Homes**, a stair where a **Home** h
 ## Motion
 
 The ruler's segments turn against each other only at its hinges, and keep one length, however near the view is; the ruler as a whole may turn too. It moves in two places: in [the film](identity/film.svg) at the top of the README, in which it opens, lays out a room and folds into the logo, and small, while a 3D view loads, where all hinges turn in step and the whole by half as much, so it stays level. Anywhere else, and wherever a person asks for reduced motion, it stands still.
+
+The **Storeys** of a **Home** move on the start page alone: they rise off one another, each 1.6 m further than the one below it, while the **Home** is pointed at or focused from the keyboard, so a person sees into each, and sink back after. Where a person asks for reduced motion they jump there. On the **Home**'s own page they stay stacked as measured.
 
 ## Voice
 
