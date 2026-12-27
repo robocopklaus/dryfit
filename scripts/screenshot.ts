@@ -8,10 +8,10 @@
 // HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows,
 // as `<image>.labels.json`. Without `--path` it takes the start page and the not-found page too.
 //
-// It creates a database of its own beside the one `.env` names, migrates it and saves the Home, by default the sample
-// Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from a dev server of its own on a
-// free port, logging to <dir>/vite.log, and drops the database once done, or at the next run if it was killed. The dev
-// database, a dev server on port 3000 and other runs at the same time are left alone.
+// A run that compares nothing creates a database of its own beside the one `.env` names, migrates it and saves the
+// Home, by default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from
+// a dev server of its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next
+// run if it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'

@@ -1,4 +1,8 @@
-/** What `pnpm screenshot` is asked for: what each option does stands beside it in `readOptions`. */
+/**
+ * What `pnpm screenshot <dir> [ref]` is asked for: what each option does stands beside it in `readOptions`. There,
+ * `<name>` is what a page's image is named after, as the comment at the top of `screenshot.ts` says, and `<image>` that
+ * with the suffixes of the locale, the colour scheme and the screen.
+ */
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { type Locale, locales } from '../src/paraglide/runtime.js'
@@ -64,16 +68,16 @@ export const readOptions = (): ScreenshotOptions => {
        */
       locale: { type: 'string' },
       /**
-       * Compares the images in <dir> with those of a run before, in this directory: prints how many are identical,
-       * which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`, and
-       * which labels each Plan lost and gained. Writes each image that differs into <dir>/compared/, before and after
-       * side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/.
+       * `pnpm screenshot <dir> --compare <before-dir>`: compares the images in <dir> with those a run before saved in
+       * <before-dir>. Prints how many are identical, which differ and in which area, which are new in <dir> and which
+       * are gone from it, counting only `*.png`, and which labels each Plan lost and gained. Writes each image that
+       * differs into <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled
+       * down, into <dir>/sheets/.
        */
       compare: { type: 'string' },
       /**
        * Serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for
-       * a hand check such as with the driver in `scripts/chrome.ts`. Takes no option that picks pages or how to show
-       * them.
+       * a hand check such as with the driver in `scripts/chrome.ts`.
        */
       serve: { type: 'boolean', default: false }
     }
