@@ -11,34 +11,33 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
-import { type ReadModel, validateHome } from '../src/lib/product-models.server.ts'
+import { type ReadModel, validateHome, type ValidHome } from '../src/lib/product-models.server.ts'
 import { modelField, seedAnswerSchema, type SeedResult } from '../src/lib/seed-result.server.ts'
 import { readSeedToken } from '../src/lib/seed-token.server.ts'
+import { pagesOf } from './home-pages.ts'
 import { sampleHome } from './sample-home.ts'
 
-/** Seeds the Home into the database `DATABASE_URL` names. */
-const seedHere = async (home: unknown, readModel: ReadModel): Promise<SeedResult> => {
-  // Imported here, as they need DATABASE_URL, which seeding into another DryFit does not.
-  const { db } = await import('../src/lib/db.server.ts')
-  const { seedHome } = await import('../src/lib/seed.server.ts')
+/** Saves the Home in the database `DATABASE_URL` names. */
+const seedHere = async ({ home, models }: ValidHome): Promise<SeedResult> => {
+  // Imported here, as it needs DATABASE_URL, which seeding into another DryFit does not.
+  const { db, saveHome } = await import('../src/lib/db.server.ts')
   try {
-    return await seedHome(home, readModel)
+    await saveHome(home, models)
+    return { outcome: 'saved' }
   } finally {
     await db.$client.end()
   }
 }
 
-/** Seeds the Home into the DryFit at the URL, which gets no request for a Home or model that is invalid. */
-const seedTo = async (url: string, home: unknown, readModel: ReadModel): Promise<SeedResult> => {
+/** Sends the Home to the DryFit at the URL, which validates it again, and returns what became of it there. */
+const seedTo = async (url: string, { home, models }: ValidHome): Promise<SeedResult> => {
   const token = readSeedToken()
   if (token === undefined)
     throw new Error(`Set SEED_TOKEN here, such as in .env (see .env.example), to the one of the DryFit at ${url}`)
-  const result = await validateHome(home, readModel)
-  if (!result.isValid) return { outcome: 'invalid', issues: result.issues }
   const body = new FormData()
   body.set('home', JSON.stringify(home))
-  for (const [i, { model }] of (result.home.products ?? []).entries()) {
-    const bytes = result.models[i]
+  for (const [i, { model }] of (home.products ?? []).entries()) {
+    const bytes = models[i]
     if (model !== undefined && bytes) body.set(modelField(model), new Blob([bytes]))
   }
   const response = await fetch(new URL('/seed', url), {
@@ -53,18 +52,27 @@ const seedTo = async (url: string, home: unknown, readModel: ReadModel): Promise
   if (answer.outcome === 'noTokenSet')
     throw new Error(`The DryFit at ${url} takes no Home, as it has no SEED_TOKEN: set one in its environment`)
   if (answer.outcome === 'wrongToken') throw new Error(`The SEED_TOKEN set here is not the one of the DryFit at ${url}`)
-  if (answer.outcome !== 'saved') return answer
-  return { ...answer, pages: answer.pages.map(({ name, path }) => ({ name, path: new URL(path, url).href })) }
+  return answer
 }
 
-/** Prints each page of the saved Home, or why it was not saved, failing the run. */
-const report = (result: SeedResult): void => {
-  if (result.outcome === 'saved') {
-    for (const { path, name } of result.pages) console.log(`${path} ${name}`)
+/** Prints why the Home was not saved, failing the run. */
+const reportInvalid = (invalid: Parameters<typeof z.prettifyError>[0]): void => {
+  process.exitCode = 1
+  console.error(z.prettifyError(invalid))
+}
+
+/** Seeds the Home here, or into the DryFit at the URL, and prints each of its pages, or why it was not saved. */
+const seed = async (input: unknown, readModel: ReadModel, url: string | undefined): Promise<void> => {
+  const valid = await validateHome(input, readModel)
+  if (!valid.isValid) {
+    reportInvalid(valid)
     return
   }
-  process.exitCode = 1
-  console.error(z.prettifyError(result))
+  const result = await (url === undefined ? seedHere(valid) : seedTo(url, valid))
+  if (result.outcome === 'invalid') reportInvalid(result)
+  else
+    for (const { path, name } of pagesOf(valid.home))
+      console.log(`${url === undefined ? path : new URL(path, url).href} ${name}`)
 }
 
 try {
@@ -77,7 +85,7 @@ try {
   const home: unknown = file === undefined ? sampleHome : JSON.parse(readFileSync(file, 'utf8'))
   const directory = file === undefined ? import.meta.dirname : dirname(file)
   const readModel: ReadModel = path => readFile(resolve(directory, path))
-  report(await (to === undefined ? seedHere(home, readModel) : seedTo(to, home, readModel)))
+  await seed(home, readModel, to)
 } catch (error) {
   console.error(error instanceof z.ZodError ? z.prettifyError(error) : String(error))
   // A failed query or request hides why, such as a database or DryFit that is down, in its cause.

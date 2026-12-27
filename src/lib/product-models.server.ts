@@ -87,7 +87,7 @@ export const readModels = async (products: Product[], readModel: ReadModel): Pro
 }
 
 /** A valid Home with its Products' models, as `saveHome` takes them. */
-interface ValidHome {
+export interface ValidHome {
   isValid: true
   home: WholeHome
   models: ProductModels['models']

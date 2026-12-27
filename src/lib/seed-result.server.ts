@@ -1,18 +1,5 @@
 import { z } from 'zod'
 
-const pageSchema = z.object({
-  /**
-   * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
-   * ` furnished` when it shows its Rooms furnished, ` up to ` and a Storey's name after the Home's when the page cuts
-   * away the Storeys above that one, and ` with ` and a Furnishing's name at the end when a Room's page shows that
-   * Furnishing, then ` piece ` and a Piece's number when that Piece is picked on its Plan.
-   */
-  name: z.string(),
-  path: z.string()
-})
-
-export type Page = z.infer<typeof pageSchema>
-
 const issueSchema = z.object({
   message: z.string(),
   path: z.array(z.union([z.string(), z.number(), z.symbol()]))
@@ -20,7 +7,7 @@ const issueSchema = z.object({
 
 /** What became of a Home given to seed: only `saved` saved it. */
 export const seedResultSchema = z.discriminatedUnion('outcome', [
-  z.object({ outcome: z.literal('saved'), pages: z.array(pageSchema) }),
+  z.object({ outcome: z.literal('saved') }),
   z.object({ outcome: z.literal('invalid'), issues: z.array(issueSchema) })
 ])
 
