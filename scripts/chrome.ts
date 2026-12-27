@@ -42,7 +42,7 @@ export interface Browser {
   /**
    * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
    * each Piece whose Product has a model as that model and each board with its grain. Throws when either
-   * takes more than 30 s.
+   * takes more than 30 s, or on an uncaught error in the page, such as when its hydration failed.
    */
   open: (url: string) => Promise<void>
   /** Whether a link, button or menu item of that name shows, named as for `click`. */
@@ -226,10 +226,16 @@ export const openChrome = async ({
   // Set over the protocol, as a window's size counts a frame headless Chrome draws nothing of: its page would come out
   // shorter.
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+  // In place before the page's own scripts run. React reports a failed hydration as an uncaught error and draws the page anew.
+  const source = `addEventListener('error', ({ message }) => { window.uncaughtError ??= message })`
+  await send('Page.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument', { source })
   return {
     open: async url => {
       await send('Page.navigate', { url })
       await waitUntilDrawn(url)
+      const uncaughtError = await evaluate('window.uncaughtError')
+      if (typeof uncaughtError === 'string') throw new Error(`${url} threw: ${uncaughtError}`)
     },
     hasControl: async name => (await evaluate(`${controlsNamed(name)}.length > 0`)) === true,
     click: async name => {
