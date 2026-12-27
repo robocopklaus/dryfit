@@ -139,7 +139,7 @@ const RoomPage = () => {
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
-  // None for a Piece without a box, though the URL may name it.
+  // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
   const finishLines = view === 'plan' ? [] : finishLinesOf(room)
   return (
