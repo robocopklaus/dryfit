@@ -1,7 +1,7 @@
 /** Pins what `pnpm screenshot <dir>` saves, and that it drops its database once done. */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { assertDropped } from './assert-dropped.ts'
@@ -86,10 +86,50 @@ test('the start page, whose path names nothing, is saved in the directory as by 
   assert.deepEqual(readdirSync(directory).toSorted(), ['homes.html', 'homes.png', 'vite.log'])
 })
 
+/** A file that holds the Home. */
+const fileOf = (home: unknown): string => {
+  const file = join(newDirectory(), 'home.json')
+  writeFileSync(file, JSON.stringify(home))
+  return file
+}
+
+test('the start page lists the Homes beside the one shown, which add no images', async () => {
+  const directory = newDirectory()
+  const beside = ['Harbour flat', 'Canal house'].flatMap(name => ['--beside', fileOf({ name, storeys: [] })])
+  const { pid, status, stderr } = spawnSync(
+    process.execPath,
+    // A page of the Harbour flat would be saved too.
+    ['scripts/screenshot.ts', directory, '--only', 'homes,harbour-flat', ...beside],
+    { encoding: 'utf8', timeout: 150_000 }
+  )
+  assert.equal(status, 0, stderr)
+  const names = readFileSync(join(directory, 'homes.html'), 'utf8').matchAll(/<li><a href="[^"]+">([^<]+)<\/a><\/li>/g)
+  assert.deepEqual(
+    [...names].map(([, name]) => name),
+    ['Canal house', 'Harbour flat', 'Sample home']
+  )
+  assert.deepEqual(readdirSync(directory).toSorted(), ['homes.html', 'homes.png', 'vite.log'])
+  await assertDropped(pid)
+})
+
+test('an invalid Home beside ends the run with its issues before the server starts, and drops the database', async () => {
+  const directory = newDirectory()
+  const { pid, status, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', directory, '--beside', fileOf({ name: '–', storeys: [] })],
+    { encoding: 'utf8', timeout: 60_000 }
+  )
+  assert.equal(status, 1)
+  assert.match(stderr, /nameMustContainLetterOrDigit\n\s*→ at name/)
+  assert.deepEqual(readdirSync(directory), [])
+  await assertDropped(pid)
+})
+
 test('options that contradict each other fail before a run starts', () => {
   for (const [options, message] of [
     [['--path', '/', '--only', 'homes'], '--path takes no --only'],
     [['--compare', 'before', '--path', '/'], '--compare takes no --path'],
+    [['--compare', 'before', '--beside', 'home.json'], '--compare takes no --beside'],
     [['--compare', 'before', '--narrow'], '--compare takes no --narrow'],
     [['--narrow', '--clip', '700,400,120,60'], '--clip reaches past the 390 × 844 px of the narrow screen']
   ] as const) {
