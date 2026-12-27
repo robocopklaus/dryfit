@@ -7,6 +7,10 @@
  * - `stepper`: wide as `list`; on a phone arrows in the line below the view step through the Furnishings.
  * - `panel`: wide, the list's current row unfolds to its details; on a phone the list stands below the view, no sheet.
  *
+ * Verdict, 2026-12-27: `list` wins, on a wide screen and on a phone. The user gave no reason; what the variants showed:
+ * the header goes from two rows to one at 1280 px, six long Names overflow today's switch at both widths and wrap in the
+ * column, and on a phone the line below the view keeps the Plan in place when a Piece is picked, at two taps a change.
+ *
  * The Chosen Furnishing is made up below, as neither the schema nor the file knows one yet.
  */
 import { Link } from '@tanstack/react-router'
