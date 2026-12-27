@@ -6,7 +6,7 @@ Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message ke
 
 Run a dependency's command with `pnpm exec`, such as `pnpm exec prettier --write <file>`: `npx` fails on `devEngines`.
 
-Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 10 s: `home.test.ts` checks every value the sample Home holds. The full `pnpm check` takes about 70 s.
+Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 30 s: `home.test.ts` checks every value the sample Home holds. The full `pnpm check` takes about 70 s.
 
 Commit a prototype, also one tried in passing while grilling, to a `prototype/<name>` branch, push it and link it from its issue before you clean the working tree, so whoever builds the ticket can look it up.
 
