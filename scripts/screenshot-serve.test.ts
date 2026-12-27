@@ -1,6 +1,6 @@
 /**
  * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, and that it drops its database
- * once stopped. Apart from `screenshot.test.ts`, as Node runs test files at the same time and these two are the slowest.
+ * once stopped. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same time.
  */
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
