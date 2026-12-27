@@ -52,4 +52,4 @@ Plan the runs before taking any:
 
 ### Reading the images
 
-Before you judge an image, show one in a PR, or add a part to the sample Home that a screenshot must show, read [`reading-images.md`](reading-images.md): what each page's image must show, which images a PR shows and how to attach them, and which way the camera looks. After a `--compare` that finds every image identical, there is none to judge.
+Read [`reading-images.md`](reading-images.md) before you judge an image, show one or something that moves in a PR, or place a Room, a part of one or a Piece in the sample Home so that a screenshot shows it: it says what each page's image must show, which images a PR shows and how to attach them, and which surfaces face the camera. After a `--compare` that finds every image identical, there is none to judge.
