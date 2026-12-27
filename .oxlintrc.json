@@ -223,6 +223,14 @@
       }
     },
     {
+      "files": ["src/**/-prototype-*"],
+      "rules": {
+        "max-lines": "off",
+        "dryfit/named-object-type": "off",
+        "react/jsx-no-literals": "off"
+      }
+    },
+    {
       "files": ["**/*.tsx"],
       "rules": {
         "typescript/explicit-module-boundary-types": "off"

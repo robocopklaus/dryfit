@@ -3,11 +3,12 @@
  * Colocation section places it: in the nearest directory of the route tree that holds every file using it, or in
  * `src/components/` where that directory is `src/routes/`; a file in a `-` folder lies in that folder, so it is reported
  * too, as the section places files, not folders. `dryfit/colocated-import` already reports one that lies too low; this
- * reports one that lies too high, or that nothing uses any more.
+ * reports one that lies too high, or that nothing uses any more, and any file of a prototype, which lint checks less
+ * strictly and which stays on its `prototype/<name>` branch.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import test from 'node:test'
 import { fileNamed, root, sourcesIn, src } from './source-files.ts'
 
@@ -79,4 +80,13 @@ const misplacements = (): Misplacement[] => {
 
 test('code outside the layers lies in the nearest directory of the route tree that holds every file using it', () => {
   assert.deepEqual(misplacements(), [])
+})
+
+test('no file of a prototype lies in src/', () => {
+  assert.deepEqual(
+    sourcesIn(src)
+      .filter(file => basename(file).startsWith('-prototype-'))
+      .map(file => relative(root, file)),
+    []
+  )
 })

@@ -1,10 +1,11 @@
 # Writing a ticket
 
-What to check before an idea is grilled into a ticket, what the ticket's body holds, and what to check before it is labelled. The commands are in `docs/agents/issue-tracker.md`.
+What to check before and while an idea is grilled into a ticket, what the ticket's body holds, and what to check before it is labelled. The commands are in `docs/agents/issue-tracker.md`.
 
-## Before grilling
+## Before and while grilling
 
 - **Related tickets**: before grilling an idea that has no issue, list the titles of all open issues with `gh issue list --limit 200` and read each one it touches: a search for "release" and "deploy" missed #375, which publishes the image. Before grilling an issue, read the tickets it names and, for each criterion it touches, the ticket `docs/adr/0001-geometric-tolerance.md` cites with it, their Out of scope above all; a decision that lifts an Out-of-scope item says so and names its ticket.
+- **An option turned down for its cost**, such as how long it loads, is measured first or built as one of the prototype's variants: #428's grilling ruled out 3D as slow without a measurement and tried two fills of a flat picture instead, until the user asked why, and 3D won.
 
 ## The body
 
@@ -28,6 +29,6 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 
 ## Before it is labelled
 
-- **A draft that awaits confirmation** goes up at once as a comment on its issue that starts with `Draft, not confirmed:`, below the disclaimer where `/triage` asks for one, clear of anything from `local/`, and moves into the body, with the label, once it is confirmed: a session's own files go with it, as #339's draft had when its build began.
+- **A draft that awaits confirmation** goes up at once as a comment on its issue that starts with `Draft, not confirmed:`, below the disclaimer where `/triage` asks for one, clear of what `CLAUDE.md` keeps out of issues, and moves into the body, with the label, once it is confirmed: a session's own files go with it, as #339's draft had when its build began.
 - **A dependency a ticket adds or updates**: find the first version that has what the ticket relies on, and its release with `pnpm view <package> time --json`. pnpm and CI reject a version younger than a day, so the ticket names the version and, where it is that young, the time from which its PR can merge. #387 relied on a sign only Barlow 6.0.0 holds, 28 minutes after its release, without naming the version.
 - **Before you ask the user to confirm a draft**, or give `ready-for-agent` to a ticket that had no draft, a subagent with a fresh context checks it against the code and the tests its decisions touch, the docs it cites and its sibling tickets, and each contradiction it finds is fixed, in the posted draft too, or listed under **Open**. A posted draft then starts with `Draft, checked, not confirmed:` instead, so that no other session checks all of it again. Only what changes after the check is checked again, before the label. #387 to #390 got the label first, and the check then found a test that one of them breaks and colours that two of them contradicted; #394's decision was confirmed first, and the check then found the reason given for it false.
