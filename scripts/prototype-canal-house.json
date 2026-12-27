@@ -1,0 +1,516 @@
+{
+  "name": "Canal house",
+  "groundLevel": 0,
+  "products": [
+    {
+      "name": "Sideboard",
+      "brand": "Northwood",
+      "width": 1200,
+      "depth": 420,
+      "height": 740,
+      "colour": "#8a5a3c",
+      "model": "sample-sideboard.glb"
+    },
+    {
+      "name": "Armchair",
+      "width": 800,
+      "depth": 800,
+      "height": 1000
+    },
+    {
+      "name": "Side table",
+      "width": 450,
+      "depth": 450,
+      "height": 550
+    },
+    {
+      "name": "Tall cabinet",
+      "width": 600,
+      "depth": 600,
+      "height": 2000,
+      "clearance": {
+        "front": 600
+      }
+    },
+    {
+      "name": "Shelf",
+      "width": 800,
+      "depth": 250,
+      "height": 300
+    },
+    {
+      "name": "Bench",
+      "width": 1500,
+      "depth": 500,
+      "height": 450
+    },
+    {
+      "name": "Wardrobe",
+      "width": 1400,
+      "depth": 600,
+      "height": 2000,
+      "isCutToCeiling": true
+    },
+    {
+      "name": "Bed",
+      "width": 1200,
+      "depth": 2000,
+      "height": 500,
+      "clearance": {
+        "eitherSide": 600
+      }
+    },
+    {
+      "name": "Nightstand",
+      "width": 400,
+      "depth": 400,
+      "height": 500,
+      "canStandInClearance": true
+    },
+    {
+      "name": "Dining table",
+      "width": 1200,
+      "depth": 800,
+      "height": 750,
+      "clearance": {
+        "front": 700,
+        "back": 700,
+        "sides": 600
+      }
+    },
+    {
+      "name": "Chair",
+      "width": 450,
+      "depth": 500,
+      "height": 900,
+      "canStandInClearance": true
+    }
+  ],
+  "storeys": [
+    {
+      "name": "Attic",
+      "elevation": 2800,
+      "rooms": [
+        {
+          "name": "Study",
+          "footprint": [
+            [0, 0],
+            [4200, 0],
+            [4200, 3600],
+            [0, 3600]
+          ],
+          "edges": [
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall",
+              "finish": {
+                "colour": "#a3b18a",
+                "description": "Sage green paint"
+              }
+            }
+          ],
+          "ceiling": [
+            [
+              [0, 0, 800],
+              [4200, 0, 800],
+              [4200, 1600, 2400],
+              [0, 1600, 2400]
+            ],
+            [
+              [0, 1600, 2400],
+              [4200, 1600, 2400],
+              [4200, 2000, 2400],
+              [0, 2000, 2400]
+            ],
+            [
+              [0, 2000, 2400],
+              [4200, 2000, 2400],
+              [4200, 3600, 800],
+              [0, 3600, 800]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "door",
+              "edge": 3,
+              "offset": 1500,
+              "width": 800,
+              "height": 2000,
+              "leaf": {
+                "kind": "hinged",
+                "hinge": "left",
+                "swing": "in"
+              }
+            },
+            {
+              "kind": "window",
+              "edge": 1,
+              "offset": 1400,
+              "width": 800,
+              "sill": 900,
+              "height": 1100
+            },
+            {
+              "kind": "window",
+              "face": 0,
+              "corners": [
+                [1500, 300],
+                [2280, 300],
+                [2280, 1300],
+                [1500, 1300]
+              ]
+            }
+          ],
+          "fixtures": [
+            {
+              "kind": "column",
+              "outline": [
+                [2800, 1700],
+                [2920, 1700],
+                [2920, 1860],
+                [2800, 1860]
+              ],
+              "finish": {
+                "colour": "#b08d57",
+                "description": "Oak"
+              }
+            }
+          ],
+          "floorFinish": {
+            "colour": "#d8b98a",
+            "description": "Light oak parquet",
+            "laidWith": {
+              "kind": "boards",
+              "length": 2200,
+              "width": 180,
+              "along": 0
+            }
+          },
+          "wallFinish": {
+            "colour": "#ffffff",
+            "description": "White paint"
+          },
+          "ceilingFinish": {
+            "colour": "#ffffff",
+            "description": "White paint"
+          },
+          "furnishings": [
+            {
+              "name": "Sideboards along the knee wall",
+              "pieces": [
+                {
+                  "product": "Sideboard",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Reading corner by the window",
+              "pieces": [
+                {
+                  "product": "Sideboard",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 200
+                },
+                {
+                  "product": "Armchair",
+                  "edge": 0,
+                  "offset": 2100,
+                  "distance": 1200,
+                  "turn": 45,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 0,
+                  "offset": 1600,
+                  "distance": 1400,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Fitted wardrobes under the slope",
+              "pieces": [
+                {
+                  "product": "Wardrobe",
+                  "edge": 1,
+                  "offset": 0,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Wardrobe",
+                  "edge": 2,
+                  "offset": 1000,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Workplace with sideboard and tall cabinet",
+              "pieces": [
+                {
+                  "product": "Sideboard",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Tall cabinet",
+                  "edge": 0,
+                  "offset": 2600,
+                  "distance": 1200,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Dining table",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 1300,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 975,
+                  "distance": 2150,
+                  "turn": 180,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Guest room with bed and nightstand",
+              "pieces": [
+                {
+                  "product": "Bed",
+                  "edge": 1,
+                  "offset": 0,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Nightstand",
+                  "edge": 1,
+                  "offset": 1200,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 0,
+                  "offset": 500,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Reading corner and bench",
+              "pieces": [
+                {
+                  "product": "Armchair",
+                  "edge": 0,
+                  "offset": 500,
+                  "distance": 900,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 0,
+                  "offset": 1500,
+                  "distance": 900,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Bench",
+                  "edge": 0,
+                  "offset": 300,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Bedroom",
+          "footprint": [
+            [4200, 0],
+            [7400, 0],
+            [7400, 3600],
+            [4200, 3600]
+          ],
+          "edges": [
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            }
+          ],
+          "ceiling": [
+            [
+              [4203, 3, 1003],
+              [7397, 3, 1003],
+              [7397, 1799, 2799],
+              [4203, 1799, 2799]
+            ],
+            [
+              [4203, 1802, 2798],
+              [7397, 1802, 2798],
+              [7397, 3597, 1003],
+              [4203, 3597, 1003]
+            ]
+          ],
+          "openings": [
+            {
+              "kind": "window",
+              "edge": 1,
+              "offset": 400,
+              "width": 1000,
+              "sill": 800,
+              "height": 350,
+              "farHeight": 1350,
+              "swing": "in"
+            },
+            {
+              "kind": "window",
+              "edge": 3,
+              "offset": 1400,
+              "width": 800,
+              "sill": 900,
+              "height": 1100
+            }
+          ],
+          "fixtures": [],
+          "furnishings": [
+            {
+              "name": "Side tables",
+              "pieces": [
+                {
+                  "product": "Side table",
+                  "edge": 0,
+                  "offset": 400,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 0,
+                  "offset": 2350,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Shelf",
+                  "edge": 3,
+                  "offset": 300,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Tight bedroom",
+              "pieces": [
+                {
+                  "product": "Bed",
+                  "edge": 1,
+                  "offset": 0,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Nightstand",
+                  "edge": 1,
+                  "offset": 1200,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Bed",
+                  "edge": 1,
+                  "offset": 2400,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 1,
+                  "offset": 1900,
+                  "distance": 500,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            },
+            {
+              "name": "Window seat",
+              "pieces": [
+                {
+                  "product": "Armchair",
+                  "edge": 1,
+                  "offset": 1000,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Side table",
+                  "edge": 1,
+                  "offset": 500,
+                  "distance": 0,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

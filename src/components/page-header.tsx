@@ -42,6 +42,8 @@ interface PageHeaderProps {
   readonly switches?: ReactNode
   /** Whether the page has a right sidebar of details, whose trigger the header then ends with. */
   readonly hasDetails?: boolean
+  /** PROTOTYPE */
+  readonly isDetailsWideOnly?: boolean | undefined
 }
 
 /**
@@ -51,7 +53,7 @@ interface PageHeaderProps {
  * an ellipsis that opens them as a menu, and the switches move to a second row. The page's one heading names the current
  * place for assistive technology alone, as the breadcrumb shows it.
  */
-export const PageHeader = ({ above, current, switches, hasDetails }: PageHeaderProps) => (
+export const PageHeader = ({ above, current, switches, hasDetails, isDetailsWideOnly }: PageHeaderProps) => (
   <header className="flex shrink-0 flex-wrap items-center gap-x-4 border-b px-4">
     {/* With the header's border as tall as the sidebar's top, `h-12`, so their borders line up. */}
     <div className="flex h-[calc(--spacing(12)-1px)] min-w-0 items-center gap-2">
@@ -102,6 +104,8 @@ export const PageHeader = ({ above, current, switches, hasDetails }: PageHeaderP
       </div>
     )}
     <h1 className="sr-only">{current}</h1>
-    {hasDetails && <SidebarTrigger side="right" className="-mr-1 ml-auto" />}
+    {hasDetails && (
+      <SidebarTrigger side="right" className={isDetailsWideOnly ? '-mr-1 ml-auto max-md:hidden' : '-mr-1 ml-auto'} />
+    )}
   </header>
 )

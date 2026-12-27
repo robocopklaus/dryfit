@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { buttonVariants } from '@/components/ui/button.tsx'
@@ -17,6 +18,14 @@ import {
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { ConflictList } from './-conflict-list.tsx'
+import {
+  choicesOf,
+  PrototypeDetails,
+  PrototypePhoneBar,
+  type PrototypeProps,
+  PrototypeSwitcher,
+  type Variant
+} from './-prototype-furnishing-list.tsx'
 import { PlanView } from './-plan-view.tsx'
 import { ViewSwitch } from './-view-switch.tsx'
 import { PlacePage } from '../-place-page.tsx'
@@ -135,13 +144,44 @@ const RoomPage = () => {
   const home = homeRoute.useLoaderData()
   const storey = storeyRoute.useLoaderData()
   const room = Route.useLoaderData()
-  const { view, furnishing: slug, piece } = Route.useSearch()
+  const { view, furnishing: slug, piece, variant = 'today' } = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const switchVariant = useCallback(
+    (next: Variant) => void navigate({ search: previous => ({ ...previous, variant: next }), replace: true }),
+    [navigate]
+  )
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const products = furnishing ? productsOf(furnishing, home.products) : []
   // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
-  const finishLines = view === 'plan' ? [] : finishLinesOf(room)
+  const finishLines = view === 'plan' || variant !== 'today' ? [] : finishLinesOf(room)
+  const furnishingDetails = furnishing && (
+    <>
+      {boxes.some(({ conflicts }) => conflicts.length > 0) && (
+        <SidebarGroup>
+          <ConflictList boxes={boxes} />
+        </SidebarGroup>
+      )}
+      {products.length > 0 && (
+        <SidebarGroup>
+          <ProductList products={products} />
+        </SidebarGroup>
+      )}
+    </>
+  )
+  const prototype: PrototypeProps | undefined =
+    variant === 'today'
+      ? undefined
+      : {
+          variant,
+          room,
+          choices: choicesOf(home, room),
+          shown: furnishing?.slug,
+          picked,
+          finishLines: finishLinesOf(room),
+          furnishingDetails
+        }
   return (
     <PlacePage
       home={home}
@@ -166,29 +206,29 @@ const RoomPage = () => {
       switches={
         <>
           <ViewSwitch from={Route.fullPath} />
-          {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
+          {!prototype && room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
         </>
       }
       details={
-        furnishing && (
-          <>
-            <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
-              {furnishing.name}
-            </SidebarHeader>
-            <SidebarContent>
-              {boxes.some(({ conflicts }) => conflicts.length > 0) && (
-                <SidebarGroup>
-                  <ConflictList boxes={boxes} />
-                </SidebarGroup>
-              )}
-              {products.length > 0 && (
-                <SidebarGroup>
-                  <ProductList products={products} />
-                </SidebarGroup>
-              )}
-            </SidebarContent>
-          </>
+        prototype ? (
+          <PrototypeDetails {...prototype} />
+        ) : (
+          furnishing && (
+            <>
+              <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
+                {furnishing.name}
+              </SidebarHeader>
+              <SidebarContent>{furnishingDetails}</SidebarContent>
+            </>
+          )
         )
+      }
+      isDetailsWideOnly={variant === 'panel'}
+      below={
+        <>
+          {prototype && <PrototypePhoneBar {...prototype} />}
+          <PrototypeSwitcher variant={variant} onSwitch={switchVariant} />
+        </>
       }
     >
       {finishLines.length > 0 && (

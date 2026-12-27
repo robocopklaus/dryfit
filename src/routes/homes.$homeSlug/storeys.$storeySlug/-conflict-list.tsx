@@ -55,21 +55,25 @@ interface ConflictListProps {
   readonly boxes: PieceBox<SavedProduct>[]
 }
 
-/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into. */
-export const ConflictList = ({ boxes }: ConflictListProps) => {
+export const ConflictLines = ({ boxes }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
-    <Alert>
-      <AlertTitle>{m.doesNotFit()}</AlertTitle>
-      <AlertDescription>
-        <ul>
-          {boxes.flatMap(({ product, conflicts }, i) =>
-            conflicts.map((conflict, j) => (
-              <li key={`${i}-${j}`}>{describeConflict(product.name, conflict, numberFormat)}</li>
-            ))
-          )}
-        </ul>
-      </AlertDescription>
-    </Alert>
+    <ul>
+      {boxes.flatMap(({ product, conflicts }, i) =>
+        conflicts.map((conflict, j) => (
+          <li key={`${i}-${j}`}>{describeConflict(product.name, conflict, numberFormat)}</li>
+        ))
+      )}
+    </ul>
   )
 }
+
+/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into. */
+export const ConflictList = ({ boxes }: ConflictListProps) => (
+  <Alert>
+    <AlertTitle>{m.doesNotFit()}</AlertTitle>
+    <AlertDescription>
+      <ConflictLines boxes={boxes} />
+    </AlertDescription>
+  </Alert>
+)

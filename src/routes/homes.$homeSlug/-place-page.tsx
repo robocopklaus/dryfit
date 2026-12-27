@@ -23,10 +23,24 @@ interface PlacePageProps {
    * a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
    */
   readonly details?: ReactNode
+  /** PROTOTYPE: shown below the view. */
+  readonly below?: ReactNode
+  /** PROTOTYPE: whether a narrow screen has no trigger for the details, as `below` shows them. */
+  readonly isDetailsWideOnly?: boolean
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
-export const PlacePage = ({ home, storey, room, switches, children, view, details }: PlacePageProps) => {
+export const PlacePage = ({
+  home,
+  storey,
+  room,
+  switches,
+  children,
+  view,
+  details,
+  below,
+  isDetailsWideOnly
+}: PlacePageProps) => {
   const above: Crumb[] = [homesCrumb()]
   if (storey)
     above.push({
@@ -54,11 +68,13 @@ export const PlacePage = ({ home, storey, room, switches, children, view, detail
           current={(room ?? storey ?? home).name}
           switches={switches}
           hasDetails={Boolean(details)}
+          isDetailsWideOnly={isDetailsWideOnly}
         />
         <div className="relative flex min-h-0 flex-1 flex-col items-start md:flex-row">
           {children && <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>}
           {view}
         </div>
+        {below}
       </div>
       {details && <Sidebar side="right">{details}</Sidebar>}
     </SidebarProvider>
