@@ -9,7 +9,6 @@ import { isList, type Storey, type WholeStorey, wholeStoreySchema, withUniqueNam
 import { tolerance } from './tolerance.ts'
 
 export const homeSchema = z.strictObject({
-  id: z.uuid().optional(),
   name: nameSchema,
   /** The Ground level, in millimetres above the Home's reference level; a Home without one has no ground shown. */
   groundLevel: z.int32().optional()
@@ -126,12 +125,8 @@ const checkPiecesNameExistingProducts = (home: WholeHome, context: z.core.$Refin
               })
 }
 
-/**
- * A Home with all its Storeys and their Rooms, before any of them is saved. Its Rooms still accept an id, as
- * `roomSchema` transforms and so cannot omit it: a caller that saves them anew drops it.
- */
+/** A Home with all its Storeys and their Rooms, before any of them is saved. */
 export const wholeHomeSchema = homeSchema
-  .omit({ id: true })
   .extend({
     products: withUniqueNames(productSchema).optional(),
     storeys: withUniqueNames(wholeStoreySchema).superRefine(checkAcrossStoreys, { when: isList })

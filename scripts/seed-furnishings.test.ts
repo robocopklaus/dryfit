@@ -16,7 +16,7 @@ const directory = newDirectory()
 // Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
 copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
 
-/** Runs the seed command on a file that holds the Home, without --replace. */
+/** Runs the seed command on a file that holds the Home. */
 const seed = (home: WholeHome) => {
   const file = join(directory, `${randomUUID()}.json`)
   writeFileSync(file, JSON.stringify(home))

@@ -2,7 +2,7 @@ import { getBounds, NodeIO } from '@gltf-transform/core'
 import { ALL_EXTENSIONS, KHRTextureBasisu } from '@gltf-transform/extensions'
 import draco3d from 'draco3dgltf'
 import type { z } from 'zod'
-import type { Product } from '../domain/index.ts'
+import { type Product, type WholeHome, wholeHomeSchema } from '../domain/index.ts'
 
 /**
  * How far a model may measure off its Product, in millimetres: makers round their sizes by a few, while a model in
@@ -84,4 +84,25 @@ export const readModels = async (products: Product[], readModel: ReadModel): Pro
         : []
     )
   }
+}
+
+/** A valid Home with its Products' models, as `saveHome` takes them. */
+interface ValidHome {
+  isValid: true
+  home: WholeHome
+  models: ProductModels['models']
+}
+
+/** What keeps a Home from being saved: its own issues or, once it has none, those of its Products' models. */
+interface InvalidHome {
+  isValid: false
+  issues: z.core.$ZodIssue[]
+}
+
+/** Validates a whole Home, then reads and checks its Products' models. */
+export const validateHome = async (input: unknown, readModel: ReadModel): Promise<ValidHome | InvalidHome> => {
+  const { data: home, error } = wholeHomeSchema.safeParse(input)
+  if (!home) return { isValid: false, issues: error.issues }
+  const { models, issues } = await readModels(home.products ?? [], readModel)
+  return issues.length > 0 ? { isValid: false, issues } : { isValid: true, home, models }
 }

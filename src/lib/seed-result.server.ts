@@ -13,20 +13,6 @@ const pageSchema = z.object({
 
 export type Page = z.infer<typeof pageSchema>
 
-const savedDifferenceSchema = z.object({
-  /**
-   * Where the value lies in the file, such as `at storeys[1].rooms[3]`, or for one the file lacks, its Name, its
-   * Storey's for a Room, and the list it belongs in.
-   */
-  where: z.string(),
-  isOnlySaved: z.boolean(),
-  /** The saved value, in the shape the file holds it. */
-  saved: z.unknown()
-})
-
-/** A value saved past the file of a Home: one that differs from the file's, or that the file lacks. */
-export type SavedDifference = z.infer<typeof savedDifferenceSchema>
-
 const issueSchema = z.object({
   message: z.string(),
   path: z.array(z.union([z.string(), z.number(), z.symbol()]))
@@ -35,8 +21,7 @@ const issueSchema = z.object({
 /** What became of a Home given to seed: only `saved` saved it. */
 export const seedResultSchema = z.discriminatedUnion('outcome', [
   z.object({ outcome: z.literal('saved'), pages: z.array(pageSchema) }),
-  z.object({ outcome: z.literal('invalid'), issues: z.array(issueSchema) }),
-  z.object({ outcome: z.literal('differs'), differences: z.array(savedDifferenceSchema) })
+  z.object({ outcome: z.literal('invalid'), issues: z.array(issueSchema) })
 ])
 
 export type SeedResult = z.infer<typeof seedResultSchema>
@@ -50,8 +35,8 @@ export const seedAnswerSchema = z.discriminatedUnion('outcome', [
 
 export type SeedAnswer = z.infer<typeof seedAnswerSchema>
 
-/** The fields of a request to `/seed` beside its models, each of which is a file in the field `modelField` names. */
-export const seedRequestSchema = z.object({ home: z.string(), replace: z.literal('true').optional() })
+/** The field of a request to `/seed` beside its models, each of which is a file in the field `modelField` names. */
+export const seedRequestSchema = z.object({ home: z.string() })
 
 /**
  * The field of a request to `/seed` that holds the model at the path a Product gives. The path is encoded, as a form

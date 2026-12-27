@@ -18,7 +18,6 @@ import type { RoomGeometry } from './room.ts'
 import { tolerance } from './tolerance.ts'
 
 export const furnishingSchema = z.strictObject({
-  id: z.uuid().optional(),
   name: nameSchema,
   pieces: z.array(pieceSchema)
 })

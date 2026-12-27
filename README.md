@@ -15,19 +15,9 @@ pnpm dev
 
 `pnpm seed <file>` does the same for the Home in a JSON file shaped like the sample Home, from its Products to each Room's Furnishings and the Finishes of its Floor, its Walls, its Ceiling and its Fixtures; `wholeHomeSchema` in `src/domain/home.ts` says which values may be left out. An invalid Home is rejected with every error and its path, and nothing is saved. Keep a Home of your own under `local/`, which git ignores; a git worktree does not carry it, so pass its absolute path there.
 
-The file is the Home's source of truth: put a correction into the file and seed it again. So that nothing saved past the file is lost, `pnpm seed <file>` first compares the file with the Home saved under its name, matching Storeys and Rooms by name. When a saved name, Ground level, Storey elevation or Room differs from the file's, or a saved Storey or Room is missing from it, it saves nothing and lists each with its saved value, in the file's shape, to copy into the file: one that differs at its path in the file, one that is missing by its name, its Storey's for a Room, and the list it belongs in. What only the file holds is new and passes. `pnpm seed <file> --replace` skips the comparison and discards what was saved.
+The file is the Home's source of truth, and the app only shows the Home: put a correction into the file and seed it again. It replaces the Home saved under its name, whatever that holds, so an older copy of the file, or another Home of the same name, does so too.
 
 `pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
-
-## Saving a home
-
-Homes are written with `pnpm seed` and `pnpm save`; the app shows them.
-
-`pnpm save <home|storey|room>` reads one JSON document from stdin, saves it and prints its id. A document with an `id` replaces the saved one; an unknown `id` is an error. A Storey names its Home in `homeId`, and a Room its Storey in `storeyId`. A name its Home or Storey already holds, or for a Home any saved Home, is an error, as `GLOSSARY.md` says under **Name**. Invalid documents are rejected with every error and its path. A Room is checked on its own, not against the other Rooms of its Storey: only `pnpm seed` rejects Rooms of a Storey that overlap. Saving into a Home seeded from a file makes the next `pnpm seed <file>` refuse until the file holds the change, as above.
-
-```sh
-pnpm save home <<< '{ "name": "My home" }'
-```
 
 ## Running the image
 
@@ -67,7 +57,7 @@ DryFit has no login: keep it on the home network. An older image does not undo a
 
 ### Seeding into a DryFit that runs elsewhere
 
-`pnpm seed <file> --to <url>` saves the Home into the DryFit at the URL, with its Products' models, and prints the URL and name of each of its pages. Everything else is as without `--to`: an invalid Home or model is reported, the file is compared with the Home saved there, and `--replace` discards what was saved. It needs neither Docker nor `DATABASE_URL`.
+`pnpm seed <file> --to <url>` saves the Home into the DryFit at the URL, with its Products' models, and prints the URL and name of each of its pages. Everything else is as without `--to`: an invalid Home or model is reported and nothing is saved. It needs neither Docker nor `DATABASE_URL`.
 
 Both sides need the same `SEED_TOKEN`, such as `openssl rand -hex 32` prints: the DryFit in its environment, `pnpm seed` in `.env`. A DryFit without one takes no Home.
 

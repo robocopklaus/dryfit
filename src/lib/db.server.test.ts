@@ -1,276 +1,188 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { after, test } from 'node:test'
-import { z } from 'zod'
 import { atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from '../../scripts/sample-attic.ts'
-import { clockwiseFootprint, coveredBalcony, kitchen, livingRoom } from '../../scripts/sample-data.ts'
-import type { SavedRoom } from '../domain/index.ts'
-import { db, deleteHome, loadHome, loadHomes, saveHome, saveRoom, saveStorey } from './db.server.ts'
+import { coveredBalcony, kitchen, kitchenDiner } from '../../scripts/sample-data.ts'
+import { readingCorner, sampleProducts, sideboards } from '../../scripts/sample-furnishings.ts'
+import type { Product, Room, WholeHome } from '../domain/index.ts'
+import { db, loadHome, loadHomes, loadModel, saveHome } from './db.server.ts'
 
 after(() => db.$client.end())
 
-interface TestHome {
-  id: string
+interface TestName {
   name: string
   slug: string
 }
 
-/** Saves a Home under a name no other test uses, as no two Homes share a name. */
-const saveTestHome = async (): Promise<TestHome> => {
+/** A name no other test uses, as no two Homes share a name, with its slug. */
+const testName = (): TestName => {
   const key = randomUUID()
-  const name = `Test home ${key}`
-  return { id: await saveHome({ name }), name, slug: `test-home-${key}` }
+  return { name: `Test home ${key}`, slug: `test-home-${key}` }
 }
 
-interface TestStorey {
-  home: TestHome
-  storeyId: string
+/** The value without the id the database gave each part of it, asserting each part with a slug has one. */
+const withoutIds = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutIds)
+  if (typeof value !== 'object' || value === null) return value
+  if ('slug' in value) assert.ok('id' in value && typeof value.id === 'string')
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, part]) => (key === 'id' ? [] : [[key, withoutIds(part)]]))
+  )
 }
 
-/** Saves a test Home with its ground floor Storey and returns both. */
-const saveTestStorey = async (): Promise<TestStorey> => {
-  const home = await saveTestHome()
-  return { home, storeyId: await saveStorey(home.id, { name: 'Ground floor', elevation: 0 }) }
-}
+/** The saved Home with the slug, without its ids. */
+const loadWithoutIds = async (slug: string): Promise<unknown> => withoutIds(await loadHome(slug))
 
-/** Loads the Room with the given id under the test Storey, or undefined when it is not there. */
-const loadRoomOf = async ({ home, storeyId }: TestStorey, id: string): Promise<SavedRoom | undefined> =>
-  (await loadHome(home.slug))?.storeys.find(storey => storey.id === storeyId)?.rooms.find(room => room.id === id)
-
-interface Issue {
-  path: PropertyKey[]
-  message: string
-}
-
-/** Asserts the save is rejected with exactly these issues. */
-const rejectsWith = (save: Promise<string>, ...issues: Issue[]) =>
-  assert.rejects(save, error => {
-    assert.ok(error instanceof z.ZodError)
-    assert.deepEqual(
-      error.issues.map(({ path, message }) => ({ path, message })),
-      issues
-    )
-    return true
-  })
-
-/** Whether the error is the database refusing a name its parent already holds. */
-const isTakenNameError = (error: unknown): boolean => error instanceof Error && /unique/.test(String(error.cause))
-
-const clockwiseIssue = { path: ['footprint'], message: 'footprintMustBeCounterclockwise' }
-
-const savedKitchen = (id: string): SavedRoom => ({ id, slug: 'kitchen', ...kitchen, furnishings: [] })
-
-test('a saved Room loads back identical, with its slug', async () => {
-  const testStorey = await saveTestStorey()
-  const id = await saveRoom(testStorey.storeyId, kitchen)
-
-  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
+/** A Home whose only Storey, its ground floor, holds the Rooms. */
+const homeWith = (name: string, products: Product[], ...rooms: Room[]): WholeHome => ({
+  name,
+  products,
+  storeys: [{ name: 'Ground floor', elevation: 0, rooms }]
 })
 
-test('saving a Room with an existing id replaces it', async () => {
-  const testStorey = await saveTestStorey()
-  const { storeyId } = testStorey
-  const id = await saveRoom(storeyId, kitchen)
-  const pantry = { id, ...kitchen, name: 'Pantry' }
+const [sampleSideboard, armchair] = sampleProducts
+assert.ok(sampleSideboard && armchair)
+/** The sample Sideboard as it loads, without its model's path, which only the file the Home comes from gives meaning. */
+const { model: _path, ...sideboard } = sampleSideboard
 
-  assert.equal(await saveRoom(storeyId, pantry), id)
-  assert.deepEqual(await loadRoomOf(testStorey, id), { ...pantry, slug: 'pantry', furnishings: [] })
-})
+/** The bytes of a model, which the database keeps as they are, whatever they hold, and loads as a Buffer. */
+const model = Buffer.from([0x67, 0x6c, 0x54, 0x46, 0, 1, 2, 255])
 
-test("the Finishes of a Room's Floor, Walls, Ceiling and Fixtures load back, and are gone once the Room is saved again without them", async () => {
-  const testStorey = await saveTestStorey()
-  const finishes = {
-    floorFinish: lightOak,
-    wallFinish: whitePaint,
-    ceilingFinish: whitePaint,
-    edges: kitchen.edges.map((edge, i) => (i === 3 ? { kind: 'wall', finish: sageGreenPaint } : edge)),
-    fixtures: kitchen.fixtures.map(fixture => ({ ...fixture, finish: oak }))
-  }
-  const id = await saveRoom(testStorey.storeyId, { ...kitchen, ...finishes })
-  assert.deepEqual(await loadRoomOf(testStorey, id), { ...savedKitchen(id), ...finishes })
-
-  await saveRoom(testStorey.storeyId, { id, ...kitchen })
-  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
-})
-
-test('saving a Room with an unknown id is rejected and writes nothing', async () => {
-  const testStorey = await saveTestStorey()
-  const id = randomUUID()
-
-  await assert.rejects(saveRoom(testStorey.storeyId, { id, ...kitchen }), /no Room/)
-  assert.equal(await loadRoomOf(testStorey, id), undefined)
-})
-
-test('saving a Storey under an unknown Home is rejected and leaves it unchanged', async () => {
-  const home = await saveTestHome()
-  const storey = { name: 'Ground floor', elevation: 0 }
-  const id = await saveStorey(home.id, storey)
-
-  await assert.rejects(saveStorey(randomUUID(), { id, ...storey, name: 'Attic' }), /no Storey/)
-  assert.deepEqual(await loadHome(home.slug), {
-    ...home,
-    products: [],
-    storeys: [{ id, slug: 'ground-floor', ...storey, rooms: [] }]
-  })
-})
-
-test('saving a Room under an unknown Storey is rejected and leaves it unchanged', async () => {
-  const testStorey = await saveTestStorey()
-  const id = await saveRoom(testStorey.storeyId, kitchen)
-
-  await assert.rejects(saveRoom(randomUUID(), { id, ...kitchen, name: 'Pantry' }), /no Room/)
-  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
-})
-
-test('saving a Storey with its id under another Home is rejected and leaves it where and as it was', async () => {
-  const home = await saveTestHome()
-  const otherHome = await saveTestHome()
-  const storey = { name: 'Ground floor', elevation: 0 }
-  const id = await saveStorey(home.id, storey)
-
-  await assert.rejects(saveStorey(otherHome.id, { id, ...storey, name: 'Attic' }), /no Storey/)
-  assert.deepEqual(await loadHome(home.slug), {
-    ...home,
-    products: [],
-    storeys: [{ id, slug: 'ground-floor', ...storey, rooms: [] }]
-  })
-  assert.deepEqual((await loadHome(otherHome.slug))?.storeys, [])
-})
-
-test('saving a Room with its id under another Storey is rejected and leaves it where and as it was', async () => {
-  const testStorey = await saveTestStorey()
-  const otherStorey = await saveTestStorey()
-  const id = await saveRoom(testStorey.storeyId, kitchen)
-
-  await assert.rejects(saveRoom(otherStorey.storeyId, { id, ...kitchen, name: 'Pantry' }), /no Room/)
-  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
-  assert.deepEqual((await loadHome(otherStorey.home.slug))?.storeys[0]?.rooms, [])
-})
-
-test('a rejected save leaves the previous version unchanged', async () => {
-  const testStorey = await saveTestStorey()
-  const id = await saveRoom(testStorey.storeyId, kitchen)
-
-  await rejectsWith(saveRoom(testStorey.storeyId, { id, ...kitchen, footprint: clockwiseFootprint }), clockwiseIssue)
-  assert.deepEqual(await loadRoomOf(testStorey, id), savedKitchen(id))
-})
-
-test('a Home loads by its slug, with its Storeys ordered by elevation and each Room under its Storey', async () => {
-  const home = await saveTestHome()
+test('a Home loads with its slug and Ground level, its Storeys ordered by elevation and the Rooms of each by Name', async () => {
+  const { name, slug } = testName()
   const attic = { name: 'Attic', elevation: 2800 }
   const groundFloor = { name: 'Ground floor', elevation: 0 }
   const cellar = { name: 'Cellar', elevation: -2600 }
-  const atticId = await saveStorey(home.id, attic)
-  const groundFloorId = await saveStorey(home.id, groundFloor)
-  const cellarId = await saveStorey(home.id, cellar)
-  const studyId = await saveRoom(atticId, atticStudy)
-  const livingId = await saveRoom(groundFloorId, livingRoom)
-  const kitchenId = await saveRoom(groundFloorId, kitchen)
-  const balconyId = await saveRoom(groundFloorId, coveredBalcony)
 
-  assert.deepEqual(await loadHome(home.slug), {
-    ...home,
+  await saveHome(
+    {
+      name,
+      groundLevel: -300,
+      storeys: [
+        { ...attic, rooms: [atticStudy, kitchen] },
+        { ...groundFloor, rooms: [kitchen, coveredBalcony, kitchenDiner] },
+        { ...cellar, rooms: [] }
+      ]
+    },
+    []
+  )
+
+  assert.deepEqual(await loadWithoutIds(slug), {
+    slug,
+    name,
+    groundLevel: -300,
     products: [],
     storeys: [
-      { id: cellarId, slug: 'cellar', ...cellar, rooms: [] },
+      { slug: 'cellar', ...cellar, rooms: [] },
       {
-        id: groundFloorId,
         slug: 'ground-floor',
         ...groundFloor,
         rooms: [
-          { id: balconyId, slug: 'balcony', ...coveredBalcony, furnishings: [] },
-          savedKitchen(kitchenId),
-          { id: livingId, slug: 'living-room', ...livingRoom, furnishings: [] }
+          { slug: 'balcony', ...coveredBalcony, furnishings: [] },
+          { slug: 'kitchen', ...kitchen, furnishings: [] },
+          { slug: 'kitchen-diner', ...kitchenDiner, furnishings: [] }
         ]
       },
       {
-        id: atticId,
         slug: 'attic',
         ...attic,
-        rooms: [{ id: studyId, slug: 'study', ...atticStudy, furnishings: [] }]
+        rooms: [
+          { slug: 'kitchen', ...kitchen, furnishings: [] },
+          { slug: 'study', ...atticStudy, furnishings: [] }
+        ]
       }
     ]
   })
 })
 
-test('a Home loads with its Ground level, and without one once saved again without it', async () => {
-  const { id, name, slug } = await saveTestHome()
-  await saveHome({ id, name, groundLevel: -300 })
-  assert.deepEqual(await loadHome(slug), { id, slug, name, groundLevel: -300, products: [], storeys: [] })
+test('a Room loads with the Finishes of its Floor, Walls, Ceiling and Fixtures and its Furnishings ordered by Name', async () => {
+  const { name, slug } = testName()
+  const study: Room = {
+    ...atticStudy,
+    floorFinish: lightOak,
+    wallFinish: whitePaint,
+    ceilingFinish: whitePaint,
+    edges: atticStudy.edges.map((edge, i) => (i === 3 ? { kind: 'wall', finish: sageGreenPaint } : edge)),
+    fixtures: atticStudy.fixtures.map(fixture => ({ ...fixture, finish: oak }))
+  }
 
-  await saveHome({ id, name })
+  await saveHome(homeWith(name, sampleProducts, { ...study, furnishings: [sideboards, readingCorner] }), [])
 
-  assert.deepEqual(await loadHome(slug), { id, slug, name, products: [], storeys: [] })
-})
-
-test('every Home loads with its id, slug and name, ordered by name', async () => {
-  const villaId = await saveHome({ name: 'Villa' })
-  const atticFlatId = await saveHome({ name: 'Attic flat' })
-  const ids = [villaId, atticFlatId]
-
-  // Other tests save Homes into the same database meanwhile.
-  const homes = (await loadHomes()).filter(({ id }) => ids.includes(id))
-
-  assert.deepEqual(homes, [
-    { id: atticFlatId, slug: 'attic-flat', name: 'Attic flat' },
-    { id: villaId, slug: 'villa', name: 'Villa' }
+  assert.deepEqual(withoutIds((await loadHome(slug))?.storeys[0]?.rooms), [
+    {
+      slug: 'study',
+      ...study,
+      furnishings: [
+        { slug: 'reading-corner', ...readingCorner },
+        { slug: 'sideboards', ...sideboards }
+      ]
+    }
   ])
 })
 
-test('after deleting a Home, it no longer loads, nor is it listed', async () => {
-  const { home, storeyId } = await saveTestStorey()
-  await saveRoom(storeyId, kitchen)
+test('a Home loads with its Products ordered by Name, each with what it has alone, and the model of one that has it', async () => {
+  const { name, slug } = testName()
+  const fitted = {
+    ...armchair,
+    name: 'Fitted wardrobe',
+    clearance: { front: 600, back: 300, sides: 200, eitherSide: 700 },
+    canStandInClearance: true,
+    isCutToCeiling: true
+  }
 
-  await deleteHome(home.id)
+  await saveHome(homeWith(name, [sampleSideboard, fitted, armchair]), [model, undefined, undefined])
 
-  assert.equal(await loadHome(home.slug), undefined)
-  assert.ok((await loadHomes()).every(({ id }) => id !== home.id))
+  assert.deepEqual(withoutIds((await loadHome(slug))?.products), [
+    { slug: 'armchair', ...armchair, hasModel: false },
+    { slug: 'fitted-wardrobe', ...fitted, hasModel: false },
+    { slug: 'sideboard', ...sideboard, hasModel: true }
+  ])
+  assert.deepEqual(await loadModel(slug, 'sideboard'), model)
+  assert.equal(await loadModel(slug, 'armchair'), undefined)
+  assert.equal(await loadModel(slug, 'dresser'), undefined)
 })
 
-test('a rejected save of a new Room writes nothing', async () => {
-  const { home, storeyId } = await saveTestStorey()
+test('a Home saved again under its Name, or one that differs only in case and punctuation, leaves nothing of the one before', async () => {
+  const { name, slug } = testName()
+  const furnished = {
+    ...homeWith(name, [sampleSideboard, armchair], { ...kitchen, floorFinish: lightOak, furnishings: [sideboards] }),
+    groundLevel: -300
+  }
 
-  await rejectsWith(saveRoom(storeyId, { ...kitchen, footprint: clockwiseFootprint }), clockwiseIssue)
-  assert.deepEqual(await loadHome(home.slug), {
-    ...home,
-    products: [],
-    storeys: [{ id: storeyId, slug: 'ground-floor', name: 'Ground floor', elevation: 0, rooms: [] }]
-  })
+  for (const newName of [name, `${name.toUpperCase()}!`]) {
+    await saveHome(furnished, [model, undefined])
+
+    await saveHome(homeWith(newName, [sampleSideboard], kitchen), [undefined])
+
+    assert.deepEqual(await loadWithoutIds(slug), {
+      slug,
+      name: newName,
+      products: [{ slug: 'sideboard', ...sideboard, hasModel: false }],
+      storeys: [
+        {
+          slug: 'ground-floor',
+          name: 'Ground floor',
+          elevation: 0,
+          rooms: [{ slug: 'kitchen', ...kitchen, furnishings: [] }]
+        }
+      ]
+    })
+    assert.equal(await loadModel(slug, 'sideboard'), undefined)
+    assert.equal((await loadHomes()).filter(home => home.slug === slug).length, 1)
+  }
 })
 
-test('deleting a Home with an unknown id is rejected', async () => {
-  await assert.rejects(deleteHome(randomUUID()), /no Home/)
-})
+test('every Home loads with its id, slug and name, ordered by name', async () => {
+  const villa = testName()
+  const flat = { name: `Attic flat ${villa.name}`, slug: `attic-flat-${villa.slug}` }
+  await saveHome(homeWith(villa.name, []), [])
+  await saveHome(homeWith(flat.name, []), [])
 
-test('a Home whose name differs from a saved one only in case and punctuation is rejected', async () => {
-  const { name } = await saveTestHome()
+  // Other tests save Homes into the same database meanwhile.
+  const homes = (await loadHomes()).filter(({ slug }) => slug.endsWith(villa.slug))
 
-  await assert.rejects(saveHome({ name: `${name.toUpperCase()}!` }), isTakenNameError)
-})
-
-test('a Storey whose name its Home already holds is rejected, but another Home may hold it too', async () => {
-  const { home } = await saveTestStorey()
-  const otherHome = await saveTestHome()
-
-  await assert.rejects(saveStorey(home.id, { name: 'ground  floor', elevation: 2800 }), isTakenNameError)
-  await saveStorey(otherHome.id, { name: 'Ground floor', elevation: 0 })
-})
-
-test('a Room whose name its Storey already holds is rejected, but another Storey may hold it too', async () => {
-  const { home, storeyId } = await saveTestStorey()
-  const atticId = await saveStorey(home.id, { name: 'Attic', elevation: 2800 })
-  await saveRoom(storeyId, kitchen)
-
-  await assert.rejects(saveRoom(storeyId, { ...kitchen, name: 'kitchen' }), isTakenNameError)
-  await saveRoom(atticId, kitchen)
-})
-
-test('a renamed Home loads by the slug of its new name, and no longer by the old one', async () => {
-  const home = await saveTestHome()
-  const key = randomUUID()
-
-  await saveHome({ id: home.id, name: `Renamed home ${key}` })
-
-  assert.equal((await loadHome(`renamed-home-${key}`))?.id, home.id)
-  assert.equal(await loadHome(home.slug), undefined)
+  assert.deepEqual(homes, [
+    { id: (await loadHome(flat.slug))?.id, ...flat },
+    { id: (await loadHome(villa.slug))?.id, ...villa }
+  ])
 })

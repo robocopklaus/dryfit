@@ -26,7 +26,6 @@ export type PieceClearance = z.infer<typeof pieceClearanceSchema>
  * sees only its path. A Product that leaves out either of the two flags is as one that gives it as false.
  */
 export const productSchema = z.strictObject({
-  id: z.uuid().optional(),
   name: nameSchema,
   // A letter or digit, as a Name needs, but no Name: many Products share one Brand.
   brand: z.string().regex(letterOrDigit, 'brandMustContainLetterOrDigit').optional(),
