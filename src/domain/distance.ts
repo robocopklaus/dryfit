@@ -142,15 +142,13 @@ export const distancesOf = (
   piece: number
 ): Distance[] => {
   const boxes = boxesInPlaceOf(room, furnishing, products)
-  const box = boxes.find(other => other.piece === piece)?.box
+  const box = boxes.find(other => other.piece === piece)
   const edge = segmentsOf(room.footprint)[furnishing.pieces[piece]?.edge ?? -1]
   if (!box || !edge) return []
   const isFootprintUnmeasured = room.isFootprintMeasured === false
   const others = [
     ...room.fixtures.map(fixture => ({ solid: solidOfFixture(fixture), isUnmeasured: isUnmeasured(fixture) })),
-    ...boxes
-      .filter(other => other.piece !== piece)
-      .map(other => ({ solid: solidOfBox(other.box), isUnmeasured: false }))
+    ...boxes.filter(other => other !== box).map(other => ({ solid: solidOfBox(other), isUnmeasured: false }))
     // The Ceiling is left out, so a Piece cut to it counts with its whole box.
   ].filter(
     ({ solid: { outlines, bottom, top } }) =>

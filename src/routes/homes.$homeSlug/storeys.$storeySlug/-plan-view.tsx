@@ -51,8 +51,8 @@ interface PlanViewProps {
    * furnished, or of the Furnishing the Room's Plan shows.
    */
   readonly boxes?: PieceBox[] | undefined
-  /** On a Room's Plan, the index of the Piece picked among the boxes. */
-  readonly picked?: number | undefined
+  /** On a Room's Plan, the one of the boxes whose Piece is picked. */
+  readonly picked?: PieceBox | undefined
   /** The Distances of the Piece picked. */
   readonly distances?: Distance[]
 }
@@ -95,7 +95,6 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
     return unmeasuredSizesOf(room).isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
   })
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
-  const pickedBox = picked === undefined ? undefined : boxes?.[picked]
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch overflow-hidden bg-mat p-4 text-foreground on-mat">
       {/* The Room's Plan keeps 48 px of the mat around the Room, this padding and gap included: as wide as a ruler and the
@@ -122,7 +121,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             {rooms.map(room => (
               <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-mat-inside" />
             ))}
-            {pickedBox && <polygon points={pickedBox.corners.map(svgPoint).join(' ')} className="fill-ruler-yellow" />}
+            {picked && <polygon points={picked.corners.map(svgPoint).join(' ')} className="fill-ruler-yellow" />}
           </svg>
           {/* Above the yellow of the Piece picked and beneath the outlines. */}
           {boxes?.map((box, i) => box.conflicts.length > 0 && <BarrierTape key={i} bounds={bounds} box={box} />)}
@@ -174,7 +173,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             />
           ))}
           {roomAlone
-            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} isPicked={i === picked} />)
+            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} isPicked={box === picked} />)
             : rooms.map((room, i) => (
                 <div
                   key={room.id}
@@ -212,7 +211,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           )}
           {hasLegend && <span>{m.unmeasuredLegend()}</span>}
           {/* Nothing on a touch screen tells that a Piece can be picked. */}
-          {roomAlone && boxes && boxes.length > 0 && picked === undefined && <span>{m.pickPiece()}</span>}
+          {roomAlone && boxes && boxes.length > 0 && !picked && <span>{m.pickPiece()}</span>}
         </p>
       )}
     </div>

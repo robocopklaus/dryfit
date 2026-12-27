@@ -8,10 +8,10 @@ import { svgPoint } from './-plan-line.tsx'
 interface PieceLinksProps {
   readonly viewBox: string
   readonly footprint: Point[]
-  /** The boxes of all the Furnishing's Pieces, in their order. */
+  /** The boxes of the Furnishing's Pieces. */
   readonly boxes: PieceBox[]
-  /** The index of the Piece picked. */
-  readonly picked: number | undefined
+  /** The one of the boxes whose Piece is picked. */
+  readonly picked: PieceBox | undefined
 }
 
 /**
@@ -22,19 +22,19 @@ interface PieceLinksProps {
 export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   const links = boxes
-    .map(({ product, corners }, i) => ({
-      name: m.numberedPiece({ product: product.name, number: numberFormat.format(i + 1) }),
-      corners,
-      area: product.width * product.depth,
-      piece: String(i + 1),
-      isPicked: i === picked
+    .map(box => ({
+      name: m.numberedPiece({ product: box.product.name, number: numberFormat.format(box.piece + 1) }),
+      corners: box.corners,
+      area: box.product.width * box.product.depth,
+      piece: String(box.piece + 1),
+      isPicked: box === picked
     }))
     // The smallest on top, such as a monitor on its desk, and the picked one at the bottom, so the next click picks what
     // else lies there.
     .toSorted((a, b) => Number(b.isPicked) - Number(a.isPicked) || b.area - a.area)
   return (
     <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible">
-      {picked !== undefined && (
+      {picked && (
         // The free Floor unpicks the Piece too, for the pointer alone: the keyboard has the Piece's own link.
         <Link
           from="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
