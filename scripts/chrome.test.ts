@@ -112,6 +112,20 @@ test('opens a page only once nothing in it is busy, such as a 3D view loading a 
     }
   ))
 
+test('refuses to open a page that throws an uncaught error, such as when it fails to hydrate, and opens the next one', () =>
+  servePage(
+    `<!doctype html><title>Broken</title><script>if (!location.search) throw new Error('Hydration failed')</script>`,
+    async url => {
+      const browser = await openChrome({ width: 500, height: 700 })
+      try {
+        await assert.rejects(browser.open(url), { message: `${url} threw: Uncaught Error: Hydration failed` })
+        await browser.open(`${url}?whole`)
+      } finally {
+        await browser.close()
+      }
+    }
+  ))
+
 test('opens a page with its scripts turned off, and as a person who asks for reduced motion sees it, in the colour scheme asked for', () =>
   servePage(
     `<!doctype html><title>Served</title><main aria-busy="true"></main><script>document.title = 'Scripted'</script>`,
