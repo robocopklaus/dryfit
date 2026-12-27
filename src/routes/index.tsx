@@ -3,13 +3,17 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { EmptyMessage } from '@/components/empty-message.tsx'
 import { PageHeader } from '@/components/page-header.tsx'
+import type { Home } from '@/domain/index.ts'
 import { loadHome, loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
 import { type HomeParts, PrototypeStartPage } from './-prototype-start-page.tsx'
 
 // PROTOTYPE: loads each Home whole and sends its Footprints alone; the real page would query just those.
-const getHomeParts = createServerFn({ method: 'GET' }).handler(async (): Promise<HomeParts[]> => {
-  const homes = await Promise.all((await loadHomes()).map(({ slug }) => loadHome(slug)))
+const getHomes = createServerFn({ method: 'GET' }).handler(async () =>
+  (await Promise.all((await loadHomes()).map(({ slug }) => loadHome(slug)))).filter(home => home !== undefined)
+)
+
+const partsOf = (homes: Home[]): HomeParts[] => {
   return homes.flatMap(home =>
     home
       ? [
@@ -25,7 +29,7 @@ const getHomeParts = createServerFn({ method: 'GET' }).handler(async (): Promise
         ]
       : []
   )
-})
+}
 
 const Homes = () => {
   const homes = Route.useLoaderData()
@@ -36,7 +40,7 @@ const Homes = () => {
       {homes.length === 0 ? (
         <EmptyMessage figure="house">{m.noHomes()}</EmptyMessage>
       ) : (
-        <PrototypeStartPage homes={homes} variant={variant} isBare={bare === 'true'} />
+        <PrototypeStartPage homes={partsOf(homes)} wholeHomes={homes} variant={variant} isBare={bare === 'true'} />
       )}
     </>
   )
@@ -44,9 +48,9 @@ const Homes = () => {
 
 export const Route = createFileRoute('/')({
   validateSearch: z.object({
-    variant: z.enum(['a', 'b']).optional().catch(undefined),
+    variant: z.enum(['a', 'b', 'c', 'd']).optional().catch(undefined),
     bare: z.literal('true').optional().catch(undefined)
   }),
-  loader: () => getHomeParts(),
+  loader: () => getHomes(),
   component: Homes
 })

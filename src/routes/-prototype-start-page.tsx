@@ -1,10 +1,12 @@
-// PROTOTYPE, throwaway: does a start page that lays each Home's Storeys out as parts on the cutting mat stop being dull,
-// and are the parts better cut from the mat's own green (A) or from the light board of the 3D model (B)? Two fills of one
-// layout on `/`, switched with `?variant=a|b`; `&bare=true` hides the bar for a screenshot.
+// PROTOTYPE, throwaway: what makes the start page stop being dull? A and B lay each Home's Storeys out as parts on the
+// cutting mat, cut from its own green or from light board; C and D stand every Home on it as its 3D model, empty or
+// furnished. All on `/`, switched with `?variant=a|b|c|d`; `&bare=true` hides the bar for a screenshot.
 import { Link, useNavigate } from '@tanstack/react-router'
 import { type CSSProperties, useEffect } from 'react'
+import type { Home } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { ModelsOnMat } from './-prototype-models-on-mat.tsx'
 
 export interface StoreyParts {
   readonly id: string
@@ -20,9 +22,18 @@ export interface HomeParts {
   readonly storeys: StoreyParts[]
 }
 
-export type Variant = 'a' | 'b'
+export type Variant = 'a' | 'b' | 'c' | 'd'
 
-const variantNames: Record<Variant, string> = { a: 'Mat green, white outlines', b: 'Light board' }
+const variantNames: Record<Variant, string> = {
+  a: 'Mat green, white outlines',
+  b: 'Light board',
+  c: 'Models on one mat',
+  d: 'Models, furnished'
+}
+
+const variants: Variant[] = ['a', 'b', 'c', 'd']
+const neighbourOf = (variant: Variant, step: number): Variant =>
+  variants[(variants.indexOf(variant) + step + variants.length) % variants.length] ?? 'a'
 
 const boundsOf = (footprints: Point[][]) => {
   const xs = footprints.flat().map(([x]) => x)
@@ -138,28 +149,33 @@ const PartsOnMat = ({ homes, variant }: PartsOnMatProps) => {
 
 interface PrototypeStartPageProps {
   readonly homes: HomeParts[]
+  readonly wholeHomes: Home[]
   readonly variant: Variant
   readonly isBare: boolean
 }
 
-export const PrototypeStartPage = ({ homes, variant, isBare }: PrototypeStartPageProps) => {
+export const PrototypeStartPage = ({ homes, wholeHomes, variant, isBare }: PrototypeStartPageProps) => {
   const navigate = useNavigate({ from: '/' })
   useEffect(() => {
     const flip = ({ key }: KeyboardEvent) => {
       if (key === 'ArrowLeft' || key === 'ArrowRight')
-        void navigate({ search: { variant: variant === 'a' ? 'b' : 'a' }, replace: true })
+        void navigate({ search: { variant: neighbourOf(variant, key === 'ArrowLeft' ? -1 : 1) }, replace: true })
     }
     window.addEventListener('keydown', flip)
     return () => window.removeEventListener('keydown', flip)
   }, [navigate, variant])
   return (
     <>
-      <PartsOnMat homes={homes} variant={variant} />
+      {variant === 'a' || variant === 'b' ? (
+        <PartsOnMat homes={homes} variant={variant} />
+      ) : (
+        <ModelsOnMat homes={wholeHomes} isFurnished={variant === 'd'} />
+      )}
       {import.meta.env.DEV && !isBare && (
         <Link
           from="/"
           to="."
-          search={{ variant: variant === 'a' ? 'b' : 'a' }}
+          search={{ variant: neighbourOf(variant, 1) }}
           replace
           className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ruler-print px-4 py-2 text-sm text-white shadow-lg"
         >

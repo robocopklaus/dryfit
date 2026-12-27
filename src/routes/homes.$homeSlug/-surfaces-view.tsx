@@ -145,7 +145,7 @@ const BoardedSurface = ({ surface, laidWith, colour }: BoardedSurfaceProps) => {
 }
 
 /** A surface as its Finish says, one laid with boards in the colour alone until their grain has loaded. */
-const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
+export const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
   const { laidWith, colour } = surface
   if (!laidWith || colour === undefined) return <SurfaceMesh surface={surface} />
   if (laidWith.kind === 'tiles') return <SurfaceMesh surface={surface} map={laidTextureOf(laidWith, colour)} />
@@ -163,7 +163,7 @@ const FinishedSurface = ({ surface }: FinishedSurfaceProps) => {
 }
 
 /** The ground as the cutting mat. No edge lays it, so its texture coordinates, and the mat's lines, are the Home's x and y. */
-const Ground = ({ surface }: FinishedSurfaceProps) => (
+export const Ground = ({ surface }: FinishedSurfaceProps) => (
   <SurfaceMesh surface={surface} map={matTextureOf(tokenColour('groundLevel'), tokenColour('groundLevelLines'))} />
 )
 
