@@ -4,7 +4,7 @@ The run each of these changes shows in its PR.
 
 ## A refactor that claims no behaviour change
 
-A differential run: the old and the new code on generated inputs, with every difference explained. For the Room schema, its surfaces and a Furnishing's boxes, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte. A refactor of code only scripts use may show instead the tests that cover it passing, unedited, at both refs; where no test covers it, the PR adds one first.
+A differential run: the old and the new code on generated inputs, with every difference explained. For the Room schema, its surfaces and a Furnishing's boxes, run it with `pnpm diff-run <ref>`; for pages, screenshot them at both refs with `pnpm screenshot`, as the run-dryfit skill says, and compare the images byte for byte. For another function of the domain layer that a page reads, such as `planLengthsOf`, or one whose interface the refactor changes, so `diff-run` cannot call it at both refs, add a throwaway script. On the Rooms from `generateRooms` that `roomSchema` accepts, it compares what the page gets from the old code, loaded with `copySources` (`scripts/copy-sources.ts`), with what it gets from the new, as #426 did for a Plan's lengths. A refactor of code only scripts use may show instead the tests that cover it passing, unedited, at both refs; where no test covers it, the PR adds one first.
 
 ## A change to `diff-run`
 

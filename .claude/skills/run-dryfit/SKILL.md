@@ -19,25 +19,9 @@ A hand check drives a page as a person would, with clicks and key presses, and r
 8. To check a server route, such as what `/seed` answers, give `--serve` the token: `SEED_TOKEN=<token> pnpm screenshot <scratchpad>/<dir> [ref] --serve`.
 9. To list the requests a page made, such as for a claim that none leaves its origin, read `performance.getEntriesByType('resource')` in the page: it holds up to 250 of the page's own requests, none a worker makes, while Claude in Chrome's network log records only from its first read.
 
-## Against the image
+## Against the built image
 
-The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, and what `src/server.ts` does only in production, such as applying migrations and stopping on a signal. CI already checks that it starts on an empty database and stops.
-
-With Postgres running (`docker compose up -d --wait`), give the image, its container and its database the ticket's number, as other agents share Docker and Postgres, and delete all three once done:
-
-```sh
-docker build -q -t dryfit-<ticket> .
-docker exec dryfit-db-1 createdb -U dryfit dryfit_<ticket>
-docker run -d --name dryfit-<ticket> -p 127.0.0.1:0:3000 -e SEED_TOKEN=<token> \
-  -e DATABASE_URL=postgres://dryfit:dryfit@host.docker.internal:5432/dryfit_<ticket> dryfit-<ticket>
-timeout 60 sh -c 'until [ "$(docker inspect -f {{.State.Health.Status}} dryfit-<ticket>)" = healthy ]; do sleep 1; done'
-SEED_TOKEN=<token> pnpm seed --to "http://$(docker port dryfit-<ticket> 3000)" # The sample Home.
-docker logs dryfit-<ticket>
-
-docker rm -f dryfit-<ticket>
-docker exec dryfit-db-1 dropdb -U dryfit dryfit_<ticket>
-docker rmi dryfit-<ticket>
-```
+To check what only the built image has, such as a package the server needs at runtime or what `src/server.ts` does only in production, read [`built-image.md`](built-image.md).
 
 ## Screenshots
 
@@ -68,19 +52,4 @@ Plan the runs before taking any:
 
 ### Reading the images
 
-Read each image, or after `--compare` each one that differs or is new. Of more than 20 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt. Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip`, as an image at its own size hides whether they touch. An image passes when it shows:
-
-- **The start page:** the sample Home alone.
-- **The not-found page:** its breadcrumb's link to the Homes, and below the header the ruler in a tangle over the message.
-- **A Home page:** every Storey's surfaces in place, one above the other, standing in the ground at its Ground level, a green cutting mat with lines 1 m apart, which hides its cellar and lies under its ground floor's Floors. Cut away above a Storey, it shows only that Storey and those below it, still framed as the whole Home, the cellar seen through its hole in the ground.
-- **A Storey page:** all its Rooms' surfaces in place. Its Plan shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored.
-- **A Room page:** the Room's surfaces, not a blank canvas or an error page. Its Plan shows the Room alone, a ruler along each Wall, open at each Opening, the lengths of its edges, Openings and Stretches outside its Footprint, a Fixture's beside the Fixture, all clear of the page's edges and of the line below it, which gives its Floor area.
-- **A page with a Furnishing:** each of its Pieces in place, as its Product's model, and as a box only when its Product has none; on a Plan, as an outline, which on a Room's Plan carries its Product's Name where it fits the outline's width. A box where the Product has a model is a finding to check on `pnpm dev`, except at a ref from before #266, whose pages do not tell that their 3D view or a model in it is still loading: take a page that shows such a box, or no 3D view at all, again with `--only`.
-- **A Room's Plan with a Piece picked** (`-piece-`): that Piece filled yellow, and a yellow ruler to what is nearest in each direction in which it has a Distance, its length printed on it, which may cover another length or a Name. Without one picked, the line below the Plan of a Room with a Furnishing says that a Piece can be.
-- **A `-narrow-details` image:** the page's details over it, such as the Furnishing's Name, what does not fit and its Products.
-
-Each label `--compare` prints as lost by a Plan, such as a length, an area or a Product's Name, is a finding to put to the user, unless the change means to hide it. It counts a label that another covers as shown: look for one newly covered in the images that differ.
-
-Show in the PR each image new or gone, and of `<dir>/compared/` one for each way the pages differ, wide and narrow where the two differ in their own way, with how many pages differ the same way and which, such as "26 images of the Rooms' 3D pages gain the switch". Start from the areas `--compare` prints: images that differ in the same one usually differ the same way, while one change to a 3D view gives each Room an area of its own. A ticket that names more images gets those too. What moves, on a page or in an SVG file, shows as the sheet `saveFrames` in `scripts/frames.ts` draws, its page opened with `openChrome`: `hasScripts: false` keeps it as the server renders it, such as while a 3D view loads, and `isReducedMotion: true` shows it to a person who asks for that. Put an image in as `![<what it shows>](<full path>)`, and pass that path with `--attach`, and the body file's with `--body-file`, to `gh pr create` or `gh pr edit`, each in full, without a shell variable. `--attach` uploads the image and swaps the path for its URL, at most 50 files a command: past that, attach the rest with `gh pr comment --attach`.
-
-The camera looks from +x, −y and above, and every surface is drawn from the inside only, so a screenshot shows a surface only where its inside faces the camera. A sample Room meant to show a surface in a screenshot turns that surface's inside toward +x, −y or up where the model allows it: a Wall between two Rooms is no outside Wall, and an Opening in it appears in both Rooms. A surface whose inside must face away, such as a gable Window at the Room's +x end, is shown by orbiting to it by hand, as step 5 says for a ref. A Piece's front faces away from its edge, so one against an edge on the −y or +x side of its Room faces away from the camera: a sample Piece meant to show its front stands against an edge on the +y or −x side where its Room allows it, and otherwise shows it on a copy of the sample Home with that Piece turned 180°, written to a JSON file and screenshot with `--file`.
+Before you judge an image, show one in a PR, or add a part to the sample Home that a screenshot must show, read [`reading-images.md`](reading-images.md): what each page's image must show, which images a PR shows and how to attach them, and which way the camera looks. After a `--compare` that finds every image identical, there is none to judge.
