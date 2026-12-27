@@ -1,6 +1,6 @@
 /**
- * Keeps each colour of `docs/identity.md` and the token of `src/styles.css` that holds it the same, as both name it, and each
- * text and focus ring readable on its ground.
+ * Keeps each colour of `docs/identity.md` and the token of `src/styles.css` that holds it the same, as both name it, the
+ * drawings of the Identity in its colours, and each text and focus ring readable on its ground.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -80,6 +80,22 @@ test('the ground around a Home is the mat in its light colours, in both themes',
     assert.equal(colourOf(theme, 'ground-level'), colourOf('light', 'mat'))
     assert.equal(colourOf(theme, 'ground-level-lines'), colourOf('light', 'mat-lines'))
   }
+})
+
+test('each hex colour of the logos, the mark and the film is one of the Identity', () => {
+  const drawings = ['docs/identity/logo.svg', 'docs/identity/logo-on-mat.svg', 'docs/identity/film.svg', 'src/mark.svg']
+  assert.deepEqual(
+    drawings.flatMap(file =>
+      [...readFileSync(join(import.meta.dirname, '..', file), 'utf8').matchAll(/#[\da-f]{3,8}\b/gi)]
+        .map(([colour]) => colour.toLowerCase())
+        // The guide writes `#fff` as `#ffffff`.
+        .filter(
+          colour => !guide.includes(`\`${colour.length === 4 ? colour.replaceAll(/[\da-f]/g, '$&$&') : colour}\``)
+        )
+        .map(colour => `${file}: ${colour}`)
+    ),
+    []
+  )
 })
 
 /** A token drawn on another one, or on one that lies over another in part, such as `foreground/10 over mat-inside`. */

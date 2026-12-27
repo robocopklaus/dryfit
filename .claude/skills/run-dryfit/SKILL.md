@@ -54,6 +54,7 @@ Plan the runs before taking any:
 - Take the before screenshots a PR shows at `origin/main`, the ref a worktree's branch starts from and a local `main` may lag behind. A ref shows its own sample Home, so a sample Room a branch adds has no before screenshot.
 - It takes the pages `pnpm seed` prints (step 2), so a page every later run must show, such as one a new search param opens, enters `seedHome` first; `--path` takes one that a single PR asks for.
 - `--only floor-plan,attic-plan` takes the Ground floor's and the Attic's Plans alone. A part that starts with `-` is joined to the option by `=`, such as `--only=-with-`.
+- A change to a page without Homes, Storeys or Rooms, or to the figure it shows, needs a run of its own, as the sample Home has all three: `--file` with a Home whose `storeys` are `[]`, and with one whose Storey's `rooms` are `[]`. The start page without a Home, which `--file` cannot show, comes from `--serve`: empty the run's own database, `docker exec dryfit-db-1 psql -U dryfit dryfit_screenshot_<pid> -c 'delete from home'` with the id its `kill` line names, and open the page as Hand checks says.
 - A message key change shows its German with `--locale de`, a change to the page's colours its dark images with `--dark`.
 - A page that renders the same gives the same bytes, so `--compare` is the differential run of a refactor that leaves the pages alone, and a PR quotes its counts. The exception is a page with a Draco-compressed model, which the sample Home has none of: its images may differ in their bytes while they look the same.
 
