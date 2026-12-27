@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path'
  */
 export const copySources = (directory: string, ref: string, ...paths: string[]): string => {
   const copy = mkdtempSync(join(directory, 'ref-'))
-  const archive = execFileSync('git', ['archive', ref, 'package.json', ...paths])
+  const archive = execFileSync('git', ['archive', ref, 'package.json', ...paths], { maxBuffer: Infinity })
   execFileSync('tar', ['-x', '-C', copy], { input: archive })
   symlinkSync(resolve('node_modules'), join(copy, 'node_modules'))
   return copy
