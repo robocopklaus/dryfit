@@ -31,7 +31,8 @@ export interface ChromeOptions {
   isReducedMotion?: boolean
   /**
    * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits only
-   * until it has loaded, and `click` and `settle` do not work, as they wait for a frame.
+   * until it has loaded, and `click` and `settle` do not work, as they wait for a frame. Chrome's own error page, such as
+   * for a 405 without a body, stays blank.
    */
   hasScripts?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
