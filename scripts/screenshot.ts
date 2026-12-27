@@ -1,31 +1,17 @@
 // Screenshots the pages of a Home in the running app: `pnpm screenshot <dir> [ref]`, at the git ref or, without one, in
-// the working tree. An image is named after what its page shows, such as `kitchen.png`, or after its page's path where
-// another page would take the same name, such as `homes-sample-home-storeys-cellar-rooms-kitchen.png` and
-// `homes-sample-home-storeys-ground-floor-rooms-kitchen.png` for two Kitchens. It creates a database of its own beside
-// the one `.env` names, migrates it and saves the Home, by default the sample Home, to it with that code's own
-// migrations and `scripts/seed.ts`, serves the pages from a dev server of its own on a free port, logging to
-// <dir>/vite.log, and drops the database once done, or at the next run if it was killed. The dev database, a dev server
-// on port 3000 and other runs at the same time are left alone. `--file <path>` takes the Home in that JSON file in
-// place of the sample Home, `--beside <path>`, given once or several times, saves the Home in that JSON file beside the
-// one shown, which replaces one of its Name, for a start page that lists several Homes, and adds no images, `--only
-// <part>,<part>` only the pages whose image name contains one of the parts, `--path <path>` the page at that path
-// alone, for a state that has no page of its own, such as another Piece picked than a Furnishing's last, `--clip
-// <x>,<y>,<width>,<height>` that part of each page, its details closed on a phone's screen, a second time, four times
-// as large, as `<image>-clip.png`, `--narrow` each page a second time on a phone's screen, 390 px wide, as
-// `<name>-narrow.png`, and one with details, such as a Room's with a Furnishing, a third time with them open, as
-// `<name>-narrow-details.png`, `--locale <locale>` each page in that locale in place of the base locale, as
-// `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of
-// the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Without `--path` it
-// takes the start page and the not-found page too. Beside each image it saves the page's HTML as the server renders it,
-// as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows, as `<image>.labels.json`. `pnpm
-// screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many images of two runs are identical,
-// which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`, and which
-// labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after side by
-// side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/. `--only` limits all of it to the
-// images whose whole name contains one of the parts, a suffix such as `-narrow` included, where a run looks for them in
-// the name without its suffixes. `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor an option that
-// picks pages or how to show them: it serves the Home's pages until stopped, printing the server's URL on a line of its
-// own and then the pages', for a hand check such as with the driver in `scripts/chrome.ts`.
+// the working tree. `scripts/screenshot-options.ts` says what each option does. With `--compare` it compares the images
+// of two runs and with `--serve` it serves the Home's pages, and takes no screenshots.
+//
+// An image is named after what its page shows, such as `kitchen.png`, or after its page's path where another page would
+// take the same name, such as `homes-sample-home-storeys-cellar-rooms-kitchen.png` and
+// `homes-sample-home-storeys-ground-floor-rooms-kitchen.png` for two Kitchens. Beside each image it saves the page's
+// HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows,
+// as `<image>.labels.json`. Without `--path` it takes the start page and the not-found page too.
+//
+// A run that compares nothing creates a database of its own beside the one `.env` names, migrates it and saves the
+// Home, by default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from
+// a dev server of its own on a free port, logging to <dir>/vite.log, and drops the database once done, or at the next
+// run if it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
