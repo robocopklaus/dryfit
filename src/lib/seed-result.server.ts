@@ -6,7 +6,7 @@ const issueSchema = z.object({
 })
 
 /** What became of a Home given to seed: only `saved` saved it. */
-export const seedResultSchema = z.discriminatedUnion('outcome', [
+const seedResultSchema = z.discriminatedUnion('outcome', [
   z.object({ outcome: z.literal('saved') }),
   z.object({ outcome: z.literal('invalid'), issues: z.array(issueSchema) })
 ])

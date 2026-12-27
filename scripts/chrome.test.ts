@@ -1,5 +1,5 @@
 /**
- * Drives a page a local server serves through `openChrome`. `screenshot.test.ts` drives the app's own pages, which
+ * Drives a page a local server serves through `openChrome`. `screenshot-serve.test.ts` drives the app's own pages, which
  * hydrate after they load.
  */
 import assert from 'node:assert/strict'
