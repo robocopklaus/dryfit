@@ -3,7 +3,7 @@ import { fixtureEdgesShowingLength } from './fixture.ts'
 import { isInWall } from './opening.ts'
 import type { RoomGeometry } from './room.ts'
 import { boundedStretchesOf } from './stretch.ts'
-import { isUnmeasured } from './unmeasured.ts'
+import { isFloorAreaUnmeasured, isUnmeasured } from './unmeasured.ts'
 
 /** A length of a Room its Plan shows. */
 export interface PlanLength {
@@ -57,3 +57,7 @@ export const planLengthsOf = (room: RoomGeometry): PlanLength[] => {
     )
   ]
 }
+
+/** Whether the Room's Plan shows a size that is Unmeasured: its Floor area or one of its lengths. */
+export const hasUnmeasuredSizeOnPlan = (room: RoomGeometry): boolean =>
+  isFloorAreaUnmeasured(room) || planLengthsOf(room).some(length => length.isUnmeasured)
