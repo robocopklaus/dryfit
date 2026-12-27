@@ -40,26 +40,26 @@ export const saveHome = async (
   models: ProductModels['models']
 ): Promise<void> => {
   const slug = slugOf(homeFields.name)
-  await db.transaction(async executor => {
-    await executor.delete(home).where(eq(home.slug, slug))
+  await db.transaction(async transaction => {
+    await transaction.delete(home).where(eq(home.slug, slug))
     const homeId = insertedId(
-      await executor
+      await transaction
         .insert(home)
         .values({ slug, ...homeFields })
         .returning({ id: home.id })
     )
     for (const [i, { model: _path, ...fields }] of products.entries())
-      await executor.insert(product).values({ homeId, slug: slugOf(fields.name), ...fields, model: models[i] })
+      await transaction.insert(product).values({ homeId, slug: slugOf(fields.name), ...fields, model: models[i] })
     for (const { rooms, ...storeyFields } of storeys) {
       const storeyId = insertedId(
-        await executor
+        await transaction
           .insert(storey)
           .values({ homeId, slug: slugOf(storeyFields.name), ...storeyFields })
           .returning({ id: storey.id })
       )
       for (const { name, floorFinish, wallFinish, ceilingFinish, furnishings = [], ...geometry } of rooms) {
         const roomId = insertedId(
-          await executor
+          await transaction
             .insert(room)
             .values({
               storeyId,
@@ -73,7 +73,7 @@ export const saveHome = async (
             .returning({ id: room.id })
         )
         for (const fields of furnishings)
-          await executor.insert(furnishing).values({ roomId, slug: slugOf(fields.name), ...fields })
+          await transaction.insert(furnishing).values({ roomId, slug: slugOf(fields.name), ...fields })
       }
     }
   })

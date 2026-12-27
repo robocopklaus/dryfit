@@ -13,7 +13,7 @@ A file that may only run on the server carries `.server.` in its name. TanStack 
 
 **Home**, **Storey**, **Room**, **Furnishing** and **Product** are entities. The database gives each a new id with every seed, and from one seed to the next an entity is recognised by its **Name**. Only what is saved has an id, so the schemas reject one in a **Home**'s file. Every part of a **Room** but its **Furnishings**, such as its **Footprint** or a **Fixture**, is a value object without an id: it has no identity outside its **Room**. A **Piece** is likewise a value object of its **Furnishing**, naming its **Product** by **Name**.
 
-## Validation on save only
+## No validation on load
 
 Zod runs where input is untrusted: a **Home** is validated before `saveHome`, which does not validate it again. With `pnpm seed --to` both sides validate it, as a DryFit does not trust the sender. Loading only reshapes rows into domain objects, so a **Room** saved under an older, looser criterion still loads after the criterion is tightened, and loading never pays for the geometric criteria.
 

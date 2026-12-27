@@ -32,7 +32,7 @@ export const seedHome = async (input: unknown, readModel: ReadModel): Promise<Se
   ]
   for (const { name, rooms } of home.storeys) {
     const storeyPath = `${homePath}/storeys/${slugOf(name)}`
-    pages.push({ name: name, path: storeyPath }, { name: `${name} plan`, path: `${storeyPath}?view=plan` })
+    pages.push({ name, path: storeyPath }, { name: `${name} plan`, path: `${storeyPath}?view=plan` })
     if (hasFurnishing(rooms))
       pages.push(
         { name: `${name} furnished`, path: `${storeyPath}?furnished=true` },
