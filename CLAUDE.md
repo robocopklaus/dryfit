@@ -8,9 +8,9 @@ Run a dependency's command with `pnpm exec`, such as `pnpm exec prettier --write
 
 Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 30 s: `home.test.ts` checks every value the sample Home holds. The full `pnpm check` takes one to two minutes.
 
-Commit a prototype, also one tried in passing while grilling, to a `prototype/<name>` branch, push it and link it from its issue before you clean the working tree, so whoever builds the ticket can look it up. Name each file it adds under `src/` `-prototype-<what>`, on which lint reports mistakes but not size or style.
+Commit a prototype, also one tried in passing while grilling, to a `prototype/<name>` branch, push it and link it from its issue before you clean the working tree, so whoever builds the ticket can look it up. Name each file it adds beside a route or in `src/components/` `-prototype-<what>`: lint then lets pass its length, unnamed object types and literal text, and a test keeps it off `main`.
 
-Keep a developer's own Homes and notes, in `local/` and in the dev database, out of commits, issues, PRs and their comments, and so whatever is counted, measured or screenshot on them, such as a load time; show a problem and take each figure on the sample Home instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
+Keep a developer's own Homes and notes, in `local/` and in the dev database, and every figure or screenshot taken on them, such as a load time, out of commits, issues, PRs and their comments: use the sample Home or a made-up one instead. `local/` exists only in the main checkout, so an agent working in a worktree asks the user before editing it.
 
 In a git worktree without `node_modules`, run `pnpm install --frozen-lockfile --offline`: otherwise `node --test` finds the main checkout's.
 
