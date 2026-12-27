@@ -3,8 +3,8 @@
  * saved under its name, with its Products' models, and prints the path and name of each of its pages. A model's path
  * resolves against the file's directory, or for the sample Home against `scripts/`. An invalid Home, or one whose model
  * is missing, is no GLB or does not measure its Product, is reported with every issue and its path, and nothing is
- * saved. With --to it does all this in the DryFit at the URL, given the SEED_TOKEN set there, and prints each page's URL
- * in place of its path.
+ * saved. With --to it saves the Home in the DryFit at the URL, given the SEED_TOKEN set there, and prints each page's URL
+ * in place of its path: the pages this checkout lists, as that DryFit answers only what became of the Home.
  */
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -63,15 +63,15 @@ const reportInvalid = (invalid: Parameters<typeof z.prettifyError>[0]): void => 
 
 /** Seeds the Home here, or into the DryFit at the URL, and prints each of its pages, or why it was not saved. */
 const seed = async (input: unknown, readModel: ReadModel, url: string | undefined): Promise<void> => {
-  const valid = await validateHome(input, readModel)
-  if (!valid.isValid) {
-    reportInvalid(valid)
+  const validated = await validateHome(input, readModel)
+  if (!validated.isValid) {
+    reportInvalid(validated)
     return
   }
-  const result = await (url === undefined ? seedHere(valid) : seedTo(url, valid))
+  const result = await (url === undefined ? seedHere(validated) : seedTo(url, validated))
   if (result.outcome === 'invalid') reportInvalid(result)
   else
-    for (const { path, name } of pagesOf(valid.home))
+    for (const { path, name } of pagesOf(validated.home))
       console.log(`${url === undefined ? path : new URL(path, url).href} ${name}`)
 }
 

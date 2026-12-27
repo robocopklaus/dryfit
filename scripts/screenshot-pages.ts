@@ -3,13 +3,13 @@ import type { Page } from './home-pages.ts'
 
 export interface ScreenshotPage {
   /** The name of the page's image, before the suffixes of the locale, the colour scheme and the screen. */
-  image: string
+  imageName: string
   path: string
   /** The status the server answers the page with. */
   status: number
 }
 
-/** The image name a page's path gives. The start page's names nothing, so it takes the start page's own. */
+/** The image name a page's path gives. The start page's path, `/`, has no slug, so it keeps the name `homes`. */
 export const imageNameOfPath = (path: string): string => slugOf(path) || 'homes'
 
 /**
@@ -29,7 +29,7 @@ export const pagesToScreenshot = (homePages: Page[], parts?: string[]): Screensh
     .map(({ name, path, status }) => {
       const slug = slugOf(name)
       const isShared = nameSlugs.indexOf(slug) !== nameSlugs.lastIndexOf(slug)
-      return { image: isShared ? imageNameOfPath(path) : slug, path, status }
+      return { imageName: isShared ? imageNameOfPath(path) : slug, path, status }
     })
-    .filter(({ image }) => parts === undefined || parts.some(part => image.includes(part)))
+    .filter(({ imageName }) => parts === undefined || parts.some(part => imageName.includes(part)))
 }

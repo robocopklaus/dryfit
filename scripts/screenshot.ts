@@ -73,7 +73,7 @@ const databaseUrlNamed = (name: string): string => {
 
 const options = readOptions()
 const { directory, ref, parts, locale } = options
-/** Follows a page's `image` in its image's name, before the screen's suffix. */
+/** Follows `imageName` in the name of a page's image, before the screen's suffix. */
 const localeSuffix = locale === undefined ? '' : `-${locale}`
 /** Follows the locale's suffix in a dark image's name. */
 const colourSchemeSuffix = options.isDark ? '-dark' : ''
@@ -101,7 +101,7 @@ interface RenderedPage {
 }
 
 interface Screen {
-  /** Follows a page's `image`, and the suffixes above, in its image's name. */
+  /** Follows `imageName`, and the suffixes above, in the name of a page's image. */
   suffix: string
   width: number
   height: number
@@ -148,7 +148,7 @@ const screenshotPages = async (pages: ScreenshotPage[], port: number): Promise<v
       if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
       // The route drops a search param that names nothing, such as a Piece the Furnishing lacks.
       if (options.path !== undefined && shown !== url) throw new Error(`${url} leads to ${shown}`)
-      const name = `${page.image}${localeSuffix}`
+      const name = `${page.imageName}${localeSuffix}`
       writeFileSync(join(output, `${name}.html`), html)
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
         const image = join(output, `${name}${colourSchemeSuffix}${suffix}`)
@@ -256,7 +256,7 @@ const screenshotOrServe = async (root: string): Promise<void> => {
   const pages =
     options.path === undefined
       ? pagesToScreenshot(homePages, parts)
-      : [{ image: imageNameOfPath(options.path), path: options.path, status: 200 }]
+      : [{ imageName: imageNameOfPath(options.path), path: options.path, status: 200 }]
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${parts?.join(',')}.`)
   await serve(root, port => screenshotPages(pages, port))
 }

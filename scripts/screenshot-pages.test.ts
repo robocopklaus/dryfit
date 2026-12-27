@@ -11,10 +11,10 @@ import { pagesToScreenshot } from './screenshot-pages.ts'
 const twoKitchens = pagesOf(sampleHomeWith([storageRoom, { name: 'Kitchen' }]))
 
 test('each page of two Rooms of one Name takes the image name its path gives, and every other page keeps its own', () => {
-  const images = pagesToScreenshot(twoKitchens).map(({ image }) => image)
+  const imageNames = pagesToScreenshot(twoKitchens).map(({ imageName }) => imageName)
 
-  assert.equal(new Set(images).size, images.length)
-  assert.deepEqual(images, [
+  assert.equal(new Set(imageNames).size, imageNames.length)
+  assert.deepEqual(imageNames, [
     'homes',
     ...twoKitchens.map(
       ({ name, path }) =>
@@ -30,28 +30,28 @@ test('each page of two Rooms of one Name takes the image name its path gives, an
     ),
     'page-not-found'
   ])
-  assert.ok(images.includes('kitchen-with-pantry'))
+  assert.ok(imageNames.includes('kitchen-with-pantry'))
 })
 
 test('a part picks pages by their image names, which stay as in a run of every page', () => {
   assert.deepEqual(pagesToScreenshot(twoKitchens, ['cellar-rooms', 'page-not']), [
     {
-      image: 'homes-sample-home-storeys-cellar-rooms-kitchen',
+      imageName: 'homes-sample-home-storeys-cellar-rooms-kitchen',
       path: '/homes/sample-home/storeys/cellar/rooms/kitchen',
       status: 200
     },
     {
-      image: 'homes-sample-home-storeys-cellar-rooms-kitchen-view-plan',
+      imageName: 'homes-sample-home-storeys-cellar-rooms-kitchen-view-plan',
       path: '/homes/sample-home/storeys/cellar/rooms/kitchen?view=plan',
       status: 200
     },
-    { image: 'page-not-found', path: '/homes/no-such-home', status: 404 }
+    { imageName: 'page-not-found', path: '/homes/no-such-home', status: 404 }
   ])
 })
 
 test('the start page keeps its image name beside a Home named as it', () => {
   assert.deepEqual(
-    pagesToScreenshot(pagesOf({ ...sampleHome, name: 'Homes', storeys: [] })).map(({ image }) => image),
+    pagesToScreenshot(pagesOf({ ...sampleHome, name: 'Homes', storeys: [] })).map(({ imageName }) => imageName),
     ['homes', 'homes-homes', 'page-not-found']
   )
 })
