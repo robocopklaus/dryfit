@@ -1,6 +1,6 @@
 export { type Distance, distancesOf } from './distance.ts'
 export { type Finish, finishDescriptionsOf, type FloorFinish, type LaidWith, type WallFinish } from './finish.ts'
-export { type Fixture, fixtureEdgesShowingLength, isCoveringFloor } from './fixture.ts'
+export { type Fixture, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
 export {
   boxesOf,
@@ -15,8 +15,9 @@ export {
 export { groundOf } from './ground.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'
-export { isInWall, leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
+export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export type { Piece } from './piece.ts'
+export { hasUnmeasuredSizeOnPlan, type PlanLength, planLengthsOf } from './plan-length.ts'
 export { type PieceClearance, type Product, productSchema, type SavedProduct } from './product.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
@@ -28,6 +29,6 @@ export {
   surfacesInHome,
   type Storey
 } from './storey.ts'
-export { isEdgeBroken, stretchesOf, unbrokenPartsOf } from './stretch.ts'
+export { unbrokenPartsOf } from './stretch.ts'
 export { type LaidInPlace, surfacesOf, type Surface } from './surface.ts'
-export { hasUnmeasuredSizeOnPlan, unmeasuredSizesOf } from './unmeasured.ts'
+export { isFloorAreaUnmeasured } from './unmeasured.ts'

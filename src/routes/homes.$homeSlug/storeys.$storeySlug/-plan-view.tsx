@@ -7,12 +7,12 @@ import {
   floorAreaOf,
   hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
+  isFloorAreaUnmeasured,
   leavesFromAbove,
   type PieceBox,
   type SavedRoom,
   type Storey,
-  unbrokenPartsOf,
-  unmeasuredSizesOf
+  unbrokenPartsOf
 } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -92,7 +92,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const floorAreas = rooms.map(room => {
     const size = m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })
-    return unmeasuredSizesOf(room).isFloorAreaUnmeasured ? m.unmeasuredSize({ size }) : size
+    return isFloorAreaUnmeasured(room) ? m.unmeasuredSize({ size }) : size
   })
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
   return (
