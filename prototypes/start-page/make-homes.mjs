@@ -1,4 +1,5 @@
-// PROTOTYPE: writes made-up Homes that are hard on the page: a tiny one, a very wide one and one without Rooms.
+// PROTOTYPE: writes made-up Homes that are hard on the page: a tiny one, a very wide one, one without Rooms and an
+// apartment high up without a Ground level, with a long Name.
 import { writeFileSync } from 'node:fs'
 const room = (name, x, y, w, d) => {
   const footprint = [
@@ -40,6 +41,17 @@ const homes = {
         ]
       },
       { name: 'Loft', elevation: 2800, rooms: [room('Loft', 14200, 0, 9800, 5000)] }
+    ]
+  },
+  'high-flat': {
+    name: 'Apartment at the old harbour, third floor on the left',
+    storeys: [
+      {
+        name: 'Lower level',
+        elevation: 8400,
+        rooms: [room('Kitchen', 0, 0, 5000, 4000), room('Hall', 5100, 0, 2500, 4000)]
+      },
+      { name: 'Upper level', elevation: 11200, rooms: [room('Studio', 0, 0, 7600, 4000)] }
     ]
   },
   'new-plot': { name: 'New plot', storeys: [] }
