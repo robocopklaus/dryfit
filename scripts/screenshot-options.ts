@@ -1,4 +1,4 @@
-/** What `pnpm screenshot` is asked for, as the comment at the top of `screenshot.ts` lists it. */
+/** What `pnpm screenshot` is asked for: what each option does stands beside it in `readOptions`. */
 import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { type Locale, locales } from '../src/paraglide/runtime.js'
@@ -26,15 +26,55 @@ export const readOptions = (): ScreenshotOptions => {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
+      /** Takes the Home in this JSON file in place of the sample Home. */
       file: { type: 'string' },
+      /**
+       * Saves the Home in this JSON file beside the one shown, which replaces one of its Name, for a start page that
+       * lists several Homes, and adds no images. Given once or several times.
+       */
       beside: { type: 'string', multiple: true },
+      /**
+       * `<part>,<part>`: takes only the pages whose image name, without the suffixes below, contains one of the parts.
+       * Limits `--compare` to the images whose whole name contains one, a suffix such as `-narrow` included.
+       */
       only: { type: 'string' },
+      /**
+       * Takes the page at this path alone, for a state that has no page of its own, such as another Piece picked than a
+       * Furnishing's last.
+       */
       path: { type: 'string' },
+      /**
+       * `<x>,<y>,<width>,<height>`: takes that part of each page, its details closed on a phone's screen, a second
+       * time, four times as large, as `<image>-clip.png`.
+       */
       clip: { type: 'string' },
+      /**
+       * Takes each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details,
+       * such as a Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`.
+       */
       narrow: { type: 'boolean', default: false },
+      /**
+       * Takes each page in the dark colour scheme in place of the light one, as `<name>-dark.png`,
+       * `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`.
+       */
       dark: { type: 'boolean', default: false },
+      /**
+       * Takes each page in this locale in place of the base locale, as `<name>-<locale>.png` or
+       * `<name>-<locale>-narrow.png`.
+       */
       locale: { type: 'string' },
+      /**
+       * Compares the images in <dir> with those of a run before, in this directory: prints how many are identical,
+       * which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`, and
+       * which labels each Plan lost and gained. Writes each image that differs into <dir>/compared/, before and after
+       * side by side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/.
+       */
       compare: { type: 'string' },
+      /**
+       * Serves the Home's pages until stopped, printing the server's URL on a line of its own and then the pages', for
+       * a hand check such as with the driver in `scripts/chrome.ts`. Takes no option that picks pages or how to show
+       * them.
+       */
       serve: { type: 'boolean', default: false }
     }
   })
