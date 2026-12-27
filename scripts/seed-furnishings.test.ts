@@ -8,7 +8,9 @@ import { slugOf, type WholeHome } from '../src/domain/index.ts'
 import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
+import { kitchen } from './sample-data.ts'
 import { sampleHome } from './sample-home.ts'
+import { sampleHomeWith } from './sample-home-with.ts'
 
 after(() => db.$client.end())
 
@@ -61,14 +63,8 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 
-  const withEmptyKitchen = home.storeys.map(storey => ({
-    ...storey,
-    rooms: storey.rooms.map(room => ({
-      ...room,
-      furnishings: room.name === 'Kitchen' ? [] : room.furnishings
-    }))
-  }))
-  const { status, stderr } = seed({ ...home, storeys: withEmptyKitchen })
+  const { storeys } = sampleHomeWith([kitchen, { furnishings: [] }])
+  const { status, stderr } = seed({ ...home, storeys })
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
