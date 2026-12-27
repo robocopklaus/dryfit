@@ -67,7 +67,7 @@ Plan the runs before taking any:
 Read each image, or after `--compare` each one that differs or is new. Of more than 20 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt. Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip`, as an image at its own size hides whether they touch. An image passes when it shows:
 
 - **The start page:** the sample Home alone.
-- **The not-found page:** its breadcrumb's link to the Homes.
+- **The not-found page:** its breadcrumb's link to the Homes, and below the header the ruler in a tangle over the message.
 - **A Home page:** every Storey's surfaces in place, one above the other, standing in the ground at its Ground level, a green cutting mat with lines 1 m apart, which hides its cellar and lies under its ground floor's Floors. Cut away above a Storey, it shows only that Storey and those below it, still framed as the whole Home, the cellar seen through its hole in the ground.
 - **A Storey page:** all its Rooms' surfaces in place. Its Plan shows every Room's Footprint in place with the Room's name inside, as the 3D view seen from above, not mirrored.
 - **A Room page:** the Room's surfaces, not a blank canvas or an error page. Its Plan shows the Room alone, a ruler along each Wall, open at each Opening, the lengths of its edges, Openings and Stretches outside its Footprint, a Fixture's beside the Fixture, all clear of the page's edges and of the line below it, which gives its Floor area.

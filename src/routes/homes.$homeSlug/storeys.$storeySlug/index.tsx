@@ -46,7 +46,7 @@ const StoreyPage = () => {
             </SurfacesView>
           )
         ) : (
-          <EmptyMessage>{m.noRooms()}</EmptyMessage>
+          <EmptyMessage figure="room">{m.noRooms()}</EmptyMessage>
         )
       }
       switches={
