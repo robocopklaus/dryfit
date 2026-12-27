@@ -6,24 +6,26 @@
 // migrations and `scripts/seed.ts`, serves the pages from a dev server of its own on a free port, logging to
 // <dir>/vite.log, and drops the database once done, or at the next run if it was killed. The dev database, a dev server
 // on port 3000 and other runs at the same time are left alone. `--file <path>` takes the Home in that JSON file in
-// place of the sample Home, `--only <part>,<part>` only the pages whose image name contains one of the parts, `--path
-// <path>` the page at that path alone, for a state that has no page of its own, such as another Piece picked than a
-// Furnishing's last, `--clip <x>,<y>,<width>,<height>` that part of each page, its details closed on a phone's screen,
-// a second time, four times as large, as `<image>-clip.png`, `--narrow` each page a second time on a phone's screen,
-// 390 px wide, as `<name>-narrow.png`, and one with details, such as a Room's with a Furnishing, a third time with them
-// open, as `<name>-narrow-details.png`, `--locale <locale>` each page in that locale in place of the base locale, as
-// `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark` each page in the dark colour scheme in place of
-// the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or `<name>-<locale>-dark.png`. Without `--path` it
-// takes the start page and the not-found page too. Beside each image it saves the page's HTML as the server renders it,
-// as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows, as `<image>.labels.json`. `pnpm
-// screenshot <dir> --compare <before-dir>` takes no screenshots: it prints how many images of two runs are identical,
-// which differ and in which area, which are new in <dir> and which are gone from it, counting only `*.png`, and which
-// labels each Plan lost and gained, and writes each image that differs into <dir>/compared/, before and after side by
-// side, and sheets of those that differ or are new, scaled down, into <dir>/sheets/. `--only` limits all of it to the
-// images whose whole name contains one of the parts, a suffix such as `-narrow` included, where a run looks for them in
-// the name without its suffixes. `pnpm screenshot <dir> [ref] --serve` takes no screenshots either, nor an option that
-// picks pages or how to show them: it serves the Home's pages until stopped, printing the server's URL on a line of its
-// own and then the pages', for a hand check such as with the driver in `scripts/chrome.ts`.
+// place of the sample Home, `--beside <path>`, given once or several times, saves the Home in that JSON file beside the
+// one shown, for a start page that lists several Homes, and adds no images, `--only <part>,<part>` only the pages whose
+// image name contains one of the parts, `--path <path>` the page at that path alone, for a state that has no page of
+// its own, such as another Piece picked than a Furnishing's last, `--clip <x>,<y>,<width>,<height>` that part of each
+// page, its details closed on a phone's screen, a second time, four times as large, as `<image>-clip.png`, `--narrow`
+// each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details, such as a
+// Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`, `--locale <locale>` each page
+// in that locale in place of the base locale, as `<name>-<locale>.png` or `<name>-<locale>-narrow.png`, and `--dark`
+// each page in the dark colour scheme in place of the light one, as `<name>-dark.png`, `<name>-dark-narrow.png` or
+// `<name>-<locale>-dark.png`. Without `--path` it takes the start page and the not-found page too. Beside each image it
+// saves the page's HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the
+// labels it shows, as `<image>.labels.json`. `pnpm screenshot <dir> --compare <before-dir>` takes no screenshots: it
+// prints how many images of two runs are identical, which differ and in which area, which are new in <dir> and which
+// are gone from it, counting only `*.png`, and which labels each Plan lost and gained, and writes each image that
+// differs into <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled down,
+// into <dir>/sheets/. `--only` limits all of it to the images whose whole name contains one of the parts, a suffix such
+// as `-narrow` included, where a run looks for them in the name without its suffixes. `pnpm screenshot <dir> [ref]
+// --serve` takes no screenshots either, nor an option that picks pages or how to show them: it serves the Home's pages
+// until stopped, printing the server's URL on a line of its own and then the pages', for a hand check such as with the
+// driver in `scripts/chrome.ts`.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
@@ -83,6 +85,7 @@ if (options.compare !== undefined) {
 }
 // Resolved here, as `scripts/seed.ts` runs in the code's own directory.
 const seedArguments = options.file === undefined ? [] : [resolve(options.file)]
+const filesBeside = options.beside.map(file => resolve(file))
 const output = resolve(directory)
 const log = join(output, 'vite.log')
 // Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
@@ -223,8 +226,20 @@ const serve = async (root: string, whileServing: (port: number) => Promise<void>
 }
 
 /**
- * Migrates the database and saves the Home to it with the code in the directory, then screenshots its pages asked for, or
- * serves them with `--serve`.
+ * Saves a Home with the code in the directory and returns the path and name of each of its pages, one `<path> <name>` per
+ * line. It runs what `pnpm seed` runs, without its `docker compose up`: the run reached Postgres already, which may be no
+ * container of the project's own, such as CI's.
+ */
+const seed = (root: string, args: string[]): string =>
+  execFileSync(process.execPath, ['--env-file-if-exists=.env', 'scripts/seed.ts', ...args], {
+    cwd: root,
+    env,
+    encoding: 'utf8'
+  })
+
+/**
+ * Migrates the database and saves the Homes to it with the code in the directory, then screenshots the pages asked for,
+ * or serves those of the Home shown with `--serve`.
  */
 const screenshotOrServe = async (root: string): Promise<void> => {
   const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
@@ -233,14 +248,9 @@ const screenshotOrServe = async (root: string): Promise<void> => {
   } finally {
     await db.$client.end()
   }
-  // What `pnpm seed` runs, without its `docker compose up`: the run reached Postgres already, which may be no container
-  // of the project's own, such as CI's. It prints the path and name of each page, one `<path> <name>` per line.
-  const seedOutput = execFileSync(
-    process.execPath,
-    ['--env-file-if-exists=.env', 'scripts/seed.ts', ...seedArguments],
-    { cwd: root, env, encoding: 'utf8' }
-  )
-  const homePages = seedOutput
+  // Before the Home shown, which so replaces one of its Name.
+  for (const file of filesBeside) seed(root, [file])
+  const homePages = seed(root, seedArguments)
     .trim()
     .split('\n')
     .map((line): Page => {
@@ -252,7 +262,7 @@ const screenshotOrServe = async (root: string): Promise<void> => {
     await serve(root, port => serveUntilStopped(homePages, port))
     return
   }
-  // The run's database holds only the Home, so the start page lists it alone.
+  // Without `--beside` the run's database holds only the Home shown, so the start page lists it alone.
   const pages =
     options.path === undefined
       ? pagesToScreenshot(homePages, parts)

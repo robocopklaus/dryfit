@@ -8,6 +8,8 @@ interface ScreenshotOptions {
   directory: string
   ref: string | undefined
   file: string | undefined
+  /** The file of each Home saved beside the one shown. */
+  beside: string[]
   /** The parts `--only` lists. */
   parts: string[] | undefined
   path: string | undefined
@@ -25,6 +27,7 @@ export const readOptions = (): ScreenshotOptions => {
     allowPositionals: true,
     options: {
       file: { type: 'string' },
+      beside: { type: 'string', multiple: true },
       only: { type: 'string' },
       path: { type: 'string' },
       clip: { type: 'string' },
@@ -44,13 +47,14 @@ export const readOptions = (): ScreenshotOptions => {
   if (values.serve)
     takesNo('serve', ['only', 'path', ...howToShow], 'it serves every page, for the browser to pick how to show it')
   if (values.compare !== undefined)
-    takesNo('compare', ['path', ...howToShow], 'it compares the images two runs saved, or those --only names')
+    takesNo('compare', ['beside', 'path', ...howToShow], 'it compares the images two runs saved, or those --only names')
   if (values.path !== undefined) takesNo('path', ['only'], 'it names the one page to take')
   const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
   return {
     directory,
     ref,
     file: values.file,
+    beside: values.beside ?? [],
     parts: values.only?.split(','),
     path: z.string().startsWith('/').optional().parse(values.path),
     clip: clipSchema.optional().parse(values.clip),
