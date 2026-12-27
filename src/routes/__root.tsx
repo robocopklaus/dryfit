@@ -56,7 +56,7 @@ const currentPageOnly = { exact: true, includeSearch: false }
 
 /**
  * The not-found page shows no place, even under one that exists: the root's match is marked not found, as the router
- * marks it to show that page, both for a URL no route matches and for a place a loader does not find.
+ * marks it to show that page, both for a URL no route matches and for a route that throws `notFound()`.
  */
 const useIsPageNotFound = () => Route.useMatch({ select: ({ _notFound }) => _notFound === true })
 
