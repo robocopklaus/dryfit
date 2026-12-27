@@ -59,6 +59,7 @@
   },
   "devDependencies": {
     "@inlang/paraglide-js": "3.5.1",
+    "@inlang/plugin-message-format": "4.6.4",
     "@oxlint/plugins": "1.99.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/draco3dgltf": "1.4.3",
