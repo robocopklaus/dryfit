@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { hingesOf, rulerFigures } from './ruler-figures.ts'
 
-/** How far apart two hinges may lie and still count as one, in lengths of a segment. */
+/** How far rounding may move a hinge, in lengths of a segment. */
 const rounding = 1e-9
 
 for (const [name, directions] of Object.entries(rulerFigures))

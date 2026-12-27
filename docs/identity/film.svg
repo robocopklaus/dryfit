@@ -2,7 +2,8 @@
 <title>A folding ruler opens, lays out a room and folds into DryFit's logo</title>
 <!-- The film of the README. Without the animations at the end of the style it is `logo-on-mat.svg` on the mat, which is all
      that shows where a person asks for reduced motion. The ruler is drawn from the start of its middle segment, which lies
-     on a crossing of the mat's lines, as every corner of the room then does: a segment is 1 m long. -->
+     on a crossing of the mat's lines, as every corner of the room then does: a segment is 1 m long there,
+     while its numbers are those of a real folding ruler, 20 cm to a segment. -->
 <style>
   .view { transform: translate(286.24px, 150.73px) scale(.68); }
   .hinge { transform: translate(var(--at)) rotate(var(--logo)); }

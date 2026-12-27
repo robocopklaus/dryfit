@@ -1,10 +1,13 @@
-/** The direction of each segment of the folding ruler, from its first to its last, in degrees clockwise from the right. */
-type Directions = readonly number[]
+/**
+ * The direction of each of the folding ruler's nine segments, from its first to its last, in degrees clockwise from the
+ * right. Its ticks lie to the right of where a segment leads, so a figure that runs clockwise has them inside.
+ */
+export type Directions = readonly number[]
 
 /** Two segments of the house's roof span half the width of its floor, three segments long. */
 const pitch = (Math.acos(1.5 / 2) * 180) / Math.PI
 
-/** What the ruler is folded into on a page with nothing to show, each measured on its inside. */
+/** What the ruler is folded into on a page with nothing to show. */
 export const rulerFigures = {
   house: [-90, -pitch, -pitch, pitch, pitch, 90, 180, 180, 180],
   stair: [0, -90, 0, -90, 0, -90, 0, -90, 0],

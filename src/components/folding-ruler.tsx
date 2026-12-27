@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { hingesOf, type RulerFigureName, rulerFigures } from './ruler-figures.ts'
+import { type Directions, hingesOf, type RulerFigureName, rulerFigures } from '@/components/ruler-figures.ts'
 
 /** How long a segment is from hinge to hinge, how far it reaches past each, and how thick its outline is. */
 const [segmentLength, lap, outline] = [100, 16, 4]
@@ -15,8 +15,8 @@ interface TurningStyle extends CSSProperties {
 const unfolding = 'rotate-[calc(var(--folded)/2)] motion-safe:animate-unfold'
 
 interface RulerProps {
-  /** The direction of each segment when the ruler is folded, in degrees clockwise from the right. */
-  readonly directions: readonly number[]
+  /** Of its segments when it is folded. */
+  readonly directions: Directions
   /** Whether it unfolds and folds up again, as a small one does, on which all ticks but the middle one would blur. */
   readonly isUnfolding?: boolean
 }
@@ -99,7 +99,7 @@ const Ruler = ({ directions, isUnfolding }: RulerProps) => {
  * unfolded, and the middle one by half of what its hinges do, so it unfolds level.
  */
 export const UnfoldingRuler = () => {
-  const width = 9 * segmentLength + 2 * lap + outline
+  const width = (2 * middle + 1) * segmentLength + 2 * lap + outline
   const height = segmentLength + 2 * lap + outline
   return (
     <svg
