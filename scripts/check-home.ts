@@ -43,16 +43,15 @@ const findingsOf = async (file: string): Promise<Finding[]> => {
   const readModel = (path: string) => readFile(resolve(dirname(file), path))
   const issues = home ? (await readModels(home.products ?? [], readModel)).issues : (error?.issues ?? [])
   if (!home || issues.length > 0) return issues.map(({ path, message }) => ({ isWarning: false, path, message }))
-  // Every Piece of a valid Home has a box, so the boxes `boxesOf` gives come in the order of the Pieces.
   return home.storeys.flatMap((storey, i) =>
     storey.rooms.flatMap((room, j) =>
       (room.furnishings ?? []).flatMap((furnishing, k) => {
         const roomPath = ['storeys', i, 'rooms', j]
         const piecesPath = [...roomPath, 'furnishings', k, 'pieces']
-        return boxesOf(room, furnishing, home.products ?? []).flatMap(({ conflicts }, l) =>
+        return boxesOf(room, furnishing, home.products ?? []).flatMap(({ piece, conflicts }) =>
           conflicts.map(conflict => ({
             isWarning: true,
-            path: [...piecesPath, l],
+            path: [...piecesPath, piece],
             message: [conflict.message, ...pathOfConflict(conflict, roomPath, piecesPath)].join(': ')
           }))
         )

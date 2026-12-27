@@ -53,10 +53,10 @@ export const productsOf = <TProduct extends Product>(
   return [...counts].map(([product, count]) => ({ product, count }))
 }
 
-/** A box in place, with the index of its Piece among the Pieces of its Furnishing, as a Piece may have no box. */
-interface IndexedBox<TProduct extends Product> {
+/** A box in place that names its Piece. */
+interface IndexedBox<TProduct extends Product> extends BoxInPlace<TProduct> {
+  /** Its index among the Pieces of its Furnishing, not among the boxes, as a Piece may have no box. */
   piece: number
-  box: BoxInPlace<TProduct>
 }
 
 /** The box of each Piece of the Furnishing in its Room, as `boxesOf` gives it, without its conflicts. */
@@ -68,7 +68,7 @@ export const boxesInPlaceOf = <TProduct extends Product>(
   pieces.flatMap((placed, piece) => {
     const product = productNamed(products, placed.product)
     const box = product && boxInPlaceOf(room, placed, product)
-    return box ? [{ piece, box }] : []
+    return box ? [{ ...box, piece }] : []
   })
 
 /** A Piece or its Clearance reaching out of its Room, or neither of a Piece's sides being free, as the message key a UI renders. */
@@ -116,7 +116,7 @@ interface OpeningConflict {
 export type Conflict = SpaceConflict | FixtureConflict | PieceConflict | OpeningConflict
 
 /** A Piece's box in place, with the Product it is and its conflicts: none for one that fits (ADR 0004). */
-export interface PieceBox<TProduct extends Product = Product> extends BoxInPlace<TProduct> {
+export interface PieceBox<TProduct extends Product = Product> extends IndexedBox<TProduct> {
   conflicts: Conflict[]
 }
 
@@ -170,8 +170,8 @@ const overlapsOf = (
       : []
   ),
   ...others.flatMap(other =>
-    boxes.some(box => isRunningInto(box, solidOfBox(other.box), room))
-      ? [{ message: pieceMessage, product: other.box.product.name, piece: other.piece }]
+    boxes.some(box => isRunningInto(box, solidOfBox(other), room))
+      ? [{ message: pieceMessage, product: other.product.name, piece: other.piece }]
       : []
   )
 ]
@@ -202,7 +202,7 @@ const clearancePlaces = [
  * reported, not what stands in the way (ADR 0001).
  */
 const clearanceConflictsOf = (box: BoxInPlace, others: IndexedBox<Product>[], room: RoomGeometry): Conflict[] => {
-  const blocking = others.filter(other => !other.box.product.canStandInClearance)
+  const blocking = others.filter(other => !other.product.canStandInClearance)
   const blockersOf = (boxes: BoxInPlace[]) =>
     overlapsOf(boxes, blocking, room, 'pieceIsBlockedByFixture', 'pieceIsBlockedByPiece')
   const isOutside = (clearance: BoxInPlace) => !isInFootprint(clearance, room)
@@ -241,8 +241,8 @@ export const boxesOf = <TProduct extends Product>(
   products: TProduct[]
 ): PieceBox<TProduct>[] => {
   const boxes = boxesInPlaceOf(room, furnishing, products)
-  return boxes.map(({ piece, box }): PieceBox<TProduct> => {
-    const others = boxes.filter(other => other.piece !== piece)
+  return boxes.map((box): PieceBox<TProduct> => {
+    const others = boxes.filter(other => other !== box)
     return {
       ...box,
       conflicts: [
