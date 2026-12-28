@@ -26,7 +26,7 @@ Category and state labels: see `docs/agents/triage-labels.md`.
 
 ### Pull requests
 
-Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier. A PR that still needs something done before it merges, such as removing what a sibling's merge leaves unused, stays a draft until that is done: a condition in the body stops no merge (#445). The PR body and the report to the user both list each finding of that review the branch leaves unfixed, with the reason.
+Open a PR only after `mattpocock-skills:code-review` has run on its branch; open it as a draft if it must go up earlier. The PR body and the report to the user both list each finding of that review the branch leaves unfixed, with the reason. A PR that still needs something done before it merges, such as removing what a sibling's merge leaves unused, stays a draft until that is done, then mark it ready: a condition in the body stops no merge (#445).
 
 Before opening a PR for a sub-issue, read **Close a spec** in `docs/agents/issue-tracker.md`.
 
