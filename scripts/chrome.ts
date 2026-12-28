@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
+import { hasControl, pointOfControl } from './chrome-controls.ts'
 import { dragMouse, pressKey, type Send, type WindowPoint } from './chrome-input.ts'
 import type { Clip } from './clip.ts'
 
@@ -95,15 +96,6 @@ const evaluationSchema = z.object({
     .object({ text: z.string(), exception: z.object({ description: z.string().optional() }).optional() })
     .optional()
 })
-
-/** How many elements show under a name, as `click` counts them, the point to click and whether a click there hits one. */
-const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
-
-/** An expression for the links, buttons and menu items of the name that show in the page. */
-const controlsNamed = (name: string): string =>
-  `[...document.querySelectorAll('a, button, [role^=menuitem]')].filter(
-    element => (element.ariaLabel ?? element.textContent.trim()) === ${JSON.stringify(name)} && element.checkVisibility({ visibilityProperty: true })
-  )`
 
 /** Starts a headless Chrome of its own, showing pages at the size, and opens the DevTools protocol to its page. */
 export const openChrome = async ({
@@ -254,28 +246,10 @@ export const openChrome = async ({
         if (typeof uncaughtError === 'string') throw new Error(`${url} threw: ${uncaughtError}`)
       })
     },
-    hasControl: async name => (await evaluate(`${controlsNamed(name)}.length > 0`)) === true,
+    hasControl: name => hasControl(evaluate, name),
     click: async name => {
-      const { count, x, y, isHit } = targetSchema.parse(
-        await evaluate(`(() => {
-          const named = ${controlsNamed(name)}
-          // A link in the sidebar and one on the page may lead to the same page.
-          const count = new Set(named.map(element => element.href || element)).size
-          let target = { x: 0, y: 0, isHit: false }
-          for (const element of named) {
-            element.scrollIntoView({ block: 'nearest' })
-            // Its first line alone: the centre of a box around several may lie on none.
-            const { x, y, width, height } = element.getClientRects()[0] ?? new DOMRect()
-            const centre = { x: x + width / 2, y: y + height / 2 }
-            target = { ...centre, isHit: element.contains(document.elementFromPoint(centre.x, centre.y)) }
-            if (target.isHit) break
-          }
-          return { count, ...target }
-        })()`)
-      )
-      if (count !== 1) throw new Error(`click found ${count} elements named ${name}.`)
-      if (!isHit) throw new Error(`${name} is covered or off the screen.`)
-      await drag([x, y], [x, y], `click on ${name}`)
+      const point = await pointOfControl(evaluate, name)
+      await drag(point, point, `click on ${name}`)
     },
     drag: (from, to) => drag(from, to),
     press: (key, modifier) => pressKey(send, key, modifier),
