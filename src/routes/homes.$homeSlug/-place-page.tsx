@@ -15,7 +15,7 @@ interface PlacePageProps {
   /** The switches of the view, in the header. */
   readonly switches?: ReactNode
   /** The place itself, such as a Room in 3D: it fills the space below the header. */
-  readonly view?: ReactNode
+  readonly view: ReactNode
   /**
    * Shown in a sidebar on the right, such as a Room's facts: beside the view on a wide screen, open until a person closes
    * it, and a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
