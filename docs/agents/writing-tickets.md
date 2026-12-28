@@ -24,6 +24,7 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 - **A measurable decision** gets a criterion: #388 decided that no tick of a ruler reaches its number, its trial's ticks did, and the build took them over, as no criterion said so.
 - **A new ground beneath text or lines**: name each state in which something lies on it that no image shows, such as another Piece picked than a Furnishing's last, for an image with `pnpm screenshot <dir> --path`, or a hand check with `--serve` where it takes a key or the pointer, and try it on the trial: #388's trial left a column's length white on the yellow of a picked Armchair, which no image showed.
 - **A file within 10 lines of `max-lines`**, on `main` or after the ticket's trial, that the ticket adds to: name what moves out of it and where to. #358's trial left `furnishing.ts` at 296 of 300, #331's Room page stood at 291 on `main`, and each build had to split its file unplanned.
+- **A part two sibling tickets both stop using**: one of them owns its removal and is blocked by the other. #435 and #438 left a slot to "whichever lands second", were built at once, and it stayed on `main`.
 - **A bug in a criterion**: list every issue `roomSchema` reports for its example Room, so a reader can tell whether the Room is valid apart from the bug.
 - **Follow-up work**: when you file an issue that defers work without ruling it out, such as "the next ticket", file that work as its own issue too and reference it by number where the deferring issue mentions it.
 
