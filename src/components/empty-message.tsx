@@ -11,8 +11,7 @@ interface EmptyMessageProps {
 
 /** Fills a page, or its view, that has nothing to show, such as that of a Storey without Rooms. */
 export const EmptyMessage = ({ figure, children }: EmptyMessageProps) => (
-  // Stretched across a page that aligns its parts to the start, so it centres in all the space it fills.
-  <Empty className="self-stretch">
+  <Empty>
     <RulerFigure figure={figure} />
     <EmptyHeader>
       <EmptyDescription>{children}</EmptyDescription>
