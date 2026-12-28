@@ -11,8 +11,8 @@ import { openChrome } from './chrome.ts'
 import { newDirectory } from './new-directory.ts'
 import { servePage } from './serve-page.ts'
 
-/** The type of a pointer event, where it was and which buttons were held. */
-const eventSchema = z.tuple([z.string(), z.number(), z.number(), z.number()])
+/** The type of a pointer event, where it was, which buttons were held and whether a mouse or a finger made it. */
+const eventSchema = z.tuple([z.string(), z.number(), z.number(), z.number(), z.string()])
 
 // Shows the last key pressed, with ⌘ if held.
 const page = `<!doctype html><title>Driven</title><output></output><script>
@@ -93,12 +93,12 @@ test('clicks the one link, button or menu item that shows under a name with the 
     }
   ))
 
-test('drags with the mouse from one point to another, and clicks at a point dragged to itself', () =>
+test('drags with the mouse from one point to another and on, clicks at a point dragged to itself, points there and taps it', () =>
   servePage(
     `<!doctype html><title>Dragged</title><script>
       const seen = []
       for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click'])
-        addEventListener(type, ({ x, y, buttons }) => seen.push([type, x, y, buttons]))
+        addEventListener(type, ({ x, y, buttons, pointerType }) => seen.push([type, x, y, buttons, pointerType]))
     </script>`,
     async url => {
       const browser = await openChrome({ width: 500, height: 700 })
@@ -109,26 +109,46 @@ test('drags with the mouse from one point to another, and clicks at a point drag
         assert.deepEqual(
           [hover, down],
           [
-            ['pointermove', 100, 200, 0],
-            ['pointerdown', 100, 200, 1]
+            ['pointermove', 100, 200, 0, 'mouse'],
+            ['pointerdown', 100, 200, 1, 'mouse']
           ]
         )
         const moves = rest.filter(([type]) => type === 'pointermove')
         // A page that tells a drag from a click by how far the pointer moved sees it on the way too.
         assert.ok(moves.length > 1)
         assert.ok(moves.every(([, , , buttons]) => buttons === 1))
-        assert.deepEqual(moves.at(-1), ['pointermove', 300, 100, 1])
+        assert.deepEqual(moves.at(-1), ['pointermove', 300, 100, 1, 'mouse'])
         assert.deepEqual(
           rest.find(([type]) => type === 'pointerup'),
-          ['pointerup', 300, 100, 0]
+          ['pointerup', 300, 100, 0, 'mouse']
         )
         await browser.drag([50, 60], [50, 60])
-        assert.deepEqual(await browser.evaluate('seen'), [
-          ['pointermove', 50, 60, 0],
-          ['pointerdown', 50, 60, 1],
-          ['pointerup', 50, 60, 0],
-          ['click', 50, 60, 0]
+        assert.deepEqual(await browser.evaluate('seen.splice(0)'), [
+          ['pointermove', 50, 60, 0, 'mouse'],
+          ['pointerdown', 50, 60, 1, 'mouse'],
+          ['pointerup', 50, 60, 0, 'mouse'],
+          ['click', 50, 60, 0, 'mouse']
         ])
+        // Out and back, as a hand that turns a 3D view and changes its mind.
+        await browser.drag([100, 200], [300, 100], [100, 200])
+        const back = z.array(eventSchema).parse(await browser.evaluate('seen.splice(0)'))
+        assert.ok(back.some(([type, x, y]) => type === 'pointermove' && x === 300 && y === 100))
+        assert.deepEqual(
+          back.find(([type]) => type === 'pointerup'),
+          ['pointerup', 100, 200, 0, 'mouse']
+        )
+        await browser.hover([70, 80])
+        assert.deepEqual(await browser.evaluate('seen.splice(0)'), [['pointermove', 70, 80, 0, 'mouse']])
+        await browser.tap([90, 95])
+        const tapped = z.array(eventSchema).parse(await browser.evaluate('seen'))
+        assert.deepEqual(
+          tapped.filter(([type]) => type !== 'pointermove').map(([type, x, y, , pointer]) => [type, x, y, pointer]),
+          [
+            ['pointerdown', 90, 95, 'touch'],
+            ['pointerup', 90, 95, 'touch'],
+            ['click', 90, 95, 'touch']
+          ]
+        )
       } finally {
         await browser.close()
       }
@@ -166,13 +186,19 @@ test('opens a page only once nothing in it is busy, such as a 3D view loading a 
     }
   ))
 
-test('refuses to open a page that throws an uncaught error, such as when it fails to hydrate, and opens the next one', () =>
+test('refuses to open a page that throws an uncaught error, such as when it fails to hydrate, or logs one, and opens the next one', () =>
   servePage(
-    `<!doctype html><title>Broken</title><script>if (!location.search) throw new Error('Hydration failed')</script>`,
+    `<!doctype html><title>Broken</title><script>
+      if (location.search === '?logged') console.error('Unmounted a root while rendering %s', 'Html')
+      if (!location.search) throw new Error('Hydration failed')
+    </script>`,
     async url => {
       const browser = await openChrome({ width: 500, height: 700 })
       try {
         await assert.rejects(browser.open(url), { message: `${url} threw: Uncaught Error: Hydration failed` })
+        await assert.rejects(browser.open(`${url}?logged`), {
+          message: `${url}?logged logged: Unmounted a root while rendering %s Html`
+        })
         await browser.open(`${url}?whole`)
       } finally {
         await browser.close()
