@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
-import { coveredBalcony, kitchenDiner } from '../../../scripts/sample-data.ts'
-import { bench, cabinet, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
+import { coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
+import {
+  bench,
+  cabinet,
+  readingCorner,
+  sampleProducts,
+  sideboards,
+  smallTable
+} from '../../../scripts/sample-furnishings.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
-import { boxesOf, type Conflict, type Piece, type Room } from '../index.ts'
+import { boxesOf, type Conflict, conflictCountOf, type Piece, type Room } from '../index.ts'
 
 const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
@@ -107,4 +114,12 @@ test("of the sample Home's Pieces, only the Reading corner's, the Summer seating
     ['Bedroom', 'Tight bedroom', [[], [], [{ message: 'neitherSideIsFree' }], []]],
     ['Bedroom', 'Window seat', [[{ message: 'pieceBlocksOpening', kind: 'window', opening: 0 }], []]]
   ])
+})
+
+test('a Furnishing has as many conflicts as its Pieces have together, several of one Piece included, and none when all fit', () => {
+  // Its Sideboard has one, its Armchair two and its Side table one.
+  assert.equal(conflictCountOf(atticStudy, readingCorner, sampleProducts), 4)
+  // Both are its Dining table's, behind and beside it.
+  assert.equal(conflictCountOf(kitchen, smallTable, sampleProducts), 2)
+  assert.equal(conflictCountOf(atticStudy, sideboards, sampleProducts), 0)
 })

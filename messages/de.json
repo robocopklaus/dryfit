@@ -36,6 +36,21 @@
   "furnishing": "Einrichtung",
   "empty": "Leer",
   "furnished": "Eingerichtet",
+  "furnishings": "Einrichtungen",
+  "chosenFurnishing": "Gewählt",
+  "stillOpen": "Noch offen",
+  "placeInList": "{place} / {count}",
+  "fits": "Passt",
+  "conflictCount": [
+    {
+      "declarations": ["input count", "local formatted = count: number", "local category = count: plural"],
+      "selectors": ["category"],
+      "match": {
+        "category=one": "{formatted} Konflikt",
+        "category=other": "{formatted} Konflikte"
+      }
+    }
+  ],
   "doesNotFit": "Passt nicht",
   "pieceReachesOutOfFootprint": "{product} ragt aus dem Raum",
   "pieceReachesAboveCeiling": "{product} ragt über die Decke",

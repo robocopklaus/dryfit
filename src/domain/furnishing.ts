@@ -271,3 +271,7 @@ export const boxesOf = <TProduct extends Product>(
     }
   })
 }
+
+/** How many conflicts the Pieces of the Furnishing have in its Room, all together: 0 when each fits. */
+export const conflictCountOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): number =>
+  boxesOf(room, furnishing, products).flatMap(({ conflicts }) => conflicts).length

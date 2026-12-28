@@ -6,6 +6,7 @@ export {
   boxesOf,
   chosenFurnishingOf,
   type Conflict,
+  conflictCountOf,
   type Furnishing,
   furnishingSchema,
   type FurnishingProduct,

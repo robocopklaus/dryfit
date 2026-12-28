@@ -5,7 +5,6 @@ import {
   type FurnishingProduct,
   hasUnmeasuredPart,
   type PieceBox,
-  type SavedFurnishing,
   type SavedProduct,
   type SavedRoom
 } from '@/domain/index.ts'
@@ -13,6 +12,7 @@ import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
 import { ConflictList } from './-conflict-list.tsx'
 import { floorAreaLabelOf } from './-floor-area.ts'
+import { FurnishingList, type FurnishingRow, StillOpen } from './-furnishing-list.tsx'
 
 interface ProductListProps {
   /** At least one. */
@@ -75,21 +75,33 @@ const finishLinesOf = (room: SavedRoom): string[] => {
 
 interface RoomDetailsProps {
   readonly room: SavedRoom
-  /** The one shown; without it the Room is shown empty. */
-  readonly furnishing: SavedFurnishing | undefined
-  /** The boxes of the Furnishing's Pieces. */
+  /** The Room's; none for a Room without a Furnishing. */
+  readonly rows: FurnishingRow[]
+  /** The boxes of the Pieces of the Furnishing shown; none while the Room is shown empty. */
   readonly boxes: PieceBox<SavedProduct>[]
-  /** The Furnishing's. */
+  /** Those of the Furnishing shown. */
   readonly products: FurnishingProduct<SavedProduct>[]
 }
 
 /** What the right sidebar holds beside a Room, the same in 3D and on its Plan. */
-export const RoomDetails = ({ room, furnishing, boxes, products }: RoomDetailsProps) => (
+export const RoomDetails = ({ room, rows, boxes, products }: RoomDetailsProps) => (
   <>
-    <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
-      {(furnishing ?? room).name}
+    <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-between border-b px-4 text-sm font-semibold">
+      {rows.length > 0 ? (
+        <>
+          {m.furnishings()}
+          <StillOpen rows={rows} />
+        </>
+      ) : (
+        room.name
+      )}
     </SidebarHeader>
     <SidebarContent>
+      {rows.length > 0 && (
+        <SidebarGroup>
+          <FurnishingList rows={rows} />
+        </SidebarGroup>
+      )}
       {boxes.some(({ conflicts }) => conflicts.length > 0) && (
         <SidebarGroup>
           <ConflictList boxes={boxes} />
@@ -102,8 +114,8 @@ export const RoomDetails = ({ room, furnishing, boxes, products }: RoomDetailsPr
       )}
       <SidebarGroup>
         <div className="flex flex-col gap-1 px-2 py-1 text-sm">
-          {/* Shown empty, the Room's Name heads the sidebar. */}
-          {furnishing && <p className="font-semibold">{room.name}</p>}
+          {/* Without a Furnishing, the Room's Name heads the sidebar. */}
+          {rows.length > 0 && <p className="font-semibold">{room.name}</p>}
           <p className="tabular-nums">{floorAreaLabelOf(room)}</p>
           {finishLinesOf(room).map(line => (
             <p key={line}>{line}</p>

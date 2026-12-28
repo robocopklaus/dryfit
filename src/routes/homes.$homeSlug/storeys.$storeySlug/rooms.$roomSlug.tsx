@@ -1,14 +1,12 @@
-import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
+import { createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { buttonVariants } from '@/components/ui/button.tsx'
-import { boxesOf, distancesOf, productsOf, type SavedFurnishing, surfacesOf } from '@/domain/index.ts'
-import { m } from '@/paraglide/messages.js'
+import { boxesOf, distancesOf, productsOf, surfacesOf } from '@/domain/index.ts'
+import { FurnishingLine, furnishingRowsOf } from './-furnishing-list.tsx'
 import { PlanView } from './-plan-view.tsx'
 import { RoomDetails } from './-room-details.tsx'
 import { ViewSwitch } from './-view-switch.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
-import { SwitchTrack } from '../-switch-track.tsx'
 import { Pieces } from '../-pieces.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
@@ -23,38 +21,9 @@ const searchSchema = z.object({
   piece: z.string().optional()
 })
 
-interface FurnishingSwitchProps {
-  /** At least one. */
-  readonly furnishings: SavedFurnishing[]
-}
-
 /**
- * Links to the Room empty and to each of its Furnishings, the one shown marked as the current page, keeping `view` but
- * not `piece`, as the number names another Piece in another Furnishing.
- */
-const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
-  <SwitchTrack label={m.furnishing()}>
-    {[{ slug: undefined, label: m.empty() }, ...furnishings.map(({ slug, name }) => ({ slug, label: name }))].map(
-      ({ slug, label }) => (
-        <Link
-          key={slug ?? ''}
-          from={Route.fullPath}
-          to="."
-          search={({ piece: _piece, ...previous }) => ({ ...previous, furnishing: slug })}
-          // Current beside a `piece` too, which it does not carry, but not beside a `furnishing` it leaves out.
-          activeOptions={{ explicitUndefined: true }}
-          className={buttonVariants({ variant: 'switch', size: 'sm' })}
-        >
-          {label}
-        </Link>
-      )
-    )}
-  </SwitchTrack>
-)
-
-/**
- * The Room in 3D or as its Plan, and empty or holding the Pieces of the Furnishing `furnishing` names, with a switch for
- * each choice, and beside it its details.
+ * The Room in 3D or as its Plan, and empty or holding the Pieces of the Furnishing `furnishing` names, and beside it its
+ * details, with the list of its Furnishings.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
@@ -63,6 +32,7 @@ const RoomPage = () => {
   const { view, furnishing: slug, piece } = Route.useSearch()
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
+  const rows = furnishingRowsOf(room, home.products)
   const products = furnishing ? productsOf(furnishing, home.products) : []
   // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
@@ -87,13 +57,9 @@ const RoomPage = () => {
           </SurfacesView>
         )
       }
-      switches={
-        <>
-          <ViewSwitch from={Route.fullPath} />
-          {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
-        </>
-      }
-      details={<RoomDetails room={room} furnishing={furnishing} boxes={boxes} products={products} />}
+      switches={<ViewSwitch from={Route.fullPath} />}
+      line={<FurnishingLine rows={rows} shownSlug={furnishing?.slug} />}
+      details={<RoomDetails room={room} rows={rows} boxes={boxes} products={products} />}
     />
   )
 }
@@ -104,7 +70,7 @@ export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms
   loaderDeps: ({ search: { view, furnishing, piece } }) => ({ view, furnishing, piece }),
   /**
    * Each Room mounts its page anew, so its 3D view starts framed however the last one was orbited, and on a narrow screen
-   * its details start closed; a switch of its Furnishings leaves both alone.
+   * its details start closed; another of its Furnishings leaves the view as it was.
    */
   remountDeps: ({ params }) => params,
   /**
