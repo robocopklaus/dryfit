@@ -30,15 +30,28 @@ const stripAlong = (
   transform: `rotate(${angleOf(segment)}deg) translate(${-before}px, ${across}px)`
 })
 
+interface Tick {
+  /** How far from the ruler's start it lies, in millimetres. */
+  readonly mark: number
+  readonly isLong: boolean
+}
+
+/** The ticks of a ruler of that length in millimetres: one each 100 mm, a longer one each 500 mm. */
+export const ticksOf = (length: number): Tick[] =>
+  Array.from({ length: Math.ceil(length / 100) - 1 }, (_, i) => (i + 1) * 100).map(mark => ({
+    mark,
+    isLong: mark % 500 === 0
+  }))
+
 interface TicksProps {
   readonly bounds: PlanBounds
   /** The length they measure, from its start, in millimetres. */
   readonly length: number
 }
 
-/** Ticks each 100 mm, which go where they would lie closer than 4 px on screen, and longer ones each 500 mm. */
+/** A ruler's ticks, the short ones only where they lie at least 4 px apart on screen. */
 const Ticks = ({ bounds, length }: TicksProps) => {
-  const marks = Array.from({ length: Math.ceil(length / 100) - 1 }, (_, i) => (i + 1) * 100)
+  const ticks = ticksOf(length)
   // As wide as the Plan is on screen (`-plan-view.tsx`), over its width in steps of 100 mm.
   const apart = `min(100cqw, 100cqh * ${bounds.width / bounds.height}) * ${100 / bounds.width}`
   return [false, true].map(isLong => (
@@ -51,9 +64,9 @@ const Ticks = ({ bounds, length }: TicksProps) => {
       style={{ height: isLong ? 6 : `clamp(0px, (${apart} - 4px) * 999, 4px)` }}
     >
       <path
-        d={marks
-          .filter(mark => (mark % 500 === 0) === isLong)
-          .map(mark => `M${mark} 0V1`)
+        d={ticks
+          .filter(tick => tick.isLong === isLong)
+          .map(({ mark }) => `M${mark} 0V1`)
           .join('')}
         vectorEffect="non-scaling-stroke"
         className="stroke-ruler-print stroke-1"

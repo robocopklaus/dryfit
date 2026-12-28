@@ -7,6 +7,7 @@ import { UnfoldingRuler } from '@/components/folding-ruler.tsx'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 import { grainUrl, laidTextureOf, matTextureOf } from './-laid-texture.ts'
+import { useDragWithoutClick } from './-drag-without-click.ts'
 import { Loading, LoadingCount } from './-loading.tsx'
 
 interface SurfacesViewProps {
@@ -16,6 +17,8 @@ interface SurfacesViewProps {
    * alone, as the ground reaches beyond them.
    */
   readonly framed?: Surface[]
+  /** Takes a click on no Piece, whether on a surface or beside them all. */
+  readonly onClickBeside?: () => void
   /** Drawn in the surfaces' frame: millimetres, x and y as in the Footprint and z up. */
   readonly children?: ReactNode
 }
@@ -28,7 +31,7 @@ interface FlatShape {
 }
 
 /** The stylesheet's tokens the 3D views draw with, beside a Product's or a Finish's own colour, each named in kebab case there. */
-type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict'
+type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict' | 'rulerYellow' | 'rulerPrint'
 
 /**
  * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
@@ -210,7 +213,8 @@ const Orbit = ({ centre }: OrbitProps) => {
  * camera orbits the centre of the framed surfaces from a distance that fits them all into the view. It fills the whole
  * space below the page's header.
  */
-export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
+export const SurfacesView = ({ surfaces, framed = surfaces, onClickBeside, children }: SurfacesViewProps) => {
+  const dragWithoutClick = useDragWithoutClick()
   const bounds = new Box3().setFromPoints(
     framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
@@ -220,7 +224,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const distance = radius / Math.sin(halfFieldOfView)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
-    <div className="absolute inset-0 bg-backdrop">
+    <div className="absolute inset-0 bg-backdrop" {...dragWithoutClick}>
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
       <ClientOnly
         fallback={
@@ -230,19 +234,35 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
         }
       >
         {/* `flat` turns off tone mapping, which would shift the planned colours. */}
-        <Canvas flat camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
+        <Canvas
+          flat
+          camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}
+          onPointerMissed={onClickBeside}
+        >
           {/* Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}
           <ambientLight intensity={2.3} />
           <directionalLight position={[4, 10, 7]} intensity={0.95} />
           <LoadingCount>
             <group rotation-x={-Math.PI / 2} scale={0.001}>
-              {surfaces.map((surface, i) =>
-                surface.term === 'groundLevel' ? (
-                  <Ground key={i} surface={surface} />
-                ) : (
-                  <FinishedSurface key={i} surface={surface} />
-                )
-              )}
+              {/* A surface in front of a Piece, such as a chimney's, keeps the click and the pointer from it. */}
+              <group
+                onClick={
+                  onClickBeside &&
+                  (event => {
+                    event.stopPropagation()
+                    onClickBeside()
+                  })
+                }
+                onPointerOver={onClickBeside && (event => event.stopPropagation())}
+              >
+                {surfaces.map((surface, i) =>
+                  surface.term === 'groundLevel' ? (
+                    <Ground key={i} surface={surface} />
+                  ) : (
+                    <FinishedSurface key={i} surface={surface} />
+                  )
+                )}
+              </group>
               {children}
             </group>
           </LoadingCount>

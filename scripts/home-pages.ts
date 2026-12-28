@@ -5,7 +5,7 @@ export interface Page {
    * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
    * ` empty` when a Home's or Storey's page leaves out its Rooms' Chosen Furnishings, and ` with ` and a Furnishing's
    * name at the end when a Room's page shows that Furnishing, then ` piece ` and a Piece's number when that Piece is
-   * picked on its Plan.
+   * picked.
    */
   name: string
   path: string
@@ -16,7 +16,7 @@ export interface Page {
  *
  * The Home's page comes first, then, when one of its Rooms has a Chosen Furnishing, the same empty. Then come each
  * Storey's page in 3D, with its Plan and, when one of its Rooms has a Chosen Furnishing, both empty, followed by its
- * Rooms', each in 3D and with its Plan, both empty and then with each of its Furnishings, followed by the Plan with that
+ * Rooms', each in 3D and with its Plan, both empty and then with each of its Furnishings, followed by both with that
  * one's last Piece picked.
  */
 export const pagesOf = (home: WholeHome): Page[] => {
@@ -49,10 +49,16 @@ export const pagesOf = (home: WholeHome): Page[] => {
         )
         const last = furnishing.pieces.length
         if (last > 0)
-          pages.push({
-            name: `${room.name} plan with ${furnishing.name} piece ${last}`,
-            path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
-          })
+          pages.push(
+            {
+              name: `${room.name} with ${furnishing.name} piece ${last}`,
+              path: `${roomPath}?furnishing=${furnishingSlug}&piece=${last}`
+            },
+            {
+              name: `${room.name} plan with ${furnishing.name} piece ${last}`,
+              path: `${roomPath}?view=plan&furnishing=${furnishingSlug}&piece=${last}`
+            }
+          )
       }
     }
   }

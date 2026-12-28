@@ -10,8 +10,8 @@ interface ViewSwitchProps {
 
 /**
  * Links between a Storey or Room in 3D and its Plan, the one shown marked as the current page, each keeping the page's
- * other search params but `piece`, which only a Room's Plan has. A `view` the page ignores never reaches it: the router
- * redirects to the URL without it.
+ * other search params, such as the Piece picked. A `view` the page ignores never reaches it: the router redirects to the
+ * URL without it.
  */
 export const ViewSwitch = ({ from }: ViewSwitchProps) => (
   <SwitchTrack label={m.view()}>
@@ -23,11 +23,8 @@ export const ViewSwitch = ({ from }: ViewSwitchProps) => (
         key={label}
         from={from}
         to="."
-        search={previous => {
-          const { piece: _piece, ...kept } = { piece: undefined, ...previous }
-          return { ...kept, view }
-        }}
-        // Current beside a `piece` too, which it does not carry, but not beside a `view` it leaves out.
+        search={previous => ({ ...previous, view })}
+        // Not current beside a `view` it leaves out.
         activeOptions={{ explicitUndefined: true }}
         className={buttonVariants({ variant: 'switch', size: 'sm' })}
       >

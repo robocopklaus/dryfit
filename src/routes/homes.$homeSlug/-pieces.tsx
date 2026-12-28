@@ -1,7 +1,7 @@
-import { Edges } from '@react-three/drei'
+import { Edges, useCursor } from '@react-three/drei'
 import { useLoader } from '@react-three/fiber'
-import { Suspense, useMemo } from 'react'
-import { Box3, Shape, Vector2 } from 'three'
+import { Fragment, type ReactNode, Suspense, useMemo, useState } from 'react'
+import { Box3, DoubleSide, Mesh, MeshStandardMaterial, Shape, Vector2 } from 'three'
 import { DRACO_GLTF_CONFIG, DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { PieceBox, SavedProduct } from '@/domain/index.ts'
@@ -12,24 +12,31 @@ import { FlatMesh, tokenColour } from './-surfaces-view.tsx'
 interface PieceBoxMeshProps {
   readonly box: PieceBox
   readonly isFitting: boolean
+  readonly isPicked?: boolean
   /** Whether its faces show, or only its edges, as around a model. */
   readonly isFilled: boolean
 }
 
 /**
  * A Piece's box, raised from its corners seen from above, or what the Ceiling leaves of it for a Product cut to it, in
- * its Product's colour, one that does not fit glowing and edged in the colour of a conflict.
+ * its Product's colour, one that does not fit glowing and edged in the colour of a conflict. The one picked does
+ * not glow, as that would tint its yellow, so its edges alone tell that it does not fit.
  */
-const PieceBoxMesh = ({ box: { product, corners, bottom, top, cutFaces }, isFitting, isFilled }: PieceBoxMeshProps) => {
+const PieceBoxMesh = ({
+  box: { product, corners, bottom, top, cutFaces },
+  isFitting,
+  isPicked = false,
+  isFilled
+}: PieceBoxMeshProps) => {
   const conflictColour = tokenColour('conflict')
   const look = (
     <>
       {/* Pushed back as the surfaces are, so the edges on top of it do not flicker. */}
       <meshStandardMaterial
         visible={isFilled}
-        color={product.colour ?? tokenColour('neutral')}
+        color={isPicked ? tokenColour('rulerYellow') : (product.colour ?? tokenColour('neutral'))}
         emissive={conflictColour}
-        emissiveIntensity={isFitting ? 0 : 0.5}
+        emissiveIntensity={isFitting || isPicked ? 0 : 0.5}
         polygonOffset
         polygonOffsetFactor={1}
         polygonOffsetUnits={1}
@@ -63,6 +70,7 @@ interface PieceModelProps {
   /** Where the model loads from. */
   readonly url: string
   readonly box: PieceBox
+  readonly isPicked: boolean
 }
 
 /**
@@ -70,7 +78,7 @@ interface PieceModelProps {
  * its bottom on the box's bottom, glTF's y up and its front, towards +z, away from the Piece's edge, so its +x, on its
  * right seen from the front, runs along the box's back towards the edge's first corner.
  */
-const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
+const PieceModel = ({ url, box: { corners, bottom }, isPicked }: PieceModelProps) => {
   // Without meshopt, which no model we know needs.
   const { scene } = useLoader(GLTFLoader, url, loader => loader.setDRACOLoader(dracoLoader))
   // A copy for each Piece, as an object stands in one place only, and several Pieces may be the same Product, with the
@@ -78,9 +86,16 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   // the copy stands anywhere: three measures them in the world, which would add where it stands once it does.
   const [model, offset] = useMemo(() => {
     const copy = scene.clone()
+    if (isPicked) {
+      // From both sides, as a model may show the back of a face.
+      const yellow = new MeshStandardMaterial({ color: tokenColour('rulerYellow'), side: DoubleSide })
+      copy.traverse(part => {
+        if (part instanceof Mesh) part.material = yellow
+      })
+    }
     const { min, max } = new Box3().setFromObject(copy)
     return [copy, [-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2] satisfies Point3] as const
-  }, [scene])
+  }, [scene, isPicked])
   const [[nearX, nearY] = [0, 0], [farX, farY] = [0, 0]] = corners
   const centre = [0, 1].map(axis => corners.reduce((sum, corner) => sum + (corner[axis] ?? 0), 0) / corners.length)
   return (
@@ -97,28 +112,65 @@ const PieceModel = ({ url, box: { corners, bottom } }: PieceModelProps) => {
   )
 }
 
+interface ClickableProps {
+  readonly onClick: () => void
+  readonly children: ReactNode
+}
+
+/** Takes a click on what it draws, and changes the pointer over it, where nothing nearer to the camera takes them. */
+const Clickable = ({ onClick, children }: ClickableProps) => {
+  const [isHovered, setIsHovered] = useState(false)
+  useCursor(isHovered)
+  return (
+    <group
+      onClick={event => {
+        event.stopPropagation()
+        onClick()
+      }}
+      onPointerOver={event => {
+        event.stopPropagation()
+        setIsHovered(true)
+      }}
+      onPointerOut={() => setIsHovered(false)}
+    >
+      {children}
+    </group>
+  )
+}
+
 interface PiecesProps {
   /** The slug of the Home whose Products the Pieces are. */
   readonly homeSlug: string
   readonly boxes: PieceBox<SavedProduct>[]
+  /** The one of the boxes whose Piece is picked. */
+  readonly picked?: PieceBox | undefined
+  /** Takes a click on a Piece; without it a Piece takes none. */
+  readonly onClick?: (box: PieceBox) => void
 }
 
 /**
  * Each Piece as its Product's model, its box showing while the model loads, or as its box for a Product without one.
- * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges.
+ * One that does not fit is marked in the colour of a conflict: its box glows, and a model's box shows its edges. The one
+ * picked is in the ruler's yellow, with the edges of one that does not fit.
  */
-export const Pieces = ({ homeSlug, boxes }: PiecesProps) => {
+export const Pieces = ({ homeSlug, boxes, picked, onClick }: PiecesProps) => {
   return boxes.map((box, i) => {
     const isFitting = box.conflicts.length === 0
-    const filledBox = <PieceBoxMesh key={i} box={box} isFitting={isFitting} isFilled />
-    if (!box.product.hasModel) return filledBox
+    const isPicked = box === picked
+    const filledBox = <PieceBoxMesh box={box} isFitting={isFitting} isPicked={isPicked} isFilled />
+    const drawn = box.product.hasModel ? (
+      <Suspense fallback={<Loading>{filledBox}</Loading>}>
+        <PieceModel url={`/homes/${homeSlug}/products/${box.product.slug}/model`} box={box} isPicked={isPicked} />
+      </Suspense>
+    ) : (
+      filledBox
+    )
     return (
-      <group key={i}>
-        <Suspense fallback={<Loading>{filledBox}</Loading>}>
-          <PieceModel url={`/homes/${homeSlug}/products/${box.product.slug}/model`} box={box} />
-        </Suspense>
-        {!isFitting && <PieceBoxMesh box={box} isFitting={false} isFilled={false} />}
-      </group>
+      <Fragment key={i}>
+        {onClick ? <Clickable onClick={() => onClick(box)}>{drawn}</Clickable> : drawn}
+        {/* It takes no click, as its faces do not show. */}
+        {box.product.hasModel && !isFitting && <PieceBoxMesh box={box} isFitting={false} isFilled={false} />}
+      </Fragment>
     )
   })
 }
