@@ -3,6 +3,7 @@ import type { Distance, PieceBox } from '@/domain/index.ts'
 import { cn } from 'cn'
 import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 import { readingOf } from './-reading-angle.ts'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
@@ -75,8 +76,12 @@ const groundStyles = {
   'mat-inside': 'rounded-sm bg-mat-inside'
 }
 
+/** Formats metres to the centimetre in the page's locale. */
+export const newMetreFormat = (): Intl.NumberFormat =>
+  new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 /** A segment's length in metres, after ≈ where it is Unmeasured. */
-const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured: boolean): string => {
+export const lengthText = (segment: Segment, metreFormat: Intl.NumberFormat, isUnmeasured: boolean): string => {
   const size = metreFormat.format(segmentLength(segment) / 1000)
   return isUnmeasured ? m.unmeasuredSize({ size }) : size
 }

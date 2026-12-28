@@ -1,7 +1,7 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas, useLoader, useThree } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
-import { type ComponentRef, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
+import { type ComponentRef, type DOMAttributes, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
 import { Box3, ImageLoader, Matrix4, Path, Shape, type Texture, Vector2, Vector3, type Vector3Tuple } from 'three'
 import { UnfoldingRuler } from '@/components/folding-ruler.tsx'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
@@ -16,6 +16,8 @@ interface SurfacesViewProps {
    * alone, as the ground reaches beyond them.
    */
   readonly framed?: Surface[]
+  /** Takes a click on no Piece, whether on a surface or beside them all. */
+  readonly onClickBeside?: () => void
   /** Drawn in the surfaces' frame: millimetres, x and y as in the Footprint and z up. */
   readonly children?: ReactNode
 }
@@ -28,7 +30,7 @@ interface FlatShape {
 }
 
 /** The stylesheet's tokens the 3D views draw with, beside a Product's or a Finish's own colour, each named in kebab case there. */
-type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict'
+type ColourToken = Surface['term'] | 'groundLevelLines' | 'edge' | 'neutral' | 'conflict' | 'rulerYellow' | 'rulerPrint'
 
 /**
  * A colour token's value in the stylesheet, read as a 3D view draws, so changing it there changes the view. It reads the
@@ -204,13 +206,40 @@ const Orbit = ({ centre }: OrbitProps) => {
   return <OrbitControls ref={controls} target={centre} makeDefault />
 }
 
+/** How far the pointer may move on screen between press and release, in pixels, for a click: a finger never holds still. */
+const clickReach = 5
+
+/**
+ * Keeps the click the browser sends after a drag from what the 3D view draws, also where the drag ends at its start:
+ * handlers for the element around the view.
+ */
+const useDragWithoutClick = (): Pick<
+  DOMAttributes<HTMLElement>,
+  'onPointerDownCapture' | 'onPointerMoveCapture' | 'onClickCapture'
+> => {
+  const press = useRef({ x: 0, y: 0, isDrag: false })
+  return {
+    onPointerDownCapture: ({ clientX, clientY }) => {
+      press.current = { x: clientX, y: clientY, isDrag: false }
+    },
+    onPointerMoveCapture: ({ clientX, clientY }) => {
+      const { x, y } = press.current
+      if (Math.hypot(clientX - x, clientY - y) > clickReach) press.current.isDrag = true
+    },
+    onClickCapture: event => {
+      if (press.current.isDrag) event.stopPropagation()
+    }
+  }
+}
+
 /**
  * Surfaces in 3D, such as a Room's or all of a Storey's or a Home's, each drawn from the inside of its Room only, so the
  * Walls and the Ceilings facing the camera drop away. Millimetres become metres and the z axis three's up axis; the
  * camera orbits the centre of the framed surfaces from a distance that fits them all into the view. It fills the whole
  * space below the page's header.
  */
-export const SurfacesView = ({ surfaces, framed = surfaces, children }: SurfacesViewProps) => {
+export const SurfacesView = ({ surfaces, framed = surfaces, onClickBeside, children }: SurfacesViewProps) => {
+  const dragWithoutClick = useDragWithoutClick()
   const bounds = new Box3().setFromPoints(
     framed.flatMap(({ corners }) => corners.map(corner => new Vector3(...corner)))
   )
@@ -220,7 +249,7 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
   const distance = radius / Math.sin(halfFieldOfView)
   const camera = centre.clone().add(new Vector3(0.6, 0.8, 1).normalize().multiplyScalar(distance))
   return (
-    <div className="absolute inset-0 bg-backdrop">
+    <div className="absolute inset-0 bg-backdrop" {...dragWithoutClick}>
       {/* `openChrome` in `scripts/chrome.ts` waits for the view as long as it is busy. */}
       <ClientOnly
         fallback={
@@ -230,19 +259,35 @@ export const SurfacesView = ({ surfaces, framed = surfaces, children }: Surfaces
         }
       >
         {/* `flat` turns off tone mapping, which would shift the planned colours. */}
-        <Canvas flat camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}>
+        <Canvas
+          flat
+          camera={{ position: camera, fov: fieldOfView, near: 0.01, far: 1000 }}
+          onPointerMissed={onClickBeside}
+        >
           {/* Mostly ambient, so a surface facing down, such as a Ceiling, shows close to its own colour too. */}
           <ambientLight intensity={2.3} />
           <directionalLight position={[4, 10, 7]} intensity={0.95} />
           <LoadingCount>
             <group rotation-x={-Math.PI / 2} scale={0.001}>
-              {surfaces.map((surface, i) =>
-                surface.term === 'groundLevel' ? (
-                  <Ground key={i} surface={surface} />
-                ) : (
-                  <FinishedSurface key={i} surface={surface} />
-                )
-              )}
+              {/* A surface in front of a Piece, such as a chimney's, keeps the click and the pointer from it. */}
+              <group
+                onClick={
+                  onClickBeside &&
+                  (event => {
+                    event.stopPropagation()
+                    onClickBeside()
+                  })
+                }
+                onPointerOver={onClickBeside && (event => event.stopPropagation())}
+              >
+                {surfaces.map((surface, i) =>
+                  surface.term === 'groundLevel' ? (
+                    <Ground key={i} surface={surface} />
+                  ) : (
+                    <FinishedSurface key={i} surface={surface} />
+                  )
+                )}
+              </group>
               {children}
             </group>
           </LoadingCount>

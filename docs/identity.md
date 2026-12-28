@@ -38,7 +38,7 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 
 - **Only the surroundings follow the theme.** The ruler, the yellow and the barrier tape keep their colours in the dark one, as the model in 3D does.
 - **Text on the mat is white**, `#f1f3f4` in the left sidebar, and so is what a **Plan** draws on it, its **Fixtures** included. Yellow on the light mat is too weak for text, so there it is only ever a surface.
-- **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; around a **Piece** hanging above the **Floor** the tape has gaps, as its outline is dashed. In 3D the **Piece** glows red. The red numbers on a real folding ruler belong in pictures, such as the README's.
+- **Red means one thing**: what does not fit. On a **Plan** and in a list it is striped red and white, so it reads without its colour, which is as dark as the mat; around a **Piece** hanging above the **Floor** the tape has gaps, as its outline is dashed. In 3D the **Piece** glows red and has red edges; the one picked is yellow and keeps only its red edges. The red numbers on a real folding ruler belong in pictures, such as the README's.
 - **3D views keep their colours.** Their background stays neutral, white or `#0a0a0a` in the dark theme, as a green one would tint **Finishes** and **Products** to the eye. The ground around a **Home** is the mat, in its light colours in both themes, as it is part of the model.
 
 ## Type
@@ -53,7 +53,7 @@ Barlow, from `@fontsource/barlow`, whose letters come from road signs and number
 - **Its ticks measure**: one each 100 mm from the start of the **Wall** or the **Stretch**, a longer one each 500 mm. The 100 mm ones go where they would lie closer than 4 px.
 - **A Distance is a length of yellow ruler** between the **Piece** and what is nearest to it, with the same ticks.
 - **A Storey's Plan has the mat but no ruler**: neighbouring **Rooms** touch or lie a wall's thickness apart, so their rulers would overlap. Its lines stay plain.
-- **In 3D there is none**, as a **Wall** there shows its **Finish**.
+- **In 3D only a Distance has one**, on a **Room**'s page, as a **Wall** there shows its **Finish**. It lies on the **Floor**, 120 mm broad and with all its ticks, also for a **Piece** that hangs, and is drawn over whatever stands there. Its length faces the person and keeps its size on screen, so it can be read from afar.
 
 Its figures are a house where there are no **Homes**, a stair where a **Home** has no **Storeys**, a room with an open door where there are no **Rooms**, and a tangle for a page not found.
 

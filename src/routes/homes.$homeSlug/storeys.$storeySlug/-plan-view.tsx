@@ -15,11 +15,10 @@ import {
 } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { getLocale } from '@/paraglide/runtime.js'
 import { floorAreaLabelOf } from './-floor-area.ts'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PieceLinks } from './-piece-links.tsx'
-import { DistanceLength, ProductName, placedAt } from './-plan-label.tsx'
+import { DistanceLength, newMetreFormat, ProductName, placedAt } from './-plan-label.tsx'
 import { RoomLengths } from './-plan-lengths.tsx'
 import { MatLines, PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
 import { BarrierTape, DistanceRuler, WallRulers } from './-plan-ruler.tsx'
@@ -87,7 +86,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const height = top - Math.min(...ys)
   const bounds = { left, top, width, height }
   const viewBox = `${left} ${-top} ${width} ${height}`
-  const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const metreFormat = newMetreFormat()
   const floorAreas = rooms.map(floorAreaLabelOf)
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
   return (
