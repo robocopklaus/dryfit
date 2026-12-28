@@ -8,6 +8,7 @@ import {
   hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
   leavesFromAbove,
+  numberedPiecesOf,
   type PieceBox,
   type SavedRoom,
   type Storey,
@@ -17,10 +18,10 @@ import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { floorAreaLabelOf } from './-floor-area.ts'
 import { OpeningSymbol } from './-opening-symbol.tsx'
-import { PieceLinks } from './-piece-links.tsx'
-import { DistanceLength, newMetreFormat, ProductName, placedAt } from './-plan-label.tsx'
+import { DistanceLength, newMetreFormat, PieceName, placedAt } from './-plan-label.tsx'
 import { RoomLengths } from './-plan-lengths.tsx'
 import { MatLines, PlanLine, PlanOutline, svgPoint } from './-plan-line.tsx'
+import { PlanPieceLinks } from './-plan-piece-links.tsx'
 import { BarrierTape, DistanceRuler, WallRulers } from './-plan-ruler.tsx'
 
 /** A chimney or a column: solid from the Floor to the Ceiling, so the Plan cuts it as it does a Wall. */
@@ -87,8 +88,9 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const bounds = { left, top, width, height }
   const viewBox = `${left} ${-top} ${width} ${height}`
   const metreFormat = newMetreFormat()
+  const numbered = roomAlone && boxes ? numberedPiecesOf(boxes) : []
   const floorAreas = rooms.map(floorAreaLabelOf)
-  const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
+  const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden bg-mat p-4 text-foreground on-mat">
       {/* The Room's Plan keeps 48 px of the mat around the Room, this padding and gap included: as wide as a ruler and the
@@ -155,7 +157,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             )}
           </svg>
           {roomAlone && boxes && (
-            <PieceLinks viewBox={viewBox} footprint={roomAlone.footprint} boxes={boxes} picked={picked} />
+            <PlanPieceLinks viewBox={viewBox} footprint={roomAlone.footprint} boxes={boxes} picked={picked} />
           )}
           {rooms.map(room => (
             <RoomLengths
@@ -167,7 +169,15 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             />
           ))}
           {roomAlone
-            ? boxes?.map((box, i) => <ProductName key={i} bounds={bounds} box={box} isPicked={box === picked} />)
+            ? boxes?.map(box => (
+                <PieceName
+                  key={box.piece}
+                  bounds={bounds}
+                  box={box}
+                  isPicked={box === picked}
+                  isNumbered={numbered.includes(box.piece)}
+                />
+              ))
             : rooms.map((room, i) => (
                 <div
                   key={room.id}
@@ -196,8 +206,8 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
         </div>
       </div>
       {(roomAlone || hasLegend) && (
-        // On a patch above the mat's lines.
-        <p className="z-10 flex flex-wrap justify-center gap-x-4 self-center rounded-sm bg-mat text-center text-xs text-muted-foreground">
+        // Each on a patch above the mat's lines, which a hidden one leaves alone.
+        <p className="z-10 -mx-2 flex flex-wrap justify-center self-center text-center text-xs text-muted-foreground *:bg-mat *:px-2">
           {/* Here, not in the Room's middle, clear of its Pieces. */}
           {roomAlone && <span className="tabular-nums">{floorAreas[0]}</span>}
           {roomAlone?.floorFinish?.description !== undefined && (
@@ -205,7 +215,16 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           )}
           {hasLegend && <span>{m.unmeasuredLegend()}</span>}
           {/* Nothing on a touch screen tells that a Piece can be picked. */}
-          {roomAlone && boxes && boxes.length > 0 && !picked && <span>{m.pickPiece()}</span>}
+          {roomAlone && boxes && boxes.length > 0 && (
+            // Keeps its place once one is, so the Plan does not move.
+            <span className={cn('relative', picked && 'invisible')}>
+              {m.pickPiece()}
+              {!hasLegend && distances.some(({ isUnmeasured }) => isUnmeasured) && (
+                // In that place, as a Distance alone may read ≈, such as one to a Beam.
+                <span className="visible absolute left-0 bg-mat px-2">{m.unmeasuredLegend()}</span>
+              )}
+            </span>
+          )}
         </p>
       )}
     </div>

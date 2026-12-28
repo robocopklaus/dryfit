@@ -4,7 +4,13 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
 import { sampleHomeWith } from '../../../scripts/sample-home-with.ts'
-import { readingCorner, sampleProducts, sideboards, sideTables } from '../../../scripts/sample-furnishings.ts'
+import {
+  readingCorner,
+  sampleProducts,
+  sideboards,
+  sideTables,
+  tightPantry
+} from '../../../scripts/sample-furnishings.ts'
 import {
   type Furnishing,
   furnishingSchema,
@@ -209,16 +215,20 @@ const sampleProduct = (name: string): Product => {
 
 test("a Furnishing's Products are listed in the order they first appear among its Pieces, each once", () => {
   assert.deepEqual(productsOf(readingCorner, sampleProducts), [
-    { product: sampleProduct('Sideboard'), count: 1 },
-    { product: sampleProduct('Armchair'), count: 1 },
-    { product: sampleProduct('Side table'), count: 1 }
+    { product: sampleProduct('Sideboard'), pieces: [0] },
+    { product: sampleProduct('Armchair'), pieces: [1] },
+    { product: sampleProduct('Side table'), pieces: [2] }
   ])
 })
 
-test('a Product that several Pieces of a Furnishing are is listed once, with how many they are', () => {
+test('a Product that several Pieces of a Furnishing are is listed once, with each of them, also where another lies between', () => {
   assert.deepEqual(productsOf(sideTables, sampleProducts), [
-    { product: sampleProduct('Side table'), count: 2 },
-    { product: sampleProduct('Shelf'), count: 1 }
+    { product: sampleProduct('Side table'), pieces: [0, 1] },
+    { product: sampleProduct('Shelf'), pieces: [2] }
+  ])
+  assert.deepEqual(productsOf(tightPantry, sampleProducts), [
+    { product: sampleProduct('Tall cabinet'), pieces: [0, 2] },
+    { product: sampleProduct('Side table'), pieces: [1] }
   ])
 })
 

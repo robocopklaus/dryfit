@@ -43,26 +43,26 @@ export const chosenFurnishingOf = <TFurnishing extends Furnishing>({
 }: RoomFurnishings<TFurnishing>): TFurnishing | undefined =>
   chosenFurnishing === undefined ? undefined : furnishings.find(({ name }) => slugOf(name) === slugOf(chosenFurnishing))
 
-/** A Product of a Furnishing, with how many of its Pieces are it. */
+/** A Product of a Furnishing, with which of its Pieces are it, by their indices, at least one. */
 export interface FurnishingProduct<TProduct extends Product = Product> {
   product: TProduct
-  count: number
+  pieces: number[]
 }
 
 /**
  * Each Product the Furnishing's Pieces are, once, in the order it first appears among them. A Piece naming no Product,
- * which its Home's schema rejects, counts for none.
+ * which its Home's schema rejects, belongs to none.
  */
 export const productsOf = <TProduct extends Product>(
   { pieces }: Furnishing,
   products: TProduct[]
 ): FurnishingProduct<TProduct>[] => {
-  const counts = new Map<TProduct, number>()
-  for (const piece of pieces) {
+  const byProduct = new Map<TProduct, number[]>()
+  for (const [i, piece] of pieces.entries()) {
     const product = productNamed(products, piece.product)
-    if (product) counts.set(product, (counts.get(product) ?? 0) + 1)
+    if (product) byProduct.set(product, [...(byProduct.get(product) ?? []), i])
   }
-  return [...counts].map(([product, count]) => ({ product, count }))
+  return [...byProduct].map(([product, itsPieces]) => ({ product, pieces: itsPieces }))
 }
 
 /** A box in place that names its Piece. */
@@ -275,3 +275,17 @@ export const boxesOf = <TProduct extends Product>(
 /** How many conflicts the Pieces of the Furnishing have in its Room, all together: 0 when each fits. */
 export const conflictCountOf = (room: RoomGeometry, furnishing: Furnishing, products: Product[]): number =>
   boxesOf(room, furnishing, products).flatMap(({ conflicts }) => conflicts).length
+
+/**
+ * The Pieces, by their indices, that a page tells by their number too, as a Name alone leaves open which one is meant:
+ * those whose Product has several Pieces in the Furnishing, and those a conflict of another names. It takes the boxes of
+ * all the Furnishing's Pieces.
+ */
+export const numberedPiecesOf = (boxes: PieceBox[]): number[] => {
+  const named = boxes.flatMap(({ conflicts }) =>
+    conflicts.flatMap(conflict => ('piece' in conflict ? conflict.piece : []))
+  )
+  return boxes
+    .filter(box => named.includes(box.piece) || boxes.some(other => other !== box && other.product === box.product))
+    .map(({ piece }) => piece)
+}

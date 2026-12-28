@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+import { cn } from 'cn'
 import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sidebar.tsx'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
@@ -13,19 +15,23 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { ConflictList } from './-conflict-list.tsx'
 import { floorAreaLabelOf } from './-floor-area.ts'
 import { FurnishingList, type FurnishingRow, StillOpen } from './-furnishing-list.tsx'
+import { listedPieceLinkStyle, PieceLink } from './-piece-link.tsx'
+import { numberedPieceOf, pieceNumberOf, productSizeOf } from './-piece-text.ts'
 
 interface ProductListProps {
   /** At least one. */
   readonly products: FurnishingProduct<SavedProduct>[]
+  /** The box of the Piece picked. */
+  readonly picked: PieceBox | undefined
 }
 
 /**
  * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
- * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres.
+ * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres. With
+ * several Pieces, the number of each is its link.
  */
-const ProductList = ({ products }: ProductListProps) => {
-  // Without a separator in a number of four digits, as a size in millimetres is written.
-  const numberFormat = new Intl.NumberFormat(getLocale(), { useGrouping: 'min2' })
+const ProductList = ({ products, picked }: ProductListProps) => {
+  const numberFormat = new Intl.NumberFormat(getLocale())
   return (
     <Table className="text-xs">
       <TableCaption className="mt-0 mb-2 caption-top text-left">{m.products()}</TableCaption>
@@ -36,24 +42,51 @@ const ProductList = ({ products }: ProductListProps) => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {products.map(({ product: { id, name, brand, width, depth, height }, count }) => (
-          <TableRow key={id}>
-            <TableCell className="align-top whitespace-normal">
-              {count > 1 && (
-                <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(count) })} </span>
-              )}
-              {name}
-              {brand !== undefined && <div className="text-muted-foreground">{brand}</div>}
-            </TableCell>
-            <TableCell className="text-right align-top tabular-nums">
-              {m.productSize({
-                width: numberFormat.format(width),
-                depth: numberFormat.format(depth),
-                height: numberFormat.format(height)
-              })}
-            </TableCell>
-          </TableRow>
-        ))}
+        {products.map(({ product, pieces }) => {
+          const hasSeveral = pieces.length > 1
+          return (
+            <TableRow key={product.id}>
+              <TableCell className="align-top whitespace-normal">
+                {hasSeveral && (
+                  <>
+                    <span className="text-muted-foreground">
+                      {m.pieceCount({ count: numberFormat.format(pieces.length) })}{' '}
+                    </span>
+                    {product.name}{' '}
+                  </>
+                )}
+                {/* Together on a line of their own before they break among themselves, a finger's height apart. */}
+                <span className={cn('inline-block', hasSeveral && 'leading-6')}>
+                  {pieces.map((piece, i) => (
+                    <Fragment key={piece}>
+                      {i > 0 && (
+                        <>
+                          <span aria-hidden>{'·'}</span>
+                          <wbr />
+                        </>
+                      )}
+                      <PieceLink
+                        piece={piece}
+                        isPicked={piece === picked?.piece}
+                        label={hasSeveral ? numberedPieceOf(product.name, piece) : undefined}
+                        // The yellow reaches past a Name; a number is wide enough for a finger.
+                        className={cn(
+                          listedPieceLinkStyle,
+                          'rounded-sm py-1 underline underline-offset-4',
+                          hasSeveral ? 'px-2 tabular-nums' : '-mx-1 px-1'
+                        )}
+                      >
+                        {hasSeveral ? pieceNumberOf(piece) : product.name}
+                      </PieceLink>
+                    </Fragment>
+                  ))}
+                </span>
+                {product.brand !== undefined && <div className="text-muted-foreground">{product.brand}</div>}
+              </TableCell>
+              <TableCell className="text-right align-top tabular-nums">{productSizeOf(product)}</TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )
@@ -79,12 +112,14 @@ interface RoomDetailsProps {
   readonly rows: FurnishingRow[]
   /** The boxes of the Pieces of the Furnishing shown; none while the Room is shown empty. */
   readonly boxes: PieceBox<SavedProduct>[]
+  /** The one of the boxes whose Piece is picked. */
+  readonly picked: PieceBox<SavedProduct> | undefined
   /** Those of the Furnishing shown. */
   readonly products: FurnishingProduct<SavedProduct>[]
 }
 
 /** What the right sidebar holds beside a Room, the same in 3D and on its Plan. */
-export const RoomDetails = ({ room, rows, boxes, products }: RoomDetailsProps) => (
+export const RoomDetails = ({ room, rows, boxes, picked, products }: RoomDetailsProps) => (
   <>
     <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-between border-b px-4 text-sm font-semibold">
       {rows.length > 0 ? (
@@ -102,14 +137,22 @@ export const RoomDetails = ({ room, rows, boxes, products }: RoomDetailsProps) =
           <FurnishingList rows={rows} />
         </SidebarGroup>
       )}
+      {picked && (
+        <SidebarGroup>
+          <div className="px-2 py-1 text-sm">
+            <p className="font-semibold tabular-nums">{numberedPieceOf(picked.product.name, picked.piece)}</p>
+            <p className="tabular-nums">{productSizeOf(picked.product)}</p>
+          </div>
+        </SidebarGroup>
+      )}
       {boxes.some(({ conflicts }) => conflicts.length > 0) && (
         <SidebarGroup>
-          <ConflictList boxes={boxes} />
+          <ConflictList boxes={boxes} picked={picked} />
         </SidebarGroup>
       )}
       {products.length > 0 && (
         <SidebarGroup>
-          <ProductList products={products} />
+          <ProductList products={products} picked={picked} />
         </SidebarGroup>
       )}
       <SidebarGroup>

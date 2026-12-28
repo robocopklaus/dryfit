@@ -100,14 +100,50 @@ test('serves the sample Home from a database of its own until stopped, then drop
         }
       }
     )
+    await t.test(
+      'a Room’s details link each line of what does not fit and each Product to its Piece, those of the one picked marked and unpicking it',
+      async () => {
+        const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+        const rooms = '/homes/sample-home/storeys'
+        /** The name, address and mark of each link in the part of the right sidebar. */
+        const linksIn = (part: string): Promise<unknown> =>
+          browser.evaluate(
+            `[...document.querySelectorAll('[data-slot=sidebar][data-side=right] ${part} a')].map(link => [link.ariaLabel ?? link.textContent, link.getAttribute('href'), link.ariaCurrent === 'true'])`
+          )
+        try {
+          const study = `${rooms}/attic/rooms/study?view=plan&furnishing=reading-corner`
+          await browser.open(`${url}${study}&piece=2`)
+          assert.deepEqual(await linksIn('[role=alert]'), [
+            ['Sideboard reaches above the ceiling', `${study}&piece=1`, false],
+            ['Armchair runs into column 1', study, true],
+            ['Armchair runs into Side table 3', study, true],
+            ['Side table runs into Armchair 2', `${study}&piece=3`, false]
+          ])
+          assert.deepEqual(await linksIn('table'), [
+            ['Sideboard', `${study}&piece=1`, false],
+            ['Armchair', study, true],
+            ['Side table', `${study}&piece=3`, false]
+          ])
+          const kitchen = `${rooms}/ground-floor/rooms/kitchen?furnishing=tight-pantry`
+          await browser.open(`${url}${kitchen}`)
+          assert.deepEqual(await linksIn('table'), [
+            ['Tall cabinet 1', `${kitchen}&piece=1`, false],
+            ['Tall cabinet 3', `${kitchen}&piece=3`, false],
+            ['Side table', `${kitchen}&piece=2`, false]
+          ])
+        } finally {
+          await browser.close()
+        }
+      }
+    )
     await t.test('a Plan’s labels are those that fit, with the line below it, and a 3D view has none', async () => {
       const bedroom = `${url}/homes/sample-home/storeys/attic/rooms/bedroom`
       const lengths = ['0.40', '0.80', '1.00', '1.40', '1.40', '11.5 m²', '2.20', '3.20', '3.20', '3.60', '3.60']
       const below = 'Pick a piece to see its distances'
       const labels = {
-        // On a phone's screen a Side table is too narrow for its Name.
-        1280: [...lengths, below, 'Shelf', 'Side table', 'Side table'],
-        390: [...lengths, below, 'Shelf']
+        // On a phone's screen a Side table is too narrow for its Name, so its number stands alone.
+        1280: [...lengths, below, 'Shelf', 'Side table 1', 'Side table 2'],
+        390: [...lengths, '1', '2', below, 'Shelf'].toSorted()
       }
       for (const [width, expected] of Object.entries(labels)) {
         const browser = await openChrome({ width: Number(width), height: 844 })

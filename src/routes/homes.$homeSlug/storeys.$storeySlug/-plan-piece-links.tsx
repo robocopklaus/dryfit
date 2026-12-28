@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
 import type { PieceBox } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
-import { m } from '@/paraglide/messages.js'
-import { getLocale } from '@/paraglide/runtime.js'
+import { PieceLink } from './-piece-link.tsx'
+import { numberedPieceOf } from './-piece-text.ts'
 import { svgPoint } from './-plan-line.tsx'
 
-interface PieceLinksProps {
+interface PlanPieceLinksProps {
   readonly viewBox: string
   readonly footprint: Point[]
   /** The boxes of the Furnishing's Pieces. */
@@ -19,14 +19,13 @@ interface PieceLinksProps {
  * from 1, or that unpicks the one picked. A drawing of its own, as the Plan's is an image, whose parts assistive
  * technology does not reach.
  */
-export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProps) => {
-  const numberFormat = new Intl.NumberFormat(getLocale())
+export const PlanPieceLinks = ({ viewBox, footprint, boxes, picked }: PlanPieceLinksProps) => {
   const links = boxes
     .map(box => ({
-      name: m.numberedPiece({ product: box.product.name, number: numberFormat.format(box.piece + 1) }),
+      name: numberedPieceOf(box.product.name, box.piece),
       corners: box.corners,
       area: box.product.width * box.product.depth,
-      piece: String(box.piece + 1),
+      piece: box.piece,
       isPicked: box === picked
     }))
     // The smallest on top, such as a monitor on its desk, and the picked one at the bottom, so the next click picks what
@@ -48,23 +47,13 @@ export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProp
         </Link>
       )}
       {links.map(({ name, corners, piece, isPicked }) => (
-        <Link
-          key={piece}
-          from="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
-          to="."
-          search={previous => ({ ...previous, piece: isPicked ? undefined : piece })}
-          replace
-          activeOptions={{ exact: true }}
-          aria-label={name}
-          aria-current={isPicked}
-          className="group outline-none"
-        >
+        <PieceLink key={piece} piece={piece} isPicked={isPicked} label={name} className="group outline-none">
           <polygon
             points={corners.map(svgPoint).join(' ')}
             vectorEffect="non-scaling-stroke"
             className={`fill-transparent group-focus-visible:stroke-ring group-focus-visible:stroke-3 ${isPicked ? '' : 'hover:fill-foreground/10'}`}
           />
-        </Link>
+        </PieceLink>
       ))}
     </svg>
   )

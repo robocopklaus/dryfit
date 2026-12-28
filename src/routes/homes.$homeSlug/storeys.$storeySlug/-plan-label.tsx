@@ -4,6 +4,7 @@ import { cn } from 'cn'
 import { type Point, pointAlong, type Segment, segmentLength } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { numberedPieceOf, pieceNumberOf } from './-piece-text.ts'
 import { readingOf } from './-reading-angle.ts'
 
 /** The part of the Plan the page shows, in millimetres: its top left corner, its width and its height. */
@@ -26,6 +27,12 @@ export const clippedTo = (bounds: PlanBounds, outline: Point[]): CSSProperties =
   return { clipPath: `polygon(${corners.join(', ')})` }
 }
 
+/**
+ * One line of text that hides what does not fit its width: an item too long for it wraps past an empty first one onto a
+ * second line, which is cut off.
+ */
+const fittingLine = "flex h-lh flex-wrap justify-center overflow-hidden before:h-full before:content-['']"
+
 const midwayBetween = (from: Point, to: Point): Point => pointAlong([from, to], segmentLength([from, to]) / 2)
 
 interface SegmentLabelProps {
@@ -38,9 +45,8 @@ interface SegmentLabelProps {
 }
 
 /**
- * A label midway along a segment and parallel to it. Its box is as long as the segment on screen, and a label too long
- * for it wraps past an empty first item onto a second line its box cuts off, so it shows only while it fits along its
- * segment.
+ * A label midway along a segment and parallel to it. Its box is as long as the segment on screen, so it shows only while
+ * it fits along its segment.
  */
 const SegmentLabel = ({ bounds, segment, distance, className, children }: SegmentLabelProps) => {
   const length = segmentLength(segment)
@@ -49,10 +55,7 @@ const SegmentLabel = ({ bounds, segment, distance, className, children }: Segmen
     <span
       // Assistive technology cannot see what a length measures, and the page lists the Products a name would tell.
       aria-hidden
-      className={cn(
-        "pointer-events-none absolute flex h-lh flex-wrap justify-center overflow-hidden text-xs before:h-full before:content-['']",
-        className
-      )}
+      className={cn(fittingLine, 'pointer-events-none absolute text-xs', className)}
       style={{
         ...placedAt(bounds, midwayBetween(...segment)),
         width: `${(length / bounds.width) * 100}%`,
@@ -121,25 +124,44 @@ export const Length = ({ bounds, segment, isOutside, linesAway, metreFormat, isU
   </SegmentLabel>
 )
 
-interface ProductNameProps {
+interface PieceNameProps {
   readonly bounds: PlanBounds
   readonly box: PieceBox
   readonly isPicked: boolean
+  /** Whether it carries its number too. */
+  readonly isNumbered: boolean
 }
 
-/** The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. */
-export const ProductName = ({ bounds, box: { corners, product }, isPicked }: ProductNameProps) => {
+/**
+ * The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. With
+ * a number behind the Name that does not fit, the number stands alone, shown only while it fits itself.
+ */
+export const PieceName = ({ bounds, box: { corners, product, piece }, isPicked, isNumbered }: PieceNameProps) => {
   const [backStart, backEnd, frontEnd, frontStart] = corners
   if (!backStart || !backEnd || !frontEnd || !frontStart) return null
+  // Dark on the yellow of the Piece picked; any other lies on a patch, as that yellow may lie beneath it.
+  const ground = isPicked ? groundStyles.ruler : groundStyles['mat-inside']
   return (
     <SegmentLabel
       bounds={bounds}
       segment={[midwayBetween(backStart, frontStart), midwayBetween(backEnd, frontEnd)]}
       distance="0px"
-      className="whitespace-nowrap"
+      className="whitespace-nowrap tabular-nums"
     >
-      {/* Dark on the yellow of the Piece picked; any other lies on a patch, as that yellow may lie beneath it. */}
-      <span className={isPicked ? groundStyles.ruler : groundStyles['mat-inside']}>{product.name}</span>
+      {isNumbered ? (
+        <>
+          {/* Shares the line with Name and number, which leave it next to no width, and has all of it once they wrap. It is
+              hidden itself, so `scripts/plan-labels.ts` finds it as the box that cuts the number off. */}
+          <span aria-hidden className={cn(fittingLine, 'grow basis-0')}>
+            <span className={ground}>{pieceNumberOf(piece)}</span>
+          </span>
+          <span className="grow-9999 text-center">
+            <span className={ground}>{numberedPieceOf(product.name, piece)}</span>
+          </span>
+        </>
+      ) : (
+        <span className={ground}>{product.name}</span>
+      )}
     </SegmentLabel>
   )
 }

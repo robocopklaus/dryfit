@@ -1,7 +1,10 @@
+import { cn } from 'cn'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import type { Conflict, Fixture, Opening, PieceBox, SavedProduct } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { listedPieceLinkStyle, PieceLink } from './-piece-link.tsx'
+import { pieceNumberOf } from './-piece-text.ts'
 
 /** The name of each kind of Fixture, as a conflict names the one a Piece or its Clearance runs into. */
 const fixtureKindNames: Record<Fixture['kind'], () => string> = {
@@ -38,7 +41,7 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
       return m[conflict.message]({
         product,
         other: conflict.product,
-        number: numberFormat.format(conflict.piece + 1)
+        number: pieceNumberOf(conflict.piece)
       })
     case 'pieceBlocksOpening':
       return m.pieceBlocksOpening({
@@ -53,19 +56,29 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
 
 interface ConflictListProps {
   readonly boxes: PieceBox<SavedProduct>[]
+  /** The one of the boxes whose Piece is picked. */
+  readonly picked: PieceBox | undefined
 }
 
 /** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into. */
-export const ConflictList = ({ boxes }: ConflictListProps) => {
+export const ConflictList = ({ boxes, picked }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
     <Alert>
       <AlertTitle>{m.doesNotFit()}</AlertTitle>
       <AlertDescription>
-        <ul>
-          {boxes.flatMap(({ product, conflicts }, i) =>
-            conflicts.map((conflict, j) => (
-              <li key={`${i}-${j}`}>{describeConflict(product.name, conflict, numberFormat)}</li>
+        <ul className="flex flex-col gap-1">
+          {boxes.flatMap(box =>
+            box.conflicts.map((conflict, i) => (
+              <li key={`${box.piece}-${i}`}>
+                <PieceLink
+                  piece={box.piece}
+                  isPicked={box === picked}
+                  className={cn(listedPieceLinkStyle, 'block rounded-md px-2 py-1 hover:bg-muted')}
+                >
+                  {describeConflict(box.product.name, conflict, numberFormat)}
+                </PieceLink>
+              </li>
             ))
           )}
         </ul>

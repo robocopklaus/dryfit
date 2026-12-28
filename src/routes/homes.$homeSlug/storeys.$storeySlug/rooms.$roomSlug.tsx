@@ -2,7 +2,7 @@ import { createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/reac
 import { z } from 'zod'
 import { boxesOf, distancesOf, type PieceBox, productsOf, surfacesOf } from '@/domain/index.ts'
 import { FloorRulers } from './-floor-rulers.tsx'
-import { FurnishingLine, furnishingRowsOf } from './-furnishing-list.tsx'
+import { DetailsLine, furnishingRowsOf } from './-furnishing-list.tsx'
 import { PlanView } from './-plan-view.tsx'
 import { RoomDetails } from './-room-details.tsx'
 import { ViewSwitch } from './-view-switch.tsx'
@@ -74,8 +74,8 @@ const RoomPage = () => {
         )
       }
       switches={<ViewSwitch from={Route.fullPath} />}
-      line={<FurnishingLine rows={rows} shownSlug={furnishing?.slug} />}
-      details={<RoomDetails room={room} rows={rows} boxes={boxes} products={products} />}
+      line={<DetailsLine rows={rows} shownSlug={furnishing?.slug} picked={picked} />}
+      details={<RoomDetails room={room} rows={rows} boxes={boxes} picked={picked} products={products} />}
     />
   )
 }
