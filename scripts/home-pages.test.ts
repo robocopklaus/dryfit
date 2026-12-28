@@ -11,8 +11,6 @@ const linesOf = (home: WholeHome): string[] => pagesOf(home).map(({ path, name }
 test('the pages of the sample Home, each Storey’s followed by its Rooms’, empty and then furnished', () => {
   assert.deepEqual(linesOf(sampleHome), [
     '/homes/sample-home Sample home',
-    '/homes/sample-home?upTo=cellar Sample home up to Cellar',
-    '/homes/sample-home?upTo=ground-floor Sample home up to Ground floor',
     '/homes/sample-home?furnished=true Sample home furnished',
     '/homes/sample-home/storeys/cellar Cellar',
     '/homes/sample-home/storeys/cellar?view=plan Cellar plan',
@@ -77,7 +75,7 @@ test('the pages of the sample Home, each Storey’s followed by its Rooms’, em
   ])
 })
 
-test('a Home without a Furnishing has no furnished page, and is cut away above each Storey but the highest, lowest first', () => {
+test('a Home without a Furnishing has no furnished page', () => {
   const home: WholeHome = {
     name: 'Bare home',
     storeys: [
@@ -89,8 +87,6 @@ test('a Home without a Furnishing has no furnished page, and is cut away above e
 
   assert.deepEqual(linesOf(home), [
     '/homes/bare-home Bare home',
-    '/homes/bare-home?upTo=ground-floor Bare home up to Ground floor',
-    '/homes/bare-home?upTo=first-floor Bare home up to First floor',
     '/homes/bare-home/storeys/attic Attic',
     '/homes/bare-home/storeys/attic?view=plan Attic plan',
     '/homes/bare-home/storeys/ground-floor Ground floor',
