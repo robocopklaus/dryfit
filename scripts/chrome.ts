@@ -16,7 +16,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
-import { dragMouse, pressKey, type WindowPoint } from './chrome-input.ts'
+import { dragMouse, pressKey, type Send, type WindowPoint } from './chrome-input.ts'
 import type { Clip } from './clip.ts'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
@@ -30,9 +30,9 @@ export interface ChromeOptions {
   /** Whether the person asks for reduced motion. */
   isReducedMotion?: boolean
   /**
-   * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits only
-   * until it has loaded, and `click` and `settle` do not work, as they wait for a frame. Chrome's own error page, such as
-   * for a 405 without a body, stays blank.
+   * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits
+   * only until it has loaded, and `click`, `drag` and `settle` do not work, as they wait for a frame. Chrome's own
+   * error page, such as for a 405 without a body, stays blank.
    */
   hasScripts?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
@@ -56,7 +56,7 @@ export interface Browser {
   click: (name: string) => Promise<void>
   /**
    * Drags with the mouse from one point of the window to another, in pixels, such as to orbit a 3D view. From a point to
-   * itself it is a click there, such as on a Piece in a 3D view, where `click` finds nothing by name. Waits as `click`
+   * itself it is a click there, such as on a 3D view's canvas, where `click` finds nothing by name. Waits as `click`
    * does, but not for a 3D view to stop gliding after a drag: its image stood still only 15 s later.
    */
   drag: (from: WindowPoint, to: WindowPoint) => Promise<void>
@@ -74,7 +74,7 @@ export interface Browser {
    * for the fonts a text is drawn in, and resolves to its result. Throws on an error, or without a result after 30 s;
    * the events a command turns on go unread.
    */
-  send: (method: string, params?: object) => Promise<unknown>
+  send: Send
   /** Saves an image of the page's window, or of a clip of it, as a PNG. Chrome refuses a clip without its `scale`. */
   screenshot: (file: string, clip?: Clip) => Promise<void>
   close: () => Promise<void>

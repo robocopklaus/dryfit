@@ -1,8 +1,8 @@
 /** What `openChrome` sends Chrome over the DevTools protocol as a person's mouse and keys. */
 import { namedKeys } from './named-keys.ts'
 
-/** Sends a command of the DevTools protocol, as `Browser.send` does. */
-type Send = (method: string, params?: object) => Promise<unknown>
+/** Sends a command of the DevTools protocol, and resolves to its result. */
+export type Send = (method: string, params?: object) => Promise<unknown>
 
 /** A point in the page's window, in pixels from its left and top edge. */
 export type WindowPoint = readonly [x: number, y: number]

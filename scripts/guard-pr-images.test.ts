@@ -108,6 +108,11 @@ test('a body file the command writes behind a variable is read from its heredoc,
 test('a body file the hook cannot read, such as one behind a variable, is refused', () => {
   assert.equal(objection('gh pr create --body-file $DIR/pr.md'), refusal('$DIR/pr.md'))
   assert.equal(objection('ls > $DIR/list.md; gh pr create --body-file /tmp/dir/pr.md'), refusal('/tmp/dir/pr.md'))
+  // Written by another program than a heredoc, its text goes unread.
+  assert.equal(
+    objection('echo "![a](/tmp/a.png)" > "$DIR/pr.md"\ngh pr create --body-file /tmp/dir/pr.md'),
+    refusal('/tmp/dir/pr.md')
+  )
   assert.equal(objection('ls > /tmp/pr.md; gh pr create --body-file /tmp/dir/pr.md'), refusal('/tmp/dir/pr.md'))
 })
 

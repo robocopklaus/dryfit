@@ -34,9 +34,13 @@ const branchAndPathOf = (url: string): string | undefined =>
     url
   )?.[1]
 
+/** The path of each file the shell command redirects output to, as it is written there. */
+const redirectsIn = (command: string): string[] =>
+  [...command.matchAll(/>\s*["']?([^\s"']+)/g)].map(([, path]) => path ?? '')
+
 /**
  * Why the command may not run, or undefined where it may. It expands no variable: a path counts as attached where it is
- * written the same way in both places, and a body file it cannot read as written by the command where that writes one of
+ * written the same way in both places. A body file it cannot read passes where a heredoc of the command writes one of
  * its name behind a variable. Each heredoc counts as text of the pull request, as it may be the body or write the body
  * file; a body from another program, such as `"$(cat body.md)"`, goes unread. It asks for the pull request's branch only
  * when the text shows an image on GitHub.
@@ -46,7 +50,13 @@ export const objectionTo = (
   read: (path: string) => string,
   branchOf: (published: PullRequestCommand) => string | undefined
 ): string | undefined => {
-  const redirected = new Set([...command.matchAll(/>\s*["']?([^\s"']+)/g)].map(([, path]) => path))
+  const redirected = new Set(redirectsIn(command))
+  const namesBehindVariables = command
+    .split('\n')
+    .filter(line => line.includes('<<'))
+    .flatMap(redirectsIn)
+    .filter(path => path.includes('$'))
+    .map(path => basename(path))
   for (const published of pullRequestCommandsIn(command).filter(({ action }) => publishingActions.has(action))) {
     const texts = [...heredocsIn(command), ...valuesOf(published, '--body', '-b')]
     for (const path of valuesOf(published, '--body-file', '-F')) {
@@ -54,7 +64,7 @@ export const objectionTo = (
       try {
         texts.push(read(path))
       } catch {
-        if ([...redirected].some(other => other.includes('$') && basename(other) === basename(path))) continue
+        if (namesBehindVariables.includes(basename(path))) continue
         return `Cannot read the body file ${path}: give its full path, without a variable.`
       }
     }
