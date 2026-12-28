@@ -110,7 +110,7 @@ const texts: Pair[] = [
   ['muted-foreground', 'background'],
   // A switch's links on its track.
   ['muted-foreground', 'muted'],
-  // A row of the Products the pointer lies on, and in the dark theme the line below a phone's view.
+  // What the pointer lies on: a row of the Products, and in the dark theme the line below a phone's view.
   ['foreground', 'muted/50 over background'],
   ['muted-foreground', 'muted/50 over background'],
   ['popover-foreground', 'popover'],
@@ -154,9 +154,9 @@ const focusRingsOnMat: Pair[] = [
 test('each translucent fill of a colour of the stylesheet is a ground whose text or focus ring has its contrast checked', () => {
   const grounds = [texts, textsOnMat, focusRings, focusRingsOnMat].flat().map(([, ground]) => ground)
   const fills = sourcesIn(import.meta.dirname).flatMap(file =>
-    [...readFileSync(file, 'utf8').matchAll(/\b(?:bg|fill)-([a-z-]+)\/\d+/g)]
-      .filter(([, token = '']) => lightTokens.has(token))
-      .map(([fill]) => fill.replace(/^(?:bg|fill)-/, ''))
+    [...readFileSync(file, 'utf8').matchAll(/\b(?:bg|fill)-(([\w-]+)\/\d+)/g)]
+      .filter(([, , token = '']) => lightTokens.has(token))
+      .map(([, fill]) => fill)
   )
   assert.deepEqual(
     [...new Set(fills)].filter(fill => !grounds.some(ground => ground.startsWith(`${fill} over `))),

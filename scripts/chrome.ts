@@ -89,7 +89,7 @@ const messageSchema = z.object({
 const evaluationSchema = z.object({
   // An expression that evaluates to `undefined` has no value.
   result: z.object({ value: z.unknown().optional() }),
-  // What was thrown describes itself when it is an object, such as an error with its message and stack.
+  // An error's description is its message and stack; a thrown string has none.
   exceptionDetails: z
     .object({ text: z.string(), exception: z.object({ description: z.string().optional() }).optional() })
     .optional()
