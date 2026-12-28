@@ -1,11 +1,12 @@
 /**
  * A Claude Code PreToolUse hook (`.claude/settings.json`): blocks a `gh pr create`, `edit` or `comment` whose text shows
  * an image on this machine that it does not attach, as gh then publishes the path, the user's name in it, in place of
- * the image, or one it links on the pull request's own branch, which GitHub deletes on merge.
+ * the image, or one it links on the pull request's own branch, which GitHub deletes on merge. `pnpm gh-pr`, which attaches
+ * them itself, it blocks for the latter alone.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { basename, normalize } from 'node:path'
+import { basename } from 'node:path'
 import {
   commandFromStdin,
   heredocsIn,
@@ -14,19 +15,12 @@ import {
   selectorOf,
   type PullRequestCommand
 } from './pull-request-commands.ts'
+import { imagesIn, imagesToAttach } from './pull-request-images.ts'
 
 const publishingActions = new Set(['create', 'new', 'edit', 'comment'])
 
 const valuesOf = ({ flags }: PullRequestCommand, ...names: string[]): string[] =>
   flags.filter(({ name }) => names.includes(name)).map(({ value }) => value)
-
-/** The path or URL of each image the Markdown shows, those in code aside. */
-const imagesIn = (markdown: string): string[] =>
-  [...markdown.replaceAll(/`[^`\n]*`/g, '').matchAll(/!\[[^\n]*?\]\((?:<([^>\n]+)>|([^)\s]+))/g)].map(
-    ([, bracketed, bare]) => bracketed ?? bare ?? ''
-  )
-
-const isOnThisMachine = (image: string): boolean => !/^https?:/.test(image)
 
 /** The branch and path of a file on GitHub the URL shows, on its page or as the bare file, as in `docs/x/a.png`. */
 const branchAndPathOf = (url: string): string | undefined =>
@@ -90,18 +84,17 @@ export const objectionTo = (
         return `Cannot read the body file ${path}: give its full path, without a variable.`
       }
     }
-    const attached = new Set(valuesOf(published, '--attach').map(value => normalize(value.replace(/#.*/, ''))))
     const images = texts.flatMap(imagesIn)
     const onGitHub = images.filter(image => branchAndPathOf(image) !== undefined)
     const branch = onGitHub.length > 0 ? branchOf(published) : undefined
     // `main` stays, also where the command creates the branch it then opens the pull request from.
     const onBranch = branch && branch !== 'main' && onGitHub.find(url => branchAndPathOf(url)?.startsWith(`${branch}/`))
     if (onBranch)
-      return `Merging deletes the branch ${branch} and with it the image ${onBranch}: show the file on this machine in its place, with --attach.`
-    const missing = new Set(images.filter(isOnThisMachine).filter(path => !attached.has(normalize(path))))
-    if (missing.size > 0) {
-      const flags = [...missing].map(path => `--attach '${path}'`).join(' ')
-      return `The text shows images the command does not attach. Add, each path written out: ${flags}`
+      return `Merging deletes the branch ${branch} and with it the image ${onBranch}: show the file on this machine in its place.`
+    const missing = published.isAttachingImages ? [] : imagesToAttach(images, valuesOf(published, '--attach'))
+    if (missing.length > 0) {
+      const flags = missing.map(path => `--attach '${path}'`).join(' ')
+      return `The text shows images the command does not attach. Run \`pnpm gh-pr\` in place of \`gh pr\`, which attaches those of its --body-file, or add, each path written out: ${flags}`
     }
   }
   return undefined

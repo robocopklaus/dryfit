@@ -4,7 +4,7 @@ import { readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
 import { type Browser, openChrome } from './chrome.ts'
-import { compareImages, composeImages, drawSheets, groupByArea } from './compare-images.ts'
+import { compareImages, composeImages, drawSheets, groupByArea, printComparison } from './compare-images.ts'
 import { newDirectory } from './new-directory.ts'
 
 /** Writes each file, by its name, with its content into a new directory. */
@@ -112,6 +112,38 @@ test('draws as many images onto a sheet as fit it whole, and the others onto the
   assert.deepEqual([identical, different], [['sheet-2.png'], ['sheet-1.png']])
   // An image is drawn 330 px high, so two stand side by side, in three rows.
   assert.deepEqual([...(await groupByArea(allWhite, lastOfFirstRed, different)).keys()], ['660 × 330 px at 668, 784'])
+})
+
+test('prints how many sheets there are to read, and each Plan among the images that differ or are new', async t => {
+  const old = await directoryWithBoxes({
+    'attic-plan.png': boxAt(10),
+    'study.png': boxAt(10),
+    'study-plan.png': boxAt(10)
+  })
+  const current = await directoryWithBoxes({
+    'attic-plan.png': boxAt(10),
+    'study.png': boxAt(15),
+    'study-plan.png': boxAt(15),
+    'cellar-plan.png': boxAt(10),
+    ...Object.fromEntries([1, 2, 3, 4].map((number): [string, Box] => [`cellar-${number}.png`, boxAt(10)]))
+  })
+  // A run saves the labels of each Plan beside its image, but none for the Study's, which lost them all.
+  for (const [run, plan] of [
+    [old, 'attic-plan'],
+    [current, 'attic-plan'],
+    [old, 'study-plan'],
+    [current, 'cellar-plan']
+  ] as const)
+    writeFileSync(join(run, `${plan}.labels.json`), '["3.20"]')
+  const log = t.mock.method(console, 'log', () => undefined)
+  await printComparison(old, current)
+  assert.deepEqual(
+    log.mock.calls.slice(-2).map(({ arguments: [line] }) => String(line)),
+    [
+      `2 sheets of the 7 images that differ or are new: ${join(current, 'sheets')}`,
+      '2 of these images show a Plan: cellar-plan.png, study-plan.png'
+    ]
+  )
 })
 
 test('draws an image too wide for a sheet at that height across the whole of one', async () => {

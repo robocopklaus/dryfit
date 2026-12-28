@@ -1,9 +1,9 @@
 /** Compares two screenshot runs, their images and their Plans' labels, for `pnpm screenshot <dir> --compare <before-dir>`. */
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { z } from 'zod'
 import { openChrome } from './chrome.ts'
-import { comparePlanLabels } from './plan-labels.ts'
+import { comparePlanLabels, labelsFileOf } from './plan-labels.ts'
 
 /** The names of the images in each group, sorted. */
 export interface Comparison {
@@ -147,9 +147,9 @@ const sizeOf = (file: string): [number, number] => {
 /**
  * Draws the images in the directory, by their names, scaled down onto `sheet-1.png` and so on in `output`, which it
  * empties first, each under its name, so a person or an agent can look through many at once. Images of one width share
- * their sheets, so each sheet holds as many as fit it whole.
+ * their sheets, so each sheet holds as many as fit it whole. Resolves to the number of sheets.
  */
-export const drawSheets = async (directory: string, names: string[], output: string): Promise<void> => {
+export const drawSheets = async (directory: string, names: string[], output: string): Promise<number> => {
   emptyDirectory(output)
   const [width, imageHeight, captionHeight, gap, rows] = [1600, 330, 36, 8, 3]
   const byWidth = new Map<number, string[]>()
@@ -182,6 +182,7 @@ export const drawSheets = async (directory: string, names: string[], output: str
   } finally {
     await browser.close()
   }
+  return count
 }
 
 /**
@@ -209,6 +210,12 @@ export const printComparison = async (before: string, after: string, parts?: str
   const [compared, sheets] = [join(after, 'compared'), join(after, 'sheets')]
   await composeImages(before, after, comparison.different, compared)
   console.log(`Each image that differs, before and after side by side: ${compared}`)
-  await drawSheets(after, [...comparison.different, ...comparison.new].toSorted(), sheets)
-  console.log(`Sheets of the images that differ or are new: ${sheets}`)
+  const toRead = [...comparison.different, ...comparison.new].toSorted()
+  const sheetCount = await drawSheets(after, toRead, sheets)
+  console.log(`${sheetCount} sheets of the ${toRead.length} images that differ or are new: ${sheets}`)
+  // One that lost all its labels has them in the run before alone.
+  const plans = toRead.filter(name =>
+    [before, after].some(run => existsSync(labelsFileOf(join(run, basename(name, '.png')))))
+  )
+  console.log(`${plans.length} of these images show a Plan: ${plans.join(', ')}`)
 }

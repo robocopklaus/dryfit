@@ -23,8 +23,8 @@ export const pointOfControl = async (evaluate: Evaluate, name: string): Promise<
   const { count, x, y, isHit } = targetSchema.parse(
     await evaluate(`(() => {
       const named = ${controlsNamed(name)}
-      // A link in the sidebar and one on the page may lead to the same page.
-      const count = new Set(named.map(element => element.href || element)).size
+      // A link in the sidebar and one on the page may lead to the same page. A link's href in an SVG is an object.
+      const count = new Set(named.map(element => element.getAttribute('href') ?? element)).size
       let target = { x: 0, y: 0, isHit: false }
       for (const element of named) {
         element.scrollIntoView({ block: 'nearest' })

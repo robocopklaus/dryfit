@@ -3,7 +3,10 @@ import { test } from 'node:test'
 import { objectionTo } from './guard-pr-images.ts'
 
 const files = new Map([
-  ['/tmp/plain.md', "The Study's Plan, ![before](https://github.com/user-attachments/assets/1), as `![x](y.png)`"],
+  [
+    '/tmp/plain.md',
+    "The Study's Plan, ![before](https://github.com/user-attachments/assets/1), as `![x](y.png)`\n\n```\n![x](y.png)\n```"
+  ],
   ['/tmp/images.md', '| ![wide](/tmp/a.png) | ![edge [1] "x"](/tmp/b.png "Narrow") |']
 ])
 
@@ -23,7 +26,7 @@ const objection = (command: string, branch?: string): string | undefined =>
 const showing = (branch: string): string => `gh pr create --body "![a](https://github.com/o/r/blob/${branch}/a.png)"`
 
 const missing = (...paths: string[]): string =>
-  `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
+  `The text shows images the command does not attach. Run \`pnpm gh-pr\` in place of \`gh pr\`, which attaches those of its --body-file, or add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
 
 const refusal = (path: string): string => `Cannot read the body file ${path}: give its full path, without a variable.`
 
@@ -43,6 +46,16 @@ test('an image that is not attached is named with the flag that attaches it', ()
   assert.equal(objection('git push; gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
 })
 
+test('`pnpm gh-pr` attaches the images itself, but is refused what gh is besides', () => {
+  for (const run of ['pnpm gh-pr', 'pnpm --silent run gh-pr', 'node scripts/gh-pr.ts'])
+    assert.equal(objection(`${run} create --title x --body-file /tmp/images.md`), undefined, run)
+  assert.equal(objection('pnpm gh-pr edit 5 --body-file $DIR/pr.md'), refusal('$DIR/pr.md'))
+  assert.match(
+    objection(showing('docs/identity').replace('gh pr', 'pnpm gh-pr'), 'docs/identity') ?? '',
+    /^Merging deletes the branch docs\/identity /
+  )
+})
+
 test('an image linked on the branch of the pull request is refused, as merging deletes the branch', () => {
   for (const url of [
     'https://github.com/o/r/blob/docs/identity/docs/a.png?raw=true',
@@ -52,7 +65,7 @@ test('an image linked on the branch of the pull request is refused, as merging d
     for (const command of ['create', 'edit 5', 'comment 5'])
       assert.equal(
         objection(`gh pr ${command} --body "![a](${url})"`, 'docs/identity'),
-        `Merging deletes the branch docs/identity and with it the image ${url}: show the file on this machine in its place, with --attach.`
+        `Merging deletes the branch docs/identity and with it the image ${url}: show the file on this machine in its place.`
       )
 })
 
