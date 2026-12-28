@@ -15,12 +15,10 @@ const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
 /**
- * `view` `plan` shows the Room's Plan; without it, or with any other value, the page shows the Room in 3D.
  * `furnishing` is the slug of the Furnishing shown; without it the page shows the Room empty.
  * `piece` is the number of the Piece picked on the Plan, counted from 1 among the Furnishing's; without it none is.
  */
 const searchSchema = z.object({
-  view: z.literal('plan').optional().catch(undefined),
   furnishing: z.string().optional(),
   piece: z.string().optional()
 })
