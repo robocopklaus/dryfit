@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { copySources } from './copy-sources.ts'
 import { newDirectory } from './new-directory.ts'
 
-test('the sources at a ref are copied though their archive outgrows the 1 MiB Node buffers by default', () => {
+test('the sources at a ref are copied into a directory of their own, beside a link to the packages', () => {
   const copy = copySources(newDirectory(), 'HEAD', 'src', 'scripts')
 
   for (const path of ['package.json', 'src/domain/index.ts', 'scripts/copy-sources.ts', 'node_modules'])
