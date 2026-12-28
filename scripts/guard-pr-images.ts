@@ -40,14 +40,18 @@ const redirectsIn = (command: string): string[] =>
 
 type Environment = Readonly<Record<string, string | undefined>>
 
-/** The path with each variable the command sets, or else the environment, in place; one neither sets stays as written. */
+/**
+ * The path with its variables expanded: one from the environment, unless the command sets it, or one the command's first
+ * statement alone sets, such as `T=/tmp; …`. Any other stays as written, as which value it holds takes running the command.
+ */
 const expanded = (path: string, command: string, environment: Environment): string =>
   path.replaceAll(/\$(?:(\w+)|\{(\w+)\})/g, (variable: string, bare?: string, braced?: string) => {
     const name = bare ?? braced ?? ''
-    const assignment = new RegExp(`(?:^|[\\s;&])${name}=["']?([^\\s;&"']+)`, 'g')
-    const assigned = [...command.matchAll(assignment)].at(-1)?.[1]
+    const assignments = command.match(new RegExp(`\\b${name}=`, 'g')) ?? []
+    if (assignments.length === 0) return environment[name] ?? variable
+    const [, first, value = ''] = /^\s*(\w+)=["']?([^\s;&"']+)["']?\s*[;&\n]/.exec(command) ?? []
     // Without the command, as `T=$T/x` would never end.
-    return assigned === undefined ? (environment[name] ?? variable) : expanded(assigned, '', environment)
+    return assignments.length === 1 && first === name ? expanded(value, '', environment) : variable
   })
 
 /**
@@ -64,6 +68,8 @@ export const objectionTo = (
   environment: Environment
 ): string | undefined => {
   const redirected = new Set(redirectsIn(command))
+  // Without what `redirectsIn` takes along where the next command follows the path at once, as in `> x.md; gh …`.
+  const rewritten = new Set([...redirected].map(path => expanded(path.replace(/[;&|].*/, ''), command, environment)))
   const namesBehindVariables = command
     .split('\n')
     .filter(line => line.includes('<<'))
@@ -75,7 +81,10 @@ export const objectionTo = (
     for (const path of valuesOf(published, '--body-file', '-F')) {
       if (path === '-' || redirected.has(path)) continue
       try {
-        texts.push(read(expanded(path, command, environment)))
+        const file = expanded(path, command, environment)
+        // What it holds now is not what gh will read.
+        if (rewritten.has(file)) throw new Error(`The command writes ${file}.`)
+        texts.push(read(file))
       } catch {
         if (namesBehindVariables.includes(basename(path))) continue
         return `Cannot read the body file ${path}: give its full path, without a variable.`

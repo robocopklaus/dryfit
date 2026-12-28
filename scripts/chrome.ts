@@ -51,8 +51,8 @@ export interface Browser {
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
    * the page it leads to has drawn, as `open` does, and has settled. An error in that
-   * page goes unnoticed. Throws unless exactly one shows, links to one address counting as one, of which it clicks the
-   * first that nothing covers, or where something covers them all.
+   * page goes unnoticed. Of several links to one address it clicks the first that nothing covers. Throws unless exactly
+   * one shows, such links counting as one, or where something covers it.
    */
   click: (name: string) => Promise<void>
   /**
@@ -255,7 +255,7 @@ export const openChrome = async ({
       const { count, x, y, isHit } = targetSchema.parse(
         await evaluate(`(() => {
           const named = ${controlsNamed(name)}
-          // A link in the sidebar and one on the page may lead to the same page, so the first that nothing covers will do.
+          // A link in the sidebar and one on the page may lead to the same page.
           const count = new Set(named.map(element => element.href || element)).size
           let target = { x: 0, y: 0, isHit: false }
           for (const element of named) {

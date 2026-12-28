@@ -79,7 +79,8 @@ test('clicks the one link, button or menu item that shows under a name with the 
         await assert.rejects(browser.click('Twice'), { message: 'click found 2 elements named Twice.' })
         await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
         await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
-        await assert.rejects(browser.click('Under'), { message: 'Under is covered or off the screen.' })
+        for (const name of ['Under', 'Attic'])
+          await assert.rejects(browser.click(name), { message: `${name} is covered or off the screen.` })
         // As in an open sheet, over the page's own link to the same address.
         await browser.click('Balcony')
         assert.equal(await browser.evaluate('location.hash'), '#balcony')

@@ -259,9 +259,9 @@ const screenshotOrServe = async (root: string): Promise<void> => {
 
 mkdirSync(output, { recursive: true })
 let otherRuns = 0
+// A run that was killed could not drop its database: drop those of runs that are gone.
 for (const name of await databaseNames(databaseUrl, databasePrefix))
   if (isRunning(Number(name.slice(databasePrefix.length)))) otherRuns++
-  // A run that was killed could not drop its database.
   else await dropDatabase(databaseUrlNamed(name))
 // On stderr, as stdout lists the images or the pages.
 if (otherRuns > 0)

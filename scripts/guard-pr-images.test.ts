@@ -77,7 +77,7 @@ test('the branch of the pull request is asked for only when its text shows an im
   )
 })
 
-test('attachments in a variable count as missing, as the hook cannot tell what it holds', () => {
+test('attachments in a variable count as missing, as they are not written as in the text', () => {
   assert.equal(objection('gh pr edit 348 --body-file /tmp/images.md $IMAGES'), missing('/tmp/a.png', '/tmp/b.png'))
 })
 
@@ -107,17 +107,41 @@ test('a body file the command writes behind a variable is read from its heredoc,
   assert.equal(objection(`${command} --attach /tmp/a.png`), undefined)
 })
 
-test('a body file behind a variable of the environment, or one the command sets, is read', () => {
+test('a body file behind a variable of the environment, or one the command sets first, is read', () => {
   for (const command of [
     'gh pr create --body-file $JOB_DIR/images.md',
     `gh pr create --body-file "\${JOB_DIR}/images.md"`,
     'T=/tmp; gh pr create --body-file $T/images.md',
-    'D=/nowhere T="$JOB_DIR" && gh pr create --body-file "$T/images.md"'
+    'T="$JOB_DIR" && gh pr create --body-file "$T/images.md"'
   ])
     assert.equal(objection(command), missing('/tmp/a.png', '/tmp/b.png'), command)
 })
 
-test('a body file the hook cannot read, such as one behind a variable, is refused', () => {
+test('a body file behind a variable is refused where it may be another file than the shell gives gh', () => {
+  for (const command of [
+    // Which value holds takes running the command.
+    'T=/tmp; gh pr create --body-file $T/plain.md; T=/other',
+    'T=/other; T=/tmp; gh pr create --body-file $T/plain.md',
+    "T=/tmp; gh pr create --body-file $T/plain.md; echo 'T=/other'",
+    'gh pr create --body-file $T/plain.md; T=/tmp',
+    // The shell reads the variable before it sets it for gh.
+    'T=/tmp gh pr create --body-file $T/plain.md',
+    'JOB_DIR=; gh pr create --body-file $JOB_DIR/plain.md',
+    'T="/tmp /x"; gh pr create --body-file "$T/plain.md"',
+    // The file is written anew before gh reads it.
+    'T=/tmp; ls > /tmp/plain.md; gh pr create --body-file $T/plain.md',
+    `T=/tmp; ls > \${T}/plain.md; gh pr create --body-file $T/plain.md`
+  ])
+    assert.match(objection(command) ?? '', /^Cannot read the body file /, command)
+})
+
+test('a body file the command writes under another spelling of its path is read from its heredoc alone', () => {
+  const command = `T=/tmp; cat > "\${T}/images.md" <<E\nno image\nE\ngh pr create --body-file $T/images.md`
+
+  assert.equal(objection(command), undefined)
+})
+
+test('a body file the hook cannot read, such as one behind a variable set nowhere, is refused', () => {
   assert.equal(objection('gh pr create --body-file $DIR/pr.md'), refusal('$DIR/pr.md'))
   assert.equal(objection('ls > $DIR/list.md; gh pr create --body-file /tmp/dir/pr.md'), refusal('/tmp/dir/pr.md'))
   // Written by another program than a heredoc, its text goes unread.
