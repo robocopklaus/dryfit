@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
+import { sourcesIn } from '../scripts/source-files.ts'
 
 const guide = readFileSync(join(import.meta.dirname, '../docs/identity.md'), 'utf8')
 const stylesheet = readFileSync(join(import.meta.dirname, 'styles.css'), 'utf8')
@@ -109,7 +110,7 @@ const texts: Pair[] = [
   ['muted-foreground', 'background'],
   // A switch's links on its track.
   ['muted-foreground', 'muted'],
-  // The line of a Room's Furnishing below a narrow view while the pointer lies on it, in the dark theme.
+  // A row of the Products the pointer lies on, and in the dark theme the line below a phone's view.
   ['foreground', 'muted/50 over background'],
   ['muted-foreground', 'muted/50 over background'],
   ['popover-foreground', 'popover'],
@@ -149,6 +150,19 @@ const focusRingsOnMat: Pair[] = [
   // A Piece the pointer lies on.
   ['ring', 'foreground/10 over mat-inside']
 ]
+
+test('each translucent fill of a colour of the stylesheet is a ground whose text or focus ring has its contrast checked', () => {
+  const grounds = [texts, textsOnMat, focusRings, focusRingsOnMat].flat().map(([, ground]) => ground)
+  const fills = sourcesIn(import.meta.dirname).flatMap(file =>
+    [...readFileSync(file, 'utf8').matchAll(/\b(?:bg|fill)-([a-z-]+)\/\d+/g)]
+      .filter(([, token = '']) => lightTokens.has(token))
+      .map(([fill]) => fill.replace(/^(?:bg|fill)-/, ''))
+  )
+  assert.deepEqual(
+    [...new Set(fills)].filter(fill => !grounds.some(ground => ground.startsWith(`${fill} over `))),
+    []
+  )
+})
 
 /** The red, green and blue, from 0 to 1, of what a pair names. */
 const channelsOf = (ground: Ground, name: string): number[] => {

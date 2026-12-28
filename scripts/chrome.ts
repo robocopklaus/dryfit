@@ -89,7 +89,10 @@ const messageSchema = z.object({
 const evaluationSchema = z.object({
   // An expression that evaluates to `undefined` has no value.
   result: z.object({ value: z.unknown().optional() }),
-  exceptionDetails: z.object({ text: z.string() }).optional()
+  // What was thrown describes itself when it is an object, such as an error with its message and stack.
+  exceptionDetails: z
+    .object({ text: z.string(), exception: z.object({ description: z.string().optional() }).optional() })
+    .optional()
 })
 
 /** How many elements show under a name, as `click` counts them, and of the first the point to click and whether a click there hits it. */
@@ -182,7 +185,8 @@ export const openChrome = async ({
     const { result, exceptionDetails } = evaluationSchema.parse(
       await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
     )
-    if (exceptionDetails) throw new Error(`${expression}: ${exceptionDetails.text}`)
+    if (exceptionDetails)
+      throw new Error(`${expression}: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`)
     return result.value
   }
   /** Waits until the expression is true in the page, for 30 s at most, and throws the message then. */
