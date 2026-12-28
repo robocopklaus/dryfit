@@ -16,8 +16,8 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
+import { dragMouse, pressKey, type WindowPoint } from './chrome-input.ts'
 import type { Clip } from './clip.ts'
-import { namedKeys } from './named-keys.ts'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
 const chromePath =
@@ -55,6 +55,12 @@ export interface Browser {
    */
   click: (name: string) => Promise<void>
   /**
+   * Drags with the mouse from one point of the window to another, in pixels, such as to orbit a 3D view. From a point to
+   * itself it is a click there, such as on a Piece in a 3D view, where `click` finds nothing by name. Waits as `click`
+   * does, but not for a 3D view to stop gliding after a drag: its image stood still only 15 s later.
+   */
+  drag: (from: WindowPoint, to: WindowPoint) => Promise<void>
+  /**
    * Presses a key by its name in a `KeyboardEvent`: a character, such as `b`, or one of `namedKeys`, such as `Tab`, with
    * ⌘ held if asked. Throws on another named key, which would type its name as text.
    */
@@ -69,13 +75,10 @@ export interface Browser {
    * the events a command turns on go unread.
    */
   send: (method: string, params?: object) => Promise<unknown>
-  /** Saves an image of the page's window, or of a clip of it, as a PNG. */
+  /** Saves an image of the page's window, or of a clip of it, as a PNG. Chrome refuses a clip without its `scale`. */
   screenshot: (file: string, clip?: Clip) => Promise<void>
   close: () => Promise<void>
 }
-
-/** ⌘'s bit in the DevTools protocol's modifiers. */
-const metaBit = 4
 
 const messageSchema = z.object({
   id: z.int().optional(),
@@ -224,6 +227,12 @@ export const openChrome = async ({
       'The page had not settled'
     )
   }
+  const drag = async (from: WindowPoint, to: WindowPoint, action = 'drag'): Promise<void> => {
+    await dragMouse(send, from, to)
+    await nextFrame()
+    await waitUntilDrawn(`The page after the ${action}`)
+    await settle()
+  }
   // Set over the protocol, as a window's size counts a frame headless Chrome draws nothing of: its page would come out
   // shorter.
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
@@ -257,27 +266,10 @@ export const openChrome = async ({
       )
       if (count !== 1) throw new Error(`click found ${count} elements named ${name}.`)
       if (!isHit) throw new Error(`${name} is covered or off the screen.`)
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-        await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
-      await nextFrame()
-      await waitUntilDrawn(`The page after the click on ${name}`)
-      await settle()
+      await drag([x, y], [x, y], `click on ${name}`)
     },
-    press: async (key, modifier) => {
-      const named = namedKeys[key]
-      if (!named && key.length !== 1) throw new Error(`press knows no key named ${key}.`)
-      const keyCode = named?.keyCode ?? key.toUpperCase().charCodeAt(0)
-      const text = named ? named.text : key
-      const event = { key, windowsVirtualKeyCode: keyCode, modifiers: modifier === 'Meta' ? metaBit : 0 }
-      // A key that types no text, or one held with ⌘, is a raw key down, as a real key press sends it.
-      const isTyping = text !== undefined && modifier === undefined
-      await send('Input.dispatchKeyEvent', {
-        type: isTyping ? 'keyDown' : 'rawKeyDown',
-        text: isTyping ? text : undefined,
-        ...event
-      })
-      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event })
-    },
+    drag: (from, to) => drag(from, to),
+    press: (key, modifier) => pressKey(send, key, modifier),
     settle,
     evaluate,
     send,

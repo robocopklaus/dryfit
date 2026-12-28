@@ -6,9 +6,13 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { z } from 'zod'
 import { openChrome } from './chrome.ts'
 import { newDirectory } from './new-directory.ts'
 import { servePage } from './serve-page.ts'
+
+/** The type of a pointer event, where it was and which buttons were held. */
+const eventSchema = z.tuple([z.string(), z.number(), z.number(), z.number()])
 
 // Shows the last key pressed, with ⌘ if held.
 const page = `<!doctype html><title>Driven</title><output></output><script>
@@ -75,6 +79,48 @@ test('clicks the one link, button or menu item that shows under a name with the 
         await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
         await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
         await assert.rejects(browser.click('Under'), { message: 'Under is covered or off the screen.' })
+      } finally {
+        await browser.close()
+      }
+    }
+  ))
+
+test('drags with the mouse from one point to another, and clicks at a point dragged to itself', () =>
+  servePage(
+    `<!doctype html><title>Dragged</title><script>
+      const seen = []
+      for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click'])
+        addEventListener(type, ({ x, y, buttons }) => seen.push([type, x, y, buttons]))
+    </script>`,
+    async url => {
+      const browser = await openChrome({ width: 500, height: 700 })
+      try {
+        await browser.open(url)
+        await browser.drag([100, 200], [300, 100])
+        const [hover, down, ...rest] = z.array(eventSchema).parse(await browser.evaluate('seen.splice(0)'))
+        assert.deepEqual(
+          [hover, down],
+          [
+            ['pointermove', 100, 200, 0],
+            ['pointerdown', 100, 200, 1]
+          ]
+        )
+        const moves = rest.filter(([type]) => type === 'pointermove')
+        // A page that tells a drag from a click by how far the pointer moved sees it on the way too.
+        assert.ok(moves.length > 1)
+        assert.ok(moves.every(([, , , buttons]) => buttons === 1))
+        assert.deepEqual(moves.at(-1), ['pointermove', 300, 100, 1])
+        assert.deepEqual(
+          rest.find(([type]) => type === 'pointerup'),
+          ['pointerup', 300, 100, 0]
+        )
+        await browser.drag([50, 60], [50, 60])
+        assert.deepEqual(await browser.evaluate('seen'), [
+          ['pointermove', 50, 60, 0],
+          ['pointerdown', 50, 60, 1],
+          ['pointerup', 50, 60, 0],
+          ['click', 50, 60, 0]
+        ])
       } finally {
         await browser.close()
       }

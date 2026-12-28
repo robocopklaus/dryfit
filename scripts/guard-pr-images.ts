@@ -5,7 +5,7 @@
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { normalize } from 'node:path'
+import { basename, normalize } from 'node:path'
 import {
   commandFromStdin,
   heredocsIn,
@@ -36,9 +36,10 @@ const branchAndPathOf = (url: string): string | undefined =>
 
 /**
  * Why the command may not run, or undefined where it may. It expands no variable: a path counts as attached where it is
- * written the same way in both places. Each heredoc counts as text of the pull request, as it may be the body or write
- * the body file; a body from another program, such as `"$(cat body.md)"`, goes unread. It
- * asks for the pull request's branch only when the text shows an image on GitHub.
+ * written the same way in both places, and a body file it cannot read as written by the command where that writes one of
+ * its name behind a variable. Each heredoc counts as text of the pull request, as it may be the body or write the body
+ * file; a body from another program, such as `"$(cat body.md)"`, goes unread. It asks for the pull request's branch only
+ * when the text shows an image on GitHub.
  */
 export const objectionTo = (
   command: string,
@@ -53,7 +54,8 @@ export const objectionTo = (
       try {
         texts.push(read(path))
       } catch {
-        return `Cannot read the body file ${path}: give its full path, without a variable, also where this command writes it.`
+        if ([...redirected].some(other => other.includes('$') && basename(other) === basename(path))) continue
+        return `Cannot read the body file ${path}: give its full path, without a variable.`
       }
     }
     const attached = new Set(valuesOf(published, '--attach').map(value => normalize(value.replace(/#.*/, ''))))

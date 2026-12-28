@@ -24,6 +24,8 @@ const showing = (branch: string): string => `gh pr create --body "![a](https://g
 const missing = (...paths: string[]): string =>
   `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
 
+const refusal = (path: string): string => `Cannot read the body file ${path}: give its full path, without a variable.`
+
 test('text whose images are all attached or already uploaded may be published', () => {
   for (const command of [
     'gh pr create --title "feat: x" --body-file /tmp/plain.md',
@@ -96,11 +98,17 @@ test('a heredoc that is the body or writes the body file is read, whatever apost
   }
 })
 
+test('a body file the command writes behind a variable is read from its heredoc, though named by its full path', () => {
+  const command = 'cat > "$DIR/pr.md" <<E\n![a](/tmp/a.png)\nE\ngh pr create --body-file /tmp/dir/pr.md'
+
+  assert.equal(objection(command), missing('/tmp/a.png'))
+  assert.equal(objection(`${command} --attach /tmp/a.png`), undefined)
+})
+
 test('a body file the hook cannot read, such as one behind a variable, is refused', () => {
-  assert.equal(
-    objection('gh pr create --body-file $DIR/pr.md'),
-    'Cannot read the body file $DIR/pr.md: give its full path, without a variable, also where this command writes it.'
-  )
+  assert.equal(objection('gh pr create --body-file $DIR/pr.md'), refusal('$DIR/pr.md'))
+  assert.equal(objection('ls > $DIR/list.md; gh pr create --body-file /tmp/dir/pr.md'), refusal('/tmp/dir/pr.md'))
+  assert.equal(objection('ls > /tmp/pr.md; gh pr create --body-file /tmp/dir/pr.md'), refusal('/tmp/dir/pr.md'))
 })
 
 test('a command that publishes no text of a pull request is left alone', () => {
