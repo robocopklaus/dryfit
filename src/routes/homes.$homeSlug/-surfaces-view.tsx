@@ -1,12 +1,13 @@
 import { Edges, OrbitControls } from '@react-three/drei'
 import { Canvas, useLoader, useThree } from '@react-three/fiber'
 import { ClientOnly } from '@tanstack/react-router'
-import { type ComponentRef, type DOMAttributes, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
+import { type ComponentRef, type ReactNode, Suspense, useLayoutEffect, useRef } from 'react'
 import { Box3, ImageLoader, Matrix4, Path, Shape, type Texture, Vector2, Vector3, type Vector3Tuple } from 'three'
 import { UnfoldingRuler } from '@/components/folding-ruler.tsx'
 import type { LaidInPlace, Surface } from '@/domain/index.ts'
 import { cutHoles, normalOf, type Point, type Point3, type PolygonWithHoles } from '@/lib/geometry/index.ts'
 import { grainUrl, laidTextureOf, matTextureOf } from './-laid-texture.ts'
+import { useDragWithoutClick } from './-drag-without-click.ts'
 import { Loading, LoadingCount } from './-loading.tsx'
 
 interface SurfacesViewProps {
@@ -204,32 +205,6 @@ const Orbit = ({ centre }: OrbitProps) => {
     fittedAngle.current = halfAngle
   }, [camera, halfAngle])
   return <OrbitControls ref={controls} target={centre} makeDefault />
-}
-
-/** How far the pointer may move on screen between press and release, in pixels, for a click: a finger never holds still. */
-const clickReach = 5
-
-/**
- * Keeps the click the browser sends after a drag from what the 3D view draws, also where the drag ends at its start:
- * handlers for the element around the view.
- */
-const useDragWithoutClick = (): Pick<
-  DOMAttributes<HTMLElement>,
-  'onPointerDownCapture' | 'onPointerMoveCapture' | 'onClickCapture'
-> => {
-  const press = useRef({ x: 0, y: 0, isDrag: false })
-  return {
-    onPointerDownCapture: ({ clientX, clientY }) => {
-      press.current = { x: clientX, y: clientY, isDrag: false }
-    },
-    onPointerMoveCapture: ({ clientX, clientY }) => {
-      const { x, y } = press.current
-      if (Math.hypot(clientX - x, clientY - y) > clickReach) press.current.isDrag = true
-    },
-    onClickCapture: event => {
-      if (press.current.isDrag) event.stopPropagation()
-    }
-  }
 }
 
 /**

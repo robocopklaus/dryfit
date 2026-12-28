@@ -4,6 +4,7 @@ import { DoubleSide } from 'three'
 import type { Distance } from '@/domain/index.ts'
 import { type Point3, segmentLength } from '@/lib/geometry/index.ts'
 import { lengthText, newMetreFormat } from './-plan-label.tsx'
+import { ticksOf } from './-plan-ruler.tsx'
 import { tokenColour } from '../-surfaces-view.tsx'
 
 /** How broad a ruler on the Floor is, in millimetres. */
@@ -16,7 +17,7 @@ interface FloorRulerProps {
 
 /** A Distance as a length of yellow ruler lying on the Floor, its middle along the Distance, over all that stands there. */
 const FloorRuler = ({ distance: { from, to, isUnmeasured }, metreFormat }: FloorRulerProps) => {
-  const view = useThree(({ gl }) => gl.domElement.parentElement)
+  const container = useThree(({ gl }) => gl.domElement.parentElement)
   const length = segmentLength([from, to])
   const [left, right] = [breadth / 2, -breadth / 2]
   const outline: Point3[] = [
@@ -25,12 +26,10 @@ const FloorRuler = ({ distance: { from, to, isUnmeasured }, metreFormat }: Floor
     [length, right, 0],
     [0, right, 0]
   ]
-  const ticks = Array.from({ length: Math.ceil(length / 100) - 1 }, (_, i) => (i + 1) * 100).flatMap(
-    (mark): Point3[] => [
-      [mark, left, 0],
-      [mark, left - (mark % 500 === 0 ? 0.6 : 0.3) * breadth, 0]
-    ]
-  )
+  const ticks = ticksOf(length).flatMap(({ mark, isLong }): Point3[] => [
+    [mark, left, 0],
+    [mark, left - (isLong ? 0.6 : 0.3) * breadth, 0]
+  ])
   return (
     <group position={[...from, 0]} rotation-z={Math.atan2(to[1] - from[1], to[0] - from[0])}>
       {/* Transparent, as three draws what is so last. */}
@@ -47,18 +46,20 @@ const FloorRuler = ({ distance: { from, to, isUnmeasured }, metreFormat }: Floor
         transparent
         renderOrder={2}
       />
-      {view && (
+      {container && (
         <Html
           position={[length / 2, 0, 0]}
           center
           zIndexRange={[0, 0]}
+          // A click on it goes to what lies beneath.
+          className="pointer-events-none"
           // Without one, drei moves the length to another element once the page's first view takes input, and may lose its
           // text on the way.
-          portal={{ current: view }}
+          portal={{ current: container }}
         >
           <span
             aria-hidden
-            className="pointer-events-none rounded-sm bg-ruler-yellow px-0.5 text-xs font-medium whitespace-nowrap text-ruler-print tabular-nums"
+            className="rounded-sm bg-ruler-yellow px-0.5 text-xs font-medium whitespace-nowrap text-ruler-print tabular-nums"
           >
             {lengthText([from, to], metreFormat, isUnmeasured)}
           </span>

@@ -39,7 +39,7 @@ const RoomPage = () => {
   // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
   const distances = furnishing && picked ? distancesOf(room, furnishing, home.products, picked.piece) : []
-  const pick = (box?: PieceBox): void => {
+  const setPicked = (box: PieceBox | undefined): void => {
     void navigate({
       to: '.',
       search: previous => ({ ...previous, piece: box && String(box.piece + 1) }),
@@ -62,12 +62,12 @@ const RoomPage = () => {
             distances={distances}
           />
         ) : (
-          <SurfacesView surfaces={surfacesOf(room)} onClickBeside={() => picked && pick()}>
+          <SurfacesView surfaces={surfacesOf(room)} onClickBeside={() => picked && setPicked(undefined)}>
             <Pieces
               homeSlug={home.slug}
               boxes={boxes}
               picked={picked}
-              onClick={box => pick(box === picked ? undefined : box)}
+              onClick={box => setPicked(box === picked ? undefined : box)}
             />
             <FloorRulers distances={distances} />
           </SurfacesView>

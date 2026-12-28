@@ -12,20 +12,20 @@ import { FlatMesh, tokenColour } from './-surfaces-view.tsx'
 interface PieceBoxMeshProps {
   readonly box: PieceBox
   readonly isFitting: boolean
-  readonly isPicked: boolean
+  readonly isPicked?: boolean
   /** Whether its faces show, or only its edges, as around a model. */
   readonly isFilled: boolean
 }
 
 /**
  * A Piece's box, raised from its corners seen from above, or what the Ceiling leaves of it for a Product cut to it, in
- * its Product's colour, one that does not fit glowing and edged in the colour of a conflict. The one picked is in the
- * ruler's yellow and does not glow, so its edges alone tell that it does not fit.
+ * its Product's colour, one that does not fit glowing and edged in the colour of a conflict. The one picked does
+ * not glow, as that would tint its yellow, so its edges alone tell that it does not fit.
  */
 const PieceBoxMesh = ({
   box: { product, corners, bottom, top, cutFaces },
   isFitting,
-  isPicked,
+  isPicked = false,
   isFilled
 }: PieceBoxMeshProps) => {
   const conflictColour = tokenColour('conflict')
@@ -76,8 +76,7 @@ interface PieceModelProps {
 /**
  * The model in the Piece's box, unscaled, glTF's metres made millimetres: its bounds centred on the box seen from above,
  * its bottom on the box's bottom, glTF's y up and its front, towards +z, away from the Piece's edge, so its +x, on its
- * right seen from the front, runs along the box's back towards the edge's first corner. That of the Piece picked is in the
- * ruler's yellow all over.
+ * right seen from the front, runs along the box's back towards the edge's first corner.
  */
 const PieceModel = ({ url, box: { corners, bottom }, isPicked }: PieceModelProps) => {
   // Without meshopt, which no model we know needs.
@@ -170,9 +169,7 @@ export const Pieces = ({ homeSlug, boxes, picked, onClick }: PiecesProps) => {
       <Fragment key={i}>
         {onClick ? <Clickable onClick={() => onClick(box)}>{drawn}</Clickable> : drawn}
         {/* It takes no click, as its faces do not show. */}
-        {box.product.hasModel && !isFitting && (
-          <PieceBoxMesh box={box} isFitting={false} isPicked={isPicked} isFilled={false} />
-        )}
+        {box.product.hasModel && !isFitting && <PieceBoxMesh box={box} isFitting={false} isFilled={false} />}
       </Fragment>
     )
   })
