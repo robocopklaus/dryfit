@@ -15,7 +15,7 @@ import { getLocale } from '@/paraglide/runtime.js'
 import { ConflictList } from './-conflict-list.tsx'
 import { floorAreaLabelOf } from './-floor-area.ts'
 import { FurnishingList, type FurnishingRow, StillOpen } from './-furnishing-list.tsx'
-import { PieceLink } from './-piece-link.tsx'
+import { listedPieceLinkStyle, PieceLink } from './-piece-link.tsx'
 import { numberedPieceOf, pieceNumberOf, productSizeOf } from './-piece-text.ts'
 
 interface ProductListProps {
@@ -25,14 +25,10 @@ interface ProductListProps {
   readonly picked: PieceBox | undefined
 }
 
-/** The focus ring lies outside the link, as in the dark theme it is too weak on the yellow. */
-const pieceLinkStyle =
-  'rounded-sm py-1 underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-ruler-yellow aria-[current=true]:text-ruler-print'
-
 /**
  * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
- * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres. The Name of
- * a Product with one Piece is a link that picks it; one with several has a link for each, by its number.
+ * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres. With
+ * several Pieces, the number of each is its link.
  */
 const ProductList = ({ products, picked }: ProductListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
@@ -46,36 +42,48 @@ const ProductList = ({ products, picked }: ProductListProps) => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {products.map(({ product, pieces }) => (
-          <TableRow key={product.id}>
-            <TableCell className="align-top whitespace-normal">
-              {pieces.length > 1 && (
-                <>
-                  <span className="text-muted-foreground">
-                    {m.pieceCount({ count: numberFormat.format(pieces.length) })}{' '}
-                  </span>
-                  {product.name}{' '}
-                </>
-              )}
-              {pieces.map((piece, i) => (
-                <Fragment key={piece}>
-                  {i > 0 && <span aria-hidden>{'·'}</span>}
-                  <PieceLink
-                    piece={piece}
-                    isPicked={piece === picked?.piece}
-                    label={pieces.length > 1 ? numberedPieceOf(product.name, piece) : undefined}
-                    // The yellow reaches past a Name; a number is wide enough for a finger.
-                    className={cn(pieceLinkStyle, pieces.length > 1 ? 'px-2 first-of-type:-ml-1' : '-mx-1 px-1')}
-                  >
-                    {pieces.length > 1 ? pieceNumberOf(piece) : product.name}
-                  </PieceLink>
-                </Fragment>
-              ))}
-              {product.brand !== undefined && <div className="text-muted-foreground">{product.brand}</div>}
-            </TableCell>
-            <TableCell className="text-right align-top tabular-nums">{productSizeOf(product)}</TableCell>
-          </TableRow>
-        ))}
+        {products.map(({ product, pieces }) => {
+          const hasSeveral = pieces.length > 1
+          return (
+            <TableRow key={product.id}>
+              <TableCell className="align-top whitespace-normal">
+                {hasSeveral && (
+                  <>
+                    <span className="text-muted-foreground">
+                      {m.pieceCount({ count: numberFormat.format(pieces.length) })}{' '}
+                    </span>
+                    {product.name}{' '}
+                  </>
+                )}
+                {pieces.map((piece, i) => (
+                  <Fragment key={piece}>
+                    {i > 0 && (
+                      <>
+                        <span aria-hidden>{'·'}</span>
+                        <wbr />
+                      </>
+                    )}
+                    <PieceLink
+                      piece={piece}
+                      isPicked={piece === picked?.piece}
+                      label={hasSeveral ? numberedPieceOf(product.name, piece) : undefined}
+                      // The yellow reaches past a Name; a number is wide enough for a finger.
+                      className={cn(
+                        listedPieceLinkStyle,
+                        'rounded-sm py-1 underline underline-offset-4',
+                        hasSeveral ? 'px-2 tabular-nums' : '-mx-1 px-1'
+                      )}
+                    >
+                      {hasSeveral ? pieceNumberOf(piece) : product.name}
+                    </PieceLink>
+                  </Fragment>
+                ))}
+                {product.brand !== undefined && <div className="text-muted-foreground">{product.brand}</div>}
+              </TableCell>
+              <TableCell className="text-right align-top tabular-nums">{productSizeOf(product)}</TableCell>
+            </TableRow>
+          )
+        })}
       </TableBody>
     </Table>
   )
@@ -129,7 +137,7 @@ export const RoomDetails = ({ room, rows, boxes, picked, products }: RoomDetails
       {picked && (
         <SidebarGroup>
           <div className="px-2 py-1 text-sm">
-            <p className="font-semibold">{numberedPieceOf(picked.product.name, picked.piece)}</p>
+            <p className="font-semibold tabular-nums">{numberedPieceOf(picked.product.name, picked.piece)}</p>
             <p className="tabular-nums">{productSizeOf(picked.product)}</p>
           </div>
         </SidebarGroup>

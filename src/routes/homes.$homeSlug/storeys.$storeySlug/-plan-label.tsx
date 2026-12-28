@@ -146,11 +146,12 @@ export const PieceName = ({ bounds, box: { corners, product, piece }, isPicked, 
       bounds={bounds}
       segment={[midwayBetween(backStart, frontStart), midwayBetween(backEnd, frontEnd)]}
       distance="0px"
-      className="whitespace-nowrap"
+      className="whitespace-nowrap tabular-nums"
     >
       {isNumbered ? (
         <>
-          {/* Shares the line with Name and number, which leave it next to no width, and has all of it once they wrap. */}
+          {/* Shares the line with Name and number, which leave it next to no width, and has all of it once they wrap. It is
+              hidden itself, so `scripts/plan-labels.ts` finds it as the box that cuts the number off. */}
           <span aria-hidden className={cn(fittingLine, 'grow basis-0')}>
             <span className={ground}>{pieceNumberOf(piece)}</span>
           </span>

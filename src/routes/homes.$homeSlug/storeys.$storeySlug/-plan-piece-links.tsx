@@ -5,7 +5,7 @@ import { PieceLink } from './-piece-link.tsx'
 import { numberedPieceOf } from './-piece-text.ts'
 import { svgPoint } from './-plan-line.tsx'
 
-interface PieceLinksProps {
+interface PlanPieceLinksProps {
   readonly viewBox: string
   readonly footprint: Point[]
   /** The boxes of the Furnishing's Pieces. */
@@ -19,7 +19,7 @@ interface PieceLinksProps {
  * from 1, or that unpicks the one picked. A drawing of its own, as the Plan's is an image, whose parts assistive
  * technology does not reach.
  */
-export const PieceLinks = ({ viewBox, footprint, boxes, picked }: PieceLinksProps) => {
+export const PlanPieceLinks = ({ viewBox, footprint, boxes, picked }: PlanPieceLinksProps) => {
   const links = boxes
     .map(box => ({
       name: numberedPieceOf(box.product.name, box.piece),

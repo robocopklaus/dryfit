@@ -12,7 +12,7 @@ import {
 } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { numberedPieceOf, productSizeOf } from './-piece-text.ts'
+import { pieceNumberOf, productSizeOf } from './-piece-text.ts'
 
 /** What the list says of a Furnishing, or of the Room empty, which has neither a slug nor a number of conflicts. */
 export interface FurnishingRow {
@@ -117,8 +117,8 @@ interface DetailsLineProps {
 }
 
 /**
- * On a narrow screen, the row of what the page shows and its place in the list, or in its place the Piece picked with its
- * sizes and its own conflicts, as a button that opens the details. One height either way, so the view keeps its own.
+ * On a narrow screen, a button that opens the details. It reads the row of what the page shows and its place in the list,
+ * or, with a Piece picked, that Piece. One height either way, so the view keeps its own.
  */
 export const DetailsLine = ({ rows, shownSlug, picked }: DetailsLineProps) => {
   const { setOpenMobile } = useSidebar('right')
@@ -135,8 +135,12 @@ export const DetailsLine = ({ rows, shownSlug, picked }: DetailsLineProps) => {
         className="h-14 w-full gap-3 rounded-none border-0 border-t border-border px-4 text-left font-normal focus-visible:ring-inset md:hidden"
       >
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate', row.slug !== undefined && 'font-medium')}>
-            {picked ? numberedPieceOf(picked.product.name, picked.piece) : row.name}
+          <span className={cn('flex', row.slug !== undefined && 'font-medium')}>
+            <span className="truncate">{picked ? picked.product.name : row.name}</span>
+            {/* Apart from the Name, so it stays where that is cut off. */}
+            {picked && (
+              <span className="shrink-0 whitespace-pre tabular-nums">{` ${pieceNumberOf(picked.piece)}`}</span>
+            )}
           </span>
           <span className="flex gap-3 text-xs text-muted-foreground tabular-nums">
             {picked ? (

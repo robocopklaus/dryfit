@@ -43,7 +43,7 @@ In the name, the D is a folding ruler of nine segments of one length, so it can 
 
 ## Type
 
-Barlow, from `@fontsource/barlow`, whose letters come from road signs and number plates: 600 for headings, switches, the **Home**'s **Name** over the left sidebar, the current page in it, each **Furnishing**'s **Name** in its **Room**'s list and in the line below a phone's view, the number of its conflicts there, the **Name** and number of the **Piece** picked, in the right sidebar and in that line, on a **Plan** the lengths and each **Room**'s **Name**, and in 3D the length of a **Distance**; 400 for everything else, a **Product**'s **Name** included, as a wider one would fit fewer **Pieces** on a **Plan**. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset, which it has from version 6 on.
+Barlow, from `@fontsource/barlow`, whose letters come from road signs and number plates: 600 for headings, switches, the **Home**'s **Name** over the left sidebar, the current page in it, each **Furnishing**'s **Name** in its **Room**'s list and in the line below a phone's view, the **Name** and number of the **Piece** picked, in the right sidebar and in that line, each number of conflicts there, on a **Plan** the lengths and each **Room**'s **Name**, and in 3D the length of a **Distance**; 400 for everything else, a **Product**'s **Name** included, as a wider one would fit fewer **Pieces** on a **Plan**. Numbers have one width (`tabular-nums`), as Barlow's own vary. The sign `≈` lies in the package's `extra` subset, which it has from version 6 on.
 
 ## Ruler
 

@@ -1,8 +1,10 @@
+import { cn } from 'cn'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert.tsx'
 import type { Conflict, Fixture, Opening, PieceBox, SavedProduct } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
-import { PieceLink } from './-piece-link.tsx'
+import { listedPieceLinkStyle, PieceLink } from './-piece-link.tsx'
+import { pieceNumberOf } from './-piece-text.ts'
 
 /** The name of each kind of Fixture, as a conflict names the one a Piece or its Clearance runs into. */
 const fixtureKindNames: Record<Fixture['kind'], () => string> = {
@@ -39,7 +41,7 @@ const describeConflict = (product: string, conflict: Conflict, numberFormat: Int
       return m[conflict.message]({
         product,
         other: conflict.product,
-        number: numberFormat.format(conflict.piece + 1)
+        number: pieceNumberOf(conflict.piece)
       })
     case 'pieceBlocksOpening':
       return m.pieceBlocksOpening({
@@ -58,10 +60,7 @@ interface ConflictListProps {
   readonly picked: PieceBox | undefined
 }
 
-/**
- * Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into, each
- * line a link that picks the Piece, those of the one picked on yellow.
- */
+/** Each Piece that does not fit, by its Product's Name, with what it runs into or blocks or its Clearance runs into. */
 export const ConflictList = ({ boxes, picked }: ConflictListProps) => {
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
@@ -72,11 +71,10 @@ export const ConflictList = ({ boxes, picked }: ConflictListProps) => {
           {boxes.flatMap(box =>
             box.conflicts.map((conflict, i) => (
               <li key={`${box.piece}-${i}`}>
-                {/* The focus ring lies outside the line, as in the dark theme it is too weak on the yellow. */}
                 <PieceLink
                   piece={box.piece}
                   isPicked={box === picked}
-                  className="block rounded-md px-2 py-1 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-ruler-yellow aria-[current=true]:text-ruler-print"
+                  className={cn(listedPieceLinkStyle, 'block rounded-md px-2 py-1 hover:bg-muted')}
                 >
                   {describeConflict(box.product.name, conflict, numberFormat)}
                 </PieceLink>
