@@ -1,4 +1,5 @@
 /** What `openChrome` sends Chrome over the DevTools protocol as a person's mouse, finger and keys. */
+import type { Evaluate } from './chrome-controls.ts'
 import { namedKeys } from './named-keys.ts'
 
 /** Sends a command of the DevTools protocol, and resolves to its result. */
@@ -32,9 +33,19 @@ export const dragMouse = async (send: Send, from: WindowPoint, others: WindowPoi
   await sendMouse(send, 'mouseReleased', [x, y], { button: 'left', clickCount: 1 })
 }
 
-/** Taps a point with a finger. */
-export const tapFinger = (send: Send, [x, y]: WindowPoint): Promise<unknown> =>
-  send('Input.synthesizeTapGesture', { x, y, gestureSourceType: 'touch' })
+/**
+ * Taps a point with a finger and waits for the click, which Chrome may hold back after the finger lifts in case a second
+ * tap follows, or 1 s at most, as a page may keep a tap from becoming one.
+ */
+export const tapFinger = async (send: Send, evaluate: Evaluate, [x, y]: WindowPoint): Promise<void> => {
+  await evaluate(`void (window.tapped = new Promise(resolve => {
+    addEventListener('click', () => resolve(), { capture: true, once: true })
+    setTimeout(resolve, 1000)
+  }))`)
+  await send('Input.synthesizeTapGesture', { x, y, gestureSourceType: 'touch' })
+  // Gone with the page where the click has led to another one.
+  await evaluate('window.tapped').catch(() => undefined)
+}
 
 /** Presses a key and lets it go, as `Browser.press` says. */
 export const pressKey = async (send: Send, key: string, modifier?: 'Meta'): Promise<void> => {

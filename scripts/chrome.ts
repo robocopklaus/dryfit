@@ -270,7 +270,7 @@ export const openChrome = async ({
       await settle()
     },
     tap: async point => {
-      await tapFinger(send, point)
+      await tapFinger(send, evaluate, point)
       await settleAfter('tap')
     },
     press: (key, modifier) => pressKey(send, key, modifier),

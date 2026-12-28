@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { WindowPoint } from './chrome-input.ts'
 
 /** Resolves to the value of a JavaScript expression in the page. */
-type Evaluate = (expression: string) => Promise<unknown>
+export type Evaluate = (expression: string) => Promise<unknown>
 
 /** How many elements show under a name, the point to click and whether a click there hits one. */
 const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
