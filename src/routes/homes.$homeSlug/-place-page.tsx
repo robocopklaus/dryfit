@@ -14,12 +14,7 @@ interface PlacePageProps {
   readonly room?: SavedRoom
   /** The switches of the view, in the header. */
   readonly switches?: ReactNode
-  /** Shown in the top left corner, over the view. */
-  readonly children?: ReactNode
-  /**
-   * The place itself, such as a Room in 3D: it fills the space beside `children` on wide screens and below them on
-   * narrow ones, or, positioned absolutely, the whole space below the header.
-   */
+  /** The place itself, such as a Room in 3D: it fills the space below the header. */
   readonly view?: ReactNode
   /**
    * Shown in a sidebar on the right, such as a Room's facts: beside the view on a wide screen, open until a person closes
@@ -29,7 +24,7 @@ interface PlacePageProps {
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
-export const PlacePage = ({ home, storey, room, switches, children, view, details }: PlacePageProps) => {
+export const PlacePage = ({ home, storey, room, switches, view, details }: PlacePageProps) => {
   const { isRightSidebarOpen } = rootRoute.useLoaderData()
   const above: Crumb[] = [homesCrumb()]
   if (storey)
@@ -57,10 +52,7 @@ export const PlacePage = ({ home, storey, room, switches, children, view, detail
           switches={switches}
           hasDetails={Boolean(details)}
         />
-        <div className="relative flex min-h-0 flex-1 flex-col items-start md:flex-row">
-          {children && <div className="relative z-10 flex flex-col gap-3 p-4">{children}</div>}
-          {view}
-        </div>
+        <div className="relative flex min-h-0 flex-1 flex-col">{view}</div>
       </div>
       {details && <Sidebar side="right">{details}</Sidebar>}
     </SidebarProvider>
