@@ -17,7 +17,8 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import { hasControl, pointOfControl } from './chrome-controls.ts'
-import { dragMouse, pressKey, type Send, type WindowPoint } from './chrome-input.ts'
+import { catchingFirstError, firstErrorExpression } from './chrome-errors.ts'
+import { dragMouse, moveMouse, pressKey, type Send, tapFinger, type WindowPoint } from './chrome-input.ts'
 import type { Clip } from './clip.ts'
 
 /** Google Chrome's executable: its app on macOS, otherwise `google-chrome` on the PATH, as GitHub's Ubuntu runner has it. */
@@ -32,7 +33,7 @@ export interface ChromeOptions {
   isReducedMotion?: boolean
   /**
    * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits
-   * only until it has loaded, and `click`, `drag` and `settle` do not work, as they wait for a frame. Chrome's own
+   * only until it has loaded, and whatever waits for a frame, such as `click` or `settle`, does not work. Chrome's own
    * error page, such as for a 405 without a body, stays blank.
    */
   hasScripts?: boolean
@@ -44,24 +45,30 @@ export interface Browser {
   /**
    * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
    * each Piece whose Product has a model as that model and each board with its grain. Throws when either
-   * takes more than 30 s, or on an uncaught error in the page, such as when its hydration failed.
+   * takes more than 30 s, or on an error in the page until then, uncaught, such as when its hydration failed, or logged,
+   * such as React's warnings.
    */
   open: (url: string) => Promise<void>
   /** Whether a link, button or menu item of that name shows, named as for `click`. */
   hasControl: (name: string) => Promise<boolean>
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
-   * the page it leads to has drawn, as `open` does, and has settled. An error in that
-   * page goes unnoticed. Of several links to one address it clicks the first that nothing covers. Throws unless exactly
-   * one shows, such links counting as one, or where something covers it.
+   * the page it leads to has drawn, as `open` does, and has settled. Of several links
+   * to one address it clicks the first that nothing covers. Throws unless exactly one shows, such links counting as one,
+   * where something covers it, or on an error in the page, as `open` does.
    */
   click: (name: string) => Promise<void>
   /**
-   * Drags with the mouse from one point of the window to another, in pixels, such as to orbit a 3D view. From a point to
-   * itself it is a click there, such as on a 3D view's canvas, where `click` finds nothing by name. Waits as `click`
-   * does, but not for a 3D view to stop gliding after a drag: its image stood still only 15 s later.
+   * Drags with the mouse from one point of the window to another, in pixels, such as to orbit a 3D view, and on to any
+   * further ones, such as back. From a point to itself it is a click there, such as on a 3D view's canvas, where `click`
+   * finds nothing by name. Waits as `click` does, but not for a 3D view to stop gliding after a drag: its image stood
+   * still only 15 s later.
    */
-  drag: (from: WindowPoint, to: WindowPoint) => Promise<void>
+  drag: (from: WindowPoint, ...others: [WindowPoint, ...WindowPoint[]]) => Promise<void>
+  /** Points the mouse there, such as to read the `cursor` over a Piece, and waits as `settle` does. */
+  hover: (point: WindowPoint) => Promise<void>
+  /** Taps the point with a finger, and waits as `click` does. */
+  tap: (point: WindowPoint) => Promise<void>
   /**
    * Presses a key by its name in a `KeyboardEvent`: a character, such as `b`, or one of `namedKeys`, such as `Tab`, with
    * ⌘ held if asked. Throws on another named key, which would type its name as text.
@@ -224,34 +231,48 @@ export const openChrome = async ({
       'The page had not settled'
     )
   }
-  const drag = async (from: WindowPoint, to: WindowPoint, action = 'drag'): Promise<void> => {
-    await dragMouse(send, from, to)
+  /** Throws the first error of the page, uncaught or logged, if it has one. */
+  const throwFirstError = async (page: string): Promise<void> => {
+    const error = await evaluate(firstErrorExpression)
+    if (typeof error === 'string') throw new Error(`${page} ${error}`)
+  }
+  const settleAfter = async (action: string): Promise<void> => {
     await nextFrame()
-    await waitUntilDrawn(`The page after the ${action}`)
-    await settle()
+    const page = `The page after the ${action}`
+    await waitUntilDrawn(page)
+      .then(settle)
+      .finally(() => throwFirstError(page))
   }
   // Set over the protocol, as a window's size counts a frame headless Chrome draws nothing of: its page would come out
   // shorter.
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
-  // In place before the page's own scripts run. React reports a failed hydration as an uncaught error and draws the page anew.
-  const source = `addEventListener('error', ({ message }) => { window.uncaughtError ??= message })`
   await send('Page.enable')
-  await send('Page.addScriptToEvaluateOnNewDocument', { source })
+  // In place before the page's own scripts run.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: catchingFirstError })
   return {
     open: async url => {
       await send('Page.navigate', { url })
       // Also when the wait fails, as the error may be what keeps the page from hydrating.
-      await waitUntilDrawn(url).finally(async () => {
-        const uncaughtError = await evaluate('window.uncaughtError')
-        if (typeof uncaughtError === 'string') throw new Error(`${url} threw: ${uncaughtError}`)
-      })
+      await waitUntilDrawn(url).finally(() => throwFirstError(url))
     },
     hasControl: name => hasControl(evaluate, name),
     click: async name => {
       const point = await pointOfControl(evaluate, name)
-      await drag(point, point, `click on ${name}`)
+      await dragMouse(send, point, [point])
+      await settleAfter(`click on ${name}`)
     },
-    drag: (from, to) => drag(from, to),
+    drag: async (from, ...others) => {
+      await dragMouse(send, from, others)
+      await settleAfter('drag')
+    },
+    hover: async point => {
+      await moveMouse(send, point)
+      await settle()
+    },
+    tap: async point => {
+      await tapFinger(send, point)
+      await settleAfter('tap')
+    },
     press: (key, modifier) => pressKey(send, key, modifier),
     settle,
     evaluate,
