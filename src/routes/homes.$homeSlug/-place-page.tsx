@@ -16,15 +16,17 @@ interface PlacePageProps {
   readonly switches?: ReactNode
   /** The place itself, such as a Room in 3D: it fills the space below the header. */
   readonly view: ReactNode
+  /** Below the view, such as what a narrow screen says of the Furnishing shown. */
+  readonly line?: ReactNode
   /**
    * Shown in a sidebar on the right, such as a Room's facts: beside the view on a wide screen, open until a person closes
-   * it, and a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
+   * it, and a sheet opened from the header or `line` on a narrow one. Without them the page has no right sidebar.
    */
   readonly details?: ReactNode
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
-export const PlacePage = ({ home, storey, room, switches, view, details }: PlacePageProps) => {
+export const PlacePage = ({ home, storey, room, switches, view, line, details }: PlacePageProps) => {
   const { isRightSidebarOpen } = rootRoute.useLoaderData()
   const above: Crumb[] = [homesCrumb()]
   if (storey)
@@ -53,6 +55,7 @@ export const PlacePage = ({ home, storey, room, switches, view, details }: Place
           hasDetails={Boolean(details)}
         />
         <div className="relative flex min-h-0 flex-1 flex-col">{view}</div>
+        {line}
       </div>
       {details && <Sidebar side="right">{details}</Sidebar>}
     </SidebarProvider>

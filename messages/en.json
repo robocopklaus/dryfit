@@ -36,6 +36,21 @@
   "furnishing": "Furnishing",
   "empty": "Empty",
   "furnished": "Furnished",
+  "furnishings": "Furnishings",
+  "chosenFurnishing": "Chosen",
+  "stillOpen": "Still open",
+  "placeInList": "{place} / {count}",
+  "fits": "Fits",
+  "conflictCount": [
+    {
+      "declarations": ["input count", "local formatted = count: number", "local category = count: plural"],
+      "selectors": ["category"],
+      "match": {
+        "category=one": "{formatted} conflict",
+        "category=other": "{formatted} conflicts"
+      }
+    }
+  ],
   "doesNotFit": "Does not fit",
   "pieceReachesOutOfFootprint": "{product} reaches out of the room",
   "pieceReachesAboveCeiling": "{product} reaches above the ceiling",
