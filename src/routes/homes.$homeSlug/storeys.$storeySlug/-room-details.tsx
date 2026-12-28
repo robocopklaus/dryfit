@@ -55,29 +55,32 @@ const ProductList = ({ products, picked }: ProductListProps) => {
                     {product.name}{' '}
                   </>
                 )}
-                {pieces.map((piece, i) => (
-                  <Fragment key={piece}>
-                    {i > 0 && (
-                      <>
-                        <span aria-hidden>{'·'}</span>
-                        <wbr />
-                      </>
-                    )}
-                    <PieceLink
-                      piece={piece}
-                      isPicked={piece === picked?.piece}
-                      label={hasSeveral ? numberedPieceOf(product.name, piece) : undefined}
-                      // The yellow reaches past a Name; a number is wide enough for a finger.
-                      className={cn(
-                        listedPieceLinkStyle,
-                        'rounded-sm py-1 underline underline-offset-4',
-                        hasSeveral ? 'px-2 tabular-nums' : '-mx-1 px-1'
+                {/* Together on a line of their own before they break among themselves, a finger's height apart. */}
+                <span className={cn('inline-block', hasSeveral && 'leading-6')}>
+                  {pieces.map((piece, i) => (
+                    <Fragment key={piece}>
+                      {i > 0 && (
+                        <>
+                          <span aria-hidden>{'·'}</span>
+                          <wbr />
+                        </>
                       )}
-                    >
-                      {hasSeveral ? pieceNumberOf(piece) : product.name}
-                    </PieceLink>
-                  </Fragment>
-                ))}
+                      <PieceLink
+                        piece={piece}
+                        isPicked={piece === picked?.piece}
+                        label={hasSeveral ? numberedPieceOf(product.name, piece) : undefined}
+                        // The yellow reaches past a Name; a number is wide enough for a finger.
+                        className={cn(
+                          listedPieceLinkStyle,
+                          'rounded-sm py-1 underline underline-offset-4',
+                          hasSeveral ? 'px-2 tabular-nums' : '-mx-1 px-1'
+                        )}
+                      >
+                        {hasSeveral ? pieceNumberOf(piece) : product.name}
+                      </PieceLink>
+                    </Fragment>
+                  ))}
+                </span>
                 {product.brand !== undefined && <div className="text-muted-foreground">{product.brand}</div>}
               </TableCell>
               <TableCell className="text-right align-top tabular-nums">{productSizeOf(product)}</TableCell>
