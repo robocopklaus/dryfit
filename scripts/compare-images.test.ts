@@ -127,9 +127,14 @@ test('prints how many sheets there are to read, and each Plan among the images t
     'cellar-plan.png': boxAt(10),
     ...Object.fromEntries([1, 2, 3, 4].map((number): [string, Box] => [`cellar-${number}.png`, boxAt(10)]))
   })
-  // A run saves the labels of each Plan beside its image.
-  for (const plan of ['attic-plan', 'study-plan', 'cellar-plan'])
-    writeFileSync(join(current, `${plan}.labels.json`), '["3.20"]')
+  // A run saves the labels of each Plan beside its image, but none for the Study's, which lost them all.
+  for (const [run, plan] of [
+    [old, 'attic-plan'],
+    [current, 'attic-plan'],
+    [old, 'study-plan'],
+    [current, 'cellar-plan']
+  ] as const)
+    writeFileSync(join(run, `${plan}.labels.json`), '["3.20"]')
   const log = t.mock.method(console, 'log', () => undefined)
   await printComparison(old, current)
   assert.deepEqual(

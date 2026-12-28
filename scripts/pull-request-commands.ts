@@ -81,9 +81,12 @@ export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
     // Variables set for the command come before it.
     const [program, ...rest] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
-    const isAttachingImages = program === 'pnpm' && rest[0] === 'gh-pr'
+    // Behind pnpm's own flags and its `run`, if any.
+    const [script = '', ...scriptArgs] = rest.slice(rest.findIndex(word => word !== 'run' && !word.startsWith('-')))
+    const isAttachingImages =
+      program === 'pnpm' ? script === 'gh-pr' : program === 'node' && script.endsWith('scripts/gh-pr.ts')
     if (program !== 'gh' && !isAttachingImages) return []
-    const args = isAttachingImages ? ['pr', ...rest.slice(1)] : rest
+    const args = isAttachingImages ? ['pr', ...scriptArgs] : rest
     const positionals: string[] = []
     const flags: Flag[] = []
     for (let i = 0; i < args.length; i++) {

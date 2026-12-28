@@ -213,6 +213,9 @@ export const printComparison = async (before: string, after: string, parts?: str
   const toRead = [...comparison.different, ...comparison.new].toSorted()
   const sheetCount = await drawSheets(after, toRead, sheets)
   console.log(`${sheetCount} sheets of the ${toRead.length} images that differ or are new: ${sheets}`)
-  const plans = toRead.filter(name => existsSync(labelsFileOf(join(after, basename(name, '.png')))))
+  // One that lost all its labels has them in the run before alone.
+  const plans = toRead.filter(name =>
+    [before, after].some(run => existsSync(labelsFileOf(join(run, basename(name, '.png')))))
+  )
   console.log(`${plans.length} of these images show a Plan: ${plans.join(', ')}`)
 }

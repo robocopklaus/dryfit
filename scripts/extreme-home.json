@@ -1,5 +1,5 @@
 {
-  "name": "Extreme home",
+  "name": "Extreme home with a very long Name",
   "groundLevel": 0,
   "products": [
     { "name": "Chair", "width": 450, "depth": 500, "height": 900 },
@@ -7,11 +7,11 @@
   ],
   "storeys": [
     {
-      "name": "Ground floor",
+      "name": "Ground floor with a very long Name",
       "elevation": 0,
       "rooms": [
         {
-          "name": "Kitchen",
+          "name": "Kitchen with a dining corner and a very long Name",
           "footprint": [
             [0, 0],
             [3200, 0],
@@ -44,7 +44,7 @@
           ],
           "furnishings": [
             {
-              "name": "Full kitchen",
+              "name": "Full kitchen with a very long Name",
               "pieces": [
                 { "product": "Chair", "edge": 0, "offset": 100, "distance": 350, "turn": 0, "elevation": 0 },
                 { "product": "Chair", "edge": 0, "offset": 600, "distance": 1000, "turn": 0, "elevation": 0 },

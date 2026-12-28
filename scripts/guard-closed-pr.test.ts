@@ -10,7 +10,8 @@ test('a command that edits or readies a pull request selects it by number, URL o
   assert.deepEqual(pullRequestsChangedBy('gh pr edit "#205" --add-label bug'), [['205']])
   assert.deepEqual(pullRequestsChangedBy('gh pr edit door-two-leaves --add-label bug'), [['door-two-leaves']])
   assert.deepEqual(pullRequestsChangedBy('gh pr edit --add-label bug'), [[]])
-  assert.deepEqual(pullRequestsChangedBy('pnpm gh-pr edit 205 --body-file x.md'), [['205']])
+  for (const run of ['pnpm gh-pr', 'pnpm -s gh-pr', 'pnpm run gh-pr', 'node scripts/gh-pr.ts'])
+    assert.deepEqual(pullRequestsChangedBy(`${run} edit 205 --body-file x.md`), [['205']], run)
 })
 
 test('the pull request may follow flags, and a repository given to gh selects it too', () => {

@@ -1,22 +1,32 @@
 /**
- * Pins what picking a Piece from a Room's details does to its page, on the Home in `extreme-home.json`: its Names are
- * long, one Product has many Pieces there and its Beam is Unmeasured, which the sample Home has none of.
+ * Pins what picking a Piece from a Room's details does to its page, on the Home in `extreme-home.json`: each of its Names
+ * is long but the Chair's, of which its one Furnishing has eight Pieces, and its Beam, which the last Piece has a Distance
+ * to, is Unmeasured. The sample Home has none of these.
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { openChrome } from './chrome.ts'
+import { type Browser, openChrome } from './chrome.ts'
 import { planLabelsOf } from './plan-labels.ts'
 import { serveHome } from './serve-home.ts'
 
 const larder = 'Larder with drawers, shelves and a very long Name'
 
+/** The texts at the start of the line below the view, each with whether its end is cut off. */
+const lineBelow = (browser: Browser): Promise<unknown> =>
+  browser.evaluate(`(() => {
+    const line = [...document.querySelectorAll('button[aria-haspopup=dialog]')].find(button => button.checkVisibility())
+    const parts = [...line.querySelectorAll('span')].filter(part => part.childElementCount === 0)
+    return parts.slice(0, 2).map(part => [part.textContent, part.scrollWidth > part.clientWidth])
+  })()`)
+
 test('picks a Piece of the extreme Home from the details', t =>
   serveHome(['--file', 'scripts/extreme-home.json'], async ({ url }) => {
-    const plan = `${url}/homes/extreme-home/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=full-kitchen`
+    const room = `${url}/homes/extreme-home-with-a-very-long-name/storeys/ground-floor-with-a-very-long-name/rooms/kitchen-with-a-dining-corner-and-a-very-long-name`
+    const plan = `${room}?view=plan&furnishing=full-kitchen-with-a-very-long-name`
     // At 390 px the hint fills up a line below the Plan, which the legend beside it would break; at 320 px it has one alone.
     for (const width of [390, 320])
       await t.test(
-        `on a phone’s screen ${width} px wide that closes them and leaves the Plan where it lies, even as a Distance of the Piece brings the legend`,
+        `on a phone’s screen ${width} px wide that closes them, names the Piece below the view, its number whole beside a Name cut off, and leaves the Plan where it lies, even as a Distance brings the legend`,
         async () => {
           const browser = await openChrome({ width, height: 844 })
           const planBox = (): Promise<unknown> =>
@@ -29,14 +39,22 @@ test('picks a Piece of the extreme Home from the details', t =>
           try {
             await browser.open(plan)
             const before = await planBox()
-            for (const [link, piece] of [
-              [larder, '9'],
-              ['Chair 2', '2'],
-              [`Chair runs into ${larder} 9`, '1']
+            for (const [link, name, piece] of [
+              [larder, larder, '9'],
+              ['Chair 2', 'Chair', '2'],
+              [`Chair runs into ${larder} 9`, 'Chair', '1']
             ] as const) {
               await browser.click('Toggle details')
               await browser.click(link)
               assert.deepEqual(await state(), [piece, false], link)
+              assert.deepEqual(
+                await lineBelow(browser),
+                [
+                  [name, name === larder],
+                  [` ${piece}`, false]
+                ],
+                link
+              )
               assert.deepEqual(await planBox(), before, link)
               assert.equal((await planLabelsOf(browser)).includes('≈ Unmeasured'), piece === '9', link)
             }
@@ -45,28 +63,6 @@ test('picks a Piece of the extreme Home from the details', t =>
           }
         }
       )
-    await t.test(
-      'on a phone’s screen the line below the view keeps its number where it cuts its Name off',
-      async () => {
-        const browser = await openChrome({ width: 390, height: 844 })
-        try {
-          await browser.open(`${plan}&piece=9`)
-          assert.deepEqual(
-            await browser.evaluate(`(() => {
-            const line = [...document.querySelectorAll('button[aria-haspopup=dialog]')].find(button => button.checkVisibility())
-            const parts = [...line.querySelectorAll('span')].filter(part => part.childElementCount === 0)
-            return parts.slice(0, 2).map(part => [part.textContent, part.scrollWidth > part.clientWidth])
-          })()`),
-            [
-              [larder, true],
-              [' 9', false]
-            ]
-          )
-        } finally {
-          await browser.close()
-        }
-      }
-    )
     await t.test('the numbers of a Product’s many Pieces leave the Products as wide as the sidebar', async () => {
       const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
       try {
