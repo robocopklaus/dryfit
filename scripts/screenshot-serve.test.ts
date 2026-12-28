@@ -1,6 +1,6 @@
 /**
  * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, and that it drops its database
- * once stopped. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same time.
+ * once stopped, and while the app runs here, where the links of its frame lead. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same time.
  */
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
@@ -53,6 +53,51 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.close()
       }
     })
+    await t.test('another run says that this one uses the machine too', () => {
+      const { stderr } = spawnSync(
+        process.execPath,
+        ['scripts/screenshot.ts', newDirectory(), '--only', 'no-such-page'],
+        {
+          encoding: 'utf8',
+          timeout: 60_000
+        }
+      )
+      assert.match(stderr, /^Other runs of `pnpm screenshot` on this machine: [1-9]/)
+    })
+    await t.test(
+      'on a Room’s Plan the links to Storeys and Rooms keep the Plan, each Room with its Chosen Furnishing, and the title names the Furnishing shown',
+      async () => {
+        const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+        const home = '/homes/sample-home'
+        try {
+          await browser.open(`${url}${home}/storeys/attic/rooms/study?view=plan&furnishing=reading-corner&piece=2`)
+          assert.equal(
+            await browser.evaluate('document.title'),
+            'Reading corner · Study · Attic · Sample home – DryFit'
+          )
+          const linksIn = (part: string): Promise<unknown> =>
+            browser.evaluate(
+              `[...document.querySelectorAll('${part} a')].map(link => link.getAttribute('href') + (link.ariaCurrent ? ' current' : ''))`
+            )
+          assert.deepEqual(await linksIn('[data-slot=sidebar][data-side=left]'), [
+            home,
+            `${home}/storeys/attic?view=plan`,
+            `${home}/storeys/attic/rooms/bedroom?view=plan`,
+            `${home}/storeys/attic/rooms/study?view=plan&furnishing=sideboards current`,
+            `${home}/storeys/ground-floor?view=plan`,
+            `${home}/storeys/ground-floor/rooms/balcony?view=plan&furnishing=bench`,
+            `${home}/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=small-table`,
+            `${home}/storeys/ground-floor/rooms/kitchen-diner?view=plan`,
+            `${home}/storeys/ground-floor/rooms/living-room?view=plan`,
+            `${home}/storeys/cellar?view=plan`,
+            `${home}/storeys/cellar/rooms/storage-room?view=plan`
+          ])
+          assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), ['/', home, `${home}/storeys/attic?view=plan`])
+        } finally {
+          await browser.close()
+        }
+      }
+    )
     await t.test('a Plan’s labels are those that fit, with the line below it, and a 3D view has none', async () => {
       const bedroom = `${url}/homes/sample-home/storeys/attic/rooms/bedroom`
       const lengths = ['0.40', '0.80', '1.00', '1.40', '1.40', '11.5 m²', '2.20', '3.20', '3.20', '3.60', '3.60']

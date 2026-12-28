@@ -16,7 +16,8 @@ const objection = (command: string, branch?: string): string | undefined =>
       if (text === undefined) throw new Error(`ENOENT: ${path}`)
       return text
     },
-    () => branch
+    () => branch,
+    { JOB_DIR: '/tmp' }
   )
 
 const showing = (branch: string): string => `gh pr create --body "![a](https://github.com/o/r/blob/${branch}/a.png)"`
@@ -69,7 +70,8 @@ test('the branch of the pull request is asked for only when its text shows an im
     objectionTo(
       'gh pr comment 5 --body "![a](https://example.com/a.png)"',
       () => '',
-      () => assert.fail('asked for the branch')
+      () => assert.fail('asked for the branch'),
+      {}
     ),
     undefined
   )
@@ -103,6 +105,16 @@ test('a body file the command writes behind a variable is read from its heredoc,
 
   assert.equal(objection(command), missing('/tmp/a.png'))
   assert.equal(objection(`${command} --attach /tmp/a.png`), undefined)
+})
+
+test('a body file behind a variable of the environment, or one the command sets, is read', () => {
+  for (const command of [
+    'gh pr create --body-file $JOB_DIR/images.md',
+    `gh pr create --body-file "\${JOB_DIR}/images.md"`,
+    'T=/tmp; gh pr create --body-file $T/images.md',
+    'D=/nowhere T="$JOB_DIR" && gh pr create --body-file "$T/images.md"'
+  ])
+    assert.equal(objection(command), missing('/tmp/a.png', '/tmp/b.png'), command)
 })
 
 test('a body file the hook cannot read, such as one behind a variable, is refused', () => {

@@ -258,9 +258,16 @@ const screenshotOrServe = async (root: string): Promise<void> => {
 }
 
 mkdirSync(output, { recursive: true })
-// A run that was killed could not drop its database: drop those of runs that are gone.
+let otherRuns = 0
 for (const name of await databaseNames(databaseUrl, databasePrefix))
-  if (!isRunning(Number(name.slice(databasePrefix.length)))) await dropDatabase(databaseUrlNamed(name))
+  if (isRunning(Number(name.slice(databasePrefix.length)))) otherRuns++
+  // A run that was killed could not drop its database.
+  else await dropDatabase(databaseUrlNamed(name))
+// On stderr, as stdout lists the images or the pages.
+if (otherRuns > 0)
+  console.error(
+    `Other runs of \`pnpm screenshot\` on this machine: ${otherRuns}. Unless they only serve, this one takes longer.`
+  )
 await recreateDatabase(env.DATABASE_URL)
 try {
   if (ref) {
