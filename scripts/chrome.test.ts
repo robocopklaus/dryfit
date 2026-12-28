@@ -36,6 +36,9 @@ test('opens a page at the size, colour scheme and locale asked for, presses keys
       assert.deepEqual(await browser.send('Runtime.evaluate', { expression: '1 + 1' }), {
         result: { type: 'number', value: 2, description: '2' }
       })
+      await assert.rejects(browser.evaluate(`document.querySelector('nav').click()`), {
+        message: /^document\.querySelector\('nav'\)\.click\(\): TypeError: Cannot read properties of null/
+      })
       await browser.press('b', 'Meta')
       assert.equal(await browser.evaluate(`document.querySelector('output').textContent`), 'Meta+b')
       await browser.press('Tab')
