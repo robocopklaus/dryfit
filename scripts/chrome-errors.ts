@@ -8,10 +8,10 @@ export const catchingFirstError = `{
   addEventListener('error', ({ message }) => { window.firstError ??= 'threw: ' + message })
   const { error } = console
   console.error = (...parts) => {
-    window.firstError ??= 'logged: ' + parts.join(' ')
+    window.firstError ??= 'logged: ' + parts.map(String).join(' ')
     error(...parts)
   }
 }`
 
 /** An expression for what that script kept, such as `threw: Uncaught Error: Hydration failed`, or `undefined`. */
-export const firstError = 'window.firstError'
+export const firstErrorExpression = 'window.firstError'

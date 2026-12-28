@@ -1,4 +1,4 @@
-/** What `openChrome` sends Chrome over the DevTools protocol as a person's mouse and keys. */
+/** What `openChrome` sends Chrome over the DevTools protocol as a person's mouse, finger and keys. */
 import { namedKeys } from './named-keys.ts'
 
 /** Sends a command of the DevTools protocol, and resolves to its result. */

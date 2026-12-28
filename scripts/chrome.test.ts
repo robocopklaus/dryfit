@@ -93,7 +93,7 @@ test('clicks the one link, button or menu item that shows under a name with the 
     }
   ))
 
-test('drags with the mouse from one point to another and on, clicks at a point dragged to itself, points there and taps it', () =>
+test('drags with the mouse from one point to another and on, clicks at a point dragged to itself, and hovers and taps at a point', () =>
   servePage(
     `<!doctype html><title>Dragged</title><script>
       const seen = []
@@ -186,12 +186,12 @@ test('opens a page only once nothing in it is busy, such as a 3D view loading a 
     }
   ))
 
-test('refuses to open a page that throws an uncaught error, such as when it fails to hydrate, or logs one, and opens the next one', () =>
+test('refuses to open a page that throws an uncaught error, such as when it fails to hydrate, or logs one, also after a click, and opens the next one', () =>
   servePage(
     `<!doctype html><title>Broken</title><script>
       if (location.search === '?logged') console.error('Unmounted a root while rendering %s', 'Html')
       if (!location.search) throw new Error('Hydration failed')
-    </script>`,
+    </script><button onclick="console.error('Lost its text')">Lose</button>`,
     async url => {
       const browser = await openChrome({ width: 500, height: 700 })
       try {
@@ -200,6 +200,9 @@ test('refuses to open a page that throws an uncaught error, such as when it fail
           message: `${url}?logged logged: Unmounted a root while rendering %s Html`
         })
         await browser.open(`${url}?whole`)
+        await assert.rejects(browser.click('Lose'), {
+          message: 'The page after the click on Lose logged: Lost its text'
+        })
       } finally {
         await browser.close()
       }
