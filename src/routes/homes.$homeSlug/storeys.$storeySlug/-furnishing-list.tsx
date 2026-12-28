@@ -35,7 +35,6 @@ interface FurnishingRowsProps {
   readonly rows: FurnishingRow[]
 }
 
-/** Says that the Room has no Chosen Furnishing; nothing when it has one. */
 export const StillOpen = ({ rows }: FurnishingRowsProps) =>
   rows.every(({ isChosen }) => !isChosen) && (
     <span className="text-xs font-normal text-muted-foreground">{m.stillOpen()}</span>
@@ -68,11 +67,7 @@ const Fit = ({ conflictCount }: FitProps) =>
     </span>
   )
 
-/**
- * Links to each of the Room's Furnishings and to the Room empty, the one shown marked as the current page, keeping
- * `view` but not `piece`, as the number names another Piece in another Furnishing. Picking one closes the sheet the list
- * lies in on a narrow screen.
- */
+/** Links to each of the Room's Furnishings and to the Room empty, the one shown marked as the current page. */
 export const FurnishingList = ({ rows }: FurnishingRowsProps) => {
   const { setOpenMobile } = useSidebar('right')
   return (
@@ -84,9 +79,11 @@ export const FurnishingList = ({ rows }: FurnishingRowsProps) => {
             <Link
               from="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
               to="."
+              // Without `piece`, as its number names another Piece in another Furnishing.
               search={({ piece: _piece, ...previous }) => ({ ...previous, furnishing: slug })}
               // Current beside a `piece` too, which it does not carry, but not beside a `furnishing` it leaves out.
               activeOptions={{ explicitUndefined: true }}
+              // On a narrow screen the list lies in a sheet over the view.
               onClick={() => setOpenMobile(false)}
               className="group/row flex min-h-9 items-start gap-2 rounded-md p-2 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-ruler-yellow aria-[current=page]:text-ruler-print"
             >
@@ -107,14 +104,14 @@ interface FurnishingLineProps {
   /** The Room's; none for a Room without a Furnishing, which has no line. */
   readonly rows: FurnishingRow[]
   /** The slug of the Furnishing shown; without it the Room is shown empty. */
-  readonly shown: string | undefined
+  readonly shownSlug: string | undefined
 }
 
 /** On a narrow screen, the row of what the page shows and its place in the list, as a button that opens the details. */
-export const FurnishingLine = ({ rows, shown }: FurnishingLineProps) => {
+export const FurnishingLine = ({ rows, shownSlug }: FurnishingLineProps) => {
   const { setOpenMobile } = useSidebar('right')
   const numberFormat = new Intl.NumberFormat(getLocale())
-  const index = rows.findIndex(({ slug }) => slug === shown)
+  const index = rows.findIndex(({ slug }) => slug === shownSlug)
   const row = rows[index]
   return (
     row && (
@@ -125,7 +122,7 @@ export const FurnishingLine = ({ rows, shown }: FurnishingLineProps) => {
         className="h-14 w-full gap-3 rounded-none border-0 border-t border-border px-4 text-left font-normal focus-visible:ring-inset md:hidden"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{row.name}</span>
+          <span className={cn('block truncate', row.slug !== undefined && 'font-medium')}>{row.name}</span>
           <span className="flex gap-3 text-xs text-muted-foreground tabular-nums">
             {m.placeInList({ place: numberFormat.format(index + 1), count: numberFormat.format(rows.length) })}
             {row.isChosen && <Chosen />}

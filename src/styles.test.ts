@@ -109,6 +109,9 @@ const texts: Pair[] = [
   ['muted-foreground', 'background'],
   // A switch's links on its track.
   ['muted-foreground', 'muted'],
+  // The line of a Room's Furnishing below a narrow view while the pointer lies on it, in the dark theme.
+  ['foreground', 'muted/50 over background'],
+  ['muted-foreground', 'muted/50 over background'],
   ['popover-foreground', 'popover'],
   ['muted-foreground', 'popover'],
   ['accent-foreground', 'accent'],
@@ -134,6 +137,7 @@ const textsOnMat: Pair[] = [
 const focusRings: Pair[] = [
   ['ring', 'background'],
   ['ring', 'muted'],
+  ['ring', 'muted/50 over background'],
   ['ring', 'backdrop'],
   ['sidebar-ring', 'sidebar']
 ]

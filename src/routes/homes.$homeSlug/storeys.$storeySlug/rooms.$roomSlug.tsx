@@ -60,7 +60,7 @@ const RoomPage = () => {
         )
       }
       switches={<ViewSwitch from={Route.fullPath} />}
-      line={<FurnishingLine rows={rows} shown={furnishing?.slug} />}
+      line={<FurnishingLine rows={rows} shownSlug={furnishing?.slug} />}
       details={<RoomDetails room={room} rows={rows} boxes={boxes} products={products} />}
     />
   )
