@@ -9,7 +9,7 @@ import {
   stretchWithin
 } from '../lib/geometry/index.ts'
 import type { Corner } from './footprint.ts'
-import { boxesOf, type PieceBox } from './furnishing.ts'
+import { boxesOf, chosenFurnishingOf, type PieceBox } from './furnishing.ts'
 import { readingOf } from './issue.ts'
 import { indicesOfRepeatedNames, type Named, nameSchema } from './name.ts'
 import { isCounterpart, isInWall, type Opening, type WallOpening } from './opening.ts'
@@ -49,30 +49,29 @@ export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] =>
     })
   }))
 
-/** Whether one of the Rooms has a Furnishing, so they show furnished otherwise than empty. */
-export const hasFurnishing = (rooms: Room[]): boolean => rooms.some(({ furnishings = [] }) => furnishings.length > 0)
+/** Whether one of the Rooms has a Chosen Furnishing, so they show furnished otherwise than empty. */
+export const hasChosenFurnishing = (rooms: Room[]): boolean => rooms.some(room => chosenFurnishingOf(room))
 
 /**
- * The box of each Piece of each of the Storey's Rooms' first Furnishing, up from its Floor and with its conflicts, as
- * `boxesOf` gives it; none for a Room without a Furnishing. Loading orders a Room's Furnishings by Name, so its first is
- * the one first by Name.
+ * The box of each Piece of the Chosen Furnishing of each of the Storey's Rooms, up from its Floor and with its conflicts,
+ * as `boxesOf` gives it; none for a Room without a Chosen Furnishing.
  */
-export const boxesOfFirstFurnishings = <TProduct extends Product>(
+export const boxesOfChosenFurnishings = <TProduct extends Product>(
   { rooms }: Storey,
   products: TProduct[]
 ): PieceBox<TProduct>[] =>
   rooms.flatMap(room => {
-    const [first] = room.furnishings
-    return first ? boxesOf(room, first, products) : []
+    const chosen = chosenFurnishingOf(room)
+    return chosen ? boxesOf(room, chosen, products) : []
   })
 
 /**
- * The boxes `boxesOfFirstFurnishings` gives for the Storey in the Home's frame, heights up from the Home's reference
+ * The boxes `boxesOfChosenFurnishings` gives for the Storey in the Home's frame, heights up from the Home's reference
  * level: raised by its elevation, as `surfacesInHome` raises its surfaces, with the same conflicts.
  */
 export const boxesInHome = <TProduct extends Product>(storey: Storey, products: TProduct[]): PieceBox<TProduct>[] => {
   const { elevation } = storey
-  return boxesOfFirstFurnishings(storey, products).map(({ cutFaces, ...box }) => ({
+  return boxesOfChosenFurnishings(storey, products).map(({ cutFaces, ...box }) => ({
     ...box,
     bottom: box.bottom + elevation,
     top: box.top + elevation,

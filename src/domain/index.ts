@@ -4,6 +4,7 @@ export { type Fixture, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
 export {
   boxesOf,
+  chosenFurnishingOf,
   type Conflict,
   type Furnishing,
   furnishingSchema,
@@ -22,9 +23,9 @@ export { type PieceClearance, type Product, productSchema, type SavedProduct } f
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
 export {
   boxesInHome,
-  boxesOfFirstFurnishings,
+  boxesOfChosenFurnishings,
   counterpartOf,
-  hasFurnishing,
+  hasChosenFurnishing,
   storeySchema,
   surfacesInHome,
   type Storey

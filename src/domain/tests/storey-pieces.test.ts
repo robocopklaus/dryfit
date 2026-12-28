@@ -10,14 +10,15 @@ import {
   sampleProducts,
   sideboards,
   sideTables,
+  smallTable,
   stoveShelf
 } from '../../../scripts/sample-furnishings.ts'
 import {
   boxesInHome,
   boxesOf,
-  boxesOfFirstFurnishings,
+  boxesOfChosenFurnishings,
   type Furnishing,
-  hasFurnishing,
+  hasChosenFurnishing,
   type Room,
   type SavedRoom,
   type Storey
@@ -40,64 +41,71 @@ const storeyOf = (name: string, elevation: number, ...rooms: SavedRoom[]): Store
   rooms
 })
 
-test('a Storey gives the boxes of each Room’s first Furnishing, up from its Floor, with what each runs into', () => {
-  const attic = storeyOf('Attic', 2800, saved(atticBedroom, sideTables), saved(atticStudy, readingCorner, sideboards))
+const bedroom = saved(atticBedroom, sideTables)
 
-  const boxes = boxesOfFirstFurnishings(attic, sampleProducts)
+/** The Attic with the Bedroom, which has no Chosen Furnishing, and the Study with the one named. */
+const atticWithStudyChoosing = (chosenFurnishing: string): Storey =>
+  storeyOf('Attic', 2800, bedroom, saved({ ...atticStudy, chosenFurnishing }, readingCorner, sideboards))
 
-  const sideTablesBoxes = boxesOf(atticBedroom, sideTables, sampleProducts)
-  const readingCornerBoxes = boxesOf(atticStudy, readingCorner, sampleProducts)
-  assert.equal(sideTablesBoxes.length, 3)
-  assert.equal(readingCornerBoxes.length, 3)
-  assert.deepEqual(boxes, [...sideTablesBoxes, ...readingCornerBoxes])
-  // Each Piece of Reading corner runs into something: the hanging Sideboard reaches above the Ceiling, the Armchair
-  // runs into the column and the Side table into the Armchair.
+test('a Storey gives the boxes of each Room’s Chosen Furnishing, though another sorts first, and none for a Room without one', () => {
+  const boxes = boxesOfChosenFurnishings(atticWithStudyChoosing('Sideboards'), sampleProducts)
+
+  assert.equal(boxes.length, 1)
+  assert.deepEqual(boxes, boxesOf(atticStudy, sideboards, sampleProducts))
+})
+
+test('a Storey gives the boxes of several Rooms, a Chosen Furnishing named in another case, with what each runs into', () => {
+  const groundFloor = storeyOf(
+    'Ground floor',
+    0,
+    saved({ ...coveredBalcony, chosenFurnishing: 'Bench' }, bench),
+    saved({ ...kitchen, chosenFurnishing: 'SMALL TABLE' }, pantry, smallTable),
+    saved(kitchenDiner),
+    saved(livingRoom, stoveShelf)
+  )
+
+  const boxes = boxesOfChosenFurnishings(groundFloor, sampleProducts)
+
+  assert.deepEqual(boxes, [
+    ...boxesOf(coveredBalcony, bench, sampleProducts),
+    ...boxesOf(kitchen, smallTable, sampleProducts)
+  ])
+  // The Dining table's Clearances behind and beside it reach into the Walls; the Bench and the Chair fit.
   assert.deepEqual(
-    boxes.map(({ conflicts }) => conflicts.length > 0),
-    [false, false, false, true, true, true]
+    boxes.map(({ product, conflicts }) => [product.name, conflicts.length > 0]),
+    [
+      ['Bench', false],
+      ['Dining table', true],
+      ['Chair', false]
+    ]
   )
 })
 
 test('a Storey gives the same boxes in the Home’s frame, each raised by its elevation, with the same conflicts', () => {
-  const attic = storeyOf('Attic', 2800, saved(atticBedroom, sideTables), saved(atticStudy, readingCorner, sideboards))
+  const [sideboard, ...others] = boxesInHome(atticWithStudyChoosing('Sideboards'), sampleProducts)
 
-  const boxes = boxesInHome(attic, sampleProducts)
+  assert.deepEqual(others, [])
+  // The Study's Sideboard stands on the Floor, 2800 up in the Home's frame, and is 740 mm high.
+  assert.deepEqual([sideboard?.product.name, sideboard?.bottom, sideboard?.top], ['Sideboard', 2800, 3540])
+  assert.deepEqual(sideboard?.conflicts, [])
+
+  const attic = atticWithStudyChoosing('Reading corner')
 
   assert.deepEqual(
-    boxes,
-    boxesOfFirstFurnishings(attic, sampleProducts).map(box => ({
+    boxesInHome(attic, sampleProducts),
+    boxesOfChosenFurnishings(attic, sampleProducts).map(box => ({
       ...box,
       bottom: box.bottom + 2800,
       top: box.top + 2800
     }))
   )
-  // The Study's Sideboard hangs 200 mm up from the Floor, so from 3000 up in the Home's frame, and is 740 mm high.
-  const sideboard = boxes.find(({ product }) => product.name === 'Sideboard')
-  assert.equal(sideboard?.bottom, 3000)
-  assert.equal(sideboard?.top, 3740)
-  assert.deepEqual(sideboard?.conflicts, [{ message: 'pieceReachesAboveCeiling' }])
+  // In Reading corner it hangs 200 mm above the Floor, reaching above the Ceiling.
+  assert.deepEqual(boxesInHome(attic, sampleProducts)[0]?.conflicts, [{ message: 'pieceReachesAboveCeiling' }])
 })
 
-test('a Room without a Furnishing gives no boxes', () => {
-  const groundFloor = storeyOf(
-    'Ground floor',
-    0,
-    saved(coveredBalcony, bench),
-    saved(kitchen, pantry),
-    saved(kitchenDiner),
-    saved(livingRoom, stoveShelf)
-  )
+test('Rooms have a Chosen Furnishing when one of them has one, and none when none has, whatever their Furnishings', () => {
+  const openKitchen = { ...kitchen, furnishings: [pantry] }
 
-  const boxes = boxesOfFirstFurnishings(groundFloor, sampleProducts)
-
-  assert.deepEqual(boxes, [
-    ...boxesOf(coveredBalcony, bench, sampleProducts),
-    ...boxesOf(kitchen, pantry, sampleProducts),
-    ...boxesOf(livingRoom, stoveShelf, sampleProducts)
-  ])
-})
-
-test('Rooms have a Furnishing when one of them has one, and none when none of them has', () => {
-  assert.equal(hasFurnishing([kitchenDiner, { ...kitchen, furnishings: [pantry] }]), true)
-  assert.equal(hasFurnishing([storageRoom, { ...kitchen, furnishings: [] }]), false)
+  assert.equal(hasChosenFurnishing([kitchenDiner, openKitchen, { ...openKitchen, chosenFurnishing: 'Pantry' }]), true)
+  assert.equal(hasChosenFurnishing([storageRoom, openKitchen]), false)
 })

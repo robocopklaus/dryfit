@@ -12,7 +12,7 @@ import {
 import { canUseFace, type CeilingCorner, ceilingSchema, hasThickOverlapWithEarlierFaces } from './ceiling.ts'
 import { finishSchema, floorFinishSchema, wallFinishSchema } from './finish.ts'
 import { checkFixtureOutline, type Fixture, fixtureSchema } from './fixture.ts'
-import { furnishingSchema, type SavedFurnishing } from './furnishing.ts'
+import { chosenFurnishingOf, furnishingSchema, type SavedFurnishing } from './furnishing.ts'
 import { readingOf, shapeIssuesOf } from './issue.ts'
 import {
   canUseFootprint,
@@ -109,7 +109,9 @@ const roomShape = geometryShape.safeExtend({
   /** That of every face of the Ceiling and the steps between them. */
   ceilingFinish: finishSchema.optional(),
   // Optional, so a Home file from before Furnishings stays valid.
-  furnishings: z.array(furnishingSchema).optional()
+  furnishings: z.array(furnishingSchema).optional(),
+  /** The Name of its Chosen Furnishing. */
+  chosenFurnishing: nameSchema.optional()
 })
 
 type RoomShape = z.infer<typeof roomShape>
@@ -119,7 +121,7 @@ type RoomShape = z.infer<typeof roomShape>
  * containing it is left out, and so is a value an earlier criterion found unusable.
  */
 const checkCriteria = (
-  { footprint, edges, ceiling, openings, fixtures, floorFinish, furnishings = [] }: RoomShape,
+  { footprint, edges, ceiling, openings, fixtures, floorFinish, furnishings = [], chosenFurnishing }: RoomShape,
   issues: z.core.$ZodIssue[],
   report: (path: PropertyKey[], message: string) => void
 ): void => {
@@ -197,6 +199,15 @@ const checkCriteria = (
   // Unique Names are checked even among Furnishings with issues of their own, so every issue is reported at once.
   if (isReadable('furnishings'))
     for (const i of indicesOfRepeatedNames(furnishings)) report(['furnishings', i, 'name'], 'nameMustBeUnique')
+
+  if (
+    chosenFurnishing !== undefined &&
+    isWhole('chosenFurnishing') &&
+    isReadable('furnishings') &&
+    furnishings.every((_, i) => isReadable('furnishings', i, 'name')) &&
+    !chosenFurnishingOf({ chosenFurnishing, furnishings })
+  )
+    report(['chosenFurnishing'], 'chosenFurnishingMustNameFurnishing')
 
   // The edge a Floor is laid along, as a Piece's, counts along the Footprint's corners, whether or not the Footprint is
   // usable.

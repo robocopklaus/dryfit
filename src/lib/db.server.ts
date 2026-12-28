@@ -57,7 +57,15 @@ export const saveHome = async (
           .values({ homeId, slug: slugOf(storeyFields.name), ...storeyFields })
           .returning({ id: storey.id })
       )
-      for (const { name, floorFinish, wallFinish, ceilingFinish, furnishings = [], ...geometry } of rooms) {
+      for (const {
+        name,
+        floorFinish,
+        wallFinish,
+        ceilingFinish,
+        chosenFurnishing,
+        furnishings = [],
+        ...geometry
+      } of rooms) {
         const roomId = insertedId(
           await transaction
             .insert(room)
@@ -68,7 +76,8 @@ export const saveHome = async (
               geometry: geometry satisfies GeometryOnly<typeof geometry>,
               floorFinish,
               wallFinish,
-              ceilingFinish
+              ceilingFinish,
+              chosenFurnishing
             })
             .returning({ id: room.id })
         )
@@ -113,10 +122,10 @@ const toFurnishing = ({ roomId: _roomId, ...fields }: typeof furnishing.$inferSe
 
 /**
  * Reshapes a row into a Room with its Furnishings without validating it again, so a Room saved under a looser
- * criterion still loads, leaving out a Finish it has none of.
+ * criterion still loads, leaving out a Finish or a Chosen Furnishing it has none of.
  */
 const toRoom = (
-  { id, slug, name, geometry, floorFinish, wallFinish, ceilingFinish }: typeof room.$inferSelect,
+  { id, slug, name, geometry, floorFinish, wallFinish, ceilingFinish, chosenFurnishing }: typeof room.$inferSelect,
   furnishings: SavedFurnishing[]
 ): SavedRoom => ({
   id,
@@ -126,6 +135,7 @@ const toRoom = (
   ...(floorFinish === null ? {} : { floorFinish }),
   ...(wallFinish === null ? {} : { wallFinish }),
   ...(ceilingFinish === null ? {} : { ceilingFinish }),
+  ...(chosenFurnishing === null ? {} : { chosenFurnishing }),
   furnishings
 })
 

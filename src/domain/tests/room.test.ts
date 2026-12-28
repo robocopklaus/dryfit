@@ -9,6 +9,7 @@ import {
   livingRoom,
   openEdge
 } from '../../../scripts/sample-data.ts'
+import { readingCorner, sideboards } from '../../../scripts/sample-furnishings.ts'
 import { roomSchema } from '../index.ts'
 
 interface Issue {
@@ -98,5 +99,57 @@ test('a clockwise Footprint is checked further and reports every problem at once
     { ...atticStudy, footprint, openings: [{ ...studyDoor, offset: 3000 }] },
     clockwiseIssue,
     aboveCeilingIssue
+  )
+})
+
+const chosenFurnishingIssue = { path: ['chosenFurnishing'], message: 'chosenFurnishingMustNameFurnishing' }
+
+test('a Room whose Chosen Furnishing names one of its Furnishings, in the same case or another, passes', () => {
+  for (const chosenFurnishing of ['Sideboards', 'sideboards']) {
+    const room = { ...atticStudy, chosenFurnishing, furnishings: [readingCorner, sideboards] }
+    assert.deepEqual(roomSchema.parse(room), room)
+  }
+})
+
+test('a Chosen Furnishing that names none of the Room’s Furnishings is rejected, also where the Room has none', () => {
+  rejectsWith({ ...atticStudy, chosenFurnishing: 'Sofa', furnishings: [sideboards] }, chosenFurnishingIssue)
+  rejectsWith({ ...kitchenDiner, chosenFurnishing: 'Sofa' }, chosenFurnishingIssue)
+})
+
+test('a Chosen Furnishing that names no Furnishing is reported along with an issue in a Piece', () => {
+  const [sideboard] = sideboards.pieces
+  const inPiece = ['furnishings', 0, 'pieces', 0]
+
+  rejectsWith(
+    { ...atticStudy, chosenFurnishing: 'Sofa', furnishings: [{ ...sideboards, pieces: [{ ...sideboard, edge: 4 }] }] },
+    chosenFurnishingIssue,
+    { path: [...inPiece, 'edge'], message: 'piecesMustReferenceExistingEdge' }
+  )
+  rejectsWith(
+    {
+      ...atticStudy,
+      chosenFurnishing: 'Sofa',
+      furnishings: [{ ...sideboards, pieces: [{ ...sideboard, offset: -1 }] }]
+    },
+    { path: [...inPiece, 'offset'], message: 'Too small: expected number to be >=0' },
+    chosenFurnishingIssue
+  )
+})
+
+/** The issue of a text given as a number. */
+const notText = (...path: PropertyKey[]): Issue => ({
+  path,
+  message: 'Invalid input: expected string, received number'
+})
+
+test('a Chosen Furnishing is not checked where it, the Furnishings or the Name of one cannot be read', () => {
+  rejectsWith({ ...atticStudy, chosenFurnishing: 5, furnishings: [sideboards] }, notText('chosenFurnishing'))
+  rejectsWith(
+    { ...atticStudy, chosenFurnishing: 'Sofa', furnishings: 5 },
+    { path: ['furnishings'], message: 'Invalid input: expected array, received number' }
+  )
+  rejectsWith(
+    { ...atticStudy, chosenFurnishing: 'Sofa', furnishings: [sideboards, { ...readingCorner, name: 5 }] },
+    notText('furnishings', 1, 'name')
   )
 })

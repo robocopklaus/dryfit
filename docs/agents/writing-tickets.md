@@ -13,7 +13,7 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 
 - **A criterion about what a page shows** names the sample Room or part that shows it, and names the part's edges by the corners its sample file in `scripts/` gives it, such as an edge whose length shows on a wide screen and is hidden on a narrow one, and when none does, the ticket asks for one in the sample data.
 - **Something placed on a page** goes where each screen `pnpm screenshot` takes shows it, as `screens` in `scripts/screenshot.ts` sizes them.
-- **A search param**: name each state of the page in which a valid value means the default, such as `furnished=true` on a Storey without a Furnishing, and what the route then does there, as `CODING_STANDARDS.md` (UI and text) asks of a search param's default.
+- **A search param**: name each state of the page in which a valid value means the default, such as `empty=true` on a Storey without a Chosen Furnishing, and what the route then does there, as `CODING_STANDARDS.md` (UI and text) asks of a search param's default.
 - **A loosened criterion**: name the largest deviation it then accepts and the largest the definition in `docs/adr/0001-geometric-tolerance.md` allows; where the first is larger, such as a gap of 15 mm against 10 mm (#349), the ADR records it as an accepted exception.
 - **An existing function a decision names**: check that it does what the decision relies on, such as returning the sizes the ticket reads from it.
 - **A limit a decision accepts**: check that it is what the code will do, and give it a criterion: #289 accepted that another open tab follows a picked theme only once it loads or navigates, but the first version followed only on a load, which no criterion covered.

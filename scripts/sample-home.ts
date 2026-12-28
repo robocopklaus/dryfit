@@ -21,8 +21,8 @@ import {
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
  * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
- * Study's and the Kitchen's Finishes. The Storey's and the Home's pages show each Room's first Furnishing by Name, so
- * one added to a furnished Room takes a Name that sorts after the others', which keeps those pages as they are.
+ * Study's and the Kitchen's Finishes. The Bedroom and the Living room have no Chosen Furnishing, so the pages show Rooms
+ * that are open too.
  */
 export const sampleHome: WholeHome = {
   name: 'Sample home',
@@ -55,9 +55,10 @@ export const sampleHome: WholeHome = {
             },
             wall
           ],
-          furnishings: [pantry, smallTable, tightPantry]
+          furnishings: [pantry, smallTable, tightPantry],
+          chosenFurnishing: smallTable.name
         },
-        { ...coveredBalcony, furnishings: [bench] },
+        { ...coveredBalcony, furnishings: [bench], chosenFurnishing: bench.name },
         { ...livingRoom, furnishings: [stoveShelf, summerSeating] },
         kitchenDiner
       ]
@@ -73,7 +74,8 @@ export const sampleHome: WholeHome = {
           ceilingFinish: whitePaint,
           edges: [wall, wall, wall, { kind: 'wall', finish: sageGreenPaint }],
           fixtures: atticStudy.fixtures.map(fixture => ({ ...fixture, finish: oak })),
-          furnishings: [sideboards, readingCorner, wardrobes]
+          furnishings: [sideboards, readingCorner, wardrobes],
+          chosenFurnishing: sideboards.name
         },
         { ...atticBedroom, furnishings: [sideTables, tightBedroom, windowSeat] }
       ]

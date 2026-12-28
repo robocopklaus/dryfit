@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 import polylabel from 'polylabel'
 import { cn } from 'cn'
 import {
+  chosenFurnishingOf,
   type Distance,
   type Fixture,
   hasUnmeasuredSizeOnPlan,
@@ -46,8 +47,8 @@ interface PlanViewProps {
   /** The one Room of the Storey whose Plan it is; without it, it is the Storey's. */
   readonly roomAlone?: SavedRoom
   /**
-   * The boxes of the Pieces shown: of each Room's first Furnishing, given when the Storey's Plan shows its Rooms
-   * furnished, or of the Furnishing the Room's Plan shows.
+   * The boxes of the Pieces shown: of each Room's Chosen Furnishing, left out when the Storey's Plan shows its Rooms
+   * empty, or of the Furnishing the Room's Plan shows.
    */
   readonly boxes?: PieceBox[] | undefined
   /** On a Room's Plan, the one of the boxes whose Piece is picked. */
@@ -177,7 +178,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
                   <Link
                     to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
                     params={{ homeSlug, storeySlug: storey.slug, roomSlug: room.slug }}
-                    search={{ view: 'plan', furnishing: boxes ? room.furnishings[0]?.slug : undefined }}
+                    search={{ view: 'plan', furnishing: chosenFurnishingOf(room)?.slug }}
                     className="text-sm font-medium underline underline-offset-4"
                   >
                     {room.name}

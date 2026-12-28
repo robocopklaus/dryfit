@@ -49,7 +49,7 @@ test('the sample Home is accepted with its Products, one with a Brand, and Furni
     groundLevel: sampleHome.groundLevel,
     storeys: sampleHome.storeys.map(storey => ({
       ...storey,
-      rooms: storey.rooms.map(({ furnishings: _furnishings, ...room }) => room)
+      rooms: storey.rooms.map(({ furnishings: _furnishings, chosenFurnishing: _chosenFurnishing, ...room }) => room)
     }))
   }
 

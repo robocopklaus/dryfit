@@ -49,7 +49,9 @@ export const room = pgTable(
     geometry: jsonb().$type<RoomGeometry>().notNull(),
     floorFinish: jsonb('floor_finish').$type<FloorFinish>(),
     wallFinish: jsonb('wall_finish').$type<WallFinish>(),
-    ceilingFinish: jsonb('ceiling_finish').$type<Finish>()
+    ceilingFinish: jsonb('ceiling_finish').$type<Finish>(),
+    /** The Name given, not a reference, as a Piece names its Product. */
+    chosenFurnishing: text('chosen_furnishing')
   },
   ({ storeyId, slug }) => [unique().on(storeyId, slug)]
 )
