@@ -83,11 +83,7 @@ interface RoomDetailsProps {
   readonly products: FurnishingProduct<SavedProduct>[]
 }
 
-/**
- * What the right sidebar holds beside a Room, in 3D and on its Plan alike: headed by the Name of the Furnishing shown,
- * its Pieces that do not fit and its Products, and last the Room's own facts, under the Room's Name, which heads the
- * sidebar itself while the Room is shown empty.
- */
+/** What the right sidebar holds beside a Room, the same in 3D and on its Plan. */
 export const RoomDetails = ({ room, furnishing, boxes, products }: RoomDetailsProps) => (
   <>
     <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
@@ -106,6 +102,7 @@ export const RoomDetails = ({ room, furnishing, boxes, products }: RoomDetailsPr
       )}
       <SidebarGroup>
         <div className="flex flex-col gap-1 px-2 py-1 text-sm">
+          {/* Shown empty, the Room's Name heads the sidebar. */}
           {furnishing && <p className="font-semibold">{room.name}</p>}
           <p className="tabular-nums">{floorAreaLabelOf(room)}</p>
           {finishLinesOf(room).map(line => (

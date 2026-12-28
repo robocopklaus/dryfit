@@ -45,7 +45,7 @@ const pickedThemeSchema = z.enum(['light', 'dark']).optional().catch(undefined)
  */
 const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
   homes: await loadHomes(),
-  isSidebarOpen: getCookie(sidebarCookieNames.left) !== 'false',
+  isLeftSidebarOpen: getCookie(sidebarCookieNames.left) !== 'false',
   isRightSidebarOpen: getCookie(sidebarCookieNames.right) !== 'false',
   pickedTheme: pickedThemeSchema.parse(getCookie(THEME_COOKIE_NAME))
 }))
@@ -242,12 +242,12 @@ const RootDocument = ({ children }: RootDocumentProps) => (
 
 /** The app shell every page sits in: the left sidebar, and beside it the page, which brings its own header. */
 const AppShell = () => {
-  const { isSidebarOpen } = Route.useLoaderData()
+  const { isLeftSidebarOpen } = Route.useLoaderData()
   const router = useRouter()
   // Another tab may have picked a theme since, and the loader does not run again when a link leads to another page.
   useEffect(() => router.subscribe('onResolved', applyPickedTheme), [router])
   return (
-    <SidebarProvider defaultOpen={isSidebarOpen}>
+    <SidebarProvider defaultOpen={isLeftSidebarOpen}>
       <AppSidebar />
       <SidebarInset className="h-svh min-w-0">
         <Outlet />

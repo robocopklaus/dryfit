@@ -13,7 +13,7 @@ const isMobileScreen = () => window.matchMedia(MOBILE_QUERY).matches
 
 /**
  * How each sidebar was last toggled on a wide screen since the browser loaded DryFit, as each page mounts a right one of
- * its own while `defaultOpen` stays what the server read. Only a click writes it, so on the server it stays empty.
+ * its own while `defaultOpen` stays what the server read. Only a person's toggle writes it, so on the server it stays empty.
  */
 const lastToggled: Partial<Record<SidebarSide, boolean>> = {}
 
