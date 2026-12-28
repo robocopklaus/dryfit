@@ -23,7 +23,7 @@ const objection = (command: string, branch?: string): string | undefined =>
 const showing = (branch: string): string => `gh pr create --body "![a](https://github.com/o/r/blob/${branch}/a.png)"`
 
 const missing = (...paths: string[]): string =>
-  `The text shows images the command does not attach. Add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
+  `The text shows images the command does not attach. Run \`pnpm gh-pr\` in place of \`gh pr\`, which attaches those of its --body-file, or add, each path written out: ${paths.map(path => `--attach '${path}'`).join(' ')}`
 
 const refusal = (path: string): string => `Cannot read the body file ${path}: give its full path, without a variable.`
 
@@ -41,6 +41,15 @@ test('an image that is not attached is named with the flag that attaches it', ()
   assert.equal(objection('gh pr create --body-file /tmp/images.md --attach /tmp/a.png'), missing('/tmp/b.png'))
   assert.equal(objection('gh -R o/r pr new \\\n  --draft -F /tmp/images.md'), missing('/tmp/a.png', '/tmp/b.png'))
   assert.equal(objection('git push; gh pr comment 348 --body "![a](/tmp/a.png)"'), missing('/tmp/a.png'))
+})
+
+test('`pnpm gh-pr` attaches the images itself, but is refused what gh is besides', () => {
+  assert.equal(objection('pnpm gh-pr create --title x --body-file /tmp/images.md'), undefined)
+  assert.equal(objection('pnpm gh-pr edit 5 --body-file $DIR/pr.md'), refusal('$DIR/pr.md'))
+  assert.match(
+    objection(showing('docs/identity').replace('gh pr', 'pnpm gh-pr'), 'docs/identity') ?? '',
+    /^Merging deletes the branch docs\/identity /
+  )
 })
 
 test('an image linked on the branch of the pull request is refused, as merging deletes the branch', () => {

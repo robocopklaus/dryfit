@@ -31,6 +31,7 @@
     "fetch-ikea-model": "node scripts/fetch-ikea-model.ts",
     "diff-run": "node scripts/diff-run.ts",
     "evidence": "node scripts/evidence.ts",
+    "gh-pr": "node scripts/gh-pr.ts",
     "screenshot": "node --env-file-if-exists=.env scripts/screenshot.ts"
   },
   "dependencies": {

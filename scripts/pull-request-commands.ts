@@ -60,6 +60,8 @@ const flagsWithoutValue = new Set(
 
 /** A `gh pr` command: such as `edit`, the pull request it selects, if any, and its flags with their values. */
 export interface PullRequestCommand {
+  /** Whether `pnpm gh-pr` runs it, which attaches the images of its body file. */
+  isAttachingImages: boolean
   action: string
   selector: string | undefined
   flags: Flag[]
@@ -71,14 +73,17 @@ interface Flag {
 }
 
 /**
- * Each `gh pr` command in the shell command, but one that asks for its help, which runs nothing: with the flag right
- * after its action, as further on it may be a word of a title that `simpleCommandsOf` splits wrong.
+ * Each `gh pr` command in the shell command, those `pnpm gh-pr` runs included, but one that asks for its help, which
+ * runs nothing: with the flag right after its action, as further on it may be a word of a title that `simpleCommandsOf`
+ * splits wrong.
  */
 export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
     // Variables set for the command come before it.
-    const [program, ...args] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
-    if (program !== 'gh') return []
+    const [program, ...rest] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
+    const isAttachingImages = program === 'pnpm' && rest[0] === 'gh-pr'
+    if (program !== 'gh' && !isAttachingImages) return []
+    const args = isAttachingImages ? ['pr', ...rest.slice(1)] : rest
     const positionals: string[] = []
     const flags: Flag[] = []
     for (let i = 0; i < args.length; i++) {
@@ -91,7 +96,7 @@ export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
     const [group, action, selector] = positionals
     if (group !== 'pr' || action === undefined) return []
     const next = args[args.indexOf(action) + 1]
-    return next === '--help' || next === '-h' ? [] : [{ action, selector, flags }]
+    return next === '--help' || next === '-h' ? [] : [{ isAttachingImages, action, selector, flags }]
   })
 
 /**

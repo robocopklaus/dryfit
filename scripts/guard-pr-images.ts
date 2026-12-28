@@ -14,19 +14,12 @@ import {
   selectorOf,
   type PullRequestCommand
 } from './pull-request-commands.ts'
+import { imagesIn, onThisMachine } from './pull-request-images.ts'
 
 const publishingActions = new Set(['create', 'new', 'edit', 'comment'])
 
 const valuesOf = ({ flags }: PullRequestCommand, ...names: string[]): string[] =>
   flags.filter(({ name }) => names.includes(name)).map(({ value }) => value)
-
-/** The path or URL of each image the Markdown shows, those in code aside. */
-const imagesIn = (markdown: string): string[] =>
-  [...markdown.replaceAll(/`[^`\n]*`/g, '').matchAll(/!\[[^\n]*?\]\((?:<([^>\n]+)>|([^)\s]+))/g)].map(
-    ([, bracketed, bare]) => bracketed ?? bare ?? ''
-  )
-
-const isOnThisMachine = (image: string): boolean => !/^https?:/.test(image)
 
 /** The branch and path of a file on GitHub the URL shows, on its page or as the bare file, as in `docs/x/a.png`. */
 const branchAndPathOf = (url: string): string | undefined =>
@@ -98,10 +91,12 @@ export const objectionTo = (
     const onBranch = branch && branch !== 'main' && onGitHub.find(url => branchAndPathOf(url)?.startsWith(`${branch}/`))
     if (onBranch)
       return `Merging deletes the branch ${branch} and with it the image ${onBranch}: show the file on this machine in its place, with --attach.`
-    const missing = new Set(images.filter(isOnThisMachine).filter(path => !attached.has(normalize(path))))
-    if (missing.size > 0) {
-      const flags = [...missing].map(path => `--attach '${path}'`).join(' ')
-      return `The text shows images the command does not attach. Add, each path written out: ${flags}`
+    const missing = published.isAttachingImages
+      ? []
+      : onThisMachine(images).filter(path => !attached.has(normalize(path)))
+    if (missing.length > 0) {
+      const flags = missing.map(path => `--attach '${path}'`).join(' ')
+      return `The text shows images the command does not attach. Run \`pnpm gh-pr\` in place of \`gh pr\`, which attaches those of its --body-file, or add, each path written out: ${flags}`
     }
   }
   return undefined

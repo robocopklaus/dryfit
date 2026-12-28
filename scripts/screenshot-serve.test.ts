@@ -5,30 +5,16 @@
  * time.
  */
 import assert from 'node:assert/strict'
-import { spawn, spawnSync } from 'node:child_process'
-import { once } from 'node:events'
-import { createInterface } from 'node:readline'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
-import { assertDropped } from './assert-dropped.ts'
 import { openChrome } from './chrome.ts'
 import { newDirectory } from './new-directory.ts'
 import { planLabelsOf } from './plan-labels.ts'
+import { serveHome } from './serve-home.ts'
 
-test('serves the sample Home from a database of its own until stopped, then drops the database', async t => {
-  const directory = newDirectory()
-  const server = spawn(process.execPath, ['scripts/screenshot.ts', directory, '--serve'], {
-    stdio: ['ignore', 'pipe', 'inherit']
-  })
-  const exited = once(server, 'exit')
-  try {
-    const lines: string[] = []
-    for await (const line of createInterface({ input: server.stdout })) {
-      lines.push(line)
-      if (line.startsWith('Stop it with')) break
-    }
-    const [url] = lines
-    assert.ok(url && /^http:\/\/localhost:\d+$/.test(url), lines.join('\n'))
-    assert.equal(lines.at(-1), `Stop it with \`kill ${server.pid}\`, which drops its database.`)
+test('serves the sample Home from a database of its own until stopped, then drops the database', t =>
+  serveHome([], async ({ url, lines, pid }) => {
+    assert.equal(lines.at(-1), `Stop it with \`kill ${pid}\`, which drops its database.`)
     assert.ok(lines.includes(`${url}/homes/sample-home/storeys/attic/rooms/study Study`), lines.join('\n'))
     const start = await fetch(url)
     assert.equal(start.status, 200)
@@ -185,13 +171,7 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.close()
       }
     })
-  } finally {
-    server.kill()
-    const [code] = await exited
-    assert.equal(code, 0)
-  }
-  await assertDropped(server.pid)
-})
+  }))
 
 test('--serve takes none of the options that pick which pages to screenshot and how', () => {
   for (const option of [

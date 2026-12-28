@@ -72,7 +72,7 @@ export const readOptions = (): ScreenshotOptions => {
        * <before-dir>. Prints how many are identical, which differ and in which area, which are new in <dir> and which
        * are gone from it, counting only `*.png`, and which labels each Plan lost and gained. Writes each image that
        * differs into <dir>/compared/, before and after side by side, and sheets of those that differ or are new, scaled
-       * down, into <dir>/sheets/.
+       * down, into <dir>/sheets/, and prints how many sheets there are and which of these images show a Plan.
        */
       compare: { type: 'string' },
       /**
