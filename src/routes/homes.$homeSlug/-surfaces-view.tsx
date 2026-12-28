@@ -12,8 +12,8 @@ import { Loading, LoadingCount } from './-loading.tsx'
 interface SurfacesViewProps {
   readonly surfaces: Surface[]
   /**
-   * The surfaces the camera fits and orbits the centre of, by default those drawn: a Home's page leaves out the ground,
-   * which reaches beyond its Rooms.
+   * The surfaces the camera fits and orbits the centre of, by default those drawn. A Home's page passes its Rooms'
+   * alone, as the ground reaches beyond them.
    */
   readonly framed?: Surface[]
   /** Drawn in the surfaces' frame: millimetres, x and y as in the Footprint and z up. */
