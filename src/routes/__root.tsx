@@ -16,7 +16,6 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu.tsx'
 import {
-  SIDEBAR_COOKIE_NAME,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -27,10 +26,9 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarProvider,
-  useSidebar
+  SidebarMenuSubButton
 } from '@/components/ui/sidebar.tsx'
+import { sidebarCookieNames, SidebarProvider, useSidebar } from '@/components/ui/sidebar-provider.tsx'
 import type { Home } from '@/domain/index.ts'
 import { loadHomes } from '@/lib/db.server.ts'
 import { m } from '@/paraglide/messages.js'
@@ -42,12 +40,13 @@ import markUrl from '@/mark.svg?no-inline'
 const pickedThemeSchema = z.enum(['light', 'dark']).optional().catch(undefined)
 
 /**
- * Every saved Home, and whether the left sidebar is open and which theme is picked, as their cookies keep them, so the
- * server renders both as the browser last showed them; without its cookie the sidebar is open, and no theme is picked.
+ * Every saved Home, and whether each sidebar is open and which theme is picked, as their cookies keep them, so the server
+ * renders them as the browser last showed them; without its cookie a sidebar is open, and no theme is picked.
  */
 const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
   homes: await loadHomes(),
-  isSidebarOpen: getCookie(SIDEBAR_COOKIE_NAME) !== 'false',
+  isLeftSidebarOpen: getCookie(sidebarCookieNames.left) !== 'false',
+  isRightSidebarOpen: getCookie(sidebarCookieNames.right) !== 'false',
   pickedTheme: pickedThemeSchema.parse(getCookie(THEME_COOKIE_NAME))
 }))
 
@@ -243,12 +242,12 @@ const RootDocument = ({ children }: RootDocumentProps) => (
 
 /** The app shell every page sits in: the left sidebar, and beside it the page, which brings its own header. */
 const AppShell = () => {
-  const { isSidebarOpen } = Route.useLoaderData()
+  const { isLeftSidebarOpen } = Route.useLoaderData()
   const router = useRouter()
   // Another tab may have picked a theme since, and the loader does not run again when a link leads to another page.
   useEffect(() => router.subscribe('onResolved', applyPickedTheme), [router])
   return (
-    <SidebarProvider defaultOpen={isSidebarOpen}>
+    <SidebarProvider defaultOpen={isLeftSidebarOpen}>
       <AppSidebar />
       <SidebarInset className="h-svh min-w-0">
         <Outlet />

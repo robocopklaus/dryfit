@@ -4,92 +4,9 @@ import { useRender } from '@base-ui/react/use-render'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
+import { type SidebarSide, useSidebar } from '@/components/ui/sidebar-provider'
 import { PanelLeftIcon, PanelRightIcon } from 'lucide-react'
 import { m } from '@/paraglide/messages.js'
-
-const SIDEBAR_COOKIE_NAME = 'sidebar_state'
-const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
-const MOBILE_QUERY = '(max-width: 767px)'
-const isMobileScreen = () => window.matchMedia(MOBILE_QUERY).matches
-
-const subscribeToScreen = (onChange: () => void): (() => void) => {
-  const mql = window.matchMedia(MOBILE_QUERY)
-  mql.addEventListener('change', onChange)
-  return () => mql.removeEventListener('change', onChange)
-}
-
-interface SidebarContextProps {
-  isOpen: boolean
-  isOpenMobile: boolean
-  setOpenMobile: (isOpen: boolean) => void
-  isMobile: boolean
-  toggleSidebar: () => void
-}
-
-type SidebarSide = 'left' | 'right'
-
-/** Each sidebar's state by its side, as a provider nested in another adds its own. */
-const SidebarContext = React.createContext<Partial<Record<SidebarSide, SidebarContextProps>>>({})
-
-function useSidebar(side: SidebarSide = 'left') {
-  const context = React.useContext(SidebarContext)[side]
-  if (!context) throw new Error(`useSidebar must be used within a SidebarProvider of the ${side} side.`)
-  return context
-}
-
-interface SidebarProviderProps extends React.ComponentProps<'div'> {
-  defaultOpen?: boolean
-  /** Only the left one keeps its state in the cookie and toggles on ⌘B, which a right one nested in it leaves alone. */
-  side?: SidebarSide
-}
-
-function SidebarProvider({ defaultOpen = true, side = 'left', className, children, ...props }: SidebarProviderProps) {
-  const outerSidebars = React.useContext(SidebarContext)
-  // The server renders a wide screen.
-  const isMobile = React.useSyncExternalStore(subscribeToScreen, isMobileScreen, () => false)
-  const [isOpenMobile, setOpenMobile] = React.useState(false)
-  const [isOpen, setOpen] = React.useState(defaultOpen)
-
-  // Toggles the sheet on a narrow screen, and on a wide one the sidebar, keeping the left one's state in the cookie.
-  const toggleSidebar = React.useCallback(() => {
-    if (isMobile) {
-      setOpenMobile(isOpenBefore => !isOpenBefore)
-      return
-    }
-    setOpen(!isOpen)
-    if (side === 'left')
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${!isOpen}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`
-  }, [isMobile, isOpen, side])
-
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (side === 'left' && event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
-        event.preventDefault()
-        toggleSidebar()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [side, toggleSidebar])
-
-  const contextValue = React.useMemo(
-    () => ({ ...outerSidebars, [side]: { isOpen, isMobile, isOpenMobile, setOpenMobile, toggleSidebar } }),
-    [outerSidebars, side, isOpen, isMobile, isOpenMobile, toggleSidebar]
-  )
-
-  return (
-    <SidebarContext.Provider value={contextValue}>
-      <div
-        data-slot="sidebar-wrapper"
-        className={cn('group/sidebar-wrapper flex min-h-svh w-full', className)}
-        {...props}
-      >
-        {children}
-      </div>
-    </SidebarContext.Provider>
-  )
-}
 
 interface SideProps {
   side?: SidebarSide
@@ -271,7 +188,6 @@ function SidebarMenuSubButton({ render, ...props }: Omit<useRender.ComponentProp
 }
 
 export {
-  SIDEBAR_COOKIE_NAME,
   Sidebar,
   SidebarContent,
   SidebarFooter,
@@ -283,7 +199,5 @@ export {
   SidebarMenuItem,
   SidebarMenuSub,
   SidebarMenuSubButton,
-  SidebarProvider,
-  SidebarTrigger,
-  useSidebar
+  SidebarTrigger
 }

@@ -7,3 +7,7 @@ export const isUnmeasured = (part: Opening | Fixture): boolean => 'isMeasured' i
 /** Whether the Room's Footprint is Unmeasured, or a chimney, column or Plinth, which its Floor area leaves out. */
 export const isFloorAreaUnmeasured = ({ isFootprintMeasured, fixtures }: RoomGeometry): boolean =>
   isFootprintMeasured === false || fixtures.filter(isCoveringFloor).some(isUnmeasured)
+
+/** Whether anything in the Room is Unmeasured: its Footprint, an Opening or a Fixture. */
+export const hasUnmeasuredPart = ({ isFootprintMeasured, openings, fixtures }: RoomGeometry): boolean =>
+  isFootprintMeasured === false || [...openings, ...fixtures].some(isUnmeasured)

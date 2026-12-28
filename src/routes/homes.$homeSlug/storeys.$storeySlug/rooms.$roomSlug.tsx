@@ -1,23 +1,10 @@
 import { Link, createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
 import { buttonVariants } from '@/components/ui/button.tsx'
-import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sidebar.tsx'
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
-import {
-  boxesOf,
-  distancesOf,
-  finishDescriptionsOf,
-  type FurnishingProduct,
-  productsOf,
-  type SavedFurnishing,
-  type SavedProduct,
-  type SavedRoom,
-  surfacesOf
-} from '@/domain/index.ts'
+import { boxesOf, distancesOf, productsOf, type SavedFurnishing, surfacesOf } from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
-import { getLocale } from '@/paraglide/runtime.js'
-import { ConflictList } from './-conflict-list.tsx'
 import { PlanView } from './-plan-view.tsx'
+import { RoomDetails } from './-room-details.tsx'
 import { ViewSwitch } from './-view-switch.tsx'
 import { PlacePage } from '../-place-page.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
@@ -67,69 +54,9 @@ const FurnishingSwitch = ({ furnishings }: FurnishingSwitchProps) => (
   </SwitchTrack>
 )
 
-interface ProductListProps {
-  /** At least one. */
-  readonly products: FurnishingProduct<SavedProduct>[]
-}
-
 /**
- * The Products of a Furnishing, as a list to shop from: each Product's Name, after how many Pieces are it when they are
- * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres.
- */
-const ProductList = ({ products }: ProductListProps) => {
-  // Without a separator in a number of four digits, as a size in millimetres is written.
-  const numberFormat = new Intl.NumberFormat(getLocale(), { useGrouping: 'min2' })
-  return (
-    <Table className="text-xs">
-      <TableCaption className="mt-0 mb-2 caption-top text-left">{m.products()}</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{m.product()}</TableHead>
-          <TableHead className="text-right whitespace-normal">{m.productSizeHeading()}</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {products.map(({ product: { id, name, brand, width, depth, height }, count }) => (
-          <TableRow key={id}>
-            <TableCell className="align-top whitespace-normal">
-              {count > 1 && (
-                <span className="text-muted-foreground">{m.pieceCount({ count: numberFormat.format(count) })} </span>
-              )}
-              {name}
-              {brand !== undefined && <div className="text-muted-foreground">{brand}</div>}
-            </TableCell>
-            <TableCell className="text-right align-top tabular-nums">
-              {m.productSize({
-                width: numberFormat.format(width),
-                depth: numberFormat.format(depth),
-                height: numberFormat.format(height)
-              })}
-            </TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
-  )
-}
-
-/** What the Room's Finishes are called, a line for each kind of surface that has any to name. */
-const finishLinesOf = (room: SavedRoom): string[] => {
-  const { floor, walls, ceiling, fixtures } = finishDescriptionsOf(room)
-  const lines = [
-    { message: m.floorFinish, descriptions: floor },
-    { message: m.wallFinish, descriptions: walls },
-    { message: m.ceilingFinish, descriptions: ceiling },
-    { message: m.fixtureFinish, descriptions: fixtures }
-  ]
-  return lines
-    .filter(({ descriptions }) => descriptions.length > 0)
-    .map(({ message, descriptions }) => message({ description: descriptions.join(', ') }))
-}
-
-/**
- * The Room in 3D, over it what its Finishes are called, or as its Plan, which itself says what the Floor's is called, and empty or holding
- * the Pieces of the Furnishing `furnishing` names, with a switch for each choice; and beside it, while it shows a
- * Furnishing, the Furnishing's Name over the Pieces that do not fit and its Products.
+ * The Room in 3D or as its Plan, and empty or holding the Pieces of the Furnishing `furnishing` names, with a switch for
+ * each choice, and beside it its details.
  */
 const RoomPage = () => {
   const home = homeRoute.useLoaderData()
@@ -141,7 +68,6 @@ const RoomPage = () => {
   const products = furnishing ? productsOf(furnishing, home.products) : []
   // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
-  const finishLines = view === 'plan' ? [] : finishLinesOf(room)
   return (
     <PlacePage
       home={home}
@@ -169,36 +95,8 @@ const RoomPage = () => {
           {room.furnishings.length > 0 && <FurnishingSwitch furnishings={room.furnishings} />}
         </>
       }
-      details={
-        furnishing && (
-          <>
-            <SidebarHeader className="h-12 justify-center border-b px-4 text-sm font-semibold">
-              {furnishing.name}
-            </SidebarHeader>
-            <SidebarContent>
-              {boxes.some(({ conflicts }) => conflicts.length > 0) && (
-                <SidebarGroup>
-                  <ConflictList boxes={boxes} />
-                </SidebarGroup>
-              )}
-              {products.length > 0 && (
-                <SidebarGroup>
-                  <ProductList products={products} />
-                </SidebarGroup>
-              )}
-            </SidebarContent>
-          </>
-        )
-      }
-    >
-      {finishLines.length > 0 && (
-        <div className="text-sm">
-          {finishLines.map(line => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      )}
-    </PlacePage>
+      details={<RoomDetails room={room} furnishing={furnishing} boxes={boxes} products={products} />}
+    />
   )
 }
 
@@ -207,8 +105,8 @@ export const Route = createFileRoute('/homes/$homeSlug/storeys/$storeySlug/rooms
   validateSearch: searchSchema,
   loaderDeps: ({ search: { view, furnishing, piece } }) => ({ view, furnishing, piece }),
   /**
-   * Each Room mounts its page anew, so its right sidebar opens again; a switch of its view or its
-   * Furnishings leaves it alone.
+   * Each Room mounts its page anew, so its 3D view starts framed however the last one was orbited, and on a narrow screen
+   * its details start closed; a switch of its Furnishings leaves both alone.
    */
   remountDeps: ({ params }) => params,
   /**

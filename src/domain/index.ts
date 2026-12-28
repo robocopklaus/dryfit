@@ -31,4 +31,4 @@ export {
 } from './storey.ts'
 export { unbrokenPartsOf } from './stretch.ts'
 export { type LaidInPlace, surfacesOf, type Surface } from './surface.ts'
-export { isFloorAreaUnmeasured } from './unmeasured.ts'
+export { hasUnmeasuredPart, isFloorAreaUnmeasured } from './unmeasured.ts'
