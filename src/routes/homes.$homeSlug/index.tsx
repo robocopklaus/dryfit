@@ -16,10 +16,10 @@ const searchSchema = z.object({
 })
 
 /**
- * The Home's Rooms together in 3D, each Storey raised to its elevation, standing in the ground at its Ground level, and
- * each with the Pieces of its Chosen Furnishing or, with `empty`, every Room empty. The camera frames the Rooms' surfaces alone, without the
- * ground or the Pieces, so furnishing the Home leaves the camera where it was. A Home without Storeys, or whose Storeys
- * have no Rooms, says so in place of the view.
+ * The Home's Rooms together in 3D, each Storey raised to its elevation, standing in the ground at its Ground level,
+ * each Room with the Pieces of its Chosen Furnishing or, with `empty`, every Room empty. The camera frames the Rooms'
+ * surfaces alone, without the ground or the Pieces, so showing the Home empty leaves the camera where it was. A
+ * Home without Storeys, or whose Storeys have no Rooms, says so in place of the view.
  */
 const HomePage = () => {
   const home = homeRoute.useLoaderData()

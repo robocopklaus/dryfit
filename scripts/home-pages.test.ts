@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import type { WholeHome } from '../src/domain/index.ts'
 import { pagesOf } from './home-pages.ts'
 import { kitchen } from './sample-data.ts'
+import { pantry } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 
 /** The path and name of each of the Home's pages, as `pnpm seed` prints them. */
@@ -75,12 +76,12 @@ test('the pages of the sample Home, each Storey’s followed by its Rooms’, an
   ])
 })
 
-test('a Home without a Furnishing has no empty page', () => {
+test('a Home whose Rooms have no Chosen Furnishing, though one has a Furnishing, has no empty page', () => {
   const home: WholeHome = {
     name: 'Bare home',
     storeys: [
       { name: 'Attic', elevation: 5600, rooms: [] },
-      { name: 'Ground floor', elevation: 0, rooms: [kitchen] },
+      { name: 'Ground floor', elevation: 0, rooms: [{ ...kitchen, furnishings: [pantry] }] },
       { name: 'First floor', elevation: 2800, rooms: [] }
     ]
   }
@@ -93,6 +94,9 @@ test('a Home without a Furnishing has no empty page', () => {
     '/homes/bare-home/storeys/ground-floor?view=plan Ground floor plan',
     '/homes/bare-home/storeys/ground-floor/rooms/kitchen Kitchen',
     '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan Kitchen plan',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?furnishing=pantry Kitchen with Pantry',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=pantry Kitchen plan with Pantry',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=pantry&piece=1 Kitchen plan with Pantry piece 1',
     '/homes/bare-home/storeys/first-floor First floor',
     '/homes/bare-home/storeys/first-floor?view=plan First floor plan'
   ])

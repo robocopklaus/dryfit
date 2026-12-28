@@ -21,8 +21,8 @@ import {
 /**
  * The sample Rooms on the Storeys they stand on, as the scripts save them, the cellar below the Ground level and the
  * ground floor at it, so its Floors lie in the plane of the ground, with the sample Products and Furnishings, and the
- * Study's and the Kitchen's Finishes. The Bedroom and the Living room have no Chosen Furnishing, so the pages show Rooms
- * that are open too.
+ * Study's and the Kitchen's Finishes. The Bedroom and the Living room have no Chosen Furnishing, so the pages show
+ * Rooms that are open too.
  */
 export const sampleHome: WholeHome = {
   name: 'Sample home',

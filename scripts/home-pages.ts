@@ -3,8 +3,9 @@ import { hasChosenFurnishing, slugOf, type WholeHome } from '../src/domain/index
 export interface Page {
   /**
    * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
-   * ` empty` when a Home's or Storey's page leaves out its Rooms' Chosen Furnishings, and ` with ` and a Furnishing's name at the end when a Room's page
-   * shows that Furnishing, then ` piece ` and a Piece's number when that Piece is picked on its Plan.
+   * ` empty` when a Home's or Storey's page leaves out its Rooms' Chosen Furnishings, and ` with ` and a Furnishing's
+   * name at the end when a Room's page shows that Furnishing, then ` piece ` and a Piece's number when that Piece is
+   * picked on its Plan.
    */
   name: string
   path: string

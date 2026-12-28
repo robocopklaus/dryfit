@@ -30,8 +30,8 @@ export interface SavedFurnishing extends Furnishing {
   slug: string
 }
 
-/** A Room's Furnishings, and the Name of the one chosen. */
-interface Choice<TFurnishing extends Furnishing> {
+/** A Room's Furnishings, saved or not, and the Name of the one chosen. */
+interface RoomFurnishings<TFurnishing extends Furnishing> {
   chosenFurnishing?: string | undefined
   furnishings?: TFurnishing[] | undefined
 }
@@ -40,7 +40,7 @@ interface Choice<TFurnishing extends Furnishing> {
 export const chosenFurnishingOf = <TFurnishing extends Furnishing>({
   chosenFurnishing,
   furnishings = []
-}: Choice<TFurnishing>): TFurnishing | undefined =>
+}: RoomFurnishings<TFurnishing>): TFurnishing | undefined =>
   chosenFurnishing === undefined ? undefined : furnishings.find(({ name }) => slugOf(name) === slugOf(chosenFurnishing))
 
 /** A Product of a Furnishing, with how many of its Pieces are it. */

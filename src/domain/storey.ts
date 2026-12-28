@@ -53,8 +53,8 @@ export const surfacesInHome = ({ elevation, rooms }: Storey): Surface[] =>
 export const hasChosenFurnishing = (rooms: Room[]): boolean => rooms.some(room => chosenFurnishingOf(room))
 
 /**
- * The box of each Piece of the Chosen Furnishing of each of the Storey's Rooms, up from its Floor and with its conflicts,
- * as `boxesOf` gives it; none for a Room without a Chosen Furnishing.
+ * The box of each Piece of the Chosen Furnishing of each of the Storey's Rooms, up from its Floor and with its
+ * conflicts, as `boxesOf` gives it; none for a Room without a Chosen Furnishing.
  */
 export const boxesOfChosenFurnishings = <TProduct extends Product>(
   { rooms }: Storey,
