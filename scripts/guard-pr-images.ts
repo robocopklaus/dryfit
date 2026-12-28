@@ -38,19 +38,38 @@ const branchAndPathOf = (url: string): string | undefined =>
 const redirectsIn = (command: string): string[] =>
   [...command.matchAll(/>\s*["']?([^\s"']+)/g)].map(([, path]) => path ?? '')
 
+type Environment = Readonly<Record<string, string | undefined>>
+
 /**
- * Why the command may not run, or undefined where it may. It expands no variable: a path counts as attached where it is
- * written the same way in both places. A body file it cannot read passes where a heredoc of the command writes one of
- * its name behind a variable. Each heredoc counts as text of the pull request, as it may be the body or write the body
- * file; a body from another program, such as `"$(cat body.md)"`, goes unread. It asks for the pull request's branch only
- * when the text shows an image on GitHub.
+ * The path with its variables expanded: one from the environment, unless the command sets it, or one the command's first
+ * statement alone sets, such as `T=/tmp; …`. Any other stays as written, as which value it holds takes running the command.
+ */
+const expanded = (path: string, command: string, environment: Environment): string =>
+  path.replaceAll(/\$(?:(\w+)|\{(\w+)\})/g, (variable: string, bare?: string, braced?: string) => {
+    const name = bare ?? braced ?? ''
+    const assignments = command.match(new RegExp(`\\b${name}=`, 'g')) ?? []
+    if (assignments.length === 0) return environment[name] ?? variable
+    const [, first, value = ''] = /^\s*(\w+)=["']?([^\s;&"']+)["']?\s*[;&\n]/.exec(command) ?? []
+    // Without the command, as `T=$T/x` would never end.
+    return assignments.length === 1 && first === name ? expanded(value, '', environment) : variable
+  })
+
+/**
+ * Why the command may not run, or undefined where it may. It expands variables in the path of a body file alone: a path
+ * counts as attached where it is written the same way in both places. A body file it cannot read passes where a heredoc
+ * of the command writes one of its name behind a variable. Each heredoc counts as text of the pull request, as it may be
+ * the body or write the body file; a body from another program, such as `"$(cat body.md)"`, goes unread. It asks for the
+ * pull request's branch only when the text shows an image on GitHub.
  */
 export const objectionTo = (
   command: string,
   read: (path: string) => string,
-  branchOf: (published: PullRequestCommand) => string | undefined
+  branchOf: (published: PullRequestCommand) => string | undefined,
+  environment: Environment
 ): string | undefined => {
   const redirected = new Set(redirectsIn(command))
+  // Without what `redirectsIn` takes along where the next command follows the path at once, as in `> x.md; gh …`.
+  const rewritten = new Set([...redirected].map(path => expanded(path.replace(/[;&|].*/, ''), command, environment)))
   const namesBehindVariables = command
     .split('\n')
     .filter(line => line.includes('<<'))
@@ -62,7 +81,10 @@ export const objectionTo = (
     for (const path of valuesOf(published, '--body-file', '-F')) {
       if (path === '-' || redirected.has(path)) continue
       try {
-        texts.push(read(path))
+        const file = expanded(path, command, environment)
+        // What it holds now is not what gh will read.
+        if (rewritten.has(file)) throw new Error(`The command writes ${file}.`)
+        texts.push(read(file))
       } catch {
         if (namesBehindVariables.includes(basename(path))) continue
         return `Cannot read the body file ${path}: give its full path, without a variable.`
@@ -95,7 +117,8 @@ const branchOf = (published: PullRequestCommand): string | undefined => {
 }
 
 if (import.meta.main) {
-  const objection = objectionTo(commandFromStdin(), path => readFileSync(path, 'utf8'), branchOf)
+  // oxlint-disable-next-line node/no-process-env -- the shell expands the command's variables from it
+  const objection = objectionTo(commandFromStdin(), path => readFileSync(path, 'utf8'), branchOf, process.env)
   if (objection !== undefined) {
     console.error(objection)
     process.exit(2)

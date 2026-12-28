@@ -51,7 +51,8 @@ export interface Browser {
   /**
    * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
    * the page it leads to has drawn, as `open` does, and has settled. An error in that
-   * page goes unnoticed. Throws unless exactly one shows, links to one address counting as one, and nothing covers it.
+   * page goes unnoticed. Of several links to one address it clicks the first that nothing covers. Throws unless exactly
+   * one shows, such links counting as one, or where something covers it.
    */
   click: (name: string) => Promise<void>
   /**
@@ -95,7 +96,7 @@ const evaluationSchema = z.object({
     .optional()
 })
 
-/** How many elements show under a name, as `click` counts them, and of the first the point to click and whether a click there hits it. */
+/** How many elements show under a name, as `click` counts them, the point to click and whether a click there hits one. */
 const targetSchema = z.object({ count: z.int(), x: z.number(), y: z.number(), isHit: z.boolean() })
 
 /** An expression for the links, buttons and menu items of the name that show in the page. */
@@ -258,14 +259,18 @@ export const openChrome = async ({
       const { count, x, y, isHit } = targetSchema.parse(
         await evaluate(`(() => {
           const named = ${controlsNamed(name)}
-          named[0]?.scrollIntoView({ block: 'nearest' })
-          // Its first line alone: the centre of a box around several may lie on none.
-          const { x, y, width, height } = named[0]?.getClientRects()[0] ?? new DOMRect()
-          const centre = { x: x + width / 2, y: y + height / 2 }
-          const isHit = named[0]?.contains(document.elementFromPoint(centre.x, centre.y)) ?? false
-          // A link in the sidebar and one in the breadcrumb lead to the same page, so either will do.
+          // A link in the sidebar and one on the page may lead to the same page.
           const count = new Set(named.map(element => element.href || element)).size
-          return { count, ...centre, isHit }
+          let target = { x: 0, y: 0, isHit: false }
+          for (const element of named) {
+            element.scrollIntoView({ block: 'nearest' })
+            // Its first line alone: the centre of a box around several may lie on none.
+            const { x, y, width, height } = element.getClientRects()[0] ?? new DOMRect()
+            const centre = { x: x + width / 2, y: y + height / 2 }
+            target = { ...centre, isHit: element.contains(document.elementFromPoint(centre.x, centre.y)) }
+            if (target.isHit) break
+          }
+          return { count, ...target }
         })()`)
       )
       if (count !== 1) throw new Error(`click found ${count} elements named ${name}.`)

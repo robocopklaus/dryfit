@@ -59,9 +59,10 @@ test('clicks the one link, button or menu item that shows under a name with the 
     `<!doctype html><title>Clicked</title>
     <button>Twice</button><button>Twice</button><button hidden>Pick</button><button style="visibility: hidden">Pick</button>
     <a href="#attic">Attic</a><a href="#attic">Attic</a><a href="#here">Apart</a><a href="#there">Apart</a>
+    <a href="#balcony">Balcony</a>
     <p style="width: 6em">Some text <a href="#wrapped">wrapped link</a></p>
     <button aria-label="Pick" style="margin-top: 2000px">x</button><button id="under">Under</button><p>Text</p>
-    <div style="position: fixed; inset: 0" hidden></div>
+    <div style="position: fixed; inset: 0" hidden><a href="#balcony">Balcony</a></div>
     <output></output><script>
       addEventListener('pointerdown', event => { document.querySelector('output').textContent = event.target.ariaLabel + event.isTrusted })
     </script>`,
@@ -81,7 +82,11 @@ test('clicks the one link, button or menu item that shows under a name with the 
         await assert.rejects(browser.click('Twice'), { message: 'click found 2 elements named Twice.' })
         await assert.rejects(browser.click('Text'), { message: 'click found 0 elements named Text.' })
         await browser.evaluate(`void (document.querySelector('div').hidden = false)`)
-        await assert.rejects(browser.click('Under'), { message: 'Under is covered or off the screen.' })
+        for (const name of ['Under', 'Attic'])
+          await assert.rejects(browser.click(name), { message: `${name} is covered or off the screen.` })
+        // As in an open sheet, over the page's own link to the same address.
+        await browser.click('Balcony')
+        assert.equal(await browser.evaluate('location.hash'), '#balcony')
       } finally {
         await browser.close()
       }
