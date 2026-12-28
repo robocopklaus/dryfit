@@ -54,7 +54,7 @@ export const readOptions = (): ScreenshotOptions => {
       clip: { type: 'string' },
       /**
        * Takes each page a second time on a phone's screen, 390 px wide, as `<name>-narrow.png`, and one with details,
-       * such as a Room's with a Furnishing, a third time with them open, as `<name>-narrow-details.png`.
+       * such as a Room's, a third time with them open, as `<name>-narrow-details.png`.
        */
       narrow: { type: 'boolean', default: false },
       /**

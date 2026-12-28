@@ -2,7 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../../scripts/sample-data.ts'
-import { type Fixture, hasUnmeasuredSizeOnPlan, isFloorAreaUnmeasured, roomSchema } from '../index.ts'
+import {
+  type Fixture,
+  hasUnmeasuredPart,
+  hasUnmeasuredSizeOnPlan,
+  isFloorAreaUnmeasured,
+  roomSchema
+} from '../index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -113,6 +119,22 @@ test('an Unmeasured Beam alone leaves the Floor area measured, as it covers no F
   const [beam] = kitchen.fixtures
 
   assert.equal(isFloorAreaUnmeasured({ ...kitchen, fixtures: [{ ...beam, isMeasured: false }] }), false)
+})
+
+test('a Room holds something Unmeasured with only its Footprint, only an Opening or only a Fixture not measured', () => {
+  const [beam] = kitchen.fixtures
+
+  assert.equal(hasUnmeasuredPart({ ...kitchen, isFootprintMeasured: false }), true)
+  assert.equal(
+    hasUnmeasuredPart({ ...atticStudy, openings: [studyDoor, { ...studyWindow, isMeasured: false }, studyRoofWindow] }),
+    true
+  )
+  // No size on the Plan reads ≈ for a Beam.
+  assert.equal(hasUnmeasuredPart({ ...kitchen, fixtures: [{ ...beam, isMeasured: false }] }), true)
+})
+
+test('a Room whose parts are all measured holds nothing Unmeasured, a roof Window, which takes no mark, included', () => {
+  assert.deepEqual([kitchen, coveredBalcony, atticStudy].map(hasUnmeasuredPart), [false, false, false])
 })
 
 test('a Room with an Unmeasured part shows a size on the Plan that reads ≈, and one whose parts are all measured none', () => {

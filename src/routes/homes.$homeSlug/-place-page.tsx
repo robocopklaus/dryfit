@@ -1,8 +1,11 @@
-import { Link } from '@tanstack/react-router'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 import { type Crumb, homesCrumb, PageHeader } from '@/components/page-header.tsx'
-import { Sidebar, SidebarProvider } from '@/components/ui/sidebar.tsx'
+import { Sidebar } from '@/components/ui/sidebar.tsx'
+import { SidebarProvider } from '@/components/ui/sidebar-provider.tsx'
 import type { Home, SavedRoom, Storey } from '@/domain/index.ts'
+
+const rootRoute = getRouteApi('__root__')
 
 interface PlacePageProps {
   readonly home: Home
@@ -19,14 +22,15 @@ interface PlacePageProps {
    */
   readonly view?: ReactNode
   /**
-   * Shown in a sidebar on the right, such as a list of what the view shows: open beside the view on a wide screen, and
-   * a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
+   * Shown in a sidebar on the right, such as a Room's facts: beside the view on a wide screen, open until a person closes
+   * it, and a sheet opened from the header on a narrow one. Without them the page has no right sidebar.
    */
   readonly details?: ReactNode
 }
 
 /** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
 export const PlacePage = ({ home, storey, room, switches, children, view, details }: PlacePageProps) => {
+  const { isRightSidebarOpen } = rootRoute.useLoaderData()
   const above: Crumb[] = [homesCrumb()]
   if (storey)
     above.push({
@@ -45,9 +49,7 @@ export const PlacePage = ({ home, storey, room, switches, children, view, detail
       )
     })
   return (
-    // Open on a wide screen each time the page mounts, as the right sidebar's provider writes no cookie: a Room page
-    // mounts anew for each Room, and keeps its state as its Furnishings switch.
-    <SidebarProvider side="right" className="min-h-0 flex-1">
+    <SidebarProvider side="right" defaultOpen={isRightSidebarOpen} className="min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <PageHeader
           above={above}

@@ -4,10 +4,8 @@ import { cn } from 'cn'
 import {
   type Distance,
   type Fixture,
-  floorAreaOf,
   hasUnmeasuredSizeOnPlan,
   isCoveringFloor,
-  isFloorAreaUnmeasured,
   leavesFromAbove,
   type PieceBox,
   type SavedRoom,
@@ -17,6 +15,7 @@ import {
 import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { floorAreaLabelOf } from './-floor-area.ts'
 import { OpeningSymbol } from './-opening-symbol.tsx'
 import { PieceLinks } from './-piece-links.tsx'
 import { DistanceLength, ProductName, placedAt } from './-plan-label.tsx'
@@ -88,12 +87,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
   const bounds = { left, top, width, height }
   const viewBox = `${left} ${-top} ${width} ${height}`
   const metreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  // To 0.1 m², as the Tolerance along a Room's edges makes a second decimal noise.
-  const squareMetreFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-  const floorAreas = rooms.map(room => {
-    const size = m.floorArea({ area: squareMetreFormat.format(floorAreaOf(room) / 1_000_000) })
-    return isFloorAreaUnmeasured(room) ? m.unmeasuredSize({ size }) : size
-  })
+  const floorAreas = rooms.map(floorAreaLabelOf)
   const hasLegend = rooms.some(hasUnmeasuredSizeOnPlan) || distances.some(({ isUnmeasured }) => isUnmeasured)
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 self-stretch overflow-hidden bg-mat p-4 text-foreground on-mat">
