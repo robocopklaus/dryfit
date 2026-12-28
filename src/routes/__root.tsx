@@ -40,18 +40,19 @@ interface RootDocumentProps {
 }
 
 /**
- * The Names of the places the page shows, from the current one up, such as "Study · Attic · Sample home – DryFit", or on
- * the not-found page its problem; DryFit alone on the start page.
+ * The Names of the Furnishing the page shows, if any, and of its places, from the current one up, such as "Sideboards ·
+ * Study · Attic · Sample home – DryFit", or on the not-found page its problem; DryFit alone on the start page.
  */
 const PageTitle = () => {
   const isPageNotFound = useIsPageNotFound()
   const home = useMatch({ from: '/homes/$homeSlug', shouldThrow: false })?.loaderData
   const storey = useMatch({ from: '/homes/$homeSlug/storeys/$storeySlug', shouldThrow: false })?.loaderData
-  const room = useMatch({
-    from: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug',
-    shouldThrow: false
-  })?.loaderData
-  const parts = isPageNotFound ? [m.pageNotFound()] : [room, storey, home].flatMap(place => (place ? [place.name] : []))
+  const roomMatch = useMatch({ from: '/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug', shouldThrow: false })
+  const room = roomMatch?.loaderData
+  const furnishing = room?.furnishings.find(({ slug }) => slug === roomMatch?.search.furnishing)
+  const parts = isPageNotFound
+    ? [m.pageNotFound()]
+    : [furnishing, room, storey, home].flatMap(shown => (shown ? [shown.name] : []))
   return (
     <title>{parts.length > 0 ? m.pageTitle({ page: parts.join(' · '), appName: m.appName() }) : m.appName()}</title>
   )

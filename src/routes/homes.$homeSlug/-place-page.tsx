@@ -37,8 +37,11 @@ export const PlacePage = ({ home, storey, room, switches, view, details }: Place
       label: storey.name,
       link: (
         <Link
+          from="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
           to="/homes/$homeSlug/storeys/$storeySlug"
           params={{ homeSlug: home.slug, storeySlug: storey.slug }}
+          // Keeps the Plan, but neither the Furnishing nor the Piece, which only the Room has.
+          search={previous => ({ view: previous.view })}
           activeOptions={{ exact: true }}
         />
       )

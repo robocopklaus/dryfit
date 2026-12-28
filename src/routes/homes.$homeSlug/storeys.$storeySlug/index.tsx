@@ -13,12 +13,8 @@ import { SurfacesView } from '../-surfaces-view.tsx'
 const homeRoute = getRouteApi('/homes/$homeSlug')
 const storeyRoute = getRouteApi('/homes/$homeSlug/storeys/$storeySlug')
 
-/**
- * `view` `plan` shows the Storey's Plan; without it, or with any other value, the page shows the Storey in 3D.
- * `empty` `true` shows every Room empty; without it, or with any other value, each Room with its Chosen Furnishing.
- */
+/** `empty` `true` shows every Room empty; without it, or with any other value, each Room with its Chosen Furnishing. */
 const searchSchema = z.object({
-  view: z.literal('plan').optional().catch(undefined),
   empty: z.literal('true').optional().catch(undefined)
 })
 
