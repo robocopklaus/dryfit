@@ -10,7 +10,7 @@ import {
 } from '../lib/geometry/index.ts'
 import { clearancesOfPiece, hasClearance, solidOfOpeningClearance } from './clearance.ts'
 import { type Fixture, solidOfFixture } from './fixture.ts'
-import { nameSchema } from './name.ts'
+import { nameSchema, slugOf } from './name.ts'
 import type { Opening } from './opening.ts'
 import { type BoxInPlace, boxInPlaceOf, pieceSchema, type Solid, solidOfBox } from './piece.ts'
 import { type Product, productNamed } from './product.ts'
@@ -29,6 +29,19 @@ export interface SavedFurnishing extends Furnishing {
   id: string
   slug: string
 }
+
+/** A Room's Furnishings, saved or not, and the Name of the one chosen. */
+interface RoomFurnishings<TFurnishing extends Furnishing> {
+  chosenFurnishing?: string | undefined
+  furnishings?: TFurnishing[] | undefined
+}
+
+/** The Room's Chosen Furnishing, matched by Name, or undefined when it has none. */
+export const chosenFurnishingOf = <TFurnishing extends Furnishing>({
+  chosenFurnishing,
+  furnishings = []
+}: RoomFurnishings<TFurnishing>): TFurnishing | undefined =>
+  chosenFurnishing === undefined ? undefined : furnishings.find(({ name }) => slugOf(name) === slugOf(chosenFurnishing))
 
 /** A Product of a Furnishing, with how many of its Pieces are it. */
 export interface FurnishingProduct<TProduct extends Product = Product> {

@@ -107,6 +107,10 @@ _Avoid_: Staircase, stairwell
 One way of furnishing a **Room**: the **Pieces** placed in it. A **Room** has any number of them to compare, each with its own **Name**, and the **Room** itself stays the same in all of them.
 _Avoid_: Variant, layout, arrangement
 
+**Chosen Furnishing**:
+The one of a **Room**'s **Furnishings** the person has decided on. A **Room** has at most one; while it has none, how to furnish it is still open, however many **Furnishings** it has. A **Chosen Furnishing** may still hold **Pieces** that do not fit.
+_Avoid_: Favourite, preferred, default, active, final, selected
+
 **Product**:
 Furniture, an appliance or sanitary ware a **Home** may hold, such as a sideboard, an armchair or a bathtub: a box of a given width, depth and height, and how it looks: a colour, a 3D model of it or both. It may name its **Brand**. It may say how deep a **Clearance** each **Piece** of it needs and where, and that its **Pieces** may stand in the **Clearance** of other **Pieces**, as a chair or a bedside table does. Many **Pieces** may be the same **Product**. A **Product** made to fit under a sloping **Ceiling**, such as a fitted wardrobe, is cut to the **Ceiling**: its box ends at the **Ceiling** wherever that lies below the box's top.
 _Avoid_: Model, article, catalogue item

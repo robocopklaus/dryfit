@@ -109,7 +109,7 @@ test('a Piece naming no Product is rejected while its Room has an unknown key (#
   const pieces = pantry.pieces.map((piece, j) => (j === 0 ? { ...piece, product: 'Dresser' } : piece))
 
   rejectsWith(
-    sampleHomeWith([kitchen, { extra: 1, furnishings: [{ ...pantry, pieces }] }]),
+    sampleHomeWith([kitchen, { extra: 1, furnishings: [{ ...pantry, pieces }], chosenFurnishing: undefined }]),
     { path: ['storeys', 1, 'rooms', 0], message: 'Unrecognized key: "extra"' },
     {
       path: ['storeys', 1, 'rooms', 0, 'furnishings', 0, 'pieces', 0, 'product'],
@@ -243,6 +243,7 @@ test('a Home missing any value reports an issue inside the item that held it, un
     'brand',
     'canStandInClearance',
     'ceilingFinish',
+    'chosenFurnishing',
     'clearance',
     'colour',
     'description',

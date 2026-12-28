@@ -1,0 +1,1 @@
+ALTER TABLE "room" ADD COLUMN "chosen_furnishing" text;

@@ -78,6 +78,13 @@
       "when": 1798154769086,
       "tag": "0010_wall_and_ceiling_finish",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798464141134,
+      "tag": "0011_chosen_furnishing",
+      "breakpoints": true
     }
   ]
 }

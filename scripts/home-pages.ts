@@ -1,10 +1,11 @@
-import { hasFurnishing, slugOf, type WholeHome } from '../src/domain/index.ts'
+import { hasChosenFurnishing, slugOf, type WholeHome } from '../src/domain/index.ts'
 
 export interface Page {
   /**
    * The name of the Home, Storey or Room the page shows, with ` plan` after a Storey's or Room's name on its Plan,
-   * ` furnished` when it shows its Rooms furnished, and ` with ` and a Furnishing's name at the end when a Room's page
-   * shows that Furnishing, then ` piece ` and a Piece's number when that Piece is picked on its Plan.
+   * ` empty` when a Home's or Storey's page leaves out its Rooms' Chosen Furnishings, and ` with ` and a Furnishing's
+   * name at the end when a Room's page shows that Furnishing, then ` piece ` and a Piece's number when that Piece is
+   * picked on its Plan.
    */
   name: string
   path: string
@@ -13,8 +14,8 @@ export interface Page {
 /**
  * The pages of a Home that `pnpm seed` prints and `pnpm screenshot` takes, a selection of those the app has.
  *
- * The Home's page comes first, then, when one of its Rooms has a Furnishing, the same furnished. Then come each
- * Storey's page in 3D, with its Plan and, when one of its Rooms has a Furnishing, both furnished, followed by its
+ * The Home's page comes first, then, when one of its Rooms has a Chosen Furnishing, the same empty. Then come each
+ * Storey's page in 3D, with its Plan and, when one of its Rooms has a Chosen Furnishing, both empty, followed by its
  * Rooms', each in 3D and with its Plan, both empty and then with each of its Furnishings, followed by the Plan with that
  * one's last Piece picked.
  */
@@ -22,17 +23,17 @@ export const pagesOf = (home: WholeHome): Page[] => {
   const homePath = `/homes/${slugOf(home.name)}`
   const pages: Page[] = [
     { name: home.name, path: homePath },
-    ...(hasFurnishing(home.storeys.flatMap(storey => storey.rooms))
-      ? [{ name: `${home.name} furnished`, path: `${homePath}?furnished=true` }]
+    ...(hasChosenFurnishing(home.storeys.flatMap(storey => storey.rooms))
+      ? [{ name: `${home.name} empty`, path: `${homePath}?empty=true` }]
       : [])
   ]
   for (const { name, rooms } of home.storeys) {
     const storeyPath = `${homePath}/storeys/${slugOf(name)}`
     pages.push({ name, path: storeyPath }, { name: `${name} plan`, path: `${storeyPath}?view=plan` })
-    if (hasFurnishing(rooms))
+    if (hasChosenFurnishing(rooms))
       pages.push(
-        { name: `${name} furnished`, path: `${storeyPath}?furnished=true` },
-        { name: `${name} plan furnished`, path: `${storeyPath}?view=plan&furnished=true` }
+        { name: `${name} empty`, path: `${storeyPath}?empty=true` },
+        { name: `${name} plan empty`, path: `${storeyPath}?view=plan&empty=true` }
       )
     for (const room of rooms) {
       const roomPath = `${storeyPath}/rooms/${slugOf(room.name)}`

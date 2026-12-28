@@ -3,23 +3,24 @@ import { test } from 'node:test'
 import type { WholeHome } from '../src/domain/index.ts'
 import { pagesOf } from './home-pages.ts'
 import { kitchen } from './sample-data.ts'
+import { pantry } from './sample-furnishings.ts'
 import { sampleHome } from './sample-home.ts'
 
 /** The path and name of each of the Home's pages, as `pnpm seed` prints them. */
 const linesOf = (home: WholeHome): string[] => pagesOf(home).map(({ path, name }) => `${path} ${name}`)
 
-test('the pages of the sample Home, each Storey’s followed by its Rooms’, empty and then furnished', () => {
+test('the pages of the sample Home, each Storey’s followed by its Rooms’, and empty where a Room has a Chosen Furnishing', () => {
   assert.deepEqual(linesOf(sampleHome), [
     '/homes/sample-home Sample home',
-    '/homes/sample-home?furnished=true Sample home furnished',
+    '/homes/sample-home?empty=true Sample home empty',
     '/homes/sample-home/storeys/cellar Cellar',
     '/homes/sample-home/storeys/cellar?view=plan Cellar plan',
     '/homes/sample-home/storeys/cellar/rooms/storage-room Storage room',
     '/homes/sample-home/storeys/cellar/rooms/storage-room?view=plan Storage room plan',
     '/homes/sample-home/storeys/ground-floor Ground floor',
     '/homes/sample-home/storeys/ground-floor?view=plan Ground floor plan',
-    '/homes/sample-home/storeys/ground-floor?furnished=true Ground floor furnished',
-    '/homes/sample-home/storeys/ground-floor?view=plan&furnished=true Ground floor plan furnished',
+    '/homes/sample-home/storeys/ground-floor?empty=true Ground floor empty',
+    '/homes/sample-home/storeys/ground-floor?view=plan&empty=true Ground floor plan empty',
     '/homes/sample-home/storeys/ground-floor/rooms/kitchen Kitchen',
     '/homes/sample-home/storeys/ground-floor/rooms/kitchen?view=plan Kitchen plan',
     '/homes/sample-home/storeys/ground-floor/rooms/kitchen?furnishing=pantry Kitchen with Pantry',
@@ -48,8 +49,8 @@ test('the pages of the sample Home, each Storey’s followed by its Rooms’, em
     '/homes/sample-home/storeys/ground-floor/rooms/kitchen-diner?view=plan Kitchen-diner plan',
     '/homes/sample-home/storeys/attic Attic',
     '/homes/sample-home/storeys/attic?view=plan Attic plan',
-    '/homes/sample-home/storeys/attic?furnished=true Attic furnished',
-    '/homes/sample-home/storeys/attic?view=plan&furnished=true Attic plan furnished',
+    '/homes/sample-home/storeys/attic?empty=true Attic empty',
+    '/homes/sample-home/storeys/attic?view=plan&empty=true Attic plan empty',
     '/homes/sample-home/storeys/attic/rooms/study Study',
     '/homes/sample-home/storeys/attic/rooms/study?view=plan Study plan',
     '/homes/sample-home/storeys/attic/rooms/study?furnishing=sideboards Study with Sideboards',
@@ -75,12 +76,12 @@ test('the pages of the sample Home, each Storey’s followed by its Rooms’, em
   ])
 })
 
-test('a Home without a Furnishing has no furnished page', () => {
+test('a Home whose Rooms have no Chosen Furnishing, though one has a Furnishing, has no empty page', () => {
   const home: WholeHome = {
     name: 'Bare home',
     storeys: [
       { name: 'Attic', elevation: 5600, rooms: [] },
-      { name: 'Ground floor', elevation: 0, rooms: [kitchen] },
+      { name: 'Ground floor', elevation: 0, rooms: [{ ...kitchen, furnishings: [pantry] }] },
       { name: 'First floor', elevation: 2800, rooms: [] }
     ]
   }
@@ -93,6 +94,9 @@ test('a Home without a Furnishing has no furnished page', () => {
     '/homes/bare-home/storeys/ground-floor?view=plan Ground floor plan',
     '/homes/bare-home/storeys/ground-floor/rooms/kitchen Kitchen',
     '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan Kitchen plan',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?furnishing=pantry Kitchen with Pantry',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=pantry Kitchen plan with Pantry',
+    '/homes/bare-home/storeys/ground-floor/rooms/kitchen?view=plan&furnishing=pantry&piece=1 Kitchen plan with Pantry piece 1',
     '/homes/bare-home/storeys/first-floor First floor',
     '/homes/bare-home/storeys/first-floor?view=plan First floor plan'
   ])

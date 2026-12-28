@@ -120,6 +120,26 @@ test('a Room loads with the Finishes of its Floor, Walls, Ceiling and Fixtures a
   ])
 })
 
+test('a Room loads with the Name given of its Chosen Furnishing, and one without a Chosen Furnishing without it', async () => {
+  const { name, slug } = testName()
+  const study = { ...atticStudy, chosenFurnishing: 'SIDEBOARDS' }
+
+  await saveHome(
+    homeWith(
+      name,
+      sampleProducts,
+      { ...study, furnishings: [sideboards] },
+      { ...kitchen, furnishings: [readingCorner] }
+    ),
+    []
+  )
+
+  assert.deepEqual(withoutIds((await loadHome(slug))?.storeys[0]?.rooms), [
+    { slug: 'kitchen', ...kitchen, furnishings: [{ slug: 'reading-corner', ...readingCorner }] },
+    { slug: 'study', ...study, furnishings: [{ slug: 'sideboards', ...sideboards }] }
+  ])
+})
+
 test('a Home loads with its Products ordered by Name, each with what it has alone, and the model of one that has it', async () => {
   const { name, slug } = testName()
   const fitted = {

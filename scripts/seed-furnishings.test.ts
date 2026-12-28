@@ -63,7 +63,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
     ['Reading corner', 'Sideboards', 'Wardrobes']
   ])
 
-  const { storeys } = sampleHomeWith([kitchen, { furnishings: [] }])
+  const { storeys } = sampleHomeWith([kitchen, { furnishings: [], chosenFurnishing: undefined }])
   const { status, stderr } = seed({ ...home, storeys })
 
   assert.equal(stderr, '')

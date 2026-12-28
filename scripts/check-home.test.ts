@@ -31,7 +31,7 @@ const fittingHome = sampleHomeWith(
   [atticStudy, { furnishings: [sideboards] }],
   [atticBedroom, { furnishings: [sideTables] }],
   [livingRoom, { furnishings: [stoveShelf] }],
-  [kitchen, { furnishings: [pantry] }]
+  [kitchen, { furnishings: [pantry], chosenFurnishing: pantry.name }]
 )
 
 const checkHome = (...files: string[]) =>
