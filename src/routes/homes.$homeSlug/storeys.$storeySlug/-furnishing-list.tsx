@@ -3,9 +3,16 @@ import { CheckIcon, ChevronUpIcon } from 'lucide-react'
 import { cn } from 'cn'
 import { Button } from '@/components/ui/button.tsx'
 import { useSidebar } from '@/components/ui/sidebar-provider.tsx'
-import { chosenFurnishingOf, conflictCountOf, type SavedProduct, type SavedRoom } from '@/domain/index.ts'
+import {
+  chosenFurnishingOf,
+  conflictCountOf,
+  type PieceBox,
+  type SavedProduct,
+  type SavedRoom
+} from '@/domain/index.ts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
+import { numberedPieceOf, productSizeOf } from './-piece-text.ts'
 
 /** What the list says of a Furnishing, or of the Room empty, which has neither a slug nor a number of conflicts. */
 export interface FurnishingRow {
@@ -100,19 +107,25 @@ export const FurnishingList = ({ rows }: FurnishingRowsProps) => {
   )
 }
 
-interface FurnishingLineProps {
+interface DetailsLineProps {
   /** The Room's; none for a Room without a Furnishing, which has no line. */
   readonly rows: FurnishingRow[]
   /** The slug of the Furnishing shown; without it the Room is shown empty. */
   readonly shownSlug: string | undefined
+  /** The box of the Piece picked. */
+  readonly picked: PieceBox<SavedProduct> | undefined
 }
 
-/** On a narrow screen, the row of what the page shows and its place in the list, as a button that opens the details. */
-export const FurnishingLine = ({ rows, shownSlug }: FurnishingLineProps) => {
+/**
+ * On a narrow screen, the row of what the page shows and its place in the list, or in its place the Piece picked with its
+ * sizes and its own conflicts, as a button that opens the details. One height either way, so the view keeps its own.
+ */
+export const DetailsLine = ({ rows, shownSlug, picked }: DetailsLineProps) => {
   const { setOpenMobile } = useSidebar('right')
   const numberFormat = new Intl.NumberFormat(getLocale())
   const index = rows.findIndex(({ slug }) => slug === shownSlug)
   const row = rows[index]
+  const conflictCount = picked ? picked.conflicts.length : row?.conflictCount
   return (
     row && (
       <Button
@@ -122,14 +135,22 @@ export const FurnishingLine = ({ rows, shownSlug }: FurnishingLineProps) => {
         className="h-14 w-full gap-3 rounded-none border-0 border-t border-border px-4 text-left font-normal focus-visible:ring-inset md:hidden"
       >
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate', row.slug !== undefined && 'font-medium')}>{row.name}</span>
+          <span className={cn('block truncate', row.slug !== undefined && 'font-medium')}>
+            {picked ? numberedPieceOf(picked.product.name, picked.piece) : row.name}
+          </span>
           <span className="flex gap-3 text-xs text-muted-foreground tabular-nums">
-            {m.placeInList({ place: numberFormat.format(index + 1), count: numberFormat.format(rows.length) })}
-            {row.isChosen && <Chosen />}
-            <StillOpen rows={rows} />
+            {picked ? (
+              productSizeOf(picked.product)
+            ) : (
+              <>
+                {m.placeInList({ place: numberFormat.format(index + 1), count: numberFormat.format(rows.length) })}
+                {row.isChosen && <Chosen />}
+                <StillOpen rows={rows} />
+              </>
+            )}
           </span>
         </span>
-        {row.conflictCount !== undefined && <Fit conflictCount={row.conflictCount} />}
+        {conflictCount !== undefined && <Fit conflictCount={conflictCount} />}
         <ChevronUpIcon className="text-muted-foreground" />
       </Button>
     )

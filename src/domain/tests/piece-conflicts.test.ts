@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy } from '../../../scripts/sample-attic.ts'
+import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner } from '../../../scripts/sample-data.ts'
 import {
   bench,
@@ -8,10 +8,21 @@ import {
   readingCorner,
   sampleProducts,
   sideboards,
-  smallTable
+  sideTables,
+  smallTable,
+  tightBedroom,
+  tightPantry
 } from '../../../scripts/sample-furnishings.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
-import { boxesOf, type Conflict, conflictCountOf, type Piece, type Room } from '../index.ts'
+import {
+  boxesOf,
+  type Conflict,
+  conflictCountOf,
+  type Furnishing,
+  numberedPiecesOf,
+  type Piece,
+  type Room
+} from '../index.ts'
 
 const [sideboard] = sideboards.pieces
 const [balconyBench] = bench.pieces
@@ -122,4 +133,18 @@ test('a Furnishing has as many conflicts as its Pieces have together, several of
   // Both are its Dining table's, behind and beside it.
   assert.equal(conflictCountOf(kitchen, smallTable, sampleProducts), 2)
   assert.equal(conflictCountOf(atticStudy, sideboards, sampleProducts), 0)
+})
+
+const numberedIn = (room: Room, furnishing: Furnishing): number[] =>
+  numberedPiecesOf(boxesOf(room, furnishing, sampleProducts))
+
+test('a Piece is told by its number where its Product has several Pieces or a conflict of another Piece names it', () => {
+  // The Side table stands in the Clearance of the first Tall cabinet and has no conflict of its own.
+  assert.deepEqual(numberedIn(kitchen, tightPantry), [0, 1, 2])
+  // The Armchair and the Side table name each other; the Sideboard's conflict names the Ceiling alone.
+  assert.deepEqual(numberedIn(atticStudy, readingCorner), [1, 2])
+  assert.deepEqual(numberedIn(atticBedroom, sideTables), [0, 1])
+  // Neither side of the second Bed is free, which does not name the Side table in the way.
+  assert.deepEqual(numberedIn(atticBedroom, tightBedroom), [0, 2])
+  assert.deepEqual(numberedIn(atticStudy, sideboards), [])
 })

@@ -10,6 +10,7 @@ export {
   type Furnishing,
   furnishingSchema,
   type FurnishingProduct,
+  numberedPiecesOf,
   type PieceBox,
   productsOf,
   type SavedFurnishing
