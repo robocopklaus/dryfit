@@ -2,7 +2,7 @@ export { type Distance, distancesOf } from './distance.ts'
 export {
   type Finish,
   finishDescriptionsOf,
-  type FinishedPart,
+  type FinishablePart,
   type FloorFinish,
   type LaidWith,
   partsWithoutFinishOf,

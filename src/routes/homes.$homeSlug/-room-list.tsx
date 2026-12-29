@@ -3,7 +3,7 @@ import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sid
 import {
   chosenFurnishingOf,
   conflictCountOf,
-  type FinishedPart,
+  type FinishablePart,
   hasUnmeasuredPart,
   type Home,
   partsWithoutFinishOf,
@@ -13,7 +13,7 @@ import {
 import { m } from '@/paraglide/messages.js'
 import { Fit } from './-fit.tsx'
 
-const partNames: Record<FinishedPart, () => string> = { floor: m.floor, walls: m.walls, ceiling: m.ceiling }
+const partNames: Record<FinishablePart, () => string> = { floor: m.floor, walls: m.walls, ceiling: m.ceiling }
 
 interface RoomStandingProps {
   readonly home: Home
