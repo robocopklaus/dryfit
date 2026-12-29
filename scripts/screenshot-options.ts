@@ -33,18 +33,20 @@ export const readOptions = (): ScreenshotOptions => {
       /** Takes the Home in this JSON file in place of the sample Home. */
       file: { type: 'string' },
       /**
-       * Saves the Home in this JSON file beside the one shown, which replaces one of its Name, for a start page that
-       * lists several Homes, and adds no images. Given once or several times.
+       * Saves the Home in this JSON file beside the one shown, which replaces one of its Name, so the start page lists
+       * several Homes in place of leading to the only one, and a run takes it too, but no page of the Home beside. Given
+       * once or several times.
        */
       beside: { type: 'string', multiple: true },
       /**
        * `<part>,<part>`: takes only the pages whose image name, without the suffixes below, contains one of the parts.
-       * Limits `--compare` to the images whose whole name contains one, a suffix such as `-narrow` included.
+       * Limits `--compare` to the images whose whole name contains one, a suffix such as `-narrow` included. A run that
+       * lists `homes`, the start page, needs `--beside`.
        */
       only: { type: 'string' },
       /**
        * Takes the page at this path alone, for a state that has no page of its own, such as another Piece picked than a
-       * Furnishing's last.
+       * Furnishing's last. `/`, the start page, needs `--beside`.
        */
       path: { type: 'string' },
       /**
@@ -93,13 +95,18 @@ export const readOptions = (): ScreenshotOptions => {
   if (values.compare !== undefined)
     takesNo('compare', ['beside', 'path', ...howToShow], 'it compares the images two runs saved, or those --only names')
   if (values.path !== undefined) takesNo('path', ['only'], 'it names the one page to take')
+  const parts = values.only?.split(',')
+  if (values.compare === undefined && !values.beside && (values.path === '/' || parts?.includes('homes')))
+    throw new Error(
+      'The start page needs --beside with a Home of another Name: with one Home saved it leads to that one.'
+    )
   const [directory, ref] = z.tuple([z.string().min(1)], z.string().min(1)).parse(positionals)
   return {
     directory,
     ref,
     file: values.file,
     beside: values.beside ?? [],
-    parts: values.only?.split(','),
+    parts,
     path: z.string().startsWith('/').optional().parse(values.path),
     clip: clipSchema.optional().parse(values.clip),
     isNarrow: values.narrow,

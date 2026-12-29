@@ -39,7 +39,7 @@ interface HomeTreeProps {
 }
 
 /**
- * A link to the Home's page reading Overview, as the Home switcher above already shows the Home's Name, then each
+ * A link to the Home's page reading Overview, as the sidebar's top already shows the Home's Name, then each
  * Storey, highest first, as they stand, linking to it and listing its Rooms, each opening with its Chosen Furnishing.
  * While the page shows a Plan, the links to Storeys and Rooms lead to Plans too.
  */
@@ -149,7 +149,7 @@ interface AppSidebarProps {
   readonly homes: SavedHomes
 }
 
-/** Within a Home, the Home switcher over its tree; elsewhere DryFit over every Home. */
+/** Within a Home, the Home switcher, or its Name alone where no other is saved, over its tree; elsewhere DryFit over every Home. */
 export const AppSidebar = ({ home, homes }: AppSidebarProps) => {
   const { setOpenMobile } = useSidebar()
   return (
@@ -157,10 +157,10 @@ export const AppSidebar = ({ home, homes }: AppSidebarProps) => {
     <Sidebar onClick={({ target }) => target instanceof Element && target.closest('a') && setOpenMobile(false)}>
       <SidebarHeader className="h-12 flex-row items-center border-b border-sidebar-border">
         <img src={markUrl} alt="" className="size-7" />
-        {home ? (
+        {home && homes.length > 1 ? (
           <HomeSwitcher home={home} homes={homes} />
         ) : (
-          <span className="px-2 text-sm font-semibold">{m.appName()}</span>
+          <span className="truncate px-2 text-sm font-semibold">{home?.name ?? m.appName()}</span>
         )}
       </SidebarHeader>
       <SidebarContent>

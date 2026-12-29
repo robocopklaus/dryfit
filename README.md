@@ -11,7 +11,7 @@ pnpm db:migrate
 pnpm dev
 ```
 
-`pnpm seed` saves the sample Home from `scripts/sample-home.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys' and their Rooms', each Storey's and Room's also with its Plan. On a Room's page, in 3D and on its Plan, a click on one of its Pieces, or on its link in the lists beside them, shows the Piece's Distances, and beside the view its Name, number and sizes. The start page lists every saved Home.
+`pnpm seed` saves the sample Home from `scripts/sample-home.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys' and their Rooms', each Storey's and Room's also with its Plan. On a Room's page, in 3D and on its Plan, a click on one of its Pieces, or on its link in the lists beside them, shows the Piece's Distances, and beside the view its Name, number and sizes. The start page lists every saved Home, or opens the only one.
 
 `pnpm seed <file>` does the same for the Home in a JSON file shaped like the sample Home, from its Products to each Room's Furnishings and the Finishes of its Floor, its Walls, its Ceiling and its Fixtures; `wholeHomeSchema` in `src/domain/home.ts` says which values may be left out. A Room names its Chosen Furnishing by that one's Name, such as `"chosenFurnishing": "Sideboards"`: its Storey's and its Home's page show the Room with it, and a Room that names none empty. An invalid Home is rejected with every error and its path, and nothing is saved. Keep a Home of your own under `local/`, which git ignores; a git worktree does not carry it, so pass its absolute path there.
 

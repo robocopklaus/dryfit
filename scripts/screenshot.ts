@@ -6,7 +6,7 @@
 // take the same name, such as `homes-sample-home-storeys-cellar-rooms-kitchen.png` and
 // `homes-sample-home-storeys-ground-floor-rooms-kitchen.png` for two Kitchens. Beside each image it saves the page's
 // HTML as the server renders it, as `<name>.html` or `<name>-<locale>.html`, and beside a Plan's the labels it shows,
-// as `<image>.labels.json`. Without `--path` it takes the start page and the not-found page too.
+// as `<image>.labels.json`. Without `--path` it takes the not-found page too, and with `--beside` the start page.
 //
 // A run that compares nothing creates a database of its own beside the one `.env` names, migrates it and saves the
 // Home, by default the sample Home, to it with that code's own migrations and `scripts/seed.ts`, serves the pages from
@@ -135,8 +135,10 @@ const screenshotPages = async (pages: ScreenshotPage[], port: number): Promise<v
       // The first answer also warms the server up.
       const { status, html, url: shown } = await renderOnceUp(url, page.status)
       if (status !== page.status) throw new Error(`${url} answers ${status}: see ${log}`)
-      // The route drops a search param that names nothing, such as a Piece the Furnishing lacks.
-      if (options.path !== undefined && shown !== url) throw new Error(`${url} leads to ${shown}`)
+      // The route drops a search param that names nothing, such as a Piece the Furnishing lacks, and the start page leads
+      // to the only Home, as where the one beside had the same Name.
+      if ((options.path !== undefined || page.path === '/') && shown !== url)
+        throw new Error(`${url} leads to ${shown}`)
       const name = `${page.imageName}${localeSuffix}`
       writeFileSync(join(output, `${name}.html`), html)
       for (const [{ suffix, hasClosedDetails }, browser] of browsers) {
@@ -165,8 +167,8 @@ const screenshotPages = async (pages: ScreenshotPage[], port: number): Promise<v
 }
 
 /**
- * Prints the URL of the start page and of each of the Home's pages once the dev server on the port answers, and waits
- * until the run is stopped.
+ * Prints the server's URL and that of each of the Home's pages once the dev server on the port answers, and waits until
+ * the run is stopped.
  */
 const serveUntilStopped = async (pages: Page[], port: number): Promise<void> => {
   // Listening for the signal keeps the run alive to drop its database.
@@ -248,10 +250,9 @@ const screenshotOrServe = async (root: string): Promise<void> => {
     await serve(root, port => serveUntilStopped(homePages, port))
     return
   }
-  // Without `--beside` the run's database holds only the Home shown, so the start page lists it alone.
   const pages =
     options.path === undefined
-      ? pagesToScreenshot(homePages, parts)
+      ? pagesToScreenshot(homePages, filesBeside.length > 0, parts)
       : [{ imageName: imageNameOfPath(options.path), path: options.path, status: 200 }]
   if (pages.length === 0) throw new Error(`No page's image name contains any of ${parts?.join(',')}.`)
   await serve(root, port => screenshotPages(pages, port))

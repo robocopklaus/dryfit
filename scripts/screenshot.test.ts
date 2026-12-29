@@ -7,6 +7,13 @@ import { test } from 'node:test'
 import { assertDropped } from './assert-dropped.ts'
 import { newDirectory } from './new-directory.ts'
 
+/** A file that holds the Home. */
+const fileOf = (home: unknown): string => {
+  const file = join(newDirectory(), 'home.json')
+  writeFileSync(file, JSON.stringify(home))
+  return file
+}
+
 test('screenshots a page asked for, narrow with its details closed and open, beside its HTML, then ends and drops the database', async () => {
   const directory = newDirectory()
   // A run that something keeps from ending would never return. The limit is longer than the run's own, so one that fails says why.
@@ -81,20 +88,25 @@ test('a path without a page fails at once, though a page may take a minute to co
 
 test('the start page, whose path names nothing, is saved in the directory as by a run of every page', async () => {
   const directory = join(newDirectory(), 'run')
-  const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', directory, '--path', '/'], {
-    encoding: 'utf8',
-    timeout: 150_000
-  })
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', directory, '--path', '/', '--beside', fileOf({ name: 'Canal house', storeys: [] })],
+    { encoding: 'utf8', timeout: 150_000 }
+  )
   assert.equal(status, 0, stderr)
   assert.deepEqual(readdirSync(directory).toSorted(), ['homes.html', 'homes.png', 'vite.log'])
 })
 
-/** A file that holds the Home. */
-const fileOf = (home: unknown): string => {
-  const file = join(newDirectory(), 'home.json')
-  writeFileSync(file, JSON.stringify(home))
-  return file
-}
+test('a Home beside of the same Name leaves one Home, so the start page leads to it and the run fails', () => {
+  const beside = fileOf({ name: 'Sample home', storeys: [] })
+  const { status, stderr } = spawnSync(
+    process.execPath,
+    ['scripts/screenshot.ts', newDirectory(), '--only', 'homes', '--beside', beside],
+    { encoding: 'utf8', timeout: 150_000 }
+  )
+  assert.equal(status, 1)
+  assert.match(stderr, /Error: .*:\d+\/ leads to .*\/homes\/sample-home$/m)
+})
 
 test('the start page lists the Homes beside the one shown, which add no images', async () => {
   const directory = newDirectory()
@@ -134,6 +146,8 @@ test('options that contradict each other fail before a run starts', () => {
     [['--compare', 'before', '--path', '/'], '--compare takes no --path'],
     [['--compare', 'before', '--beside', 'home.json'], '--compare takes no --beside'],
     [['--compare', 'before', '--narrow'], '--compare takes no --narrow'],
+    [['--path', '/'], 'The start page needs --beside'],
+    [['--only', 'attic,homes'], 'The start page needs --beside'],
     [['--narrow', '--clip', '700,400,120,60'], '--clip reaches past the 390 × 844 px of the narrow screen']
   ] as const) {
     const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', ...options], {
