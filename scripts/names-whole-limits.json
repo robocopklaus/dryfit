@@ -1,0 +1,169 @@
+{
+  "name": "Extreme home with a very long Name",
+  "groundLevel": 0,
+  "products": [
+    {
+      "name": "Chair",
+      "width": 450,
+      "depth": 500,
+      "height": 900
+    },
+    {
+      "name": "Larder with drawers, shelves and a very long Name",
+      "width": 500,
+      "depth": 150,
+      "height": 2350
+    },
+    {
+      "name": "Nightstand",
+      "width": 300,
+      "depth": 400,
+      "height": 500
+    }
+  ],
+  "storeys": [
+    {
+      "name": "Ground floor with a very long Name",
+      "elevation": 0,
+      "rooms": [
+        {
+          "name": "Hauswirtschaftsraumundvorratskammer",
+          "footprint": [
+            [0, 0],
+            [3200, 0],
+            [3200, 2800],
+            [0, 2800]
+          ],
+          "edges": [
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            },
+            {
+              "kind": "wall"
+            }
+          ],
+          "ceiling": [
+            [
+              [0, 0, 2450],
+              [3200, 0, 2450],
+              [3200, 2800, 2450],
+              [0, 2800, 2450]
+            ]
+          ],
+          "floorFinish": {
+            "colour": "#b8b4aa",
+            "description": "Stone tiles"
+          },
+          "openings": [],
+          "fixtures": [
+            {
+              "kind": "beam",
+              "outline": [
+                [1500, 0],
+                [1700, 0],
+                [1700, 2800],
+                [1500, 2800]
+              ],
+              "lowerEdge": 2200,
+              "isMeasured": false
+            }
+          ],
+          "chosenFurnishing": "Full kitchen with a very long Name",
+          "furnishings": [
+            {
+              "name": "Full kitchen with a very long Name",
+              "pieces": [
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 100,
+                  "distance": 350,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 1000,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 1100,
+                  "distance": 1000,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 1600,
+                  "distance": 1000,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 100,
+                  "distance": 1700,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 600,
+                  "distance": 1700,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 1100,
+                  "distance": 1700,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Chair",
+                  "edge": 0,
+                  "offset": 1600,
+                  "distance": 1700,
+                  "turn": 0,
+                  "elevation": 0
+                },
+                {
+                  "product": "Nightstand",
+                  "edge": 0,
+                  "offset": 2600,
+                  "distance": 1000,
+                  "turn": 0,
+                  "elevation": 5000
+                },
+                {
+                  "product": "Larder with drawers, shelves and a very long Name",
+                  "edge": 0,
+                  "offset": 200,
+                  "distance": 300,
+                  "turn": 0,
+                  "elevation": 0
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
