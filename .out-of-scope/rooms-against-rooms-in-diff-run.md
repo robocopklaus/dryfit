@@ -4,7 +4,7 @@
 
 ## Why this is out of scope
 
-**For a Room reaching into a Room of a Storey above, `pnpm evidence` tells it already.** It judges `wholeHomeSchema` against the brute-force reference `scripts/reference-above-floor.ts`, on the working tree or, with `pnpm evidence <ref>`, on the code at a ref. As long as both versions accept the same **Rooms** on their own, both runs take the same pairs. Where the versions then judge a pair differently, one of them is wrong, so that version's run prints it as a disagreement, or only counts it where it lies within 1 mm of the 5 mm boundary. That limit is accepted. The reference also tells which version is right, which a differential run cannot.
+**For a Room reaching into a Room of a Storey above, `pnpm evidence` tells it already.** It judges `wholeHomeSchema` against the brute-force reference `scripts/reference-above-floor.ts`, on the working tree or, with `pnpm evidence <ref>`, on the code at a ref. As long as both versions accept the same **Rooms** on their own, both runs take the same pairs. Where the versions then judge a pair differently, one of them is wrong, so that version's run counts it as a disagreement, or as within 1 mm of the 5 mm boundary. It prints the disagreements, at a ref the first three. These limits are accepted. The reference also tells which version is right, which a differential run cannot.
 
 A trial compared `wholeHomeSchema` before and after #351, which changed that criterion, on pairs placed as the reference places them:
 
@@ -13,7 +13,7 @@ A trial compared `wholeHomeSchema` before and after #351, which changed that cri
 | 1500, those the reference takes | 2                  | 1                     | 1                 |
 | 20 000                          | 15                 | 9                     | 6                 |
 
-All 15 were rejected before and are accepted since. `pnpm evidence 75461ab^` prints the clear one of the first 1500. To look at more pairs at both refs, raise the reference's `count` in `scripts/evidence.ts`.
+All 15 were rejected before and are accepted since. `pnpm evidence 75461ab^` prints the clear one of the first 1500. To look at more pairs at both refs, raise the reference's `count` in `scripts/evidence.ts`, and `caseLimit` there to see each.
 
 **For the other checks, a throwaway script does.** They have no reference, only tests, and a change to them is rare. `docs/agents/evidence-runs.md` asks for such a script where `diff-run` cannot compare a function; the trial's took about 30 lines.
 

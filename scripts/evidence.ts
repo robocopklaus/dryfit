@@ -3,9 +3,9 @@
  * docs/agents/evidence-runs.md asks, several at once, in about 2 minutes, and prints the table a PR shows, the seeds of
  * each reference added up, and below it every case a reference and the domain layer disagree on and every run that
  * failed. With a git ref it checks the `src/` at that ref with the working tree's references, to show that they find the
- * fault a change fixes, and prints only the first cases of each reference, as an old fault may give hundreds; the
- * references of Pieces fail on a ref from before #308, whose boxes carry no conflicts, and that of Distances on one from
- * before #362. `--only` runs the references whose file name contains one of the parts, such as `above-floor`.
+ * fault a change fixes, and prints only the first cases of each reference; the references of Pieces fail on a ref from
+ * before #308, whose boxes carry no conflicts, and that of Distances on one from before #362. `--only` runs the
+ * references whose file name contains one of the parts, such as `above-floor`.
  */
 import { execFile } from 'node:child_process'
 import { cpSync, mkdtempSync, rmSync } from 'node:fs'
@@ -42,14 +42,15 @@ const added = (a: Tally, b: Tally): Tally => ({
   disagree: a.disagree + b.disagree
 })
 
-/** How many cases of each reference show with a git ref. */
+/** How many cases of each reference show with a git ref, where a fault since fixed may give hundreds. */
 const caseLimit = 3
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { only: { type: 'string' } } })
 const ref = z.string().min(1).optional().parse(positionals[0])
-const parts = values.only?.split(',') ?? ['']
-const chosen = references.filter(({ script }) => parts.some(part => script.includes(part)))
-if (chosen.length === 0) throw new Error(`--only ${values.only} names no reference`)
+const parts = values.only?.split(',')
+const unknown = parts?.find(part => part === '' || !references.some(({ script }) => script.includes(part)))
+if (unknown !== undefined) throw new Error(`--only: no reference is named '${unknown}'`)
+const chosen = references.filter(({ script }) => parts?.some(part => script.includes(part)) ?? true)
 const directory = mkdtempSync(join(tmpdir(), 'evidence-'))
 try {
   const workingTree = fileURLToPath(new URL('..', import.meta.url))
