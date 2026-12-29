@@ -41,6 +41,26 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.close()
       }
     })
+    await t.test('the not-found page’s link to the Homes opens the only one, and back returns from there', async () => {
+      const browser = await openChrome({ width: 1280, height: 800 })
+      try {
+        await browser.open(`${url}/no-such-page`)
+        await browser.click('Homes')
+        assert.equal(await browser.evaluate('location.pathname'), '/homes/sample-home')
+        assert.equal(
+          await browser.evaluate(`new Promise(resolve => {
+            const look = () => document.querySelector('h1')?.textContent === 'Page not found'
+              ? resolve(location.pathname)
+              : requestAnimationFrame(look)
+            history.back()
+            look()
+          })`),
+          '/no-such-page'
+        )
+      } finally {
+        await browser.close()
+      }
+    })
     await t.test('another run says that this one uses the machine too', () => {
       const { stderr } = spawnSync(
         process.execPath,
@@ -208,11 +228,15 @@ test('--serve takes none of the options that pick which pages to screenshot and 
     ['--dark'],
     ['--locale', 'de']
   ]) {
-    const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', '--serve', ...option], {
-      encoding: 'utf8',
-      // A run that took the option would serve until stopped.
-      timeout: 30_000
-    })
+    const { status, stderr } = spawnSync(
+      process.execPath,
+      ['scripts/screenshot.ts', newDirectory(), '--serve', ...option],
+      {
+        encoding: 'utf8',
+        // A run that took the option would serve until stopped.
+        timeout: 30_000
+      }
+    )
     assert.equal(status, 1, option.join(' '))
     assert.match(stderr, new RegExp(`Error: --serve takes no ${option[0]}:`))
   }

@@ -150,7 +150,7 @@ test('options that contradict each other fail before a run starts', () => {
     [['--only', 'attic,homes'], 'The start page needs --beside'],
     [['--narrow', '--clip', '700,400,120,60'], '--clip reaches past the 390 × 844 px of the narrow screen']
   ] as const) {
-    const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', 'unused', ...options], {
+    const { status, stderr } = spawnSync(process.execPath, ['scripts/screenshot.ts', newDirectory(), ...options], {
       encoding: 'utf8',
       timeout: 30_000
     })
