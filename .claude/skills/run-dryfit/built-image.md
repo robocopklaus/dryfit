@@ -1,6 +1,6 @@
 # Against the built image
 
-The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, and what `src/server.ts` does only in production, such as applying migrations and stopping on a signal. CI already checks that it starts on an empty database and stops.
+The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, and what `src/server.ts` does only in production, such as applying migrations and stopping on a signal. CI already checks that it turns healthy on an empty database and with one Home saved, and stops.
 
 With Postgres running (`docker compose up -d --wait`), give the image, its container and its database the ticket's number, as other agents share Docker and Postgres, and delete all three once done:
 
