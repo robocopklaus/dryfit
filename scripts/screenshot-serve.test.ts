@@ -1,7 +1,7 @@
 /**
  * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, that another run counts it, and
- * that it drops its database once stopped. As the app runs here, it also pins where the links of the app's frame lead and
- * the page's title. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same
+ * that it drops its database once stopped. As the app runs here, it also pins where the links of the app's frame lead,
+ * that a Home's long Name shows whole there and the page's title. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same
  * time.
  */
 import assert from 'node:assert/strict'
@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import { openChrome } from './chrome.ts'
 import { newDirectory } from './new-directory.ts'
 import { planLabelsOf } from './plan-labels.ts'
+import { rowHeightsOf } from './row-heights.ts'
 import { serveHome } from './serve-home.ts'
 
 /** What the left sidebar's top reads, and whether it opens a menu. */
@@ -164,6 +165,23 @@ test('serves the sample Home from a database of its own until stopped, then drop
         }
       }
     })
+    await t.test('a Piece with barrier tape shows only its number where its Name would touch the tape', async () => {
+      const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+      const corner = `${url}/homes/sample-home/storeys/attic/rooms/study?view=plan&furnishing=reading-corner`
+      try {
+        for (const page of [corner, `${corner}&piece=3`]) {
+          await browser.open(page)
+          const labels = await planLabelsOf(browser)
+          assert.deepEqual(
+            ['3', 'Armchair 2', 'Side table 3', 'Sideboard'].filter(label => labels.includes(label)),
+            ['3', 'Armchair 2', 'Sideboard'],
+            page
+          )
+        }
+      } finally {
+        await browser.close()
+      }
+    })
     await t.test(
       'a 3D view is busy from the server on, with a ruler no screen reader reads, until its canvas shows',
       async () => {
@@ -209,6 +227,11 @@ test('with a second Home the start page lists both, and a Home’s breadcrumb an
       await browser.open(url)
       assert.equal(await browser.evaluate('location.pathname'), '/')
       assert.deepEqual(await linksIn('main'), homes)
+      // The long Name takes two lines in the sidebar, and its row is as high as they need.
+      const long = await rowHeightsOf(browser, 'Extreme home with a very long Name')
+      assert.equal(long.shown, long.needed)
+      const short = await rowHeightsOf(browser, 'Sample home')
+      assert.ok(long.shown > short.shown, `${long.shown} px, as high as a Name of one line`)
       await browser.open(`${url}/homes/sample-home`)
       assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), [['/', 'Homes']])
       assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', true])

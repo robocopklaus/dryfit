@@ -1,13 +1,14 @@
 /**
- * Pins what picking a Piece from a Room's details does to its page, on the Home in `extreme-home.json`: each of its Names
- * is long but the Chair's, of which its one Furnishing has eight Pieces, and its Beam, which the last Piece has a Distance
- * to, is Unmeasured. The sample Home has none of these. The Furnishing is its Room's Chosen one, so the list of Rooms
- * shows its long Name too.
+ * Pins what picking a Piece from a Room's details does to its page, and that a long Name shows whole in the left sidebar,
+ * on the Home in `extreme-home.json`: each of its Names is long but the Chair's, of which its one Furnishing has eight
+ * Pieces, and its Beam, which the last Piece has a Distance to, is Unmeasured. The sample Home has none of these. The
+ * Furnishing is its Room's Chosen one, so the list of Rooms shows its long Name too.
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { type Browser, openChrome } from './chrome.ts'
 import { planLabelsOf } from './plan-labels.ts'
+import { rowHeightsOf } from './row-heights.ts'
 import { serveHome } from './serve-home.ts'
 
 const larder = 'Larder with drawers, shelves and a very long Name'
@@ -75,6 +76,31 @@ test('picks a Piece of the extreme Home from the details', t =>
           })()`),
           [9, 0]
         )
+      } finally {
+        await browser.close()
+      }
+    })
+    await t.test('the yellow of a Product whose one Piece is picked is a single box around its Name', async () => {
+      const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+      try {
+        await browser.open(`${plan}&piece=9`)
+        assert.deepEqual(
+          await browser.evaluate(`(link => [link.textContent, link.getClientRects().length])(
+            document.querySelector('[data-side=right] table a[aria-current=true]')
+          )`),
+          [larder, 1]
+        )
+      } finally {
+        await browser.close()
+      }
+    })
+    await t.test('the Room’s row in the left sidebar is as high as its Name of two lines', async () => {
+      const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+      try {
+        await browser.open(plan)
+        const { shown, needed } = await rowHeightsOf(browser, 'Kitchen with a dining corner and a very long Name')
+        assert.equal(shown, needed)
+        assert.ok(shown > 28, `${shown} px, as high as a Name of one line`)
       } finally {
         await browser.close()
       }
