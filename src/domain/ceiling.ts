@@ -30,6 +30,6 @@ export const canUseFace = (face: CeilingCorner[], report: (message: string) => v
   return true
 }
 
-/** No overlap: whether the face overlaps the earlier faces seen from above by more than the Tolerance. */
+/** No overlap: whether the face overlaps any one of the earlier faces seen from above by more than the Tolerance. */
 export const hasThickOverlapWithEarlierFaces = (face: CeilingCorner[], earlierFaces: CeilingCorner[][]): boolean =>
-  hasThickOverlapWith(seenFromAbove(face), earlierFaces.map(seenFromAbove), tolerance)
+  earlierFaces.some(earlier => hasThickOverlapWith(seenFromAbove(face), [seenFromAbove(earlier)], tolerance))

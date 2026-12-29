@@ -108,7 +108,7 @@ const checkFootprintsApart = (rooms: Room[], context: z.core.$RefinementCtx<Room
   const earlierFootprints: Corner[][] = []
   for (const [i, { footprint }] of rooms.entries()) {
     if (!isWhole(i, 'footprint')) continue
-    if (hasThickOverlapWith(footprint, earlierFootprints, tolerance))
+    if (earlierFootprints.some(earlier => hasThickOverlapWith(footprint, [earlier], tolerance)))
       context.addIssue({ code: 'custom', path: [i, 'footprint'], message: 'footprintsMustNotOverlap' })
     earlierFootprints.push(footprint)
   }
