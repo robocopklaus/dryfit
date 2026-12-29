@@ -1,8 +1,8 @@
 /**
- * Pins what picking a Piece from a Room's details does to its page, and that a long Name shows whole in the left sidebar,
- * on the Home in `extreme-home.json`: each of its Names is long but the Chair's, of which its one Furnishing has eight
- * Pieces, and its Beam, which the last Piece has a Distance to, is Unmeasured. The sample Home has none of these. The
- * Furnishing is its Room's Chosen one, so the list of Rooms shows its long Name too.
+ * Pins what picking a Piece from a Room's details does to its page, and that the Room's row in the left sidebar shows its
+ * long Name whole, on the Home in `extreme-home.json`: each of its Names is long but the Chair's, of which its one
+ * Furnishing has eight Pieces, and its Beam, which the last Piece has a Distance to, is Unmeasured. The sample Home has
+ * none of these. The Furnishing is its Room's Chosen one, so the list of Rooms shows its long Name too.
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -100,6 +100,7 @@ test('picks a Piece of the extreme Home from the details', t =>
         await browser.open(plan)
         const { shown, needed } = await rowHeightsOf(browser, 'Kitchen with a dining corner and a very long Name')
         assert.equal(shown, needed)
+        // A Room's row with a Name of one line is 28 px high; this Home has none to compare with.
         assert.ok(shown > 28, `${shown} px, as high as a Name of one line`)
       } finally {
         await browser.close()

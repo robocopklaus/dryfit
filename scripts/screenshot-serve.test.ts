@@ -1,8 +1,8 @@
 /**
  * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, that another run counts it, and
  * that it drops its database once stopped. As the app runs here, it also pins where the links of the app's frame lead,
- * that a Home's long Name shows whole there and the page's title. Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same
- * time.
+ * that the start page's left sidebar shows a Home's long Name whole, the page's title and which labels a Plan shows.
+ * Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same time.
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
