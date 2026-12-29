@@ -4,7 +4,7 @@ What to check before and while an idea is grilled into a ticket, what the ticket
 
 ## Before and while grilling
 
-- **Related tickets**: before grilling an idea that has no issue, list the titles of all open issues with `gh issue list --limit 200` and read each one it touches: a search for "release" and "deploy" missed #375, which publishes the image. Before grilling an issue, read the tickets it names and, for each criterion it touches, the ticket `docs/adr/0001-geometric-tolerance.md` cites with it, their Out of scope above all; a decision that lifts an Out-of-scope item says so and names its ticket.
+- **Related tickets**: before grilling an idea that has no issue, list the titles of all open issues with `gh issue list --limit 200` and read each one it touches: a search for "release" and "deploy" missed #375, which publishes the image. Before grilling an issue, read the tickets it names and, for each criterion it touches, the ticket `docs/adr/0001-geometric-tolerance.md` cites with it, their Out of scope above all; a decision that lifts an Out-of-scope item says so and names its ticket. Before either, read the records in `.out-of-scope/`, which say what was turned down and why.
 - **An option turned down for its cost**, such as how long it loads, is measured first or built as one of the prototype's variants: #428's grilling ruled out 3D as slow without a measurement and tried two fills of a flat picture instead, until the user asked why, and 3D won.
 
 ## The body
@@ -17,7 +17,7 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 - **A loosened criterion**: name the largest deviation it then accepts and the largest the definition in `docs/adr/0001-geometric-tolerance.md` allows; where the first is larger, such as a gap of 15 mm against 10 mm (#349), the ADR records it as an accepted exception.
 - **An existing function a decision names**: check that it does what the decision relies on, such as returning the sizes the ticket reads from it.
 - **A limit a decision accepts**: check that it is what the code will do, and give it a criterion: #289 accepted that another open tab follows a picked theme only once it loads or navigates, but the first version followed only on a load, which no criterion covered.
-- **A trial a decision rests on** runs the way the result will, such as on a freshly started server with several runs at once: #266's trial missed the pages a busy machine takes without their 3D view (#334).
+- **A trial a decision rests on** runs the way the result will, such as on a freshly started server with several runs at once: #266's trial missed the pages a busy machine takes without their 3D view (#334). Where a ticket or a doc cites its figures, its script goes to a `prototype/` branch as `CLAUDE.md` says, so the review can run it again: #353's was deleted, and its figures stand in `.out-of-scope/` unchecked.
 - **A list of the tests the change breaks**, where a ticket gives one, comes from a full `pnpm test` on its trial, sample data included: #345's trial left out the database, and its list missed `scripts/seed-furnishings.test.ts`.
 - **A criterion or a measurable decision the trial can show** is checked against its images before the text goes up, wide and narrow, a length or a Name in `<image>.labels.json`, what lies a few pixels apart on a `--clip`: #388 asked for `≈` on a 0.50 m Stretch on the narrow screen too, where the trial's own labels lacked it.
 - **A text a decision words**, such as "No finish: Walls, Ceiling", stands there in every locale, so the user settles each before the build: #442 gave the English alone, and a German one of the build's own reached `main` unconfirmed.
@@ -29,6 +29,7 @@ Shape a ticket from a grilling like #127: what to build, its decisions with thei
 - **A part two sibling tickets both stop using**: one of them owns its removal and is blocked by the other. #435 and #438 left a slot to "whichever lands second", were built at once, and it stayed on `main`.
 - **A bug in a criterion**: list every issue `roomSchema` reports for its example Room, so a reader can tell whether the Room is valid apart from the bug.
 - **Follow-up work**: when you file an issue that defers work without ruling it out, such as "the next ticket", file that work as its own issue too and reference it by number where the deferring issue mentions it.
+- **An issue a retro files** goes up once the retro's own changes are written, and says what they leave open of it: #353 asked for what `pnpm evidence` tells, which the same retro built minutes later, and nothing was left to build.
 
 ## Before it is labelled
 
