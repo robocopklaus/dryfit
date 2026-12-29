@@ -136,7 +136,8 @@ interface PieceNameProps {
  * The Name of a Piece's Product in the middle of its outline, along its width, shown only while it fits that width. With
  * a number behind the Name that does not fit, the number stands alone, shown only while it fits itself.
  */
-export const PieceName = ({ bounds, box: { corners, product, piece }, isPicked, isNumbered }: PieceNameProps) => {
+export const PieceName = ({ bounds, box, isPicked, isNumbered }: PieceNameProps) => {
+  const { corners, product, piece, conflicts } = box
   const [backStart, backEnd, frontEnd, frontStart] = corners
   if (!backStart || !backEnd || !frontEnd || !frontStart) return null
   // Dark on the yellow of the Piece picked; any other lies on a patch, as that yellow may lie beneath it.
@@ -146,7 +147,8 @@ export const PieceName = ({ bounds, box: { corners, product, piece }, isPicked, 
       bounds={bounds}
       segment={[midwayBetween(backStart, frontStart), midwayBetween(backEnd, frontEnd)]}
       distance="0px"
-      className="whitespace-nowrap tabular-nums"
+      // Clear of the barrier tape, 6 px wide inside the outline.
+      className={cn('whitespace-nowrap tabular-nums', conflicts.length > 0 && 'px-2')}
     >
       {isNumbered ? (
         <>

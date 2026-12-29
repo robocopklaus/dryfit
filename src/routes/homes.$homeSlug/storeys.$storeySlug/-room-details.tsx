@@ -72,8 +72,8 @@ const ProductList = ({ products, picked }: ProductListProps) => {
                         // The yellow reaches past a Name; a number is wide enough for a finger.
                         className={cn(
                           listedPieceLinkStyle,
-                          'rounded-sm py-1 underline underline-offset-4',
-                          hasSeveral ? 'px-2 tabular-nums' : '-mx-1 px-1'
+                          'rounded-sm underline underline-offset-4',
+                          hasSeveral ? 'px-2 py-1 tabular-nums' : '-mx-1 -my-0.75 block px-1 py-0.75'
                         )}
                       >
                         {hasSeveral ? pieceNumberOf(piece) : product.name}
