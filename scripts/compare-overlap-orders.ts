@@ -1,8 +1,9 @@
 /**
- * `node scripts/compare-overlap-orders.ts [ref]`, about 30 s: the trial behind #352. Three Ceiling faces, and three
+ * `node scripts/compare-overlap-orders.ts [ref]`, about 40 s: the trial behind #352. Three Ceiling faces, and three
  * Rooms of a Storey with the same Footprints, of which two meet along a line and a third overlaps both by a tooth or a
  * corner: how often the verdict depends on their order, at the ref (`origin/main`) and in the working tree, and every way
- * the two verdicts differ.
+ * the two verdicts differ. The two that meet may overlap or lie apart by up to 3 mm, and one Ceiling face in four runs
+ * clockwise, which no Footprint may.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -14,7 +15,7 @@ import { kitchen, wall } from './sample-data.ts'
 
 type Footprint = Domain.Room['footprint']
 
-const count = 4000
+const count = 2500
 const random = randomFrom(11)
 const int = (from: number, to: number): number => Math.round(from + random() * (to - from))
 const orders = [
@@ -26,7 +27,7 @@ const orders = [
 const partsOf = (): Footprint[] => {
   const [x, slant, width, depth] = [2500, int(-800, 800), int(3, 12), int(6, 30)]
   const [left, right] = [x - width + int(-3, 3), x + width + int(-3, 3)]
-  const tip = x + int(-8, 8)
+  const [tip, gap] = [x + int(-8, 8), random() < 0.5 ? 0 : int(-3, 3)]
   const top: Footprint =
     random() < 0.5
       ? [
@@ -48,10 +49,10 @@ const partsOf = (): Footprint[] => {
       [0, 2000]
     ],
     [
-      [x, 0],
+      [x + gap, 0],
       [5000, 0],
       [5000, 2000],
-      [x + slant, 2000]
+      [x + slant + gap, 2000]
     ],
     [[0, -2000], [5000, -2000], [5000, 0], ...top, [0, 0]]
   ]
@@ -93,20 +94,35 @@ try {
   const after: typeof Domain = await import('../src/domain/index.ts')
   const tallies = new Map<string, number>()
   const add = (key: string): void => void tallies.set(key, (tallies.get(key) ?? 0) + 1)
+  const parsers = {
+    'Ceiling faces': (domain: typeof Domain, list: Footprint[]) => domain.roomSchema.safeParse(roomOf(list)),
+    Rooms: (domain: typeof Domain, list: Footprint[]) => domain.wholeHomeSchema.safeParse(homeOf(list))
+  }
   for (let i = 0; i < count; i++) {
     const parts = partsOf()
-    const ordered = orders.map(order => order.map(index => parts[index] ?? []))
-    for (const [name, verdictOf] of [
-      ['Ceiling faces', (domain: typeof Domain, list: Footprint[]) => domain.roomSchema.safeParse(roomOf(list))],
-      ['Rooms', (domain: typeof Domain, list: Footprint[]) => domain.wholeHomeSchema.safeParse(homeOf(list))]
-    ] as const) {
-      const [old, now] = [before, after].map(domain => ordered.map(list => verdictOf(domain, list).success))
-      if (new Set(old).size > 1) add(`${name}: verdict depends on the order at the ref`)
-      if (new Set(now).size > 1) add(`${name}: verdict depends on the order now`)
-      add(`${name}: ${now?.[0] ? 'accepted' : 'rejected'} now`)
-      for (const [j, wasAccepted] of (old ?? []).entries())
-        if (wasAccepted !== now?.[j])
-          add(`${name}: ${wasAccepted ? 'accepted' : 'rejected'} before, not now, order ${orders[j]?.join('')}`)
+    const turned = int(0, 11)
+    for (const [name, parse] of Object.entries(parsers)) {
+      const hasTurnedFace = name === 'Ceiling faces' && turned < 3
+      const listed = parts.map((part, index) => (hasTurnedFace && index === turned ? part.toReversed() : part))
+      const label = `${name}${hasTurnedFace ? ', one clockwise' : ''}`
+      const issuesIn = (domain: typeof Domain): string[][] =>
+        orders.map(order =>
+          (
+            parse(
+              domain,
+              order.map(index => listed[index] ?? [])
+            ).error?.issues ?? []
+          ).map(({ path, message }) => `${path.join('.')} ${message}`)
+        )
+      const [old, now] = [issuesIn(before), issuesIn(after)]
+      add(`${label}: cases`)
+      if (new Set(old.map(issues => issues.length > 0)).size > 1) add(`${label}: order decides at the ref`)
+      if (new Set(now.map(issues => issues.length > 0)).size > 1) add(`${label}: order decides now`)
+      for (const [j, order] of orders.entries()) {
+        const [was, is] = [old[j] ?? [], now[j] ?? []]
+        if (was.some(issue => !is.includes(issue))) add(`${label}: an issue only at the ref, order ${order.join('')}`)
+        if (is.some(issue => !was.includes(issue))) add(`${label}: an issue only now, order ${order.join('')}`)
+      }
     }
   }
   console.log({ cases: count, ...Object.fromEntries([...tallies].toSorted(([a], [b]) => a.localeCompare(b))) })

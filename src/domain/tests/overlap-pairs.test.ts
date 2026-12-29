@@ -91,3 +91,18 @@ test('the Rooms of a Storey are checked for overlaps pair by pair, whatever thei
     )
   }
 })
+
+test('a Ceiling face overlapping two that run opposite ways and overlap each other within the Tolerance is rejected', () => {
+  const [west, east, south] = partsOf(['west', 'east', 'south'], 6)
+  // West and east overlap by 4 mm, and the south face each of them by 8 mm.
+  const widened = [
+    west?.map(([x, y]) => [x === 7600 ? 7602 : x, y]),
+    east?.map(([x, y]) => [x === 7600 ? 7598 : x, y]).toReversed(),
+    south
+  ]
+  const ceiling = widened.map(face => face?.map(([x, y]) => [x, y, 2450]))
+  assert.deepEqual(
+    roomSchema.safeParse({ ...kitchen, ceiling }).error?.issues.map(({ path, message }) => ({ path, message })),
+    [{ path: ['ceiling', 2], message: 'ceilingFacesMustNotOverlap' }]
+  )
+})
