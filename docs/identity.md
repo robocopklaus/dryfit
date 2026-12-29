@@ -2,7 +2,12 @@
 
 How DryFit itself looks, moves and sounds. It is called Identity, as a **Brand** in `GLOSSARY.md` is the name a **Product** is sold under.
 
-![A drawing of the Living room's page of the sample Home: its Walls are a white folding ruler on a green cutting mat](identity/room-page.png)
+![The Living room's Plan in the sample Home, with the Armchair of Summer seating picked: the Walls are a white folding ruler on a green cutting mat](identity/room-page.png)
+
+<!--
+After a change that this picture shows, take the picture again and replace identity/room-page.png with the one PNG this saves in <dir>:
+pnpm screenshot <dir> --path '/homes/sample-home/storeys/ground-floor/rooms/living-room?view=plan&furnishing=summer-seating&piece=1'
+-->
 
 ## Idea
 
