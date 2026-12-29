@@ -12,18 +12,18 @@ import { newDirectory } from './new-directory.ts'
 import { planLabelsOf } from './plan-labels.ts'
 import { serveHome } from './serve-home.ts'
 
+/** What the left sidebar's top reads, and whether it opens a menu. */
+const sidebarTop = `(top => [top.textContent, top.querySelector('[aria-haspopup=menu]') !== null])(
+  document.querySelector('[data-slot=sidebar][data-side=left] [data-slot=sidebar-header]')
+)`
+
 test('serves the sample Home from a database of its own until stopped, then drops the database', t =>
   serveHome([], async ({ url, lines, pid }) => {
     assert.equal(lines.at(-1), `Stop it with \`kill ${pid}\`, which drops its database.`)
     assert.ok(lines.includes(`${url}/homes/sample-home/storeys/attic/rooms/study Study`), lines.join('\n'))
-    const start = await fetch(url)
-    assert.equal(start.status, 200)
-    // The run's database holds only the sample Home, so the start page lists it alone.
-    const homes = [...(await start.text()).matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><\/li>/g)]
-    assert.deepEqual(
-      homes.map(([, href, name]) => [href, name]),
-      [['/homes/sample-home', 'Sample home']]
-    )
+    // The run's database holds only the sample Home, so the start page leads to it.
+    const start = await fetch(url, { redirect: 'manual' })
+    assert.deepEqual([start.status, start.headers.get('location')], [307, '/homes/sample-home'])
     await t.test('a page it serves takes a click in Chrome once opened, after another page', async () => {
       const browser = await openChrome({ width: 390, height: 844 })
       try {
@@ -80,7 +80,8 @@ test('serves the sample Home from a database of its own until stopped, then drop
             `${home}/storeys/cellar?view=plan`,
             `${home}/storeys/cellar/rooms/storage-room?view=plan`
           ])
-          assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), ['/', home, `${home}/storeys/attic?view=plan`])
+          assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), [home, `${home}/storeys/attic?view=plan`])
+          assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', false])
         } finally {
           await browser.close()
         }
@@ -171,6 +172,31 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.close()
       }
     })
+  }))
+
+test('with a second Home the start page lists both, and a Home’s breadcrumb and menu lead back to it', () =>
+  serveHome(['--beside', 'scripts/extreme-home.json'], async ({ url }) => {
+    const homes = [
+      ['/homes/extreme-home-with-a-very-long-name', 'Extreme home with a very long Name'],
+      ['/homes/sample-home', 'Sample home']
+    ]
+    const browser = await openChrome({ width: 1280, height: 800 })
+    const linksIn = (part: string): Promise<unknown> =>
+      browser.evaluate(
+        `[...document.querySelectorAll('${part} a')].map(link => [link.getAttribute('href'), link.textContent])`
+      )
+    try {
+      await browser.open(url)
+      assert.equal(await browser.evaluate('location.pathname'), '/')
+      assert.deepEqual(await linksIn('main'), homes)
+      await browser.open(`${url}/homes/sample-home`)
+      assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), [['/', 'Homes']])
+      assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', true])
+      await browser.click('Sample home')
+      assert.deepEqual(await linksIn('[role=menu]'), [...homes, ['/', 'Homes']])
+    } finally {
+      await browser.close()
+    }
   }))
 
 test('--serve takes none of the options that pick which pages to screenshot and how', () => {

@@ -11,7 +11,7 @@ import { pagesToScreenshot } from './screenshot-pages.ts'
 const twoKitchens = pagesOf(sampleHomeWith([storageRoom, { name: 'Kitchen' }]))
 
 test('each page of two Rooms of one Name takes the image name its path gives, and every other page keeps its own', () => {
-  const imageNames = pagesToScreenshot(twoKitchens).map(({ imageName }) => imageName)
+  const imageNames = pagesToScreenshot(twoKitchens, true).map(({ imageName }) => imageName)
 
   assert.equal(new Set(imageNames).size, imageNames.length)
   assert.deepEqual(imageNames, [
@@ -34,7 +34,7 @@ test('each page of two Rooms of one Name takes the image name its path gives, an
 })
 
 test('a part picks pages by their image names, which stay as in a run of every page', () => {
-  assert.deepEqual(pagesToScreenshot(twoKitchens, ['cellar-rooms', 'page-not']), [
+  assert.deepEqual(pagesToScreenshot(twoKitchens, true, ['cellar-rooms', 'page-not']), [
     {
       imageName: 'homes-sample-home-storeys-cellar-rooms-kitchen',
       path: '/homes/sample-home/storeys/cellar/rooms/kitchen',
@@ -49,9 +49,11 @@ test('a part picks pages by their image names, which stay as in a run of every p
   ])
 })
 
-test('the start page keeps its image name beside a Home named as it', () => {
-  assert.deepEqual(
-    pagesToScreenshot(pagesOf({ ...sampleHome, name: 'Homes', storeys: [] })).map(({ imageName }) => imageName),
-    ['homes', 'homes-homes', 'page-not-found']
-  )
+test('the start page is taken only with a Home beside, and its image name stays its own beside a Home named as it', () => {
+  const pages = pagesOf({ ...sampleHome, name: 'Homes', storeys: [] })
+  const imageNames = (hasHomeBeside: boolean): string[] =>
+    pagesToScreenshot(pages, hasHomeBeside).map(({ imageName }) => imageName)
+
+  assert.deepEqual(imageNames(true), ['homes', 'homes-homes', 'page-not-found'])
+  assert.deepEqual(imageNames(false), ['homes-homes', 'page-not-found'])
 })

@@ -26,10 +26,11 @@ interface PlacePageProps {
   readonly details?: ReactNode
 }
 
-/** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: Homes › Home (› Storey (› Room)). */
+/** A page showing a place, a Home, a Storey or a Room, headed by its breadcrumb: (Homes ›) Home (› Storey (› Room)). */
 export const PlacePage = ({ home, storey, room, switches, view, line, details }: PlacePageProps) => {
-  const { isRightSidebarOpen } = rootRoute.useLoaderData()
-  const above: Crumb[] = [homesCrumb()]
+  const { homes, isRightSidebarOpen } = rootRoute.useLoaderData()
+  // With one Home saved, a link to the Homes would lead back to it.
+  const above: Crumb[] = homes.length > 1 ? [homesCrumb()] : []
   if (storey)
     above.push({
       label: home.name,

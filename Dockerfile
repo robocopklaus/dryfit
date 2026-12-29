@@ -16,6 +16,6 @@ COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3000
-# The start page lists the saved Homes, so it answers 500 when the database cannot be reached.
+# The start page lists the saved Homes or leads to the only one, so it answers 500 when the database cannot be reached.
 HEALTHCHECK --timeout=5s --start-period=30s --start-interval=1s CMD wget -q -O /dev/null http://127.0.0.1:3000/
 CMD ["node_modules/.bin/srvx", "serve", "--prod", "--entry", "dist/server/server.js", "--static", "../client"]

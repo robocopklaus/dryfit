@@ -1,4 +1,4 @@
-import { Link, createFileRoute, getRouteApi, rootRouteId } from '@tanstack/react-router'
+import { Link, createFileRoute, getRouteApi, redirect, rootRouteId } from '@tanstack/react-router'
 import { EmptyMessage } from '@/components/empty-message.tsx'
 import { PageHeader } from '@/components/page-header.tsx'
 import { m } from '@/paraglide/messages.js'
@@ -30,5 +30,11 @@ const Homes = () => {
 }
 
 export const Route = createFileRoute('/')({
+  /** The only Home saved opens in place of a list of one; temporarily, as a second may be saved any time. */
+  loader: async ({ parentMatchPromise }) => {
+    const { loaderData } = await parentMatchPromise
+    const [home, ...others] = loaderData?.homes ?? []
+    if (home && others.length === 0) redirect({ to: '/homes/$homeSlug', params: { homeSlug: home.slug }, throw: true })
+  },
   component: Homes
 })
