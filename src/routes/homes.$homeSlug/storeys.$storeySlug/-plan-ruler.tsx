@@ -140,7 +140,7 @@ interface BarrierTapeProps {
 
 /**
  * Barrier tape inside a Piece's outline, so the Piece looks no larger than it is. On one hanging above the Floor it has
- * gaps, as the outline of such a Piece is dashed.
+ * gaps, as the outline of such a Piece is dashed. `PieceName` keeps its label clear of the tape's breadth.
  */
 export const BarrierTape = ({ bounds, box: { corners, bottom } }: BarrierTapeProps) => (
   <div className="absolute inset-0" style={clippedTo(bounds, corners)}>
