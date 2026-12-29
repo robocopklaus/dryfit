@@ -60,6 +60,7 @@ jobs:
           curl -s http://localhost:3000/ | grep -o '/assets/[^"]*' | sort -u | xargs -I{} curl -sf -o /dev/null -w '%{http_code} {}\n' http://localhost:3000{}
           # The start page, which the health check fetches, now leads to the Home.
           curl -sS --fail-with-body -H 'Authorization: Bearer ci' -F 'home=<scripts/extreme-home.json' http://localhost:3000/seed
+          # So its health starts over: it is healthy from the empty database already.
           docker restart dryfit
           wait_until_healthy
           curl -sfL http://localhost:3000/ | grep -o '<title>Extreme home[^<]*'
