@@ -123,6 +123,10 @@ export const openChrome = async ({
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
       '--hide-scrollbars',
+      // At launch on macOS, Chrome copies its app, about 740 files and directories, beside the temp directory. Ended by a
+      // signal, as in `close`, it leaves the copy behind. macOS deletes the copies at the next boot, which takes minutes
+      // longer once there are thousands.
+      '--disable-features=MacAppCodeSignClone',
       // Chrome follows the machine's colour scheme unless told otherwise: 0 is dark, 1 light.
       `--blink-settings=preferredColorScheme=${isDark ? 0 : 1},scriptEnabled=${hasScripts}`,
       ...(isReducedMotion ? ['--force-prefers-reduced-motion'] : []),
@@ -136,8 +140,7 @@ export const openChrome = async ({
   )
   let stderr = ''
   chromeProcess.stderr.setEncoding('utf8')
-  // Rejects once Chrome ends, as when macOS refuses its own copy of itself at launch (#168): what waits for its answer
-  // would wait for good.
+  // Rejects once Chrome ends, as when it crashes at launch: what waits for its answer would wait for good.
   const ended = new Promise<never>((_resolve, reject) => {
     chromeProcess.on('exit', () => reject(new Error(`Chrome ended:\n${stderr}`)))
     // Without Chrome installed it never starts, so it never exits either.

@@ -1,9 +1,10 @@
 /**
  * Drives a page a local server serves through `openChrome`. `screenshot-serve.test.ts` drives the app's own pages, which
- * hydrate after they load.
+ * hydrate after they load. Also pins that Chrome leaves no copy of itself behind.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
@@ -233,3 +234,21 @@ test('opens a page with its scripts turned off, and as a person who asks for red
       }
     }
   ))
+
+const openAndClose = async (): Promise<void> => (await openChrome({ width: 200, height: 100 })).close()
+
+test(
+  'leaves no copy of Chrome behind',
+  { skip: process.platform !== 'darwin' && 'Chrome copies itself on macOS only' },
+  async () => {
+    const temporaryDirectory = execFileSync('getconf', ['DARWIN_USER_TEMP_DIR'], { encoding: 'utf8' }).trim()
+    const copiesDirectory = join(temporaryDirectory, '../X/com.google.Chrome.code_sign_clone')
+    const copies = (): string[] => (existsSync(copiesDirectory) ? readdirSync(copiesDirectory) : [])
+    const before = new Set(copies())
+    // Nothing tells whose copy one is, and other Chromes may start meanwhile, but hardly as many as here.
+    const count = 5
+    await Promise.all(Array.from({ length: count }, openAndClose))
+    const added = copies().filter(copy => !before.has(copy))
+    assert.ok(added.length < count, `left in ${copiesDirectory}: ${added.join(', ')}`)
+  }
+)
