@@ -6,7 +6,7 @@ Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message ke
 
 Run a dependency's command with `pnpm exec`, such as `pnpm exec prettier --write <file>`: `npx` fails on `devEngines`.
 
-Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 30 s: `home.test.ts` checks every value the sample Home holds. The full `pnpm check` takes one to two minutes.
+Run one test file alone with `node --test <file>`, or with `pnpm test <file>`, which sets up the test database, if it touches the database, as `src/lib/db.server.test.ts` does. Run a page test, one that calls `serveHome`, as a whole file with `node --env-file=.env --test <file>`, several files at once if need be: `--test-name-pattern` with a subtest's name runs nothing and still reports a pass. After a change to a schema in `src/domain/`, run all its tests before you commit, `node --test 'src/domain/tests/*.test.ts'`, about 30 s: `home.test.ts` checks every value the sample Home holds. The full `pnpm check` takes one to two minutes.
 
 Commit a prototype, also one tried in passing while grilling, to a `prototype/<name>` branch, push it and link it from its issue before you clean the working tree, so whoever builds the ticket can look it up. Name each file it adds beside a route or in `src/components/` `-prototype-<what>`: lint then lets pass its length, unnamed object types and literal text, and a test keeps it off `main`.
 
