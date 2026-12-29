@@ -49,10 +49,10 @@ test('a part picks pages by their image names, which stay as in a run of every p
   ])
 })
 
-test('the start page is taken only with several Homes, and its image name stays its own beside a Home named as it', () => {
+test('the start page is taken only with a Home beside, and its image name stays its own beside a Home named as it', () => {
   const pages = pagesOf({ ...sampleHome, name: 'Homes', storeys: [] })
-  const imageNames = (hasSeveralHomes: boolean): string[] =>
-    pagesToScreenshot(pages, hasSeveralHomes).map(({ imageName }) => imageName)
+  const imageNames = (hasHomeBeside: boolean): string[] =>
+    pagesToScreenshot(pages, hasHomeBeside).map(({ imageName }) => imageName)
 
   assert.deepEqual(imageNames(true), ['homes', 'homes-homes', 'page-not-found'])
   assert.deepEqual(imageNames(false), ['homes-homes', 'page-not-found'])

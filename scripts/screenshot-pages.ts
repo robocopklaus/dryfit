@@ -13,13 +13,13 @@ export interface ScreenshotPage {
 export const imageNameOfPath = (path: string): string => slugOf(path) || 'homes'
 
 /**
- * The pages a run takes of a Home whose pages are given, with the not-found page and, where several Homes are saved, the
- * start page, which otherwise leads to the only one, or those of them whose image name contains one of the parts. An
- * image is named after its page's name, or after its path where another page has the same name, as a Name is unique only
- * within its Storey or its Home. That goes by every page, the start page always among them, before any is left out, so an
- * image has the same name in every run.
+ * The pages a run takes of a Home whose pages are given, with the not-found page and, where the run saves a Home beside
+ * it, the start page, which otherwise leads to the only one, or those of them whose image name contains one of the parts.
+ * An image is named after its page's name, or after its path where another page has the same name, as a Name is unique
+ * only within its Storey or its Home. That goes by every page, the start page always among them, before any is left out,
+ * so an image has the same name in every run.
  */
-export const pagesToScreenshot = (homePages: Page[], hasSeveralHomes: boolean, parts?: string[]): ScreenshotPage[] => {
+export const pagesToScreenshot = (homePages: Page[], hasHomeBeside: boolean, parts?: string[]): ScreenshotPage[] => {
   const pages = [
     { name: 'Homes', path: '/', status: 200 },
     ...homePages.map(page => ({ ...page, status: 200 })),
@@ -32,6 +32,6 @@ export const pagesToScreenshot = (homePages: Page[], hasSeveralHomes: boolean, p
       const isShared = nameSlugs.indexOf(slug) !== nameSlugs.lastIndexOf(slug)
       return { imageName: isShared ? imageNameOfPath(path) : slug, path, status }
     })
-    .filter(({ path }) => hasSeveralHomes || path !== '/')
+    .filter(({ path }) => hasHomeBeside || path !== '/')
     .filter(({ imageName }) => parts === undefined || parts.some(part => imageName.includes(part)))
 }

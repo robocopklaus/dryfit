@@ -149,7 +149,7 @@ interface AppSidebarProps {
   readonly homes: SavedHomes
 }
 
-/** Within a Home, the Home switcher, or its Name alone where no other is saved, over its tree; elsewhere DryFit over every Home. */
+/** Within a Home, its Name over its tree, as the Home switcher where there is another; elsewhere DryFit over every Home. */
 export const AppSidebar = ({ home, homes }: AppSidebarProps) => {
   const { setOpenMobile } = useSidebar()
   return (
