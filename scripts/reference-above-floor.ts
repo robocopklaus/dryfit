@@ -1,6 +1,6 @@
 // A brute-force reference for the criterion that a Room does not reach into a Room of a Storey above (ADR 0001), run
 // with `node scripts/reference-above-floor.ts [count] [seed]` on `count` pairs of Rooms, 1500 by default, which take
-// about a minute; `seed` is 3 by default. It places a Room from `generateRooms` on a Storey at elevation 0 and another
+// about 1.5 minutes; `seed` is 3 by default. It places a Room from `generateRooms` on a Storey at elevation 0 and another
 // on a Storey above, moved so their Footprints overlap by a strip up to 20 mm wide, at an elevation near the lower
 // Ceiling's height there. It samples the strip every 0.5 mm and applies the criterion directly: a point reaches into
 // the upper Room when it lies in both Footprints and the Ceiling, as `countedCeilingOver` gives it, lies more than the
