@@ -1,5 +1,13 @@
 export { type Distance, distancesOf } from './distance.ts'
-export { type Finish, finishDescriptionsOf, type FloorFinish, type LaidWith, type WallFinish } from './finish.ts'
+export {
+  type Finish,
+  finishDescriptionsOf,
+  type FinishablePart,
+  type FloorFinish,
+  type LaidWith,
+  partsWithoutFinishOf,
+  type WallFinish
+} from './finish.ts'
 export { type Fixture, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
 export {

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from '../../../scripts/sample-attic.ts'
+import { atticBedroom, atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom, openEdge, wall } from '../../../scripts/sample-data.ts'
 import {
   finishDescriptionsOf,
+  partsWithoutFinishOf,
   type Room,
   roomSchema,
   type SavedRoom,
@@ -213,4 +214,18 @@ test('a Finish without a description and one no surface shows are not called any
   // Open edges alone and no Ceiling.
   const terrace = { ...coveredBalcony, edges: [openEdge, openEdge, openEdge, openEdge], ceiling: [], fixtures: [] }
   assert.deepEqual(finishDescriptionsOf({ ...terrace, wallFinish: whitePaint, ceilingFinish: whitePaint }), none)
+})
+
+test('a Room lacks a Finish on its Floor and its Ceiling where they have none, and on its Walls where any has neither its own nor the one for all', () => {
+  assert.deepEqual(partsWithoutFinishOf(finishedStudy), [])
+  assert.deepEqual(partsWithoutFinishOf(atticBedroom), ['floor', 'walls', 'ceiling'])
+  const edges: Room['edges'] = [wall, wall, { kind: 'wall', finish: whitePaint }, wall]
+  assert.deepEqual(partsWithoutFinishOf({ ...kitchen, edges, floorFinish: lightOak }), ['walls', 'ceiling'])
+})
+
+test('a Room lacks no Finish on Walls or a Ceiling it does not have, nor on a Fixture', () => {
+  const openEdges = coveredBalcony.edges.map(() => openEdge)
+  assert.deepEqual(partsWithoutFinishOf({ ...coveredBalcony, edges: openEdges }), ['floor', 'ceiling'])
+  assert.deepEqual(partsWithoutFinishOf({ ...coveredBalcony, ceiling: [] }), ['floor', 'walls'])
+  assert.deepEqual(partsWithoutFinishOf({ ...finishedStudy, fixtures: atticStudy.fixtures }), [])
 })

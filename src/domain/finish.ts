@@ -61,3 +61,22 @@ export const finishDescriptionsOf = (room: Room): FinishDescriptions => ({
   ceiling: descriptionsIn(room.ceiling.length > 0 ? [room.ceilingFinish] : []),
   fixtures: descriptionsIn(room.fixtures.map(({ finish }) => finish))
 })
+
+/** What in a Room takes a Finish, its Walls together, its Fixtures left out. */
+export type FinishablePart = 'floor' | 'walls' | 'ceiling'
+
+/** Which of the Room's Floor, Walls and Ceiling have no Finish: its Walls when any of them has none. */
+export const partsWithoutFinishOf = ({
+  edges,
+  ceiling,
+  floorFinish,
+  wallFinish,
+  ceilingFinish
+}: Room): FinishablePart[] => {
+  const hasBareWall = edges.some(edge => edge.kind === 'wall' && !(edge.finish ?? wallFinish))
+  return [
+    ...(floorFinish ? [] : ['floor' as const]),
+    ...(hasBareWall ? ['walls' as const] : []),
+    ...(ceiling.length > 0 && !ceilingFinish ? ['ceiling' as const] : [])
+  ]
+}
