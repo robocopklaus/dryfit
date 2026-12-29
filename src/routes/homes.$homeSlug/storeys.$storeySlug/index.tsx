@@ -8,6 +8,7 @@ import { ViewSwitch } from './-view-switch.tsx'
 import { FurnishedSwitch } from '../-furnished-switch.tsx'
 import { Pieces } from '../-pieces.tsx'
 import { PlacePage } from '../-place-page.tsx'
+import { RoomList } from '../-room-list.tsx'
 import { SurfacesView } from '../-surfaces-view.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
@@ -53,6 +54,7 @@ const StoreyPage = () => {
           </>
         )
       }
+      details={hasRooms && <RoomList home={home} storey={storey} view={view} />}
     />
   )
 }

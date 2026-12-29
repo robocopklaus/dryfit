@@ -6,6 +6,7 @@ import { m } from '@/paraglide/messages.js'
 import { FurnishedSwitch } from './-furnished-switch.tsx'
 import { Pieces } from './-pieces.tsx'
 import { PlacePage } from './-place-page.tsx'
+import { RoomList } from './-room-list.tsx'
 import { SurfacesView } from './-surfaces-view.tsx'
 
 const homeRoute = getRouteApi('/homes/$homeSlug')
@@ -43,6 +44,7 @@ const HomePage = () => {
         )
       }
       switches={hasChosenFurnishing(rooms) && <FurnishedSwitch from={Route.fullPath} />}
+      details={rooms.length > 0 && <RoomList home={home} />}
     />
   )
 }

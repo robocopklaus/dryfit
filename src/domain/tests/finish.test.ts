@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from '../../../scripts/sample-attic.ts'
+import { atticBedroom, atticStudy, lightOak, oak, sageGreenPaint, whitePaint } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom, openEdge, wall } from '../../../scripts/sample-data.ts'
+import { sampleHome } from '../../../scripts/sample-home.ts'
 import {
   finishDescriptionsOf,
+  partsWithoutFinishOf,
   type Room,
   roomSchema,
   type SavedRoom,
@@ -213,4 +215,25 @@ test('a Finish without a description and one no surface shows are not called any
   // Open edges alone and no Ceiling.
   const terrace = { ...coveredBalcony, edges: [openEdge, openEdge, openEdge, openEdge], ceiling: [], fixtures: [] }
   assert.deepEqual(finishDescriptionsOf({ ...terrace, wallFinish: whitePaint, ceilingFinish: whitePaint }), none)
+})
+
+/** The sample Home's Room with the Name, with the Finishes it has there. */
+const sampleRoomNamed = (name: string): Room => {
+  const room = sampleHome.storeys.flatMap(({ rooms }) => rooms).find(other => other.name === name)
+  assert.ok(room)
+  return room
+}
+
+test('a Room lacks a Finish on its Floor and its Ceiling where they have none, and on its Walls where any has neither its own nor the one for all', () => {
+  assert.deepEqual(partsWithoutFinishOf(sampleRoomNamed('Study')), [])
+  assert.deepEqual(partsWithoutFinishOf(atticBedroom), ['floor', 'walls', 'ceiling'])
+  // One of the Kitchen's Walls has a Finish of its own.
+  assert.deepEqual(partsWithoutFinishOf(sampleRoomNamed('Kitchen')), ['walls', 'ceiling'])
+})
+
+test('a Room lacks no Finish on Walls or a Ceiling it does not have, nor on a Fixture', () => {
+  const openEdges = coveredBalcony.edges.map(() => openEdge)
+  assert.deepEqual(partsWithoutFinishOf({ ...coveredBalcony, edges: openEdges }), ['floor', 'ceiling'])
+  assert.deepEqual(partsWithoutFinishOf({ ...coveredBalcony, ceiling: [] }), ['floor', 'walls'])
+  assert.deepEqual(partsWithoutFinishOf({ ...finishedStudy, fixtures: atticStudy.fixtures }), [])
 })

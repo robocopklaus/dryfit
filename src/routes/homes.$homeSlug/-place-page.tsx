@@ -19,8 +19,9 @@ interface PlacePageProps {
   /** Below the view, such as what a narrow screen says of the Furnishing shown. */
   readonly line?: ReactNode
   /**
-   * Shown in a sidebar on the right, such as a Room's facts: beside the view on a wide screen, open until a person closes
-   * it, and a sheet opened from the header or `line` on a narrow one. Without them the page has no right sidebar.
+   * Shown in a sidebar on the right, such as a Room's facts or a Storey's Rooms: beside the view on a wide screen, open
+   * until a person closes it, and a sheet opened from the header or `line` on a narrow one. Without them the page has no
+   * right sidebar.
    */
   readonly details?: ReactNode
 }
