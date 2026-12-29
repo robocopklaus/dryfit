@@ -29,7 +29,7 @@
   "wallFinish": "Wände: {description}",
   "ceilingFinish": "Decke: {description}",
   "fixtureFinish": "Einbauten: {description}",
-  "noFinish": "Ohne Oberfläche: {parts}",
+  "noFinish": "Oberfläche fehlt: {parts}",
   "floor": "Boden",
   "walls": "Wände",
   "ceiling": "Decke",

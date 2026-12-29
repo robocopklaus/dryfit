@@ -42,6 +42,7 @@
               "isMeasured": false
             }
           ],
+          "chosenFurnishing": "Full kitchen with a very long Name",
           "furnishings": [
             {
               "name": "Full kitchen with a very long Name",
