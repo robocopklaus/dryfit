@@ -193,9 +193,18 @@ export const grownBy = (polygon: Point[], tolerance: number): Point[][] =>
     path.map(({ x, y }): Point => [x / unitsPerCoordinate, y / unitsPerCoordinate])
   )
 
-/** Whether a circle wider than the tolerance fits inside the region. */
-export const isThick = (region: Paths64, tolerance: number): boolean =>
-  inflatePaths(region, (-unitsPerCoordinate / 2) * tolerance, JoinType.Round, EndType.Polygon).length > 0
+/** How far a region grows, in whole units, to close the hairline rounding leaves where two of its polygons touch. */
+const hairlineReach = 2
+
+/**
+ * Whether a circle wider than the tolerance fits inside the region. Polygons that touch, or lie a hairline apart after
+ * rounding, count as one: an offset shrinks each on its own, so each could vanish where together they are thick.
+ */
+export const isThick = (region: Paths64, tolerance: number): boolean => {
+  const closed = union(inflatePaths(region, hairlineReach, JoinType.Miter, EndType.Polygon), FillRule.NonZero)
+  const distance = (-unitsPerCoordinate / 2) * tolerance - hairlineReach
+  return inflatePaths(closed, distance, JoinType.Round, EndType.Polygon).length > 0
+}
 
 /** Minimum size: whether the polygon encloses a region thicker than the tolerance, wound either way. */
 export const hasEnclosedArea = (polygon: Point[], tolerance: number): boolean =>
