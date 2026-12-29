@@ -1,7 +1,8 @@
 /**
  * Pins what picking a Piece from a Room's details does to its page, on the Home in `extreme-home.json`: each of its Names
  * is long but the Chair's, of which its one Furnishing has eight Pieces, and its Beam, which the last Piece has a Distance
- * to, is Unmeasured. The sample Home has none of these.
+ * to, is Unmeasured. The sample Home has none of these. The Furnishing is its Room's Chosen one, so the list of Rooms
+ * shows its long Name too.
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
