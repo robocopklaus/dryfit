@@ -50,7 +50,7 @@ Plan the runs before taking any:
 ### When a run fails
 
 - Read `<dir>/vite.log`; a failure of Chrome prints what Chrome wrote to stderr instead.
-- A run whose Chrome ends, such as when macOS refuses to launch it (#168), or whose page takes more than 30 s to hydrate, or then to draw its 3D view, fails: rerun `pnpm screenshot`, once no other screenshot run is running.
+- A run whose Chrome ends, such as when it crashes at launch, or whose page takes more than 30 s to hydrate, or then to draw its 3D view, fails: rerun `pnpm screenshot`, once no other screenshot run is running.
 - `<url> threw: <message>` is an uncaught error of the page itself, such as a failed hydration, and `<url> logged: <message>` one it wrote to the console, such as a warning of React's: fix it, as a rerun fails too.
 
 ### Reading the images
