@@ -9,7 +9,7 @@
  *   await browser.close()
  */
 import { writeFileSync } from 'node:fs'
-import { chromium, type Page } from 'playwright-core'
+import { chromium, type Locator, type Page } from 'playwright-core'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import type { Clip } from './clip.ts'
 
@@ -24,8 +24,7 @@ export interface ChromeOptions {
   isReducedMotion?: boolean
   /**
    * Whether the pages' scripts run, by default true. Without them a page stays as the server renders it, `open` waits
-   * only until it has loaded, and whatever waits for a frame, such as `click` or `settle`, does not work. Chrome's own
-   * error page, such as for a 405 without a body, stays blank.
+   * only until it has loaded, and whatever waits for a frame, such as `click` or `settle`, does not work.
    */
   hasScripts?: boolean
   /** The language the browser prefers, by default the base locale, whatever language the machine prefers. */
@@ -35,7 +34,7 @@ export interface ChromeOptions {
 export interface Browser {
   /**
    * Playwright's page, for what no function here does, such as to read a value with `evaluate` or press a key with
-   * `keyboard.press`. A click through it does not wait as `click` does: call `settle` after it.
+   * `keyboard.press`.
    */
   page: Page
   /**
@@ -46,11 +45,12 @@ export interface Browser {
    */
   open: (url: string) => Promise<void>
   /**
-   * Clicks the link, button or menu item of that accessible name with the mouse, and waits until the page it leads to has
-   * drawn, as `open` does, and has settled. Throws at once where several show, after 5 s where none does or something
-   * covers it, or on an error in the page, as `open` does.
+   * Clicks the link, button or menu item of that accessible name, or what a locator of `page` finds, such as one of two
+   * links of a name, with the mouse, and waits until the page it leads to has drawn, as `open` does, and has settled.
+   * Throws at once where several show, after 5 s where none does or something covers it, or on an error in the page, as
+   * `open` does.
    */
-  click: (name: string) => Promise<void>
+  click: (target: string | Locator) => Promise<void>
   /**
    * Drags with the mouse from one point of the window to another, in pixels, such as to orbit a 3D view, and on to any
    * further ones, such as back. From a point to itself it is a click there, such as on a 3D view's canvas, where `click`
@@ -93,8 +93,13 @@ export const openChrome = async ({
 }: ChromeOptions): Promise<Browser> => {
   const chrome = await chromium.launch({
     channel: 'chrome',
-    // Headless Chrome draws WebGL only through SwiftShader.
-    args: ['--use-angle=swiftshader', '--disable-features=MacAppCodeSignClone']
+    args: [
+      // Headless Chrome draws WebGL only through SwiftShader.
+      '--use-angle=swiftshader',
+      // On macOS Chrome copies its app at launch, about 740 files, and a killed run would leave the copy behind, which
+      // slows the next boot.
+      '--disable-features=MacAppCodeSignClone'
+    ]
   })
   const page = await chrome.newPage({
     viewport: { width, height },
@@ -111,6 +116,12 @@ export const openChrome = async ({
     await page.waitForFunction(expression, undefined, { polling: 100 }).catch((cause: unknown) => {
       throw new Error(`${message} after 30 s.`, { cause })
     })
+  }
+  const controlNamed = (name: string): Locator => {
+    const [link, button, item, choice] = (['link', 'button', 'menuitem', 'menuitemradio'] as const).map(role =>
+      page.getByRole(role, { name, exact: true })
+    )
+    return link.or(button).or(item).or(choice)
   }
   /** Waits until the page has drawn a frame begun after the call, or is gone, as when a click reloads it. */
   const nextFrame = () =>
@@ -163,12 +174,9 @@ export const openChrome = async ({
       // Also when the wait fails, as the error may be what keeps the page from hydrating.
       await waitUntilDrawn(url).finally(() => throwFirstError(url))
     },
-    click: async name => {
-      const [link, button, item, choice] = (['link', 'button', 'menuitem', 'menuitemradio'] as const).map(role =>
-        page.getByRole(role, { name, exact: true })
-      )
-      await link.or(button).or(item).or(choice).click({ timeout: 5000 })
-      await settleAfter(`click on ${name}`)
+    click: async target => {
+      await (typeof target === 'string' ? controlNamed(target) : target).click({ timeout: 5000 })
+      await settleAfter(`click on ${String(target)}`)
     },
     drag: async (from, ...others) => {
       await page.mouse.move(...from)
