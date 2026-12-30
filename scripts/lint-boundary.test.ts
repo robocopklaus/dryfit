@@ -49,7 +49,9 @@ const serverOnly = [
   '@tanstack/react-start/server',
   '@tanstack/react-start/server-entry',
   './room.server.ts',
-  '../lib/db.server.ts'
+  '../lib/db.server.ts',
+  '../../scripts/db.server',
+  '../../scripts/db.server.ts'
 ]
 
 const specifiers = [
@@ -74,7 +76,6 @@ test('domain code imports only itself, the geometry library and packages that ru
     ...issues(browserMessage, ...serverOnly),
     ...issues(
       outsideMessage,
-      '../lib/db.server.ts',
       '../lib/geometry/plane.ts',
       '@/lib/geometry/plane.ts',
       '../lib/utils.ts',
@@ -87,11 +88,10 @@ test('domain code imports only itself, the geometry library and packages that ru
 test('domain tests import the layer through its index.ts, and may also import Node built-ins and the test material in scripts/', () => {
   assertIssues('src/domain/tests/probe.test.ts', specifiers.map(deeper), [
     ...issues(databaseMessage, ...serverOnly.map(deeper)),
-    ...issues(throughIndexMessage, '../room.ts', '../room.server.ts'),
+    ...issues(throughIndexMessage, '../room.ts'),
     ...issues(
       outsideTestsMessage,
       ...[
-        '../lib/db.server.ts',
         '../lib/geometry/index.ts',
         '@/lib/geometry/index.ts',
         '../lib/geometry/plane.ts',
@@ -118,13 +118,7 @@ const geometrySpecifiers = [
   '@/domain/index.ts'
 ]
 
-const geometryOutside = [
-  '../db.server.ts',
-  '../utils.ts',
-  '@/lib/utils.ts',
-  '../../domain/index.ts',
-  '@/domain/index.ts'
-]
+const geometryOutside = ['../utils.ts', '@/lib/utils.ts', '../../domain/index.ts', '@/domain/index.ts']
 
 test('the geometry library imports only packages that run in the browser and nothing from the domain layer', () => {
   assertIssues('src/lib/geometry/probe.ts', geometrySpecifiers, [
@@ -141,7 +135,7 @@ test('geometry library tests import the library through its index.ts, and may al
     [
       ...issues(browserMessage, ...geometryServerOnly.map(deeper)),
       ...issues(outsideGeometryTestsMessage, ...geometryOutside.map(deeper)),
-      ...issues(throughGeometryIndexMessage, '../plane.ts', '../room.server.ts')
+      ...issues(throughGeometryIndexMessage, '../plane.ts')
     ]
   )
 })
