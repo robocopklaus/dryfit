@@ -1,18 +1,17 @@
+import './own-database.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
+import { test } from 'node:test'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
-import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
+import { loadHome, loadModel } from '../src/lib/db.server.ts'
 import { boxOfSize, dracoWebpGlbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
 import { kitchen } from './sample-data.ts'
 import { sampleHome } from './sample-home.ts'
 import { sampleHomeWith } from './sample-home-with.ts'
-
-after(() => db.$client.end())
 
 const directory = newDirectory()
 // Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
@@ -31,13 +30,13 @@ const home: WholeHome = { ...sampleHome, name: `Test home ${key}` }
 const slug = `test-home-${key}`
 
 /** The names of the Furnishings of each Room of the saved test Home, its Storeys' Rooms one after another. */
-const furnishingNames = async (): Promise<string[][] | undefined> =>
-  (await loadHome(slug))?.storeys.flatMap(storey => storey.rooms.map(room => room.furnishings.map(({ name }) => name)))
+const furnishingNames = (): string[][] | undefined =>
+  loadHome(slug)?.storeys.flatMap(storey => storey.rooms.map(room => room.furnishings.map(({ name }) => name)))
 
-test('the seed command saves the Products and Furnishings, and a second seed replaces them with the file’s', async () => {
+test('the seed command saves the Products and Furnishings, and a second seed replaces them with the file’s', () => {
   assert.equal(seed(home).status, 0)
   assert.deepEqual(
-    (await loadHome(slug))?.products.map(({ name }) => name),
+    loadHome(slug)?.products.map(({ name }) => name),
     [
       'Armchair',
       'Bed',
@@ -52,8 +51,8 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
       'Wardrobe'
     ]
   )
-  assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
-  assert.deepEqual(await furnishingNames(), [
+  assert.deepEqual(loadModel(slug, 'sideboard'), new Uint8Array(readFileSync(join(directory, 'sample-sideboard.glb'))))
+  assert.deepEqual(furnishingNames(), [
     [],
     ['Bench'],
     ['Pantry', 'Small table', 'Tight pantry'],
@@ -68,7 +67,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  assert.deepEqual(await furnishingNames(), [
+  assert.deepEqual(furnishingNames(), [
     [],
     ['Bench'],
     [],
@@ -79,7 +78,7 @@ test('the seed command saves the Products and Furnishings, and a second seed rep
   ])
 })
 
-test('a Home whose model is missing is reported with its Product’s path, and nothing is saved', async () => {
+test('a Home whose model is missing is reported with its Product’s path, and nothing is saved', () => {
   const name = `Test home ${randomUUID()}`
   const products = home.products?.map(product =>
     product.name === 'Sideboard' ? { ...product, model: 'missing.glb' } : product
@@ -90,7 +89,7 @@ test('a Home whose model is missing is reported with its Product’s path, and n
   assert.equal(status, 1)
   assert.equal(stdout, '')
   assert.match(stderr, /^✖ Error: ENOENT: .+missing\.glb'\n {2}→ at products\[0\]\.model\n$/)
-  assert.equal(await loadHome(slugOf(name)), undefined)
+  assert.equal(loadHome(slugOf(name)), undefined)
 })
 
 test('the seed command saves a model compressed with Draco and textured with WebP as its bytes are', async () => {
@@ -105,5 +104,5 @@ test('the seed command saves a model compressed with Draco and textured with Web
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  assert.deepEqual(await loadModel(slugOf(name), 'sideboard'), Buffer.from(model))
+  assert.deepEqual(loadModel(slugOf(name), 'sideboard'), model)
 })

@@ -4,10 +4,9 @@ import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { coveredBalcony, kitchen, kitchenDiner, livingRoom } from '../../../scripts/sample-data.ts'
 import { groundOf, type Home, type Room, type SavedRoom, type Storey } from '../index.ts'
 
-const saved = (room: Room): SavedRoom => ({ ...room, id: room.name, slug: room.name, furnishings: [] })
+const saved = (room: Room): SavedRoom => ({ ...room, slug: room.name, furnishings: [] })
 
 const storeyOf = (name: string, elevation: number, rooms: Room[]): Storey => ({
-  id: name,
   slug: name,
   name,
   elevation,
@@ -16,7 +15,6 @@ const storeyOf = (name: string, elevation: number, rooms: Room[]): Storey => ({
 
 /** A Home with a ground floor at 0 and an attic at 2800, whose Rooms reach from (0, -1500) to (9200, 6000). */
 const villa = (groundLevel: number | undefined, ...storeys: Storey[]): Home => ({
-  id: 'villa',
   slug: 'villa',
   name: 'Villa',
   groundLevel,
@@ -71,5 +69,5 @@ test('a Storey at the Ground level stands on the ground and cuts no hole', () =>
 })
 
 test('a Home without Rooms shows no ground', () => {
-  assert.deepEqual(groundOf({ id: 'flat', slug: 'flat', name: 'Flat', groundLevel: 0, products: [], storeys: [] }), [])
+  assert.deepEqual(groundOf({ slug: 'flat', name: 'Flat', groundLevel: 0, products: [], storeys: [] }), [])
 })

@@ -46,7 +46,7 @@ const ProductList = ({ boxes, picked }: ProductListProps) => {
           const pieces = boxes.filter(box => box.product === product).map(({ piece }) => piece)
           const hasSeveral = pieces.length > 1
           return (
-            <TableRow key={product.id}>
+            <TableRow key={product.slug}>
               <TableCell className="align-top whitespace-normal">
                 {hasSeveral && (
                   <>

@@ -1,4 +1,5 @@
 /** `pnpm seed <file> --to <url>` against the handler of `/seed`, served over HTTP as the app serves it. */
+import './own-database.ts'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
@@ -8,7 +9,7 @@ import { text } from 'node:stream/consumers'
 import { after, test } from 'node:test'
 import { serve } from 'srvx'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
-import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
+import { loadHome, loadModel } from '../src/lib/db.server.ts'
 import { answerSeed } from '../src/lib/seed.server.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
@@ -34,7 +35,6 @@ const dryfitWith = async (serverToken: string | undefined): Promise<string> => {
 }
 
 const dryfit = await dryfitWith(token)
-after(() => db.$client.end())
 
 const directory = newDirectory()
 // Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
@@ -54,12 +54,12 @@ interface Run {
 }
 
 /**
- * Runs the seed command with the arguments and the token, without a database of its own to reach. It leaves this
- * process free to answer it, as `spawnSync` would not.
+ * Runs the seed command with the arguments and the token, and a DATABASE_FILE that fails the run if it opens a database.
+ * It leaves this process free to answer it, as `spawnSync` would not.
  */
 const seed = async (args: string[], clientToken: string | undefined = token): Promise<Run> => {
   // oxlint-disable-next-line node/no-process-env -- the child needs the whole environment but these variables
-  const env = { ...process.env, DATABASE_URL: undefined, SEED_TOKEN: clientToken }
+  const env = { ...process.env, DATABASE_FILE: '', SEED_TOKEN: clientToken }
   const child = spawn(process.execPath, ['scripts/seed.ts', ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] })
   const exited = new Promise<number | null>(resolve => child.once('close', resolve))
   const [stdout, stderr] = await Promise.all([text(child.stdout), text(child.stderr)])
@@ -83,18 +83,18 @@ test('seeding to a DryFit saves the Home there with its models and prints the UR
   assert.ok(lines.includes(`${homeUrl}/storeys/attic/rooms/study?furnishing=sideboards Study with Sideboards`))
   assert.ok(lines.every(line => line.startsWith(homeUrl)))
   assert.deepEqual(
-    (await loadHome(slug))?.storeys.map(({ name }) => name),
+    loadHome(slug)?.storeys.map(({ name }) => name),
     ['Cellar', 'Ground floor', 'Attic']
   )
-  assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
+  assert.deepEqual(loadModel(slug, 'sideboard'), new Uint8Array(readFileSync(join(directory, 'sample-sideboard.glb'))))
 })
 
 /** Asserts the run failed with the report, printed no page and saved no Home. */
-const assertRefused = async ({ status, stdout, stderr }: Run, home: WholeHome, report: string): Promise<void> => {
+const assertRefused = ({ status, stdout, stderr }: Run, home: WholeHome, report: string): void => {
   assert.equal(stderr, report)
   assert.equal(stdout, '')
   assert.equal(status, 1)
-  assert.equal(await loadHome(slugOf(home.name)), undefined)
+  assert.equal(loadHome(slugOf(home.name)), undefined)
 }
 
 test('an invalid Home seeded to a DryFit is reported with every issue and its path, and saves nothing', async () => {
@@ -108,7 +108,7 @@ test('an invalid Home seeded to a DryFit is reported with every issue and its pa
 
   const run = await seed([fileWith(invalid), '--to', dryfit])
 
-  await assertRefused(
+  assertRefused(
     run,
     home,
     '✖ nameMustContainLetterOrDigit\n  → at storeys[0].name\n✖ nameMustBeUnique\n  → at storeys[2].name\n'
@@ -130,7 +130,7 @@ test('a missing model and one of the wrong size are both reported with their pat
     dryfit
   ])
 
-  await assertRefused(
+  assertRefused(
     run,
     home,
     [
@@ -156,7 +156,7 @@ test('a changed file seeded to a DryFit again replaces the Home saved there with
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  const saved = await loadHome(slugOf(home.name))
+  const saved = loadHome(slugOf(home.name))
   assert.equal(saved?.groundLevel, -800)
   assert.deepEqual(
     saved.storeys.map(({ elevation }) => elevation),
@@ -180,17 +180,17 @@ test('without the token of the DryFit nothing is saved, and the report says whic
   const file = fileWith(home)
   const withoutToken = await dryfitWith(undefined)
 
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', dryfit], ''),
     home,
     `Error: Set SEED_TOKEN here, such as in .env (see .env.example), to the one of the DryFit at ${dryfit}\n`
   )
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', dryfit], 'wrong'),
     home,
     `Error: The SEED_TOKEN set here is not the one of the DryFit at ${dryfit}\n`
   )
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', withoutToken]),
     home,
     `Error: The DryFit at ${withoutToken} takes no Home, as it has no SEED_TOKEN: set one in its environment\n`
@@ -202,7 +202,7 @@ test('a token no header can carry is reported without printing it', async () => 
 
   const run = await seed([fileWith(home), '--to', dryfit], 'sécret token')
 
-  await assertRefused(run, home, '✖ Set SEED_TOKEN to letters and digits, such as `openssl rand -hex 32` prints\n')
+  assertRefused(run, home, '✖ Set SEED_TOKEN to letters and digits, such as `openssl rand -hex 32` prints\n')
 })
 
 test('a server that is no DryFit is reported with what it answered', async () => {
@@ -212,7 +212,7 @@ test('a server that is no DryFit is reported with what it answered', async () =>
   after(() => other.close(true))
   assert.ok(other.url)
 
-  await assertRefused(
+  assertRefused(
     await seed([fileWith(home), '--to', other.url]),
     home,
     `Error: ${other.url} answered 200, not what became of the Home: its log may say why\n`
@@ -229,7 +229,7 @@ test('a model is saved in a DryFit whatever characters its path holds', async ()
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  assert.deepEqual(await loadModel(slugOf(home.name), 'sideboard'), readFileSync(join(directory, model)))
+  assert.deepEqual(loadModel(slugOf(home.name), 'sideboard'), new Uint8Array(readFileSync(join(directory, model))))
 })
 
 /** The GLB with bytes added to it as a chunk of a type no reader knows, which readers skip. */
@@ -259,7 +259,5 @@ test('a Home whose models add up to more than 50 MB is saved in a DryFit', async
   assert.equal(stderr, '')
   assert.equal(status, 0)
   for (const { name, model } of products)
-    assert.ok(
-      readFileSync(join(directory, model)).equals((await loadModel(slugOf(home.name), slugOf(name))) ?? Buffer.of())
-    )
+    assert.ok(readFileSync(join(directory, model)).equals(loadModel(slugOf(home.name), slugOf(name)) ?? Buffer.of()))
 })

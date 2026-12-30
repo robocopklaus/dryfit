@@ -55,7 +55,7 @@ interface StoreyRoomsProps {
 const StoreyRooms = ({ home, storey, view }: StoreyRoomsProps) => (
   <ul aria-label={storey.name} className="flex flex-col gap-1">
     {storey.rooms.map(room => (
-      <li key={room.id}>
+      <li key={room.slug}>
         <Link
           to="/homes/$homeSlug/storeys/$storeySlug/rooms/$roomSlug"
           params={{ homeSlug: home.slug, storeySlug: storey.slug, roomSlug: room.slug }}
@@ -88,7 +88,7 @@ export const RoomList = ({ home, storey: shown, view }: RoomListProps) => (
         {(shown ? [shown] : home.storeys.toReversed())
           .filter(({ rooms }) => rooms.length > 0)
           .map(storey => (
-            <SidebarGroup key={storey.id}>
+            <SidebarGroup key={storey.slug}>
               {!shown && <p className="px-2 py-1 text-xs wrap-break-word text-muted-foreground">{storey.name}</p>}
               <StoreyRooms home={home} storey={storey} view={view} />
             </SidebarGroup>

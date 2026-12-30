@@ -43,9 +43,6 @@ const assertIssues = (path: string, specifiers: string[], expected: Issue[]): vo
 }
 
 const serverOnly = [
-  'drizzle-orm',
-  'drizzle-orm/pg-core',
-  'postgres',
   '@tanstack/react-start/server',
   '@tanstack/react-start/server-entry',
   './room.server.ts',
@@ -85,22 +82,26 @@ test('domain code imports only itself, the geometry library and packages that ru
   ])
 })
 
-test('domain tests import the layer through its index.ts, and may also import Node built-ins and the test material in scripts/', () => {
-  assertIssues('src/domain/tests/probe.test.ts', specifiers.map(deeper), [
-    ...issues(databaseMessage, ...serverOnly.map(deeper)),
-    ...issues(throughIndexMessage, '../room.ts'),
-    ...issues(
-      outsideTestsMessage,
-      ...[
-        '../lib/geometry/index.ts',
-        '@/lib/geometry/index.ts',
-        '../lib/geometry/plane.ts',
-        '@/lib/geometry/plane.ts',
-        '../lib/utils.ts',
-        '@/lib/utils.ts'
-      ].map(deeper)
-    )
-  ])
+test('domain tests import the layer through its index.ts, and may also import Node built-ins but its database and the test material in scripts/', () => {
+  assertIssues(
+    'src/domain/tests/probe.test.ts',
+    ['node:sqlite', ...specifiers.map(deeper)],
+    [
+      ...issues(databaseMessage, 'node:sqlite', ...serverOnly.map(deeper)),
+      ...issues(throughIndexMessage, '../room.ts'),
+      ...issues(
+        outsideTestsMessage,
+        ...[
+          '../lib/geometry/index.ts',
+          '@/lib/geometry/index.ts',
+          '../lib/geometry/plane.ts',
+          '@/lib/geometry/plane.ts',
+          '../lib/utils.ts',
+          '@/lib/utils.ts'
+        ].map(deeper)
+      )
+    ]
+  )
 })
 
 const geometryServerOnly = [...serverOnly.filter(specifier => specifier !== '../lib/db.server.ts'), '../db.server.ts']
@@ -151,7 +152,6 @@ test('code outside the domain layer imports it and the geometry library through 
     'src/lib/probe.ts',
     [
       'node:fs',
-      'drizzle-orm',
       '@tanstack/react-start/server',
       './db.server.ts',
       '../../scripts/sample-data.ts',

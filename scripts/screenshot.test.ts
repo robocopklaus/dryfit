@@ -43,7 +43,7 @@ test('screenshots a page asked for, narrow with its details closed and open, bes
     readdirSync(directory).toSorted(),
     [...images, 'study-with-sideboards-piece-1.html', 'vite.log'].toSorted()
   )
-  await assertDropped(pid)
+  assertDropped(pid)
 })
 
 test('screenshots the page at a path alone, and a part of it magnified', async () => {
@@ -63,7 +63,7 @@ test('screenshots the page at a path alone, and a part of it magnified', async (
   )
   const clip = readFileSync(join(directory, `${name}-clip.png`))
   assert.deepEqual([clip.readUInt32BE(16), clip.readUInt32BE(20)], [480, 240])
-  await assertDropped(pid)
+  assertDropped(pid)
 })
 
 test('a path that leads to another page fails, as its image would show that one', () => {
@@ -124,7 +124,7 @@ test('the start page lists the Homes beside the one shown, which add no images',
     ['Canal house', 'Harbour flat', 'Sample home']
   )
   assert.deepEqual(readdirSync(directory).toSorted(), ['homes.html', 'homes.png', 'vite.log'])
-  await assertDropped(pid)
+  assertDropped(pid)
 })
 
 test('an invalid Home beside ends the run with its issues before the server starts, and drops the database', async () => {
@@ -137,7 +137,7 @@ test('an invalid Home beside ends the run with its issues before the server star
   assert.equal(status, 1)
   assert.match(stderr, /nameMustContainLetterOrDigit\n\s*→ at name/)
   assert.deepEqual(readdirSync(directory), [])
-  await assertDropped(pid)
+  assertDropped(pid)
 })
 
 test('options that contradict each other fail before a run starts', () => {

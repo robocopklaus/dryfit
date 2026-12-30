@@ -6,7 +6,7 @@ export const Route = createFileRoute('/homes/$homeSlug/products/$productSlug/mod
   server: {
     handlers: {
       GET: async ({ params }) => {
-        const model = await loadModel(params.homeSlug, params.productSlug)
+        const model = loadModel(params.homeSlug, params.productSlug)
         return model
           ? new Response(model, { headers: { 'content-type': 'model/gltf-binary' } })
           : new Response(null, { status: 404 })

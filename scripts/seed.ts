@@ -17,16 +17,12 @@ import { readSeedToken } from '../src/lib/seed-token.server.ts'
 import { pagesOf } from './home-pages.ts'
 import { sampleHome } from './sample-home.ts'
 
-/** Saves the Home in the database `DATABASE_URL` names. */
+/** Saves the Home in the database `DATABASE_FILE` names, by default `data/dryfit.db`. */
 const seedHere = async ({ home, models }: ValidHome): Promise<SeedResult> => {
-  // Imported here, as it needs DATABASE_URL, which seeding into another DryFit does not.
-  const { db, saveHome } = await import('../src/lib/db.server.ts')
-  try {
-    await saveHome(home, models)
-    return { outcome: 'saved' }
-  } finally {
-    await db.$client.end()
-  }
+  // Imported here, as it opens the database, which seeding into another DryFit does not need.
+  const { saveHome } = await import('../src/lib/db.server.ts')
+  saveHome(home, models)
+  return { outcome: 'saved' }
 }
 
 /** Sends the Home to the DryFit at the URL, which validates it again, and returns what became of it there. */
@@ -88,7 +84,7 @@ try {
   await seed(home, readModel, to)
 } catch (error) {
   console.error(error instanceof z.ZodError ? z.prettifyError(error) : String(error))
-  // A failed query or request hides why, such as a database or DryFit that is down, in its cause.
+  // A failed request hides why, such as a DryFit that is down, in its cause.
   if (error instanceof Error && error.cause !== undefined) console.error(error.cause)
   process.exitCode = 1
 }

@@ -29,7 +29,7 @@ import { m } from '@/paraglide/messages.js'
 // A file of its own, as Vite would put one this small into the page.
 import markUrl from '@/mark.svg?no-inline'
 
-type SavedHomes = Awaited<ReturnType<typeof loadHomes>>
+type SavedHomes = ReturnType<typeof loadHomes>
 
 /** A link in the sidebar marks only its own page, whatever search params the page or the link has. */
 const currentPageOnly = { exact: true, includeSearch: false }
@@ -64,7 +64,7 @@ const HomeTree = ({ home }: HomeTreeProps) => {
         </SidebarMenu>
       </SidebarGroup>
       {home.storeys.toReversed().map(storey => (
-        <SidebarGroup key={storey.id}>
+        <SidebarGroup key={storey.slug}>
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton
@@ -82,7 +82,7 @@ const HomeTree = ({ home }: HomeTreeProps) => {
               {storey.rooms.length > 0 && (
                 <SidebarMenuSub>
                   {storey.rooms.map(room => (
-                    <SidebarMenuItem key={room.id}>
+                    <SidebarMenuItem key={room.slug}>
                       <SidebarMenuSubButton
                         render={
                           <Link
@@ -125,9 +125,9 @@ const HomeSwitcher = ({ home, homes }: HomeSwitcherProps) => {
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuGroup>
-              {homes.map(({ id, slug, name }) => (
+              {homes.map(({ slug, name }) => (
                 <DropdownMenuItem
-                  key={id}
+                  key={slug}
                   render={<Link to="/homes/$homeSlug" params={{ homeSlug: slug }} activeOptions={currentPageOnly} />}
                 >
                   {name}
@@ -169,8 +169,8 @@ export const AppSidebar = ({ home, homes }: AppSidebarProps) => {
         ) : (
           <SidebarGroup>
             <SidebarMenu>
-              {homes.map(({ id, slug, name }) => (
-                <SidebarMenuItem key={id}>
+              {homes.map(({ slug, name }) => (
+                <SidebarMenuItem key={slug}>
                   <SidebarMenuButton
                     render={<Link to="/homes/$homeSlug" params={{ homeSlug: slug }} activeOptions={currentPageOnly} />}
                   >

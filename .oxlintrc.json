@@ -66,7 +66,7 @@
   },
   "overrides": [
     {
-      "files": ["src/lib/db.server.ts", "src/lib/seed-token.server.ts", "drizzle.config.ts"],
+      "files": ["src/lib/db.server.ts", "src/lib/seed-token.server.ts"],
       "rules": {
         "node/no-process-env": "off"
       }
@@ -128,14 +128,7 @@
                 "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/."
               },
               {
-                "group": [
-                  "drizzle-orm",
-                  "drizzle-orm/*",
-                  "postgres",
-                  "@tanstack/*-start/server*",
-                  "**/*.server",
-                  "**/*.server.*"
-                ],
+                "group": ["@tanstack/*-start/server*", "**/*.server", "**/*.server.*"],
                 "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
               }
             ]
@@ -161,14 +154,7 @@
                 "message": "Domain tests import nothing from outside the domain layer but scripts/."
               },
               {
-                "group": [
-                  "drizzle-orm",
-                  "drizzle-orm/*",
-                  "postgres",
-                  "@tanstack/*-start/server*",
-                  "**/*.server",
-                  "**/*.server.*"
-                ],
+                "group": ["node:sqlite", "@tanstack/*-start/server*", "**/*.server", "**/*.server.*"],
                 "message": "Domain tests run without a database (CODING_STANDARDS.md)."
               }
             ]
@@ -215,14 +201,7 @@
                 "message": "Geometry library tests import nothing from outside the geometry library."
               },
               {
-                "group": [
-                  "drizzle-orm",
-                  "drizzle-orm/*",
-                  "postgres",
-                  "@tanstack/*-start/server*",
-                  "**/*.server",
-                  "**/*.server.*"
-                ],
+                "group": ["@tanstack/*-start/server*", "**/*.server", "**/*.server.*"],
                 "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
               }
             ]

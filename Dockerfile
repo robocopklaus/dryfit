@@ -12,10 +12,12 @@ FROM node:26-alpine
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/drizzle ./drizzle
+# The saved Homes, in a volume, as they would otherwise go with the container.
+RUN mkdir data && chown node data
+VOLUME /app/data
 COPY --from=build /app/dist ./dist
 USER node
 EXPOSE 3000
-# The start page lists the saved Homes or leads to the only one, so it answers 500 when the database cannot be reached.
+# The start page lists the saved Homes or leads to the only one, so it answers 500 when the database cannot be read.
 HEALTHCHECK --timeout=5s --start-period=30s --start-interval=1s CMD wget -q -O /dev/null http://127.0.0.1:3000/
 CMD ["node_modules/.bin/srvx", "serve", "--prod", "--entry", "dist/server/server.js", "--static", "../client"]

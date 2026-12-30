@@ -22,6 +22,9 @@ export interface Named {
   name: string
 }
 
+/** Orders by Name, compared by code unit, so the order is the same in every locale. */
+export const byName = (a: Named, b: Named): number => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+
 /**
  * The index of each item whose Name an earlier item holds. It skips an item without a usable name, so it reads a list
  * whose items have issues of their own.

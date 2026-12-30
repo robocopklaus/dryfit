@@ -94,7 +94,7 @@ test('a Furnishing whose Name another Furnishing of its Room holds, but for case
   })
 })
 
-test('an id is rejected at the Product, the Furnishing or the Room that has one, as only what is saved has an id', () => {
+test('an id is rejected at the Product, the Furnishing or the Room that has one, as its Name tells it apart', () => {
   const id = randomUUID()
   const [product, ...products] = sampleProducts
   assert.ok(product)

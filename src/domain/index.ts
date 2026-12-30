@@ -3,10 +3,8 @@ export {
   type Finish,
   finishDescriptionsOf,
   type FinishablePart,
-  type FloorFinish,
   type LaidWith,
-  partsWithoutFinishOf,
-  type WallFinish
+  partsWithoutFinishOf
 } from './finish.ts'
 export { type Fixture, isCoveringFloor } from './fixture.ts'
 export { floorAreaOf } from './floor-area.ts'
@@ -18,17 +16,17 @@ export {
   type Furnishing,
   furnishingSchema,
   numberedPiecesOf,
-  type PieceBox,
-  type SavedFurnishing
+  type PieceBox
 } from './furnishing.ts'
 export { groundOf } from './ground.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
-export { slugOf } from './name.ts'
+export { byName, slugOf } from './name.ts'
 export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'
 export type { Piece } from './piece.ts'
 export { hasUnmeasuredSizeOnPlan, type PlanLength, planLengthsOf } from './plan-length.ts'
-export { type PieceClearance, type Product, productSchema, type SavedProduct } from './product.ts'
+export { type Product, productSchema, type SavedProduct } from './product.ts'
 export { roomSchema, type Room, type RoomGeometry, type SavedRoom } from './room.ts'
+export { savedHomeOf } from './saved-home.ts'
 export {
   boxesInHome,
   boxesOfChosenFurnishings,
