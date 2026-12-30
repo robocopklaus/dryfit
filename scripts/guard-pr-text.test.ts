@@ -10,6 +10,7 @@ test('a `gh pr` command that gives a pull request its text is refused, however i
     'git push; gh pr comment 348 -b "looks good"',
     `gh pr create --body "$(cat <<'EOF'\nThe Study's Plan\nEOF\n)"`,
     'pnpm gh-pr edit 1 --body-file /tmp/pr.md && gh pr comment 2 --body x',
+    'U=$(gh pr create --title x --body-file /tmp/pr.md); echo $U',
     'gh pr create -dF /tmp/pr.md',
     'gh pr comment 348 -b"looks good"',
     // An odd number of escaped quotes before the text.

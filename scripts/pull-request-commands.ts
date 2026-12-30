@@ -106,8 +106,9 @@ export interface ShellPullRequestCommand extends PullRequestCommand {
 /** Each `gh pr` command in the shell command, those `pnpm gh-pr` runs included. */
 export const pullRequestCommandsIn = (command: string): ShellPullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
-    // Variables set for the command come before it.
-    const [program, ...rest] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
+    // Variables set for the command come before it, but `U=$(gh pr create …)` runs it to set one.
+    const [first = '', ...rest] = words.slice(words.findIndex(word => !/^\w+=(?!\$\(gh$)/.test(word)))
+    const program = first.replace(/^\w+=\$\(/, '')
     // Behind pnpm's own flags and its `run`, if any.
     const [script = '', ...scriptArgs] = rest.slice(rest.findIndex(word => word !== 'run' && !word.startsWith('-')))
     const isThroughGhPr =
