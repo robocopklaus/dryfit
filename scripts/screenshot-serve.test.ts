@@ -32,7 +32,7 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study?furnishing=reading-corner`)
         await browser.click('Toggle details')
         assert.deepEqual(
-          await browser.evaluate(`[
+          await browser.page.evaluate(`[
             [...document.querySelectorAll('[role=dialog] h2')].map(heading => heading.textContent),
             document.getAnimations().filter(animation => animation.playState === 'running').length
           ]`),
@@ -49,10 +49,10 @@ test('serves the sample Home from a database of its own until stopped, then drop
         try {
           await browser.open(`${url}/no-such-page`)
           await browser.click('Homes')
-          assert.equal(await browser.evaluate('location.pathname'), '/homes/sample-home')
-          assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', false])
+          assert.equal(await browser.page.evaluate('location.pathname'), '/homes/sample-home')
+          assert.deepEqual(await browser.page.evaluate(sidebarTop), ['Sample home', false])
           assert.equal(
-            await browser.evaluate(`new Promise(resolve => {
+            await browser.page.evaluate(`new Promise(resolve => {
             const look = () => document.querySelector('h1')?.textContent === 'Page not found'
               ? resolve(location.pathname)
               : requestAnimationFrame(look)
@@ -87,12 +87,12 @@ test('with a second Home the start page lists both, and a Home’s breadcrumb an
     ]
     const browser = await openChrome({ width: 1280, height: 800 })
     const linksIn = (part: string): Promise<unknown> =>
-      browser.evaluate(
+      browser.page.evaluate(
         `[...document.querySelectorAll('${part} a')].map(link => [link.getAttribute('href'), link.textContent])`
       )
     try {
       await browser.open(url)
-      assert.equal(await browser.evaluate('location.pathname'), '/')
+      assert.equal(await browser.page.evaluate('location.pathname'), '/')
       assert.deepEqual(await linksIn('main'), homes)
       // The long Name takes two lines in the sidebar, and its row is as high as they need.
       const long = await rowHeightsOf(browser, 'Extreme home with a very long Name')
@@ -101,7 +101,7 @@ test('with a second Home the start page lists both, and a Home’s breadcrumb an
       assert.ok(long.shown > short.shown, `${long.shown} px, as high as a Name of one line`)
       await browser.open(`${url}/homes/sample-home`)
       assert.deepEqual(await linksIn('nav[aria-label=Breadcrumb]'), [['/', 'Homes']])
-      assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', true])
+      assert.deepEqual(await browser.page.evaluate(sidebarTop), ['Sample home', true])
       await browser.click('Sample home')
       assert.deepEqual(await linksIn('[role=menu]'), [...homes, ['/', 'Homes']])
     } finally {

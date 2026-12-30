@@ -8,7 +8,7 @@ type RowHeights = z.infer<typeof rowHeightsSchema>
 /** How high the left sidebar's row of that Name is and how high its text needs it, in pixels. */
 export const rowHeightsOf = async (browser: Browser, name: string): Promise<RowHeights> =>
   rowHeightsSchema.parse(
-    await browser.evaluate(`(row => ({ shown: row.clientHeight, needed: row.scrollHeight }))(
+    await browser.page.evaluate(`(row => ({ shown: row.clientHeight, needed: row.scrollHeight }))(
       [...document.querySelectorAll('[data-slot=sidebar][data-side=left] a')].find(link => link.textContent === ${JSON.stringify(name)})
     )`)
   )

@@ -68,7 +68,7 @@ type Box = [number, number, number, number]
 const directoryWithBoxes = async (boxes: Record<string, Box>): Promise<string> => {
   const directory = newDirectory()
   for (const [name, [left, top, width, height]] of Object.entries(boxes)) {
-    await browser.evaluate(
+    await browser.page.evaluate(
       `void (document.body.innerHTML = '<div style="position: fixed; left: ${left}px; top: ${top}px; width: ${width}px; height: ${height}px; background: red"></div>')`
     )
     await browser.screenshot(join(directory, name))
@@ -153,7 +153,7 @@ test('draws an image too wide for a sheet at that height across the whole of one
     [red, 'red']
   ] as const) {
     const images = newDirectory()
-    await browser.evaluate(
+    await browser.page.evaluate(
       `void (document.body.innerHTML = '<div style="position: fixed; inset: 0; background: ${colour}"></div>')`
     )
     await browser.screenshot(join(images, 'strip.png'), { x: 0, y: 0, width: 200, height: 10, scale: 4 })

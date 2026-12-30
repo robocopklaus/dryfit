@@ -19,10 +19,10 @@ import { drawSheets } from './compare-images.ts'
 export const saveFrames = async (browser: Browser, directory: string, times: number[]): Promise<void> => {
   mkdirSync(directory, { recursive: true })
   // Kept from the start, as the page no longer lists one once a time lies past its end.
-  await browser.evaluate('void (window.stopped = document.getAnimations())')
+  await browser.page.evaluate('void (window.stopped = document.getAnimations())')
   const names: string[] = []
   for (const time of times) {
-    await browser.evaluate(`window.stopped.forEach(animation => {
+    await browser.page.evaluate(`window.stopped.forEach(animation => {
       animation.pause()
       animation.currentTime = ${time}
     })`)

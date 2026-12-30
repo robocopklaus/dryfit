@@ -22,7 +22,7 @@ export const labelsFileOf = (image: string): string => `${image}.labels.json`
  */
 export const planLabelsOf = async (browser: Browser): Promise<string[]> =>
   labelsSchema.parse(
-    await browser.evaluate(`(() => {
+    await browser.page.evaluate(`(() => {
       const plan = document.querySelector('main svg[role=img]')?.parentElement.parentElement.parentElement
       return [...(plan?.querySelectorAll('span, a') ?? [])]
         .filter(({ childElementCount, textContent }) => childElementCount === 0 && textContent !== '')

@@ -18,11 +18,11 @@ test('shows a Room of the sample Home', t =>
         try {
           await browser.open(`${url}${home}/storeys/attic/rooms/study?view=plan&furnishing=reading-corner&piece=2`)
           assert.equal(
-            await browser.evaluate('document.title'),
+            await browser.page.evaluate('document.title'),
             'Reading corner · Study · Attic · Sample home – DryFit'
           )
           const linksIn = (part: string): Promise<unknown> =>
-            browser.evaluate(
+            browser.page.evaluate(
               `[...document.querySelectorAll('${part} a')].map(link => link.getAttribute('href') + (link.ariaCurrent ? ' current' : ''))`
             )
           assert.deepEqual(await linksIn('[data-slot=sidebar][data-side=left]'), [
@@ -51,7 +51,7 @@ test('shows a Room of the sample Home', t =>
         const rooms = '/homes/sample-home/storeys'
         /** The name, address and mark of each link in the part of the right sidebar. */
         const linksIn = (part: string): Promise<unknown> =>
-          browser.evaluate(
+          browser.page.evaluate(
             `[...document.querySelectorAll('[data-slot=sidebar][data-side=right] ${part} a')].map(link => [link.ariaLabel ?? link.textContent, link.getAttribute('href'), link.ariaCurrent === 'true'])`
           )
         try {
@@ -131,7 +131,7 @@ test('shows a Room of the sample Home', t =>
         await browser.open(`${url}/homes/sample-home/storeys/attic/rooms/study`)
         // Each value `aria-busy` takes once the Sideboards show, until it goes or 10 s have passed.
         assert.deepEqual(
-          await browser.evaluate(`new Promise(resolve => {
+          await browser.page.evaluate(`new Promise(resolve => {
             const values = []
             setTimeout(() => resolve(values), 10_000)
             new MutationObserver(([{ target }]) => {

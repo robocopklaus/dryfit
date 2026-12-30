@@ -57,7 +57,7 @@ export const groupByArea = async (before: string, after: string, names: string[]
   try {
     for (const name of names) {
       const area = z.string().parse(
-        await browser.evaluate(`(async () => {
+        await browser.page.evaluate(`(async () => {
           const [before, after] = await Promise.all(${JSON.stringify([before, after].map(run => dataUrl(join(run, name))))}.map(async url => {
             const image = new Image()
             image.src = url
@@ -105,7 +105,7 @@ export const composeImages = async (before: string, after: string, names: string
   try {
     for (const name of names) {
       const url = z.string().parse(
-        await browser.evaluate(`(async () => {
+        await browser.page.evaluate(`(async () => {
           const images = ${JSON.stringify([before, after].map(run => dataUrl(join(run, name))))}.map(url => {
             const image = new Image()
             image.src = url
@@ -172,7 +172,7 @@ export const drawSheets = async (directory: string, names: string[], output: str
               `<figure style="margin: 0; width: ${imageWidth}px"><figcaption style="height: ${captionHeight}px; overflow-wrap: anywhere">${name}</figcaption><img src="${dataUrl(join(directory, name))}" style="display: block; width: 100%; height: ${imageHeight}px; object-fit: contain"></figure>`
           )
         const html = `<div style="position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: start; gap: ${gap}px; background: #888; font: 11px/12px sans-serif">${figures.join('')}</div>`
-        await browser.evaluate(`(async () => {
+        await browser.page.evaluate(`(async () => {
           document.body.innerHTML = ${JSON.stringify(html)}
           await Promise.all([...document.images].map(image => image.decode()))
         })()`)
