@@ -21,7 +21,7 @@ test('saves a page at each time of its animations and all of them on a sheet, on
       try {
         await browser.open(url)
         await saveFrames(browser, directory, [15_000, 70_000, 45_000])
-        assert.equal(await browser.evaluate(`document.querySelector('div').offsetWidth`), 75)
+        assert.equal(await browser.page.evaluate(`document.querySelector('div').offsetWidth`), 75)
       } finally {
         await browser.close()
       }

@@ -155,7 +155,8 @@ const screenshotPages = async (pages: ScreenshotPage[], port: number): Promise<v
           await browser.screenshot(clipFile, options.clip)
           console.log(clipFile)
         }
-        if (!hasClosedDetails || !(await browser.hasControl(toggle))) continue
+        if (!hasClosedDetails || !(await browser.page.getByRole('button', { name: toggle, exact: true }).isVisible()))
+          continue
         await browser.click(toggle)
         await browser.screenshot(detailsFile)
         console.log(detailsFile)

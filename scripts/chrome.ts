@@ -9,7 +9,7 @@
  *   await browser.close()
  */
 import { writeFileSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { chromium, type Page } from 'playwright-core'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import type { Clip } from './clip.ts'
 
@@ -34,19 +34,21 @@ export interface ChromeOptions {
 
 export interface Browser {
   /**
+   * Playwright's page, for what no function here does, such as to read a value with `evaluate` or press a key with
+   * `keyboard.press`. A click through it does not wait as `click` does: call `settle` after it.
+   */
+  page: Page
+  /**
    * Opens the URL and waits until the page has hydrated, so it takes input, and its 3D view, if it has one, has drawn,
    * each Piece whose Product has a model as that model and each board with its grain. Throws when either
    * takes more than 30 s, or on an error in the page until then, uncaught, such as when its hydration failed, or logged,
    * such as React's warnings.
    */
   open: (url: string) => Promise<void>
-  /** Whether a link, button or menu item of that name shows, named as for `click`. */
-  hasControl: (name: string) => Promise<boolean>
   /**
-   * Clicks the link, button or menu item of that name, its `aria-label` or else its text, with the mouse, and waits until
-   * the page it leads to has drawn, as `open` does, and has settled. Of several links
-   * to one address it clicks the first that nothing covers. Throws unless exactly one shows, such links counting as one,
-   * where something covers it, or on an error in the page, as `open` does.
+   * Clicks the link, button or menu item of that accessible name with the mouse, and waits until the page it leads to has
+   * drawn, as `open` does, and has settled. Throws at once where several show, after 5 s where none does or something
+   * covers it, or on an error in the page, as `open` does.
    */
   click: (name: string) => Promise<void>
   /**
@@ -60,12 +62,8 @@ export interface Browser {
   hover: (point: WindowPoint) => Promise<void>
   /** Taps the point with a finger, and waits as `click` does. */
   tap: (point: WindowPoint) => Promise<void>
-  /** Presses a key by its name in a `KeyboardEvent`, such as `b` or `Tab`, or several at once, such as `Meta+b`. */
-  press: (key: string) => Promise<void>
   /** Waits until no animation or transition runs in the page, such as a menu's after the key that closes it. */
   settle: () => Promise<void>
-  /** The value of a JavaScript expression in the page, awaited if it is a promise. */
-  evaluate: (expression: string) => Promise<unknown>
   /** Saves an image of the page's window, or of a clip of it, as a PNG. Chrome refuses a clip without its `scale`. */
   screenshot: (file: string, clip?: Clip) => Promise<void>
   close: () => Promise<void>
@@ -108,25 +106,17 @@ export const openChrome = async ({
   const protocol = await page.context().newCDPSession(page)
   // In place before the page's own scripts run.
   await page.addInitScript(catchingFirstError)
-  const evaluate = (expression: string): Promise<unknown> => page.evaluate(expression)
   /** Waits until the expression is true in the page, for 30 s at most, and throws the message then. */
   const waitUntil = async (expression: string, message: string): Promise<void> => {
     await page.waitForFunction(expression, undefined, { polling: 100 }).catch((cause: unknown) => {
       throw new Error(`${message} after 30 s.`, { cause })
     })
   }
-  /** The links, buttons and menu items of the accessible name that show in the page. */
-  const controlsNamed = (name: string) =>
-    page
-      .getByRole('link', { name, exact: true })
-      .or(page.getByRole('button', { name, exact: true }))
-      .or(page.getByRole('menuitem', { name, exact: true }))
-      .or(page.getByRole('menuitemradio', { name, exact: true }))
   /** Waits until the page has drawn a frame begun after the call, or is gone, as when a click reloads it. */
   const nextFrame = () =>
-    evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))').catch(
-      () => undefined
-    )
+    page
+      .evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+      .catch(() => undefined)
   /** Waits until the page has hydrated and its router is idle, and its 3D view, if it has one, has drawn. */
   const waitUntilDrawn = async (shown: string): Promise<void> => {
     // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
@@ -156,7 +146,7 @@ export const openChrome = async ({
   }
   /** Throws the first error of the page, uncaught or logged, if it has one. */
   const throwFirstError = async (shown: string): Promise<void> => {
-    const error = await evaluate('window.firstError')
+    const error = await page.evaluate<unknown>('window.firstError')
     if (typeof error === 'string') throw new Error(`${shown} ${error}`)
   }
   const settleAfter = async (action: string): Promise<void> => {
@@ -167,14 +157,17 @@ export const openChrome = async ({
       .finally(() => throwFirstError(shown))
   }
   return {
+    page,
     open: async url => {
       await page.goto(url)
       // Also when the wait fails, as the error may be what keeps the page from hydrating.
       await waitUntilDrawn(url).finally(() => throwFirstError(url))
     },
-    hasControl: async name => (await controlsNamed(name).count()) > 0,
     click: async name => {
-      await controlsNamed(name).click({ timeout: 5000 })
+      const [link, button, item, choice] = (['link', 'button', 'menuitem', 'menuitemradio'] as const).map(role =>
+        page.getByRole(role, { name, exact: true })
+      )
+      await link.or(button).or(item).or(choice).click({ timeout: 5000 })
       await settleAfter(`click on ${name}`)
     },
     drag: async (from, ...others) => {
@@ -194,10 +187,9 @@ export const openChrome = async ({
       await protocol.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       await settleAfter('tap')
     },
-    press: key => page.keyboard.press(key),
     settle,
-    evaluate,
-    screenshot: async (file, clip) => {
+    screenshot: async (file, clip = { x: 0, y: 0, width, height, scale: 1 }) => {
+      // Without a clip Chrome takes a page it never navigated as wide as its window, at least 500 px.
       // Over the protocol, as Playwright's own screenshot takes no clip's `scale`.
       const { data } = await protocol.send('Page.captureScreenshot', { format: 'png', clip })
       writeFileSync(file, Buffer.from(data, 'base64'))

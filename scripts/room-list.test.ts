@@ -21,7 +21,7 @@ const homeFile = (name: string, ...storeys: WholeHome['storeys']): string => {
 
 /** The Name above each Storey's Rooms, and of each Room's line where it leads and its texts, as a person sees them. */
 const listIn = (browser: Browser): Promise<unknown> =>
-  browser.evaluate(`[...document.querySelectorAll('[data-side=right] nav :is(p, a)')].map(part => part.matches('p')
+  browser.page.evaluate(`[...document.querySelectorAll('[data-side=right] nav :is(p, a)')].map(part => part.matches('p')
     ? part.textContent
     : [part.getAttribute('href'), ...[...part.querySelectorAll('span:not(.sr-only)')].filter(text => text.childElementCount === 0).map(text => text.textContent)]
   )`)
@@ -92,7 +92,7 @@ test('lists where each Room stands beside its Storey and its Home', t =>
           await browser.open(`${url}${path}`)
           // Neither the sidebar nor its trigger; the heading, as the not-found page has none of them either.
           assert.deepEqual(
-            await browser.evaluate(
+            await browser.page.evaluate(
               `[document.querySelector('h1').textContent, document.querySelectorAll('[data-side=right]').length]`
             ),
             [name, 0]
@@ -107,7 +107,7 @@ test('lists where each Room stands beside its Storey and its Home', t =>
       async () => {
         const browser = await openChrome({ width: 1280, height: 800 })
         const state = (): Promise<unknown> =>
-          browser.evaluate(
+          browser.page.evaluate(
             `[location.pathname, document.querySelector('[data-slot=sidebar][data-side=right]').dataset.state]`
           )
         try {

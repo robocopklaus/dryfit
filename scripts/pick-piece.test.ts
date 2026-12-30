@@ -15,7 +15,7 @@ const larder = 'Larder with drawers, shelves and a very long Name'
 
 /** The texts at the start of the line below the view, each with whether its end is cut off. */
 const lineBelow = (browser: Browser): Promise<unknown> =>
-  browser.evaluate(`(() => {
+  browser.page.evaluate(`(() => {
     const line = [...document.querySelectorAll('button[aria-haspopup=dialog]')].find(button => button.checkVisibility())
     const parts = [...line.querySelectorAll('span')].filter(part => part.childElementCount === 0)
     return parts.slice(0, 2).map(part => [part.textContent, part.scrollWidth > part.clientWidth])
@@ -32,10 +32,10 @@ test('picks a Piece of the extreme Home from the details', t =>
         async () => {
           const browser = await openChrome({ width, height: 844 })
           const planBox = (): Promise<unknown> =>
-            browser.evaluate(`document.querySelector('main svg[role=img]').getBoundingClientRect().toJSON()`)
+            browser.page.evaluate(`document.querySelector('main svg[role=img]').getBoundingClientRect().toJSON()`)
           /** The Piece the URL names, and whether the details are open. */
           const state = (): Promise<unknown> =>
-            browser.evaluate(
+            browser.page.evaluate(
               `[new URLSearchParams(location.search).get('piece'), document.querySelector('[role=dialog]') !== null]`
             )
           try {
@@ -70,7 +70,7 @@ test('picks a Piece of the extreme Home from the details', t =>
       try {
         await browser.open(plan)
         assert.deepEqual(
-          await browser.evaluate(`(() => {
+          await browser.page.evaluate(`(() => {
             const table = document.querySelector('[data-side=right] table')
             return [table.querySelectorAll('a').length, table.parentElement.scrollWidth - table.parentElement.clientWidth]
           })()`),
@@ -85,7 +85,7 @@ test('picks a Piece of the extreme Home from the details', t =>
       try {
         await browser.open(`${plan}&piece=9`)
         assert.deepEqual(
-          await browser.evaluate(`(link => [link.textContent, link.getClientRects().length])(
+          await browser.page.evaluate(`(link => [link.textContent, link.getClientRects().length])(
             document.querySelector('[data-side=right] table a[aria-current=true]')
           )`),
           [larder, 1]
