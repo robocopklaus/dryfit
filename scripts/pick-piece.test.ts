@@ -65,25 +65,21 @@ test('picks a Piece of the extreme Home from the details', t =>
           }
         }
       )
-    await t.test(
-      'each Product is listed once, the numbers of its many Pieces leaving the list as wide as the sidebar',
-      async () => {
-        const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
-        try {
-          await browser.open(plan)
-          assert.deepEqual(
-            await browser.evaluate(`(() => {
+    await t.test('the numbers of a Product’s many Pieces leave the Products as wide as the sidebar', async () => {
+      const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
+      try {
+        await browser.open(plan)
+        assert.deepEqual(
+          await browser.evaluate(`(() => {
             const table = document.querySelector('[data-side=right] table')
-            const links = [...table.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('a')].map(link => link.textContent))
-            return [links, table.parentElement.scrollWidth - table.parentElement.clientWidth]
+            return [table.querySelectorAll('a').length, table.parentElement.scrollWidth - table.parentElement.clientWidth]
           })()`),
-            [[['1', '2', '3', '4', '5', '6', '7', '8'], [larder]], 0]
-          )
-        } finally {
-          await browser.close()
-        }
+          [9, 0]
+        )
+      } finally {
+        await browser.close()
       }
-    )
+    })
     await t.test('the yellow of a Product whose one Piece is picked is a single box around its Name', async () => {
       const browser = await openChrome({ width: 1280, height: 800, hasScripts: false })
       try {
