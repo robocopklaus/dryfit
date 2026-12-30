@@ -4,7 +4,7 @@ import type { z } from 'zod'
 import { kitchen, wall } from '../../../scripts/sample-data.ts'
 import { type Room, roomSchema, wholeHomeSchema } from '../index.ts'
 
-type Footprint = Room['footprint']
+type Outline = Room['footprint']
 type Part = 'west' | 'east' | 'south'
 
 interface Issue {
@@ -32,7 +32,7 @@ const orders: Order[] = [
  * The Kitchen's Footprint in three parts: two that meet at x 7600, and one south of both with a tooth 20 mm deep that
  * reaches the given width over each of them.
  */
-const partsWithTooth = (width: number): Record<Part, Footprint> => ({
+const partsWithTooth = (width: number): Record<Part, Outline> => ({
   west: [
     [6000, 1400],
     [7600, 1400],
@@ -57,11 +57,11 @@ const partsWithTooth = (width: number): Record<Part, Footprint> => ({
   ]
 })
 
-const levelFace = (footprint: Footprint): Room['ceiling'][number] => footprint.map(([x, y]) => [x, y, 2450])
+const levelFace = (outline: Outline): Room['ceiling'][number] => outline.map(([x, y]) => [x, y, 2450])
 
-const kitchenWithFaces = (footprints: Footprint[]): Room => ({
+const kitchenWithFaces = (outlines: Outline[]): Room => ({
   ...kitchen,
-  ceiling: footprints.map(levelFace),
+  ceiling: outlines.map(levelFace),
   openings: [],
   fixtures: []
 })
@@ -81,13 +81,13 @@ test('Ceiling faces are checked for overlaps pair by pair, whatever their order'
 
 test('a Ceiling face overlapping two that run opposite ways and overlap each other within the Tolerance is rejected', () => {
   const { south } = partsWithTooth(6)
-  const west: Footprint = [
+  const west: Outline = [
     [6000, 1400],
     [7602, 1400],
     [7602, 2800],
     [6000, 2800]
   ]
-  const clockwiseEast: Footprint = [
+  const clockwiseEast: Outline = [
     [7598, 1400],
     [7598, 2800],
     [9200, 2800],
@@ -101,7 +101,7 @@ test('a Ceiling face overlapping two that run opposite ways and overlap each oth
 })
 
 /** A Home of one Storey with a Room over each Footprint, a Wall on every edge and a level Ceiling. */
-const homeWithRooms = (footprints: Footprint[]): object => ({
+const homeWithRooms = (footprints: Room['footprint'][]): object => ({
   name: 'Villa',
   storeys: [
     {
