@@ -3,7 +3,6 @@
 # Tailwind skips what this names: without it the server's build scans the client's in `dist/` and links a stylesheet of
 # another hash, which does not exist.
 !.gitignore
-!drizzle/
 !messages/
 !project.inlang/
 !src/

@@ -24,6 +24,7 @@ export {
   type SavedFurnishing
 } from './furnishing.ts'
 export { groundOf } from './ground.ts'
+export { savedHomeOf } from './saved-home.ts'
 export { homeSchema, wholeHomeSchema, type Home, type WholeHome } from './home.ts'
 export { slugOf } from './name.ts'
 export { leavesFromAbove, type LeafFromAbove, type Opening, type WallOpening } from './opening.ts'

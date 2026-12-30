@@ -3,12 +3,10 @@ import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
-import { db, loadHome } from '../src/lib/db.server.ts'
+import { test } from 'node:test'
+import { loadHome } from '../src/lib/db.server.ts'
 import { newDirectory } from './new-directory.ts'
 import { clockwiseFootprint, kitchen, kitchenDiner } from './sample-data.ts'
-
-after(() => db.$client.end())
 
 const directory = newDirectory()
 
@@ -38,15 +36,15 @@ const homeWith = (name: string, rooms: unknown[]) => ({
 
 /** The names of the Rooms on each Storey of the saved Home with the given slug. */
 const roomNamesOf = async (slug: string): Promise<string[][] | undefined> =>
-  (await loadHome(slug))?.storeys.map(storey => storey.rooms.map(room => room.name))
+  loadHome(slug)?.storeys.map(storey => storey.rooms.map(room => room.name))
 
 /** Seeds the document, with the options given, over the test Home, asserts the run failed and left that Home alone, and returns its report. */
 const failedReport = async ({ slug }: TestHome, document: unknown, ...options: string[]): Promise<string> => {
-  const saved = await loadHome(slug)
+  const saved = loadHome(slug)
   const { status, stdout, stderr } = seed(document, ...options)
   assert.equal(status, 1)
   assert.equal(stdout, '')
-  assert.deepEqual(await loadHome(slug), saved)
+  assert.deepEqual(loadHome(slug), saved)
   return stderr
 }
 
@@ -81,12 +79,12 @@ test('a changed file seeded again replaces the saved Home with the file’s', as
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  const saved = await loadHome(slug)
+  const saved = loadHome(slug)
   assert.equal(saved?.groundLevel, -800)
   assert.deepEqual(
-    saved.storeys.map(({ id: _id, slug: _slug, rooms, ...storey }) => ({
+    saved.storeys.map(({ slug: _slug, rooms, ...storey }) => ({
       ...storey,
-      rooms: rooms.map(({ id: _roomId, slug: _roomSlug, furnishings: _furnishings, ...room }) => room)
+      rooms: rooms.map(({ slug: _roomSlug, furnishings: _furnishings, ...room }) => room)
     })),
     storeys
   )

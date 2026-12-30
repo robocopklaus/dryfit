@@ -43,7 +43,6 @@ export type Product = z.infer<typeof productSchema>
 
 /** A saved Product, which always carries its id and slug, and in place of its model's path whether it has one. */
 export interface SavedProduct extends Omit<Product, 'model'> {
-  id: string
   slug: string
   hasModel: boolean
 }

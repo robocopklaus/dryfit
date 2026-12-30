@@ -8,7 +8,7 @@ import { text } from 'node:stream/consumers'
 import { after, test } from 'node:test'
 import { serve } from 'srvx'
 import { slugOf, type WholeHome } from '../src/domain/index.ts'
-import { db, loadHome, loadModel } from '../src/lib/db.server.ts'
+import { loadHome, loadModel } from '../src/lib/db.server.ts'
 import { answerSeed } from '../src/lib/seed.server.ts'
 import { boxOfSize, glbOfBoxes } from './glb-of-boxes.ts'
 import { newDirectory } from './new-directory.ts'
@@ -34,8 +34,6 @@ const dryfitWith = async (serverToken: string | undefined): Promise<string> => {
 }
 
 const dryfit = await dryfitWith(token)
-after(() => db.$client.end())
-
 const directory = newDirectory()
 // Beside the files the sample Home is written to, as its Sideboard's model resolves against their directory.
 copyFileSync(join(import.meta.dirname, 'sample-sideboard.glb'), join(directory, 'sample-sideboard.glb'))
@@ -83,10 +81,10 @@ test('seeding to a DryFit saves the Home there with its models and prints the UR
   assert.ok(lines.includes(`${homeUrl}/storeys/attic/rooms/study?furnishing=sideboards Study with Sideboards`))
   assert.ok(lines.every(line => line.startsWith(homeUrl)))
   assert.deepEqual(
-    (await loadHome(slug))?.storeys.map(({ name }) => name),
+    loadHome(slug)?.storeys.map(({ name }) => name),
     ['Cellar', 'Ground floor', 'Attic']
   )
-  assert.deepEqual(await loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
+  assert.deepEqual(loadModel(slug, 'sideboard'), readFileSync(join(directory, 'sample-sideboard.glb')))
 })
 
 /** Asserts the run failed with the report, printed no page and saved no Home. */
@@ -94,7 +92,7 @@ const assertRefused = async ({ status, stdout, stderr }: Run, home: WholeHome, r
   assert.equal(stderr, report)
   assert.equal(stdout, '')
   assert.equal(status, 1)
-  assert.equal(await loadHome(slugOf(home.name)), undefined)
+  assert.equal(loadHome(slugOf(home.name)), undefined)
 }
 
 test('an invalid Home seeded to a DryFit is reported with every issue and its path, and saves nothing', async () => {
@@ -156,7 +154,7 @@ test('a changed file seeded to a DryFit again replaces the Home saved there with
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  const saved = await loadHome(slugOf(home.name))
+  const saved = loadHome(slugOf(home.name))
   assert.equal(saved?.groundLevel, -800)
   assert.deepEqual(
     saved.storeys.map(({ elevation }) => elevation),
@@ -229,7 +227,7 @@ test('a model is saved in a DryFit whatever characters its path holds', async ()
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  assert.deepEqual(await loadModel(slugOf(home.name), 'sideboard'), readFileSync(join(directory, model)))
+  assert.deepEqual(loadModel(slugOf(home.name), 'sideboard'), readFileSync(join(directory, model)))
 })
 
 /** The GLB with bytes added to it as a chunk of a type no reader knows, which readers skip. */
@@ -259,7 +257,5 @@ test('a Home whose models add up to more than 50 MB is saved in a DryFit', async
   assert.equal(stderr, '')
   assert.equal(status, 0)
   for (const { name, model } of products)
-    assert.ok(
-      readFileSync(join(directory, model)).equals((await loadModel(slugOf(home.name), slugOf(name))) ?? Buffer.of())
-    )
+    assert.ok(readFileSync(join(directory, model)).equals(loadModel(slugOf(home.name), slugOf(name)) ?? Buffer.of()))
 })

@@ -27,14 +27,13 @@ import {
 /** The Room saved with the Furnishings in the order given, as loading gives them: by Name. */
 const saved = (room: Room, ...furnishings: Furnishing[]): SavedRoom => ({
   ...room,
-  id: room.name,
+
   slug: room.name,
-  furnishings: furnishings.map(furnishing => ({ ...furnishing, id: furnishing.name, slug: furnishing.name }))
+  furnishings: furnishings.map(furnishing => ({ ...furnishing, slug: furnishing.name }))
 })
 
 /** The Storey with the Rooms in the order given, as loading gives them: by Name. */
 const storeyOf = (name: string, elevation: number, ...rooms: SavedRoom[]): Storey => ({
-  id: name,
   slug: name,
   name,
   elevation,

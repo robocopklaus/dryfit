@@ -16,7 +16,6 @@ export const homeSchema = z.strictObject({
 
 /** A saved Home with its Products and Storeys. */
 export interface Home extends z.infer<typeof homeSchema> {
-  id: string
   slug: string
   products: SavedProduct[]
   storeys: Storey[]

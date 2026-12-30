@@ -26,7 +26,6 @@ export type Furnishing = z.infer<typeof furnishingSchema>
 
 /** A saved Furnishing, which always carries its id and slug. */
 export interface SavedFurnishing extends Furnishing {
-  id: string
   slug: string
 }
 

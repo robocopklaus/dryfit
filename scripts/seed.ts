@@ -20,13 +20,9 @@ import { sampleHome } from './sample-home.ts'
 /** Saves the Home in the database `DATABASE_URL` names. */
 const seedHere = async ({ home, models }: ValidHome): Promise<SeedResult> => {
   // Imported here, as it needs DATABASE_URL, which seeding into another DryFit does not.
-  const { db, saveHome } = await import('../src/lib/db.server.ts')
-  try {
-    await saveHome(home, models)
-    return { outcome: 'saved' }
-  } finally {
-    await db.$client.end()
-  }
+  const { saveHome } = await import('../src/lib/db.server.ts')
+  saveHome(home, models)
+  return { outcome: 'saved' }
 }
 
 /** Sends the Home to the DryFit at the URL, which validates it again, and returns what became of it there. */

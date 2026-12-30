@@ -1,14 +1,12 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { after, test } from 'node:test'
+import { test } from 'node:test'
 import { z } from 'zod'
 import { sampleHome } from '../../scripts/sample-home.ts'
 import { slugOf, type WholeHome } from '../domain/index.ts'
-import { db, loadHome } from './db.server.ts'
+import { loadHome } from './db.server.ts'
 import { modelField } from './seed-result.server.ts'
 import { answerSeed } from './seed.server.ts'
-
-after(() => db.$client.end())
 
 const token = 'a-token-of-this-test'
 
@@ -52,7 +50,7 @@ test('a DryFit checks the Home and its models itself, whatever the sender checke
   )
   await assertRefused(home, undefined, modelPath, 'Error: The request holds no model sample-sideboard.glb')
   await assertRefused(home, new Blob(['no GLB, but text']), modelPath, 'Error: Invalid glTF 2.0 binary.')
-  assert.equal(await loadHome(slugOf(home.name)), undefined)
+  assert.equal(loadHome(slugOf(home.name)), undefined)
 })
 
 /** The status a DryFit with the token, or without one, answers a request that holds no Home. */

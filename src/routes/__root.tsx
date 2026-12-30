@@ -23,7 +23,7 @@ const pickedThemeSchema = z.enum(['light', 'dark']).optional().catch(undefined)
  * renders them as the browser last showed them; without its cookie a sidebar is open, and no theme is picked.
  */
 const getShell = createServerFn({ method: 'GET' }).handler(async () => ({
-  homes: await loadHomes(),
+  homes: loadHomes(),
   isLeftSidebarOpen: getCookie(sidebarCookieNames.left) !== 'false',
   isRightSidebarOpen: getCookie(sidebarCookieNames.right) !== 'false',
   pickedTheme: pickedThemeSchema.parse(getCookie(THEME_COOKIE_NAME))

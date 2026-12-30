@@ -14,20 +14,16 @@
 // run if it was killed. The dev database, a dev server on port 3000 and other runs at the same time are left alone.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdirSync, mkdtempSync, openSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { drizzle } from 'drizzle-orm/postgres-js'
-import { migrate } from 'drizzle-orm/postgres-js/migrator'
 import { z } from 'zod'
-import { databaseUrl } from '../src/lib/db.server.ts'
 import { m } from '../src/paraglide/messages.js'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import { type Browser, openChrome } from './chrome.ts'
 import { printComparison } from './compare-images.ts'
-import { databaseNames, dropDatabase, recreateDatabase } from './database-server.ts'
 import type { Page } from './home-pages.ts'
 import { labelsFileOf, savePlanLabels } from './plan-labels.ts'
 import { readOptions } from './screenshot-options.ts'
@@ -52,13 +48,6 @@ const isRunning = (pid: number): boolean => {
   return true
 }
 
-/** The URL of the database with the name, on the server `.env` names. */
-const databaseUrlNamed = (name: string): string => {
-  const url = new URL(databaseUrl)
-  url.pathname = `/${name}`
-  return url.href
-}
-
 const options = readOptions()
 const { directory, ref, parts, locale } = options
 /** Follows `imageName` in the name of a page's image, before the screen's suffix. */
@@ -76,11 +65,11 @@ const output = resolve(directory)
 const log = join(output, 'vite.log')
 // Everything a run keeps to itself, so runs at the same time stay apart: its files, its port and its database, named
 // after its process.
-const runDirectory = mkdtempSync(join(tmpdir(), 'dryfit-screenshot-'))
-const databasePrefix = 'dryfit_screenshot_'
+const runPrefix = 'dryfit-screenshot-'
+const runDirectory = join(tmpdir(), `${runPrefix}${process.pid}`)
 // Variables set before `.env` is read win over it, in `scripts/seed.ts` as in the dev server.
 // oxlint-disable-next-line node/no-process-env -- the children need the whole environment
-const env = { ...process.env, DATABASE_URL: databaseUrlNamed(`${databasePrefix}${process.pid}`) }
+const env = { ...process.env, DATABASE_FILE: join(runDirectory, 'dryfit.db') }
 
 interface RenderedPage {
   status: number
@@ -230,12 +219,6 @@ const seed = (root: string, args: string[]): string =>
  * or serves those of the Home shown with `--serve`.
  */
 const screenshotOrServe = async (root: string): Promise<void> => {
-  const db = drizzle({ connection: { url: env.DATABASE_URL, onnotice: () => {} } })
-  try {
-    await migrate(db, { migrationsFolder: join(root, 'drizzle') })
-  } finally {
-    await db.$client.end()
-  }
   // Before the Home shown, which so replaces one of its Name.
   for (const file of filesBeside) seed(root, [file])
   const homePages = seed(root, seedArguments)
@@ -261,15 +244,15 @@ const screenshotOrServe = async (root: string): Promise<void> => {
 mkdirSync(output, { recursive: true })
 let otherRuns = 0
 // A run that was killed could not drop its database: drop those of runs that are gone.
-for (const name of await databaseNames(databaseUrl, databasePrefix))
-  if (isRunning(Number(name.slice(databasePrefix.length)))) otherRuns++
-  else await dropDatabase(databaseUrlNamed(name))
+for (const name of readdirSync(tmpdir()).filter(entry => entry.startsWith(runPrefix)))
+  if (isRunning(Number(name.slice(runPrefix.length)))) otherRuns++
+  else rmSync(join(tmpdir(), name), { recursive: true, force: true })
 // On stderr, as stdout lists the images or the pages.
 if (otherRuns > 0)
   console.error(
     `Other runs of \`pnpm screenshot\` on this machine: ${otherRuns}. Unless they only serve, this one takes longer.`
   )
-await recreateDatabase(env.DATABASE_URL)
+mkdirSync(runDirectory)
 try {
   if (ref) {
     const worktree = join(runDirectory, 'worktree')
@@ -283,6 +266,5 @@ try {
     }
   } else await screenshotOrServe('.')
 } finally {
-  await dropDatabase(env.DATABASE_URL)
   rmSync(runDirectory, { recursive: true, force: true })
 }

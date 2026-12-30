@@ -16,7 +16,7 @@ const Homes = () => {
         {homes.length > 0 && (
           <ul className="flex flex-col gap-2 text-lg [&_a]:underline [&_a]:underline-offset-4">
             {homes.map(home => (
-              <li key={home.id}>
+              <li key={home.slug}>
                 <Link to="/homes/$homeSlug" params={{ homeSlug: home.slug }}>
                   {home.name}
                 </Link>

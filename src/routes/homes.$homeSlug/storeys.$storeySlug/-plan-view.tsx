@@ -115,7 +115,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           {roomAlone && <WallRulers bounds={bounds} room={roomAlone} />}
           <svg viewBox={viewBox} className="absolute inset-0 size-full overflow-visible" aria-hidden>
             {rooms.map(room => (
-              <polygon key={room.id} points={room.footprint.map(svgPoint).join(' ')} className="fill-mat-inside" />
+              <polygon key={room.slug} points={room.footprint.map(svgPoint).join(' ')} className="fill-mat-inside" />
             ))}
             {picked && <polygon points={picked.corners.map(svgPoint).join(' ')} className="fill-ruler-yellow" />}
           </svg>
@@ -133,10 +133,10 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             {rooms.flatMap(room =>
               room.fixtures
                 .filter(({ kind }) => kind !== 'beam')
-                .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
+                .map((fixture, i) => <FixtureSymbol key={`${room.slug}-${i}`} {...fixture} />)
             )}
             {rooms.map(room => (
-              <g key={room.id}>
+              <g key={room.slug}>
                 {/* On the Room's own Plan its ruler shows a Wall. */}
                 {unbrokenPartsOf(room).flatMap((parts, i) => {
                   const isWall = room.edges[i]?.kind !== 'open'
@@ -153,7 +153,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             {rooms.flatMap(room =>
               room.fixtures
                 .filter(({ kind }) => kind === 'beam')
-                .map((fixture, i) => <FixtureSymbol key={`${room.id}-${i}`} {...fixture} />)
+                .map((fixture, i) => <FixtureSymbol key={`${room.slug}-${i}`} {...fixture} />)
             )}
           </svg>
           {roomAlone && boxes && (
@@ -161,7 +161,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
           )}
           {rooms.map(room => (
             <RoomLengths
-              key={room.id}
+              key={room.slug}
               bounds={bounds}
               room={room}
               isAlone={roomAlone !== undefined}
@@ -180,7 +180,7 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
               ))
             : rooms.map((room, i) => (
                 <div
-                  key={room.id}
+                  key={room.slug}
                   className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center whitespace-nowrap"
                   style={placedAt(bounds, namePointOf(room))}
                 >

@@ -12,8 +12,9 @@ FROM node:26-alpine
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/drizzle ./drizzle
+RUN mkdir data && chown node data
 COPY --from=build /app/dist ./dist
+VOLUME /app/data
 USER node
 EXPOSE 3000
 # The start page lists the saved Homes or leads to the only one, so it answers 500 when the database cannot be reached.
