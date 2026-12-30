@@ -2,7 +2,7 @@
 
 > "Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away." (Antoine de Saint-Exupéry)
 
-Less code is better than more code. Prefer deleting over adding, the simplest solution that works over a general one, and the standard library or an existing dependency over new code. Don't add abstractions, options or layers for needs that don't exist yet.
+This holds for the whole project: its code, its texts, such as docs, rules for agents, tickets and PRs, and what DryFit does and shows. Prefer deleting over adding, and the simplest solution that works over a general one; in code, also the standard library or an existing dependency over new code. Don't add abstractions, options, layers, rules or features for needs that don't exist yet. What someone would miss stays, such as a reason that spares repeating a discussion or a test that catches a bug.
 
 A doc comment says what the code does not show, such as why it is so or what a caller must know, and stands at the part it describes: a rule of one line of markup beside that line, not at the component. A comment that retells the code goes stale with the next change, which rarely touches it.
 

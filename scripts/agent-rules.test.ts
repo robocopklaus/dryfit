@@ -1,0 +1,21 @@
+/**
+ * Keeps the rules for agents from growing without anyone noticing: a retro adds a rule more readily than it takes one
+ * out. `GLOSSARY.md`, the ADRs and the README have no limit, as they grow with DryFit itself.
+ */
+import assert from 'node:assert/strict'
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import test from 'node:test'
+import { root } from './source-files.ts'
+
+const wordLimit = 6740
+
+test('the rules for agents stay within their word limit', () => {
+  const words = globSync(['CLAUDE.md', 'CODING_STANDARDS.md', 'docs/agents/**/*.md'], { cwd: root })
+    .flatMap(file => readFileSync(join(root, file), 'utf8').split(/\s+/))
+    .filter(Boolean).length
+  assert.ok(
+    words <= wordLimit,
+    `The rules for agents hold ${words} words, over their limit of ${wordLimit}: take out or shorten a rule, or raise the limit and give the reason in the PR.`
+  )
+})
