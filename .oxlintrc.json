@@ -54,11 +54,11 @@
         "patterns": [
           {
             "group": ["**/domain/*", "!**/domain/index.ts"],
-            "message": "Import the domain layer through its index.ts (CODING_STANDARDS.md)."
+            "message": "Import the domain layer through its index.ts."
           },
           {
             "group": ["**/geometry/*", "!**/geometry/index.ts"],
-            "message": "Import the geometry library through its index.ts (CODING_STANDARDS.md)."
+            "message": "Import the geometry library through its index.ts."
           }
         ]
       }
@@ -102,11 +102,11 @@
             "patterns": [
               {
                 "group": ["**/domain/*", "!**/domain/index.ts"],
-                "message": "Import the domain layer through its index.ts (CODING_STANDARDS.md)."
+                "message": "Import the domain layer through its index.ts."
               },
               {
                 "group": ["**/geometry/*", "!**/geometry/index.ts"],
-                "message": "Import the geometry library through its index.ts (CODING_STANDARDS.md)."
+                "message": "Import the geometry library through its index.ts."
               }
             ]
           }
@@ -136,7 +136,7 @@
               },
               {
                 "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^/]|/([^i]|i([^n]|n([^d]|d([^e]|e([^x]|x([^.]|\\.([^t]|t([^s]|s.)))))))))))))))))))))",
-                "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/ (CODING_STANDARDS.md)."
+                "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/."
               }
             ]
           }
@@ -161,11 +161,11 @@
                   "**/*.server",
                   "**/*.server.*"
                 ],
-                "message": "Domain tests run without a database (CODING_STANDARDS.md)."
+                "message": "Domain tests run without a database."
               },
               {
                 "regex": "^(@/|\\.\\./\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
-                "message": "Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md)."
+                "message": "Domain tests import nothing from outside the domain layer but scripts/."
               }
             ]
           }
@@ -215,7 +215,7 @@
               },
               {
                 "regex": "^(@/|\\.\\./\\.\\./)",
-                "message": "Geometry library tests import nothing from outside the geometry library (CODING_STANDARDS.md)."
+                "message": "Geometry library tests import nothing from outside the geometry library."
               }
             ]
           }

@@ -123,7 +123,7 @@ const checkColocated =
       context.report({
         node: source,
         message:
-          'A file whose name starts with - serves only its own directory: move it up to where all its users meet (CODING_STANDARDS.md, Colocation).'
+          'A file whose name starts with - serves only its own directory: move it up to where all its users meet (docs/adr/0003-colocation.md).'
       })
   }
 
@@ -201,7 +201,7 @@ export default definePlugin({
           context.report({
             node,
             message:
-              'Give every object shape a name: declare an interface and reference it, also in a generic argument or another shape (CODING_STANDARDS.md).'
+              'Give every object shape a name: declare an interface and reference it, also in a generic argument or another shape.'
           })
         }
       })

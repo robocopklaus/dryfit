@@ -1,4 +1,4 @@
-/** Lints probe lines against .oxlintrc.json, so each rule of `oxlint-plugin.ts` reports what CODING_STANDARDS.md asks. */
+/** Lints probe lines against .oxlintrc.json, so each rule of `oxlint-plugin.ts` reports what it should. */
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { reportedLines } from './lint-probe.ts'
