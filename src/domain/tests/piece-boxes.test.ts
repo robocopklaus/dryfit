@@ -38,6 +38,11 @@ test('a Piece against an edge lies along it, from its offset, its back on the ed
   assert.deepEqual(boxesInStudy(sideboards), [standing(sideboard, [600, 0], [1800, 0], [1800, 420], [600, 420])])
 })
 
+test('a Piece naming its Product in another case is that Product', () => {
+  const pieces = sideboards.pieces.map(piece => ({ ...piece, product: 'SIDEBOARD' }))
+  assert.deepEqual(boxesInStudy({ ...sideboards, pieces }), boxesInStudy(sideboards))
+})
+
 test('a Piece at a distance from its edge lies that far into the Room', () => {
   assert.deepEqual(
     boxInStudy(sideTableAtDistance),

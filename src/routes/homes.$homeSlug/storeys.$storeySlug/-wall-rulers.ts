@@ -1,4 +1,4 @@
-import { type Room, unbrokenPartsOf } from '../../../domain/index.ts'
+import { planLengthsOf, type Room } from '../../../domain/index.ts'
 import { type Point, type Segment, segmentLength } from '../../../lib/geometry/index.ts'
 import { angleOf } from './-reading-angle.ts'
 
@@ -27,9 +27,9 @@ export interface WallRuler {
 
 /** The rulers along the Room's Walls: one along each Stretch, and one along each Wall no Opening breaks. */
 export const wallRulersOf = (room: Room): WallRuler[] => {
-  const segments = unbrokenPartsOf(room)
-    .filter((_, i) => room.edges[i]?.kind !== 'open')
-    .flat()
+  const segments = planLengthsOf(room)
+    .filter(({ kind }) => kind === 'unbrokenWall' || kind === 'stretch')
+    .map(({ segment }) => segment)
   return segments.map(segment => {
     const previous = segments.find(([, end]) => isSameCorner(end, segment[0]))
     const next = segments.find(([start]) => isSameCorner(start, segment[1]))

@@ -10,9 +10,9 @@ import {
   leavesFromAbove,
   numberedPiecesOf,
   type PieceBox,
+  planLengthsOf,
   type SavedRoom,
-  type Storey,
-  unbrokenPartsOf
+  type Storey
 } from '@/domain/index.ts'
 import type { Point } from '@/lib/geometry/index.ts'
 import { m } from '@/paraglide/messages.js'
@@ -138,13 +138,13 @@ export const PlanView = ({ homeSlug, storey, roomAlone, boxes, picked, distances
             {rooms.map(room => (
               <g key={room.id}>
                 {/* On the Room's own Plan its ruler shows a Wall. */}
-                {unbrokenPartsOf(room).flatMap((parts, i) => {
-                  const isWall = room.edges[i]?.kind !== 'open'
-                  if (roomAlone && isWall) return []
-                  return parts.map(([from, to], j) => (
-                    <PlanLine key={`${i}-${j}`} from={from} to={to} isHeavy={isWall} />
-                  ))
-                })}
+                {planLengthsOf(room)
+                  .filter(
+                    ({ kind }) => kind === 'openEdge' || (!roomAlone && (kind === 'unbrokenWall' || kind === 'stretch'))
+                  )
+                  .map(({ kind, segment: [from, to] }, i) => (
+                    <PlanLine key={i} from={from} to={to} isHeavy={kind !== 'openEdge'} />
+                  ))}
                 {room.openings.map((opening, i) => (
                   <OpeningSymbol key={i} rooms={rooms} room={room} opening={opening} />
                 ))}
