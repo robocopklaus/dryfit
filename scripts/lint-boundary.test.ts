@@ -50,6 +50,7 @@ const serverOnly = [
   '@tanstack/react-start/server-entry',
   './room.server.ts',
   '../lib/db.server.ts',
+  '../../scripts/db.server',
   '../../scripts/db.server.ts'
 ]
 

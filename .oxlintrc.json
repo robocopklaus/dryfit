@@ -157,7 +157,7 @@
                 "message": "Import the domain layer through its index.ts."
               },
               {
-                "group": ["@/**", "../../**", "!../../../scripts/**", "**/*.server.*"],
+                "group": ["@/**", "../../**", "!../../../scripts/**", "**/*.server", "**/*.server.*"],
                 "message": "Domain tests import nothing from outside the domain layer but scripts/."
               },
               {
