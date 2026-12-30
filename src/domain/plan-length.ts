@@ -1,8 +1,8 @@
-import { pointAlong, type Segment, segmentsOf } from '../lib/geometry/index.ts'
+import { pointAlong, type Segment, segmentLength, segmentsOf } from '../lib/geometry/index.ts'
 import { fixtureEdgesShowingLength } from './fixture.ts'
-import { isInWall } from './opening.ts'
+import { isInWall, type WallOpening } from './opening.ts'
 import type { RoomGeometry } from './room.ts'
-import { stretchesOf } from './stretch.ts'
+import { tolerance } from './tolerance.ts'
 import { isFloorAreaUnmeasured, isUnmeasured } from './unmeasured.ts'
 
 /** A length of a Room its Plan shows. */
@@ -16,6 +16,37 @@ export interface PlanLength {
    * bounding it a Stretch's, and the Fixture its edges'.
    */
   readonly isUnmeasured: boolean
+}
+
+/** A Stretch and the Openings bounding it: none at a corner of its Wall. */
+interface Stretch {
+  readonly segment: Segment
+  readonly boundingOpenings: WallOpening[]
+}
+
+/** The Stretches of the edge with the Openings in it, each running the way the edge runs: none without an Opening. */
+const stretchesOf = (edge: Segment, openings: WallOpening[]): Stretch[] => {
+  if (openings.length === 0) return []
+  const stretches: Stretch[] = []
+  let from = 0
+  // The Opening reaching farthest along the Wall so far, where the next Stretch starts.
+  let fromOpening: WallOpening | undefined
+  const add = (to: number, toOpening?: WallOpening) => {
+    if (to - from > tolerance)
+      stretches.push({
+        segment: [pointAlong(edge, from), pointAlong(edge, to)],
+        boundingOpenings: [fromOpening, toOpening].filter(opening => opening !== undefined)
+      })
+  }
+  for (const opening of openings.toSorted((a, b) => a.offset - b.offset)) {
+    add(opening.offset, opening)
+    if (opening.offset + opening.width > from) {
+      from = opening.offset + opening.width
+      fromOpening = opening
+    }
+  }
+  add(segmentLength(edge))
+  return stretches
 }
 
 /**

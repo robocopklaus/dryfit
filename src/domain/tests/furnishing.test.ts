@@ -4,21 +4,8 @@ import { test } from 'node:test'
 import { atticBedroom, atticStudy } from '../../../scripts/sample-attic.ts'
 import { sampleHome } from '../../../scripts/sample-home.ts'
 import { sampleHomeWith } from '../../../scripts/sample-home-with.ts'
-import {
-  readingCorner,
-  sampleProducts,
-  sideboards,
-  sideTables,
-  tightPantry
-} from '../../../scripts/sample-furnishings.ts'
-import {
-  type Furnishing,
-  furnishingSchema,
-  type Product,
-  productsOf,
-  type WholeHome,
-  wholeHomeSchema
-} from '../index.ts'
+import { readingCorner, sampleProducts, sideboards } from '../../../scripts/sample-furnishings.ts'
+import { type Furnishing, furnishingSchema, type Product, type WholeHome, wholeHomeSchema } from '../index.ts'
 
 interface Issue {
   path: PropertyKey[]
@@ -203,41 +190,6 @@ test('a Brand without a letter or digit is rejected with Zod’s own code and a 
       code: 'invalid_format',
       message: 'brandMustContainLetterOrDigit'
     }))
-  )
-})
-
-/** The sample Product with the Name. */
-const sampleProduct = (name: string): Product => {
-  const product = sampleProducts.find(other => other.name === name)
-  assert.ok(product)
-  return product
-}
-
-test("a Furnishing's Products are listed in the order they first appear among its Pieces, each once", () => {
-  assert.deepEqual(productsOf(readingCorner, sampleProducts), [
-    { product: sampleProduct('Sideboard'), pieces: [0] },
-    { product: sampleProduct('Armchair'), pieces: [1] },
-    { product: sampleProduct('Side table'), pieces: [2] }
-  ])
-})
-
-test('a Product that several Pieces of a Furnishing are is listed once, with each of them, also where another lies between', () => {
-  assert.deepEqual(productsOf(sideTables, sampleProducts), [
-    { product: sampleProduct('Side table'), pieces: [0, 1] },
-    { product: sampleProduct('Shelf'), pieces: [2] }
-  ])
-  assert.deepEqual(productsOf(tightPantry, sampleProducts), [
-    { product: sampleProduct('Tall cabinet'), pieces: [0, 2] },
-    { product: sampleProduct('Side table'), pieces: [1] }
-  ])
-})
-
-test('a Piece naming its Product in another case counts for that Product', () => {
-  const pieces = readingCorner.pieces.map(piece => ({ ...piece, product: piece.product.toUpperCase() }))
-
-  assert.deepEqual(
-    productsOf({ ...readingCorner, pieces }, sampleProducts).map(({ product }) => product.name),
-    ['Sideboard', 'Armchair', 'Side table']
   )
 })
 

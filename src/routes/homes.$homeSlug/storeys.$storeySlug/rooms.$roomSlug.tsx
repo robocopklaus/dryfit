@@ -1,6 +1,6 @@
 import { createFileRoute, getRouteApi, notFound, redirect } from '@tanstack/react-router'
 import { z } from 'zod'
-import { boxesOf, distancesOf, type PieceBox, productsOf, surfacesOf } from '@/domain/index.ts'
+import { boxesOf, distancesOf, type PieceBox, surfacesOf } from '@/domain/index.ts'
 import { FloorRulers } from './-floor-rulers.tsx'
 import { DetailsLine, furnishingRowsOf } from './-furnishing-list.tsx'
 import { PlanView } from './-plan-view.tsx'
@@ -35,7 +35,6 @@ const RoomPage = () => {
   const furnishing = room.furnishings.find(other => other.slug === slug)
   const boxes = furnishing ? boxesOf(room, furnishing, home.products) : []
   const rows = furnishingRowsOf(room, home.products)
-  const products = furnishing ? productsOf(furnishing, home.products) : []
   // None for a Piece without a box, which its Home's schema rejects, though the URL may name it.
   const picked = boxes.find(box => String(box.piece + 1) === piece)
   const distances = furnishing && picked ? distancesOf(room, furnishing, home.products, picked.piece) : []
@@ -75,7 +74,7 @@ const RoomPage = () => {
       }
       switches={<ViewSwitch from={Route.fullPath} />}
       line={<DetailsLine rows={rows} shownSlug={furnishing?.slug} picked={picked} />}
-      details={<RoomDetails room={room} rows={rows} boxes={boxes} picked={picked} products={products} />}
+      details={<RoomDetails room={room} rows={rows} boxes={boxes} picked={picked} />}
     />
   )
 }

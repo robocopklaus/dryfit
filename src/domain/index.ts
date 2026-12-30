@@ -17,10 +17,8 @@ export {
   conflictCountOf,
   type Furnishing,
   furnishingSchema,
-  type FurnishingProduct,
   numberedPiecesOf,
   type PieceBox,
-  productsOf,
   type SavedFurnishing
 } from './furnishing.ts'
 export { groundOf } from './ground.ts'
@@ -40,6 +38,5 @@ export {
   surfacesInHome,
   type Storey
 } from './storey.ts'
-export { unbrokenPartsOf } from './stretch.ts'
 export { type LaidInPlace, surfacesOf, type Surface } from './surface.ts'
 export { hasUnmeasuredPart, isFloorAreaUnmeasured } from './unmeasured.ts'

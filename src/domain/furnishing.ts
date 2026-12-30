@@ -43,28 +43,6 @@ export const chosenFurnishingOf = <TFurnishing extends Furnishing>({
 }: RoomFurnishings<TFurnishing>): TFurnishing | undefined =>
   chosenFurnishing === undefined ? undefined : furnishings.find(({ name }) => slugOf(name) === slugOf(chosenFurnishing))
 
-/** A Product of a Furnishing, with which of its Pieces are it, by their indices, at least one. */
-export interface FurnishingProduct<TProduct extends Product = Product> {
-  product: TProduct
-  pieces: number[]
-}
-
-/**
- * Each Product the Furnishing's Pieces are, once, in the order it first appears among them. A Piece naming no Product,
- * which its Home's schema rejects, belongs to none.
- */
-export const productsOf = <TProduct extends Product>(
-  { pieces }: Furnishing,
-  products: TProduct[]
-): FurnishingProduct<TProduct>[] => {
-  const byProduct = new Map<TProduct, number[]>()
-  for (const [i, piece] of pieces.entries()) {
-    const product = productNamed(products, piece.product)
-    if (product) byProduct.set(product, [...(byProduct.get(product) ?? []), i])
-  }
-  return [...byProduct].map(([product, itsPieces]) => ({ product, pieces: itsPieces }))
-}
-
 /** A box in place that names its Piece. */
 interface IndexedBox<TProduct extends Product> extends BoxInPlace<TProduct> {
   /** Its index among the Pieces of its Furnishing, not among the boxes, as a Piece may have no box. */

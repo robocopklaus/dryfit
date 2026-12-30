@@ -4,7 +4,6 @@ import { SidebarContent, SidebarGroup, SidebarHeader } from '@/components/ui/sid
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table.tsx'
 import {
   finishDescriptionsOf,
-  type FurnishingProduct,
   hasUnmeasuredPart,
   type PieceBox,
   type SavedProduct,
@@ -19,9 +18,9 @@ import { listedPieceLinkStyle, PieceLink } from './-piece-link.tsx'
 import { numberedPieceOf, pieceNumberOf, productSizeOf } from './-piece-text.ts'
 
 interface ProductListProps {
-  /** At least one. */
-  readonly products: FurnishingProduct<SavedProduct>[]
-  /** The box of the Piece picked. */
+  /** The boxes of the Furnishing's Pieces, at least one. */
+  readonly boxes: PieceBox<SavedProduct>[]
+  /** The one of the boxes whose Piece is picked. */
   readonly picked: PieceBox | undefined
 }
 
@@ -30,7 +29,8 @@ interface ProductListProps {
  * more than one, over its Brand when it has one, and beside them its width, depth and height in millimetres. With
  * several Pieces, the number of each is its link.
  */
-const ProductList = ({ products, picked }: ProductListProps) => {
+const ProductList = ({ boxes, picked }: ProductListProps) => {
+  const products = [...new Set(boxes.map(({ product }) => product))]
   const numberFormat = new Intl.NumberFormat(getLocale())
   return (
     <Table className="text-xs">
@@ -42,7 +42,8 @@ const ProductList = ({ products, picked }: ProductListProps) => {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {products.map(({ product, pieces }) => {
+        {products.map(product => {
+          const pieces = boxes.filter(box => box.product === product).map(({ piece }) => piece)
           const hasSeveral = pieces.length > 1
           return (
             <TableRow key={product.id}>
@@ -115,12 +116,10 @@ interface RoomDetailsProps {
   readonly boxes: PieceBox<SavedProduct>[]
   /** The one of the boxes whose Piece is picked. */
   readonly picked: PieceBox<SavedProduct> | undefined
-  /** Those of the Furnishing shown. */
-  readonly products: FurnishingProduct<SavedProduct>[]
 }
 
 /** What the right sidebar holds beside a Room, the same in 3D and on its Plan. */
-export const RoomDetails = ({ room, rows, boxes, picked, products }: RoomDetailsProps) => (
+export const RoomDetails = ({ room, rows, boxes, picked }: RoomDetailsProps) => (
   <>
     <SidebarHeader className="h-12 shrink-0 flex-row items-center justify-between border-b px-4 text-sm font-semibold">
       {rows.length > 0 ? (
@@ -151,9 +150,9 @@ export const RoomDetails = ({ room, rows, boxes, picked, products }: RoomDetails
           <ConflictList boxes={boxes} picked={picked} />
         </SidebarGroup>
       )}
-      {products.length > 0 && (
+      {boxes.length > 0 && (
         <SidebarGroup>
-          <ProductList products={products} picked={picked} />
+          <ProductList boxes={boxes} picked={picked} />
         </SidebarGroup>
       )}
       <SidebarGroup>
