@@ -11,6 +11,8 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # A test that hangs would run into GitHub's limit of 6 hours.
+    timeout-minutes: 15
     services: &postgres
       db:
         image: postgres:19-alpine
@@ -40,6 +42,7 @@ jobs:
     needs: check
     # Its platform, linux/amd64, is the image's.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -77,6 +80,7 @@ jobs:
     needs: image
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Two runs at once could each create a draft.
     concurrency: draft-release
     permissions:
