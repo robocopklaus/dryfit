@@ -1,4 +1,4 @@
-/** Pins how `comparePlanLabels` tells the labels a Plan lost and gained; `screenshot-serve.test.ts` pins which ones one shows. */
+/** Pins how `comparePlanLabels` tells the labels a Plan lost and gained; `room-page.test.ts` pins which ones one shows. */
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
