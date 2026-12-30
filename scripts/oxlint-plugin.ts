@@ -1,4 +1,4 @@
-/** Oxlint rules for the coding standards no built-in rule covers. */
+/** Oxlint rules for what no built-in rule covers. */
 import { dirname, join, relative, sep } from 'node:path'
 import { definePlugin, type Context, type ESTree, type Visitor } from '@oxlint/plugins'
 
@@ -123,7 +123,7 @@ const checkColocated =
       context.report({
         node: source,
         message:
-          'A file whose name starts with - serves only its own directory: move it up to where all its users meet (docs/adr/0003-colocation.md).'
+          'A file whose name starts with - serves only its own directory: move it up to where all its users meet (CODING_STANDARDS.md, Colocation).'
       })
   }
 

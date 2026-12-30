@@ -1,8 +1,8 @@
 /**
- * Checks that each file in `src/components/` and each `-` file beside a route lies where
- * docs/adr/0003-colocation.md places it: in the nearest directory of the route tree that holds every file using it, or in
+ * Checks that each file in `src/components/` and each `-` file beside a route lies where CODING_STANDARDS.md's
+ * Colocation section places it: in the nearest directory of the route tree that holds every file using it, or in
  * `src/components/` where that directory is `src/routes/`; a file in a `-` folder lies in that folder, so it is reported
- * too, as the ADR places files, not folders. `dryfit/colocated-import` already reports one that lies too low; this
+ * too, as the section places files, not folders. `dryfit/colocated-import` already reports one that lies too low; this
  * reports one that lies too high, or that nothing uses any more, and any file of a prototype, which lint checks less
  * strictly and which stays on its `prototype/<name>` branch.
  */

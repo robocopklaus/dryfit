@@ -34,7 +34,7 @@ After opening a PR, wait for its CI with `gh pr checks <number> --watch` and rep
 
 Once a PR's CI is green, wait in the background for the user to merge it, then clean up without being asked, as `docs/agents/after-merge.md` says. Read it too when the user says a PR is merged.
 
-Take the runs `CODING_STANDARDS.md` (Tests) asks the PR to show, and its screenshots, after committing the review's fixes, and retake them after a later fix to the code they cover.
+Take the runs `CODING_STANDARDS.md` (Tests) asks for and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
 
 ### Domain docs
 

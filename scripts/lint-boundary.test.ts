@@ -15,7 +15,7 @@ const nodeBuiltinRule = 'import(no-nodejs-modules)'
 const browserMessage = 'The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md).'
 const outsideMessage =
   'The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/.'
-const databaseMessage = 'Domain tests run without a database.'
+const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
 const outsideTestsMessage = 'Domain tests import nothing from outside the domain layer but scripts/.'
 const outsideGeometryTestsMessage = 'Geometry library tests import nothing from outside the geometry library.'
 const throughIndexMessage = 'Import the domain layer through its index.ts.'

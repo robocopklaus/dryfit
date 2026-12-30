@@ -15,7 +15,7 @@ File issues only into the user's own repo, never into `mattpocock/skills`, the r
 
 ## Pull requests as a triage surface
 
-**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
+**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_ A PR is external when its `author_association` is none of `OWNER`, `MEMBER` and `COLLABORATOR`.
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
