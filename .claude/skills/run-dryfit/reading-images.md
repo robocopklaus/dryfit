@@ -1,6 +1,6 @@
 # Reading the images
 
-Read each image, or after `--compare` each one that differs or is new. Of more than 10 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt; `--compare` prints how many sheets there are and names these Plans. Where the area `--compare` prints for wide Plans ends within the header, the top 48 px, such as `468 × 34 px at 227, 7`, read one Plan for each such area. Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip`, as an image at its own size hides whether they touch. An image passes when it shows:
+Read each image, or after `--compare` each one that differs, but for the noise `SKILL.md` names, or is new. Of more than 10 of these, read the sheets in `<dir>/sheets/` instead, and then alone each **Plan**, whose labels are too small on a sheet, and each image a sheet leaves in doubt; `--compare` prints how many sheets there are and names these Plans. Where the area `--compare` prints for wide Plans ends within the header, the top 48 px, such as `468 × 34 px at 227, 7`, read one Plan for each such area. Judge what lies a few pixels apart, such as a ruler's tick and its number, on a `--clip`, as an image at its own size hides whether they touch. An image passes when it shows:
 
 - **The start page:** the sample Home and each one saved with `--beside`, sorted by Name.
 - **The not-found page:** its breadcrumb's link to the Homes, and below the header the ruler in a tangle over the message.

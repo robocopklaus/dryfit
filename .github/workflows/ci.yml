@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
+# Each has a limit, as one that hangs would run into GitHub's of 6 hours.
 jobs:
   check:
     runs-on: ubuntu-latest
-    # A test that hangs would run into GitHub's limit of 6 hours.
     timeout-minutes: 15
     services: &postgres
       db:
