@@ -9,12 +9,13 @@
  *   await browser.close()
  */
 import { writeFileSync } from 'node:fs'
-import { chromium, type Locator, type Page } from 'playwright-core'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { chromium, errors, type Locator, type Page } from 'playwright-core'
 import { baseLocale } from '../src/paraglide/runtime.js'
 import type { Clip } from './clip.ts'
 
 /** A point in the page's window, in pixels from its left and top edge. */
-export type WindowPoint = readonly [x: number, y: number]
+type WindowPoint = readonly [x: number, y: number]
 
 export interface ChromeOptions {
   width: number
@@ -114,9 +115,16 @@ export const openChrome = async ({
   await page.addInitScript(catchingFirstError)
   /** Waits until the expression is true in the page, for 30 s at most, and throws the message then. */
   const waitUntil = async (expression: string, message: string): Promise<void> => {
-    await page.waitForFunction(expression, undefined, { polling: 100 }).catch((cause: unknown) => {
-      throw new Error(`${message} after 30 s.`, { cause })
+    await page.waitForFunction(expression, undefined, { polling: 100 }).catch((error: unknown) => {
+      throw error instanceof errors.TimeoutError ? new Error(`${message} after 30 s.`) : error
     })
+  }
+  /** The value of the expression in the page. Playwright would wait for good on a page stuck in a loop. */
+  const evaluate = (expression: string): Promise<unknown> => {
+    const timedOut = sleep(30_000, undefined, { ref: false }).then(() => {
+      throw new Error(`${expression} got no answer after 30 s.`)
+    })
+    return Promise.race([page.evaluate<unknown>(expression), timedOut])
   }
   const controlNamed = (name: string): Locator => {
     const [link, button, item, choice] = (['link', 'button', 'menuitem', 'menuitemradio'] as const).map(role =>
@@ -126,16 +134,16 @@ export const openChrome = async ({
   }
   /** Waits until the page has drawn a frame begun after the call, or is gone, as when a click reloads it. */
   const nextFrame = () =>
-    page
-      .evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
-      .catch(() => undefined)
+    evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))').catch(
+      () => undefined
+    )
   /** Waits until the page has hydrated and its router is idle, and its 3D view, if it has one, has drawn. */
-  const waitUntilDrawn = async (shown: string): Promise<void> => {
+  const waitUntilDrawn = async (subject: string): Promise<void> => {
     // TanStack Start drops `$_TSR` once the page has hydrated, and only then does it take input. Its 3D view may mount
     // several frames later, and is `aria-busy` as the server renders it until it does.
     await waitUntil(
       `document.readyState === 'complete' && !('$_TSR' in window) && window.__TSR_ROUTER__?.state.status !== 'pending'`,
-      `${shown} had not hydrated or loaded`
+      `${subject} had not hydrated or loaded`
     )
     // Without scripts no frame can be waited for, and a 3D view stays busy.
     if (!hasScripts) return
@@ -144,7 +152,7 @@ export const openChrome = async ({
     await waitUntil(
       `[...document.querySelectorAll('canvas')].every(canvas => canvas.hasAttribute('width')) &&
         document.querySelector('[aria-busy=true]') === null`,
-      `The 3D view of ${shown} had not drawn or was still loading a model or the boards' grain`
+      `The 3D view of ${subject} had not drawn or was still loading a model or the boards' grain`
     )
     await nextFrame()
   }
@@ -157,21 +165,22 @@ export const openChrome = async ({
     )
   }
   /** Throws the first error of the page, uncaught or logged, if it has one. */
-  const throwFirstError = async (shown: string): Promise<void> => {
-    const error = await page.evaluate<unknown>('window.firstError')
-    if (typeof error === 'string') throw new Error(`${shown} ${error}`)
+  const throwFirstError = async (subject: string): Promise<void> => {
+    const error = await evaluate('window.firstError')
+    if (typeof error === 'string') throw new Error(`${subject} ${error}`)
   }
   const settleAfter = async (action: string): Promise<void> => {
     await nextFrame()
-    const shown = `The page after the ${action}`
-    await waitUntilDrawn(shown)
+    const subject = `The page after the ${action}`
+    await waitUntilDrawn(subject)
       .then(settle)
-      .finally(() => throwFirstError(shown))
+      .finally(() => throwFirstError(subject))
   }
   return {
     page,
     open: async url => {
-      await page.goto(url)
+      // Not until it has loaded, as an error may be what keeps it from that.
+      await page.goto(url, { waitUntil: 'commit' })
       // Also when the wait fails, as the error may be what keeps the page from hydrating.
       await waitUntilDrawn(url).finally(() => throwFirstError(url))
     },

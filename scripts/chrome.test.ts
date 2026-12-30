@@ -94,8 +94,8 @@ test('drags with the mouse from one point to another and on, clicks at a point d
           ['pointerup', 300, 100, 0, 'mouse']
         )
         await browser.drag([50, 60], [50, 60])
-        // Playwright also moves the held mouse in place, which `still` leaves out below.
         const still = z.array(eventSchema).parse(await browser.page.evaluate('seen.splice(0)'))
+        // `drag` also moves the held mouse in place.
         assert.deepEqual(
           still.filter(([type, , , buttons]) => type !== 'pointermove' || buttons === 0),
           [
