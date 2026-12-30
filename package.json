@@ -21,7 +21,7 @@
     "check:format": "prettier --check .",
     "check:messages": "node scripts/check-messages.ts",
     "check:tests": "pnpm test",
-    "prepare": "simple-git-hooks && paraglide-js compile --silent",
+    "prepare": "{ [ ! -d .git ] || simple-git-hooks; } && paraglide-js compile --silent",
     "test": "node --test",
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "check-home": "node scripts/check-home.ts",

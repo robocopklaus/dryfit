@@ -7,6 +7,7 @@ DryFit now saves the **Home** as one JSON document, as validated, beside it the 
 ## Considered Options
 
 - **Postgres**, with the document in a `jsonb` column, keeps a server for two tables.
+- **Drizzle on SQLite** gives too little for two tables and six plain statements: a **Home** is a single document, whose type comes from its Zod schema, and there are no migrations left to generate. The price is that a typo in the SQL shows only in the tests. It is worth another look once something queries a part of a **Home** on its own, or more tables come.
 - **Plain files**, one for the document and one for each model, need code of our own to replace a **Home** and its models in one step, which a transaction does.
 
 ## Consequences
