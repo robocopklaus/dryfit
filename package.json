@@ -22,7 +22,7 @@
     "check:messages": "node scripts/check-messages.ts",
     "check:tests": "pnpm test",
     "prepare": "simple-git-hooks && paraglide-js compile --silent",
-    "test": "node --test --test-global-setup=scripts/new-test-db.ts",
+    "test": "node --test",
     "seed": "node --env-file-if-exists=.env scripts/seed.ts",
     "check-home": "node scripts/check-home.ts",
     "fetch-ikea-model": "node scripts/fetch-ikea-model.ts",

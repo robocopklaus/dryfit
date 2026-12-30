@@ -6,12 +6,12 @@ import { type Reading, readingOf, shapeIssuesOf } from './issue.ts'
 import { productSchema, type SavedProduct } from './product.ts'
 import type { Room } from './room.ts'
 import { isList, type Storey, type WholeStorey, wholeStoreySchema, withUniqueNames } from './storey.ts'
-import { tolerance } from './tolerance.ts'
+import { millimetres, tolerance } from './tolerance.ts'
 
 export const homeSchema = z.strictObject({
   name: nameSchema,
   /** The Ground level, in millimetres above the Home's reference level; a Home without one has no ground shown. */
-  groundLevel: z.int32().optional()
+  groundLevel: millimetres.optional()
 })
 
 /** A saved Home with its Products and Storeys. */

@@ -3,9 +3,6 @@ import { colourSchema } from './colour.ts'
 import { letterOrDigit, nameSchema, slugOf } from './name.ts'
 import { length } from './tolerance.ts'
 
-/** A size of a Product, saved in an integer column of its own. */
-const size = z.int32().positive()
-
 /**
  * How deep a Clearance each Piece of a Product needs, in millimetres: in front of it, behind it, at both its sides, and
  * at either of them, where one free side is enough. The last two are checked apart from each other.
@@ -29,9 +26,9 @@ export const productSchema = z.strictObject({
   name: nameSchema,
   // A letter or digit, as a Name needs, but no Name: many Products share one Brand.
   brand: z.string().regex(letterOrDigit, 'brandMustContainLetterOrDigit').optional(),
-  width: size,
-  depth: size,
-  height: size,
+  width: length,
+  depth: length,
+  height: length,
   clearance: pieceClearanceSchema.optional(),
   canStandInClearance: z.boolean().optional(),
   isCutToCeiling: z.boolean().optional(),

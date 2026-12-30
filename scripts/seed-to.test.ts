@@ -1,4 +1,6 @@
 /** `pnpm seed <file> --to <url>` against the handler of `/seed`, served over HTTP as the app serves it. */
+// First, as it sets which file the database layer opens.
+import './test-database.ts'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'

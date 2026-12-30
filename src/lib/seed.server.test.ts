@@ -1,3 +1,5 @@
+// First, as it sets which file the database layer opens.
+import '../../scripts/test-database.ts'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
