@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { z } from 'zod'
@@ -209,6 +210,22 @@ test('opens a page with its scripts turned off, and as a person who asks for red
       }
     }
   ))
+
+test('opens a page with its scripts turned off only once it has loaded', async () => {
+  const server = createServer((_request, response) => {
+    response.write('<!doctype html><title>Slow</title><p>First</p>')
+    setTimeout(() => response.end('<p>Last</p>'), 500)
+  }).listen(0)
+  const { port } = z.object({ port: z.int() }).parse(server.address())
+  const browser = await openChrome({ width: 200, height: 100, hasScripts: false })
+  try {
+    await browser.open(`http://localhost:${port}/`)
+    assert.equal(await browser.page.evaluate('document.body.textContent'), 'FirstLast')
+  } finally {
+    await browser.close()
+    server.close()
+  }
+})
 
 test(
   'makes no copy of Chrome, which a killed run would leave behind',

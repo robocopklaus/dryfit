@@ -179,10 +179,13 @@ export const openChrome = async ({
   return {
     page,
     open: async url => {
-      // Not until it has loaded, as an error may be what keeps it from that.
       await page.goto(url, { waitUntil: 'commit' })
-      // Also when the wait fails, as the error may be what keeps the page from hydrating.
-      await waitUntilDrawn(url).finally(() => throwFirstError(url))
+      // Without scripts `waitUntilDrawn` looks only once, so the page has to have loaded by then. The first error also when
+      // a wait fails, as it may be what keeps the page from loading or hydrating.
+      await page
+        .waitForLoadState()
+        .then(() => waitUntilDrawn(url))
+        .finally(() => throwFirstError(url))
     },
     click: async target => {
       await (typeof target === 'string' ? controlNamed(target) : target).click({ timeout: 5000 })
