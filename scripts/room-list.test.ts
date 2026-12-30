@@ -114,7 +114,7 @@ test('lists where each Room stands beside its Storey and its Home', t =>
           await browser.open(`${url}${storeys}/attic`)
           assert.deepEqual(await state(), [`${storeys}/attic`, 'expanded'])
           // The line's texts together, unlike the left sidebar's link to the Study.
-          await browser.click('StudySideboardsFits')
+          await browser.click('Study Sideboards Fits')
           assert.deepEqual(await state(), [`${storeys}/attic/rooms/study`, 'expanded'])
           await browser.click('Toggle details')
           await browser.click('Overview')
