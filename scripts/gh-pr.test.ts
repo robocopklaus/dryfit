@@ -53,7 +53,7 @@ test('attaches each image on this machine the body file shows once, those in cod
 })
 
 test('finds the body file however its flag is written, also behind the pull request’s number', () => {
-  for (const flag of [['-F', bodyFile], [`--body-file=${bodyFile}`]])
+  for (const flag of [['-F', bodyFile], [`-F${bodyFile}`], ['-dF', bodyFile], [`--body-file=${bodyFile}`]])
     assert.match(ghPr('edit', '348', ...flag).stdout, /\n--attach\n\/tmp\/a\.png\n--attach\n\/tmp\/b c\.png\n$/)
 })
 

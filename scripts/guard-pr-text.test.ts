@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isBypassingGhPr } from './guard-pr-images.ts'
+import { isBypassingGhPr } from './guard-pr-text.ts'
 
 test('a `gh pr` command that gives a pull request its text is refused, however it gives it', () => {
   for (const command of [
@@ -9,7 +9,13 @@ test('a `gh pr` command that gives a pull request its text is refused, however i
     'gh pr edit 348 --body=x',
     'git push; gh pr comment 348 -b "looks good"',
     `gh pr create --body "$(cat <<'EOF'\nThe Study's Plan\nEOF\n)"`,
-    'pnpm gh-pr edit 1 --body-file /tmp/pr.md && gh pr comment 2 --body x'
+    'pnpm gh-pr edit 1 --body-file /tmp/pr.md && gh pr comment 2 --body x',
+    'gh pr create -dF /tmp/pr.md',
+    'gh pr comment 348 -b"looks good"',
+    // An odd number of escaped quotes before the text.
+    String.raw`gh pr create --title 'fix: don'\''t crash' --body-file /tmp/pr.md`,
+    String.raw`gh pr create --title "fix: a 5\" gap" --body-file /tmp/pr.md`,
+    String.raw`echo it\'s done; gh pr edit 348 --body x`
   ])
     assert.equal(isBypassingGhPr(command), true, command)
 })

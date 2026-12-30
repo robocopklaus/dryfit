@@ -5,7 +5,7 @@
         "matcher": "Bash",
         "hooks": [
           { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-closed-pr.ts\"" },
-          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-pr-images.ts\"" }
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/guard-pr-text.ts\"" }
         ]
       }
     ]

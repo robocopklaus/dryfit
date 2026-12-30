@@ -14,14 +14,15 @@ const heredoc = /<<-?\s*(?<quote>['"]?)(?<end>\w+)\k<quote>(?<line>[^\n]*)\n(?:.
 
 /**
  * The words of each simple command in the shell command: split at `;`, `&`, `|` and line breaks outside quotes, with
- * the quotes removed. A heredoc's text is left out and an escaped line break joins two lines; other escapes and nested
- * quotes are not read, so a word may come out wrong, never a command too many.
+ * the quotes removed. A heredoc's text is left out and an escaped line break joins two lines; nested quotes are not read,
+ * so a word may come out wrong, never a command too many.
  */
 const simpleCommandsOf = (command: string): string[][] => {
   const commands: string[][] = []
   let words: string[] = []
   let word: string | undefined
   let quote: string | undefined
+  let isEscaped = false
   const endWord = (): void => {
     if (word !== undefined) words.push(word)
     word = undefined
@@ -32,7 +33,11 @@ const simpleCommandsOf = (command: string): string[][] => {
     words = []
   }
   for (const char of command.replaceAll(heredoc, '$<line>').replaceAll('\\\n', ' ')) {
-    if (quote !== undefined) {
+    if (isEscaped) {
+      word = (word ?? '') + char
+      isEscaped = false
+    } else if (char === '\\' && quote !== "'") isEscaped = true
+    else if (quote !== undefined) {
       if (char === quote) quote = undefined
       else word += char
     } else if (char === '"' || char === "'") {
@@ -46,7 +51,7 @@ const simpleCommandsOf = (command: string): string[][] => {
   return commands
 }
 
-/** The flags of gh and of the `gh pr` commands the hooks read that take no value. */
+/** The flags of gh and of the `gh pr` commands read here that take no value. */
 const flagsWithoutValue = new Set(
   (
     '--help -h --remove-milestone --undo --draft -d --fill -f --fill-first --fill-verbose --web -w --editor -e ' +
@@ -75,8 +80,10 @@ export const pullRequestCommandOf = (args: string[]): PullRequestCommand | undef
   const positionals: string[] = []
   const flags: Flag[] = []
   for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? ''
-    const [, name, value] = /^(--[^=]+)=(.*)$/s.exec(arg) ?? []
+    let arg = args[i] ?? ''
+    // Short flags may share a word, the last with its value, as in `-dF/tmp/pr.md`.
+    while (arg.length > 2 && flagsWithoutValue.has(arg.slice(0, 2))) arg = `-${arg.slice(2)}`
+    const [, name, value] = /^(--[^=]+)=(.*)$/s.exec(arg) ?? /^(-[^-])(.+)$/s.exec(arg) ?? []
     if (!arg.startsWith('-')) positionals.push(arg)
     else if (name !== undefined) flags.push({ name, value: value ?? '' })
     else if (!flagsWithoutValue.has(arg)) flags.push({ name: arg, value: args[++i] ?? '' })
