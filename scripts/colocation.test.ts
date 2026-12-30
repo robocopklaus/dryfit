@@ -7,10 +7,9 @@
  * strictly and which stays on its `prototype/<name>` branch.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { basename, dirname, join, relative, sep } from 'node:path'
 import test from 'node:test'
-import { fileNamed, root, sourcesIn, src } from './source-files.ts'
+import { importsOf, root, sourcesIn, src } from './source-files.ts'
 
 /** A file some source file imports, and the directory that importing file counts as. */
 interface Use {
@@ -26,13 +25,6 @@ interface Misplacement {
 const routes = join(src, 'routes')
 const components = join(src, 'components')
 const ui = join(components, 'ui')
-
-/** The files an import, an `export … from` or an `import()` in `file` names by a relative or `@/` path. */
-const importsOf = (file: string): string[] =>
-  [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)]
-    .map(([, specifier]) => specifier)
-    .filter(specifier => specifier.startsWith('.') || specifier.startsWith('@/'))
-    .map(specifier => fileNamed(specifier, file))
 
 const isTest = (file: string): boolean => file.includes('.test.')
 
