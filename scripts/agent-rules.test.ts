@@ -17,6 +17,6 @@ test('the rules for agents stay within their word limit', () => {
     .filter(Boolean).length
   assert.ok(
     words <= wordLimit,
-    `The rules for agents hold ${words} words, over their limit of ${wordLimit}: take out or shorten a rule, or raise the limit and give the reason in the PR.`
+    `The rules for agents hold ${words} words, over their limit of ${wordLimit}: take out or shorten a rule, or raise the limit and give the reason in the PR. A rule may go when a check enforces all of it, which you try with a probe first, when it repeats the code or another rule, or when an agent acts the same without it; one in doubt stays (#473).`
   )
 })

@@ -55,6 +55,7 @@ const serverOnly = [
 const specifiers = [
   'zod',
   './index.ts',
+  './room.ts',
   'node:fs',
   'fs',
   ...serverOnly,
@@ -83,9 +84,10 @@ test('domain code imports only itself, the geometry library and packages that ru
   ])
 })
 
-test('domain tests may also import Node built-ins and the test material in scripts/', () => {
+test('domain tests import the layer through its index.ts, and may also import Node built-ins and the test material in scripts/', () => {
   assertIssues('src/domain/tests/probe.test.ts', specifiers.map(deeper), [
     ...issues(databaseMessage, ...serverOnly.map(deeper)),
+    ...issues(throughIndexMessage, '../room.ts', '../room.server.ts'),
     ...issues(
       outsideTestsMessage,
       ...[
@@ -132,13 +134,14 @@ test('the geometry library imports only packages that run in the browser and not
   ])
 })
 
-test('geometry library tests may also import Node built-ins', () => {
+test('geometry library tests import the library through its index.ts, and may also import Node built-ins', () => {
   assertIssues(
     'src/lib/geometry/tests/probe.test.ts',
     ['../index.ts', ...geometrySpecifiers.map(deeper)],
     [
       ...issues(browserMessage, ...geometryServerOnly.map(deeper)),
-      ...issues(outsideGeometryTestsMessage, ...geometryOutside.map(deeper))
+      ...issues(outsideGeometryTestsMessage, ...geometryOutside.map(deeper)),
+      ...issues(throughGeometryIndexMessage, '../plane.ts', '../room.server.ts')
     ]
   )
 })
