@@ -1,4 +1,4 @@
-/** Oxlint rules for the coding standards no built-in rule covers. */
+/** Oxlint rules for what no built-in rule covers. */
 import { dirname, join, relative, sep } from 'node:path'
 import { definePlugin, type Context, type ESTree, type Visitor } from '@oxlint/plugins'
 
@@ -201,7 +201,7 @@ export default definePlugin({
           context.report({
             node,
             message:
-              'Give every object shape a name: declare an interface and reference it, also in a generic argument or another shape (CODING_STANDARDS.md).'
+              'Give every object shape a name: declare an interface and reference it, also in a generic argument or another shape.'
           })
         }
       })

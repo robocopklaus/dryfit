@@ -2,7 +2,7 @@
 
 @CODING_STANDARDS.md
 
-Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key; its `oxlint` run shows early, through `max-lines`, whether a file must split. After adding, moving or deleting a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
+Typecheck with `pnpm typecheck`, not bare `tsc`, which fails on a new message key. After adding, moving or deleting a route file, run `pnpm build` first: only Vite regenerates `src/routeTree.gen.ts`, and a stale one shows as type errors in the route.
 
 Run a dependency's command with `pnpm exec`, such as `pnpm exec prettier --write <file>`: `npx` fails on `devEngines`.
 
@@ -34,7 +34,7 @@ After opening a PR, wait for its CI with `gh pr checks <number> --watch` and rep
 
 Once a PR's CI is green, wait in the background for the user to merge it, then clean up without being asked, as `docs/agents/after-merge.md` says. Read it too when the user says a PR is merged.
 
-A PR body shows each run `CODING_STANDARDS.md` (Tests) asks of its diff. Take these runs and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
+Take the runs `CODING_STANDARDS.md` (Tests) asks for and the PR's screenshots after committing the review's fixes, and retake them after a later fix to the code they cover.
 
 ### Domain docs
 

@@ -1,6 +1,6 @@
 /**
  * Checks that every export of the `index.ts` that is the domain layer's or the geometry library's only public interface
- * (CODING_STANDARDS.md) is imported from it somewhere, its tests included, so one that lost its last user is dropped.
+ * is imported from it somewhere, its tests included, so one that lost its last user is dropped.
  */
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

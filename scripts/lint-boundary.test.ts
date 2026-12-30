@@ -1,6 +1,6 @@
 /**
  * Lints probe files against .oxlintrc.json, so the boundaries of the domain layer, the geometry library and the files that
- * only run on the server stay where CODING_STANDARDS.md draws them.
+ * only run on the server stay where docs/adr/0002-layers.md draws them.
  */
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -14,14 +14,12 @@ interface Issue {
 const nodeBuiltinRule = 'import(no-nodejs-modules)'
 const browserMessage = 'The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md).'
 const outsideMessage =
-  'The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/ (CODING_STANDARDS.md).'
+  'The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/.'
 const databaseMessage = 'Domain tests run without a database (CODING_STANDARDS.md).'
-const outsideTestsMessage =
-  'Domain tests import nothing from outside the domain layer but scripts/ (CODING_STANDARDS.md).'
-const outsideGeometryTestsMessage =
-  'Geometry library tests import nothing from outside the geometry library (CODING_STANDARDS.md).'
-const throughIndexMessage = 'Import the domain layer through its index.ts (CODING_STANDARDS.md).'
-const throughGeometryIndexMessage = 'Import the geometry library through its index.ts (CODING_STANDARDS.md).'
+const outsideTestsMessage = 'Domain tests import nothing from outside the domain layer but scripts/.'
+const outsideGeometryTestsMessage = 'Geometry library tests import nothing from outside the geometry library.'
+const throughIndexMessage = 'Import the domain layer through its index.ts.'
+const throughGeometryIndexMessage = 'Import the geometry library through its index.ts.'
 
 const issues = (message: string, ...specifiers: string[]): Issue[] =>
   specifiers.map(specifier => ({ specifier, message }))

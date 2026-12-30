@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 import { root } from './source-files.ts'
 
-const wordLimit = 6740
+const wordLimit = 5550
 
 test('the rules for agents stay within their word limit', () => {
   const words = globSync(['CLAUDE.md', 'CODING_STANDARDS.md', 'docs/agents/**/*.md'], { cwd: root })
