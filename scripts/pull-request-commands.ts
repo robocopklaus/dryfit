@@ -1,4 +1,4 @@
-/** What the PreToolUse hooks on pull requests (`.claude/settings.json`) read from the Bash command about to run. */
+/** What the PreToolUse hooks on pull requests (`.claude/settings.json`) and `pnpm gh-pr` read from a `gh pr` command. */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
@@ -9,12 +9,8 @@ const hookInputSchema = z.looseObject({ tool_input: z.looseObject({ command: z.s
 export const commandFromStdin = (): string =>
   hookInputSchema.safeParse(JSON.parse(readFileSync(0, 'utf8'))).data?.tool_input.command ?? ''
 
-/** A heredoc: what follows its start on that line, and its text. */
-const heredoc = /<<-?\s*(?<quote>['"]?)(?<end>\w+)\k<quote>(?<line>[^\n]*)\n(?<text>(?:.*\n)*?)[ \t]*\k<end>(?=\s|$)/g
-
-/** The text of each heredoc in the command. */
-export const heredocsIn = (command: string): string[] =>
-  [...command.matchAll(heredoc)].map(({ groups }) => groups?.text ?? '')
+/** A heredoc, with what follows its start on that line in the group `line`. */
+const heredoc = /<<-?\s*(?<quote>['"]?)(?<end>\w+)\k<quote>(?<line>[^\n]*)\n(?:.*\n)*?[ \t]*\k<end>(?=\s|$)/g
 
 /**
  * The words of each simple command in the shell command: split at `;`, `&`, `|` and line breaks outside quotes, with
@@ -60,8 +56,6 @@ const flagsWithoutValue = new Set(
 
 /** A `gh pr` command: such as `edit`, the pull request it selects, if any, and its flags with their values. */
 export interface PullRequestCommand {
-  /** Whether `pnpm gh-pr` runs it, which attaches the images of its body file. */
-  isAttachingImages: boolean
   action: string
   selector: string | undefined
   flags: Flag[]
@@ -73,41 +67,56 @@ interface Flag {
 }
 
 /**
- * Each `gh pr` command in the shell command, those `pnpm gh-pr` runs included, but one that asks for its help, which
- * runs nothing: with the flag right after its action, as further on it may be a word of a title that `simpleCommandsOf`
- * splits wrong.
+ * The `gh pr` command gh's arguments give, or undefined where they give another or ask for the command's help, which runs
+ * nothing: with the flag right after its action, as further on it may be a word of a title that `simpleCommandsOf` splits
+ * wrong.
  */
-export const pullRequestCommandsIn = (command: string): PullRequestCommand[] =>
+export const pullRequestCommandOf = (args: string[]): PullRequestCommand | undefined => {
+  const positionals: string[] = []
+  const flags: Flag[] = []
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? ''
+    const [, name, value] = /^(--[^=]+)=(.*)$/s.exec(arg) ?? []
+    if (!arg.startsWith('-')) positionals.push(arg)
+    else if (name !== undefined) flags.push({ name, value: value ?? '' })
+    else if (!flagsWithoutValue.has(arg)) flags.push({ name: arg, value: args[++i] ?? '' })
+  }
+  const [group, action, selector] = positionals
+  if (group !== 'pr' || action === undefined) return undefined
+  const next = args[args.indexOf(action) + 1]
+  return next === '--help' || next === '-h' ? undefined : { action, selector, flags }
+}
+
+/** The values the command gives a flag, by any of its names, in their order. */
+export const valuesOf = ({ flags }: PullRequestCommand, ...names: string[]): string[] =>
+  flags.filter(({ name }) => names.includes(name)).map(({ value }) => value)
+
+/** A `gh pr` command in a shell command, and whether `pnpm gh-pr` runs it, which checks its text. */
+export interface ShellPullRequestCommand extends PullRequestCommand {
+  isThroughGhPr: boolean
+}
+
+/** Each `gh pr` command in the shell command, those `pnpm gh-pr` runs included. */
+export const pullRequestCommandsIn = (command: string): ShellPullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
     // Variables set for the command come before it.
     const [program, ...rest] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
     // Behind pnpm's own flags and its `run`, if any.
     const [script = '', ...scriptArgs] = rest.slice(rest.findIndex(word => word !== 'run' && !word.startsWith('-')))
-    const isAttachingImages =
+    const isThroughGhPr =
       program === 'pnpm' ? script === 'gh-pr' : program === 'node' && script.endsWith('scripts/gh-pr.ts')
-    if (program !== 'gh' && !isAttachingImages) return []
-    const args = isAttachingImages ? ['pr', ...scriptArgs] : rest
-    const positionals: string[] = []
-    const flags: Flag[] = []
-    for (let i = 0; i < args.length; i++) {
-      const arg = args[i] ?? ''
-      const [, name, value] = /^(--[^=]+)=(.*)$/s.exec(arg) ?? []
-      if (!arg.startsWith('-')) positionals.push(arg)
-      else if (name !== undefined) flags.push({ name, value: value ?? '' })
-      else if (!flagsWithoutValue.has(arg)) flags.push({ name: arg, value: args[++i] ?? '' })
-    }
-    const [group, action, selector] = positionals
-    if (group !== 'pr' || action === undefined) return []
-    const next = args[args.indexOf(action) + 1]
-    return next === '--help' || next === '-h' ? [] : [{ isAttachingImages, action, selector, flags }]
+    if (program !== 'gh' && !isThroughGhPr) return []
+    const found = pullRequestCommandOf(isThroughGhPr ? ['pr', ...scriptArgs] : rest)
+    return found ? [{ ...found, isThroughGhPr }] : []
   })
 
 /**
  * The arguments of `gh pr view` that select the pull request the command names: its number, URL or branch, and the
  * repository gh is given, or none for the current branch's.
  */
-export const selectorOf = ({ selector, flags }: PullRequestCommand): string[] => {
-  const repo = flags.findLast(({ name }) => name === '-R' || name === '--repo')?.value
+export const selectorOf = (command: PullRequestCommand): string[] => {
+  const { selector } = command
+  const repo = valuesOf(command, '--repo', '-R').at(-1)
   return [...(selector ? [selector.replace(/^#/, '')] : []), ...(repo ? ['--repo', repo] : [])]
 }
 
