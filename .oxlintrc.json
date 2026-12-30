@@ -124,6 +124,10 @@
           {
             "patterns": [
               {
+                "group": ["@/**", "../**", "!@/lib/geometry/index.ts", "!../lib/geometry/index.ts"],
+                "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/."
+              },
+              {
                 "group": [
                   "drizzle-orm",
                   "drizzle-orm/*",
@@ -133,10 +137,6 @@
                   "**/*.server.*"
                 ],
                 "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
-              },
-              {
-                "regex": "^(@/|\\.\\./)([^l]|l([^i]|i([^b]|b([^/]|/([^g]|g([^e]|e([^o]|o([^m]|m([^e]|e([^t]|t([^r]|r([^y]|y([^/]|/([^i]|i([^n]|n([^d]|d([^e]|e([^x]|x([^.]|\\.([^t]|t([^s]|s.)))))))))))))))))))))",
-                "message": "The domain layer imports from outside itself only the geometry library through its index.ts, and the geometry library imports nothing through ../ or @/."
               }
             ]
           }
@@ -153,6 +153,14 @@
           {
             "patterns": [
               {
+                "group": ["../**", "!../index.ts"],
+                "message": "Import the domain layer through its index.ts."
+              },
+              {
+                "group": ["@/**", "../../**", "!../../../scripts/**", "**/*.server", "**/*.server.*"],
+                "message": "Domain tests import nothing from outside the domain layer but scripts/."
+              },
+              {
                 "group": [
                   "drizzle-orm",
                   "drizzle-orm/*",
@@ -162,14 +170,6 @@
                   "**/*.server.*"
                 ],
                 "message": "Domain tests run without a database (CODING_STANDARDS.md)."
-              },
-              {
-                "regex": "^(@/|\\.\\./\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
-                "message": "Domain tests import nothing from outside the domain layer but scripts/."
-              },
-              {
-                "regex": "^\\.\\./([^.i]|i[^n]|in[^d]|ind[^e]|inde[^x]|index[^.])",
-                "message": "Import the domain layer through its index.ts."
               }
             ]
           }
@@ -207,6 +207,14 @@
           {
             "patterns": [
               {
+                "group": ["../**", "!../index.ts"],
+                "message": "Import the geometry library through its index.ts."
+              },
+              {
+                "group": ["@/**", "../../**"],
+                "message": "Geometry library tests import nothing from outside the geometry library."
+              },
+              {
                 "group": [
                   "drizzle-orm",
                   "drizzle-orm/*",
@@ -216,14 +224,6 @@
                   "**/*.server.*"
                 ],
                 "message": "The domain layer and the geometry library must run in the browser (CODING_STANDARDS.md)."
-              },
-              {
-                "regex": "^(@/|\\.\\./\\.\\./)",
-                "message": "Geometry library tests import nothing from outside the geometry library."
-              },
-              {
-                "regex": "^\\.\\./([^.i]|i[^n]|in[^d]|ind[^e]|inde[^x]|index[^.])",
-                "message": "Import the geometry library through its index.ts."
               }
             ]
           }
