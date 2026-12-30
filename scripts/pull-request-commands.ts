@@ -13,9 +13,9 @@ export const commandFromStdin = (): string =>
 const heredoc = /<<-?\s*(?<quote>['"]?)(?<end>\w+)\k<quote>(?<line>[^\n]*)\n(?:.*\n)*?[ \t]*\k<end>(?=\s|$)/g
 
 /**
- * The words of each simple command in the shell command: split at `;`, `&`, `|` and line breaks outside quotes, and at a
- * parenthesis that opens one, as in `U=$(gh pr create …)`, with the quotes removed. A heredoc's text is left out and an
- * escaped line break joins two lines; nested quotes are not read, so a word may come out wrong, never a command too many.
+ * The words of each simple command in the shell command: split at `;`, `&`, `|` and line breaks outside quotes, with
+ * the quotes removed. A heredoc's text is left out and an escaped line break joins two lines; nested quotes are not read,
+ * so a word may come out wrong, never a command too many.
  */
 const simpleCommandsOf = (command: string): string[][] => {
   const commands: string[][] = []
@@ -43,8 +43,8 @@ const simpleCommandsOf = (command: string): string[][] => {
     } else if (char === '"' || char === "'") {
       quote = char
       word ??= ''
-    } else if (';&|\n'.includes(char) || (char === '(' && words.length === 0)) endCommand()
-    else if (/[\s)]/.test(char)) endWord()
+    } else if (';&|\n'.includes(char)) endCommand()
+    else if (/\s/.test(char)) endWord()
     else word = (word ?? '') + char
   }
   endCommand()
@@ -106,8 +106,9 @@ export interface ShellPullRequestCommand extends PullRequestCommand {
 /** Each `gh pr` command in the shell command, those `pnpm gh-pr` runs included. */
 export const pullRequestCommandsIn = (command: string): ShellPullRequestCommand[] =>
   simpleCommandsOf(command).flatMap(words => {
-    // Variables set for the command come before it.
-    const [program, ...rest] = words.slice(words.findIndex(word => !/^\w+=/.test(word)))
+    // Variables set for the command come before it, but `U=$(gh pr create …)` runs it to set one.
+    const [first = '', ...rest] = words.slice(words.findIndex(word => !/^\w+=(?!\$\(gh$)/.test(word)))
+    const program = first.replace(/^\w+=\$\(/, '')
     // Behind pnpm's own flags and its `run`, if any.
     const [script = '', ...scriptArgs] = rest.slice(rest.findIndex(word => word !== 'run' && !word.startsWith('-')))
     const isThroughGhPr =
