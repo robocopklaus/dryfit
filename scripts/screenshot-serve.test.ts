@@ -1,7 +1,8 @@
 /**
  * Pins what `pnpm screenshot <dir> --serve` serves, that `openChrome` drives its pages, that another run counts it, and
- * that it drops its database once stopped. As the app runs here, it also pins where the links of the start and the
- * not-found page lead, and that the start page's left sidebar shows a Home's long Name whole.
+ * that it drops its database once stopped. As the app runs here, it also pins where the links of the start page, the
+ * not-found page and a Home's breadcrumb and menu lead, and that the start page's left sidebar shows a Home's long Name
+ * whole.
  * Split from `screenshot.test.ts`, so that the two, both among the slowest test files, run at the same time.
  */
 import assert from 'node:assert/strict'
@@ -41,27 +42,30 @@ test('serves the sample Home from a database of its own until stopped, then drop
         await browser.close()
       }
     })
-    await t.test('the not-found page’s link to the Homes opens the only one, and back returns from there', async () => {
-      const browser = await openChrome({ width: 1280, height: 800 })
-      try {
-        await browser.open(`${url}/no-such-page`)
-        await browser.click('Homes')
-        assert.equal(await browser.evaluate('location.pathname'), '/homes/sample-home')
-        assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', false])
-        assert.equal(
-          await browser.evaluate(`new Promise(resolve => {
+    await t.test(
+      'the not-found page’s link to the Homes opens the only one, without a menu to others, and back returns from there',
+      async () => {
+        const browser = await openChrome({ width: 1280, height: 800 })
+        try {
+          await browser.open(`${url}/no-such-page`)
+          await browser.click('Homes')
+          assert.equal(await browser.evaluate('location.pathname'), '/homes/sample-home')
+          assert.deepEqual(await browser.evaluate(sidebarTop), ['Sample home', false])
+          assert.equal(
+            await browser.evaluate(`new Promise(resolve => {
             const look = () => document.querySelector('h1')?.textContent === 'Page not found'
               ? resolve(location.pathname)
               : requestAnimationFrame(look)
             history.back()
             look()
           })`),
-          '/no-such-page'
-        )
-      } finally {
-        await browser.close()
+            '/no-such-page'
+          )
+        } finally {
+          await browser.close()
+        }
       }
-    })
+    )
     await t.test('another run says that this one uses the machine too', () => {
       const { stderr } = spawnSync(
         process.execPath,

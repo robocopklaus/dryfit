@@ -1,6 +1,6 @@
 /**
- * Pins what a Room's page shows on the sample Home: where its links lead, its title, what its details list, which labels
- * its Plan shows, and that its 3D view is busy while it loads.
+ * Pins what a Room's page shows on the sample Home: where its links lead, its title, what its details list, each Product
+ * once with all its Pieces, which labels its Plan shows, and that its 3D view is busy while it loads.
  */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
