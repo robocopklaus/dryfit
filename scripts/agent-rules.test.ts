@@ -1,6 +1,7 @@
 /**
- * Keeps the rules for agents from growing without anyone noticing: a retro adds a rule more readily than it takes one
- * out. `GLOSSARY.md`, the ADRs and the README have no limit, as they grow with DryFit itself.
+ * Keeps `CLAUDE.md`, `CODING_STANDARDS.md` and `docs/agents/` from growing without anyone noticing: a retro adds a rule
+ * more readily than it takes one out. `GLOSSARY.md`, the ADRs and the README have no limit, as they grow with DryFit
+ * itself, nor has the run-dryfit skill, as it is a manual.
  */
 import assert from 'node:assert/strict'
 import { globSync, readFileSync } from 'node:fs'
