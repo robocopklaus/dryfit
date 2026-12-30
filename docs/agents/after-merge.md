@@ -15,7 +15,7 @@ When the user says first that the PR is merged, stop it. A PR closed without a m
 ## Clean up
 
 1. **Check that nothing is lost**, for the PR of each branch the session made: `gh pr view <number> --json state,baseRefName` says `MERGED` into `main`, `git fetch origin pull/<number>/head && git merge-base --is-ancestor <branch> FETCH_HEAD` succeeds, so the PR held each commit, and `git status --short` prints nothing. Otherwise stop and report what differs.
-2. **Stop what only this session uses**, such as a server it started, and delete its temporary files. Postgres and Docker serve other agents too.
+2. **Stop what only this session uses**, such as a server it started, and delete its temporary files. Docker serves other agents too.
 3. **Leave the worktree** with `ExitWorktree`, `action: "remove"` and `discard_changes: true`: a squash merge leaves the branch's own commits off `main`, so without it the tool refuses. It deletes the branch the worktree was made with, not another one made in it.
 4. **Update the main checkout**, only now, as git commands on it are refused while the session is in a worktree: `git pull --ff-only`, then `git branch -D` for each other branch step 1 checked.
 5. **Remove the prototype's worktree**, if the closed ticket's `prototype/` branch has one, once `git ls-remote origin` shows its commit and `lsof -d cwd` no process in it: `git worktree unlock` it where locked, then `git worktree remove` and `git branch -D`. The branch stays on GitHub. Otherwise report why it stays.

@@ -247,9 +247,9 @@ test('a Piece of a Product not cut to the Ceiling has no cut faces', () => {
 })
 
 test("a cut Piece's shape is raised by its Storey's elevation in the Home's frame", () => {
-  const furnishings = [{ ...wardrobes, id: '', slug: 'wardrobes' }]
-  const rooms = [{ ...atticStudy, id: '', slug: 'study', furnishings, chosenFurnishing: wardrobes.name }]
-  const attic = { id: '', slug: 'attic', name: 'Attic', elevation: 2800, rooms }
+  const furnishings = [{ ...wardrobes, slug: 'wardrobes' }]
+  const rooms = [{ ...atticStudy, slug: 'study', furnishings, chosenFurnishing: wardrobes.name }]
+  const attic = { slug: 'attic', name: 'Attic', elevation: 2800, rooms }
 
   const boxes = boxesInHome(attic, sampleProducts)
 

@@ -36,5 +36,5 @@ export const serveHome = async (options: string[], visit: (served: ServedHome) =
     const [code] = await exited
     assert.equal(code, 0)
   }
-  await assertDropped(server.pid)
+  assertDropped(server.pid)
 }

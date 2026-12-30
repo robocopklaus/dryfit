@@ -5,11 +5,12 @@
 ## Getting started
 
 ```sh
-cp .env.example .env
-docker compose up -d --wait
-pnpm db:migrate
+pnpm install
+pnpm seed
 pnpm dev
 ```
+
+DryFit keeps its database in `data/dryfit.db`, which git ignores, or in the file `DATABASE_FILE` names, such as in `.env` (see `.env.example`). A git worktree so has one of its own, empty at first.
 
 `pnpm seed` saves the sample Home from `scripts/sample-home.ts` in place of any Home saved under its name, and prints the path and name of each of its pages: the Home's, its Storeys' and their Rooms', each Storey's and Room's also with its Plan. On a Room's page, in 3D and on its Plan, a click on one of its Pieces, or on its link in the lists beside them, shows the Piece's Distances, and beside the view its Name, number and sizes. The start page lists every saved Home, or opens the only one.
 
@@ -17,47 +18,33 @@ pnpm dev
 
 The file is the Home's source of truth, and the app only shows the Home: put a correction into the file and seed it again. It replaces the Home saved under its name, whatever that holds, so an older copy of the file, or another Home of the same name, does so too.
 
-`pnpm check` runs the tests against a `dryfit_test` database that it recreates on every run.
-
 ## Running the image
 
-DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container needs only `DATABASE_URL`, and `SEED_TOKEN` to take a Home ([Seeding into a DryFit that runs elsewhere](#seeding-into-a-dryfit-that-runs-elsewhere)). It applies pending migrations before it takes requests on port 3000 and turns unhealthy when it cannot reach the database. A `compose.yaml` that runs it with Postgres:
+DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container listens on port 3000 and needs no variable but `SEED_TOKEN`, to take a Home ([Seeding into a DryFit that runs elsewhere](#seeding-into-a-dryfit-that-runs-elsewhere)). It keeps its database in `/app/data`. A `compose.yaml` that runs it:
 
 ```yaml
 services:
   app:
     image: ghcr.io/robocopklaus/dryfit
     environment:
-      DATABASE_URL: postgres://dryfit:<password>@db/dryfit
       SEED_TOKEN: <token>
     ports:
       - 3000:3000
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
-  db:
-    image: postgres:19-alpine
-    environment:
-      POSTGRES_USER: dryfit
-      POSTGRES_PASSWORD: <password>
-    healthcheck:
-      test: pg_isready -h localhost -U dryfit
-      interval: 1s
-      retries: 30
     volumes:
-      - db-data:/var/lib/postgresql
+      - data:/app/data
     restart: unless-stopped
 
 volumes:
-  db-data:
+  data:
 ```
 
-DryFit has no login: keep it on the home network. An older image does not undo a newer one's migrations.
+Without the named volume, `docker compose down` loses the saved Homes.
+
+DryFit has no login: keep it on the home network.
 
 ### Seeding into a DryFit that runs elsewhere
 
-`pnpm seed <file> --to <url>` saves the Home into the DryFit at the URL, with its Products' models, and prints the URL and name of each of its pages. Everything else is as without `--to`: an invalid Home or model is reported and nothing is saved. It needs neither Docker nor `DATABASE_URL`.
+`pnpm seed <file> --to <url>` saves the Home into the DryFit at the URL, with its Products' models, and prints the URL and name of each of its pages. Everything else is as without `--to`: an invalid Home or model is reported and nothing is saved. It opens no database here.
 
 Both sides need the same `SEED_TOKEN`, such as `openssl rand -hex 32` prints: the DryFit in its environment, `pnpm seed` in `.env`. A DryFit without one takes no Home.
 

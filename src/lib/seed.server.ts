@@ -11,7 +11,7 @@ import { modelField, type SeedAnswer, seedRequestSchema, type SeedResult } from 
 const seedHome = async (input: unknown, readModel: ReadModel): Promise<SeedResult> => {
   const result = await validateHome(input, readModel)
   if (!result.isValid) return { outcome: 'invalid', issues: result.issues }
-  await saveHome(result.home, result.models)
+  saveHome(result.home, result.models)
   return { outcome: 'saved' }
 }
 

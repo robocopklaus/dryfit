@@ -274,10 +274,3 @@ test('a Home may stand on a Ground level, in whole millimetres', () => {
 
   assert.deepEqual(wholeHomeSchema.parse(home), home)
 })
-
-test('a Ground level a 32-bit integer cannot hold is rejected', () => {
-  rejectsWith(
-    { name: 'Villa', groundLevel: 2 ** 31, storeys: [] },
-    { path: ['groundLevel'], message: 'Too big: expected number to be <=2147483647' }
-  )
-})

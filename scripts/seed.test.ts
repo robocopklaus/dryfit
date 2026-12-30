@@ -1,14 +1,13 @@
+import './own-database.ts'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { after, test } from 'node:test'
-import { db, loadHome } from '../src/lib/db.server.ts'
+import { test } from 'node:test'
+import { loadHome } from '../src/lib/db.server.ts'
 import { newDirectory } from './new-directory.ts'
 import { clockwiseFootprint, kitchen, kitchenDiner } from './sample-data.ts'
-
-after(() => db.$client.end())
 
 const directory = newDirectory()
 
@@ -37,20 +36,20 @@ const homeWith = (name: string, rooms: unknown[]) => ({
 })
 
 /** The names of the Rooms on each Storey of the saved Home with the given slug. */
-const roomNamesOf = async (slug: string): Promise<string[][] | undefined> =>
-  (await loadHome(slug))?.storeys.map(storey => storey.rooms.map(room => room.name))
+const roomNamesOf = (slug: string): string[][] | undefined =>
+  loadHome(slug)?.storeys.map(storey => storey.rooms.map(room => room.name))
 
 /** Seeds the document, with the options given, over the test Home, asserts the run failed and left that Home alone, and returns its report. */
-const failedReport = async ({ slug }: TestHome, document: unknown, ...options: string[]): Promise<string> => {
-  const saved = await loadHome(slug)
+const failedReport = ({ slug }: TestHome, document: unknown, ...options: string[]): string => {
+  const saved = loadHome(slug)
   const { status, stdout, stderr } = seed(document, ...options)
   assert.equal(status, 1)
   assert.equal(stdout, '')
-  assert.deepEqual(await loadHome(slug), saved)
+  assert.deepEqual(loadHome(slug), saved)
   return stderr
 }
 
-test('the seed command saves the Home in a file and prints the path and name of each of its pages', async () => {
+test('the seed command saves the Home in a file and prints the path and name of each of its pages', () => {
   const { name, slug } = testHome()
 
   const { status, stdout } = seed(homeWith(name, [kitchen]))
@@ -67,10 +66,10 @@ test('the seed command saves the Home in a file and prints the path and name of 
       ''
     ].join('\n')
   )
-  assert.deepEqual(await roomNamesOf(slug), [['Kitchen']])
+  assert.deepEqual(roomNamesOf(slug), [['Kitchen']])
 })
 
-test('a changed file seeded again replaces the saved Home with the file’s', async () => {
+test('a changed file seeded again replaces the saved Home with the file’s', () => {
   const { name, slug } = testHome()
   assert.equal(seed({ ...homeWith(name, [kitchen, kitchenDiner]), groundLevel: -1100 }).status, 0)
   // The Kitchen 10 mm lower, no Kitchen-diner, the Storey raised and other ground.
@@ -81,28 +80,28 @@ test('a changed file seeded again replaces the saved Home with the file’s', as
 
   assert.equal(stderr, '')
   assert.equal(status, 0)
-  const saved = await loadHome(slug)
+  const saved = loadHome(slug)
   assert.equal(saved?.groundLevel, -800)
   assert.deepEqual(
-    saved.storeys.map(({ id: _id, slug: _slug, rooms, ...storey }) => ({
+    saved.storeys.map(({ slug: _slug, rooms, ...storey }) => ({
       ...storey,
-      rooms: rooms.map(({ id: _roomId, slug: _roomSlug, furnishings: _furnishings, ...room }) => room)
+      rooms: rooms.map(({ slug: _roomSlug, furnishings: _furnishings, ...room }) => room)
     })),
     storeys
   )
 })
 
-test('an unknown option, such as --replace, is reported by its name and saves nothing', async () => {
+test('an unknown option, such as --replace, is reported by its name and saves nothing', () => {
   const home = testHome()
 
-  assert.match(await failedReport(home, homeWith(home.name, [kitchen]), '--replace'), /Unknown option '--replace'/)
+  assert.match(failedReport(home, homeWith(home.name, [kitchen]), '--replace'), /Unknown option '--replace'/)
 })
 
-test('an invalid Home leaves the one saved before as it was and is reported with every issue and its path', async () => {
+test('an invalid Home leaves the one saved before as it was and is reported with every issue and its path', () => {
   const home = testHome()
   seed(homeWith(home.name, [kitchen]))
 
-  const report = await failedReport(home, homeWith(home.name, [{ ...kitchen, footprint: clockwiseFootprint }, kitchen]))
+  const report = failedReport(home, homeWith(home.name, [{ ...kitchen, footprint: clockwiseFootprint }, kitchen]))
 
   assert.equal(
     report,
@@ -116,23 +115,13 @@ test('an invalid Home leaves the one saved before as it was and is reported with
   )
 })
 
-test('a Home the database refuses leaves the one saved before as it was', async () => {
-  const home = testHome()
-  seed(homeWith(home.name, [kitchen]))
-
-  // The database stores no NUL character in text, which no schema rules out.
-  const document = homeWith(home.name, [kitchenDiner, { ...kitchen, name: 'Kitchen\u0000' }])
-  const report = await failedReport(home, document)
-
-  assert.match(report, /Failed query/)
-})
-
-test('the seed command without DATABASE_URL names the variable and where to set it', () => {
+test('the seed command with an empty DATABASE_FILE names the variable and prints no page', () => {
   // oxlint-disable-next-line node/no-process-env -- the child needs the whole environment but the variable
-  const env = { ...process.env, DATABASE_URL: undefined }
+  const env = { ...process.env, DATABASE_FILE: '' }
 
-  const { status, stderr } = spawnSync(process.execPath, ['scripts/seed.ts'], { encoding: 'utf8', env })
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['scripts/seed.ts'], { encoding: 'utf8', env })
 
-  assert.notEqual(status, 0)
-  assert.match(stderr, /Set DATABASE_URL to a Postgres URL, such as in \.env \(see \.env\.example\)/)
+  assert.equal(status, 1)
+  assert.equal(stdout, '')
+  assert.match(stderr, /Set DATABASE_FILE to the path of a file/)
 })

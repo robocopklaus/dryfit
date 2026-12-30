@@ -43,9 +43,6 @@ const assertIssues = (path: string, specifiers: string[], expected: Issue[]): vo
 }
 
 const serverOnly = [
-  'drizzle-orm',
-  'drizzle-orm/pg-core',
-  'postgres',
   '@tanstack/react-start/server',
   '@tanstack/react-start/server-entry',
   './room.server.ts',
@@ -151,7 +148,6 @@ test('code outside the domain layer imports it and the geometry library through 
     'src/lib/probe.ts',
     [
       'node:fs',
-      'drizzle-orm',
       '@tanstack/react-start/server',
       './db.server.ts',
       '../../scripts/sample-data.ts',

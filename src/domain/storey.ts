@@ -16,16 +16,15 @@ import { isCounterpart, isInWall, type Opening, type WallOpening } from './openi
 import type { Product } from './product.ts'
 import { type Room, roomSchema, type SavedRoom } from './room.ts'
 import { type Surface, surfacesOf } from './surface.ts'
-import { tolerance } from './tolerance.ts'
+import { millimetres, tolerance } from './tolerance.ts'
 
 export const storeySchema = z.strictObject({
   name: nameSchema,
-  elevation: z.int32()
+  elevation: millimetres
 })
 
 /** A saved Storey with its Rooms. */
 export interface Storey extends z.infer<typeof storeySchema> {
-  id: string
   slug: string
   rooms: SavedRoom[]
 }

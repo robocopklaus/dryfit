@@ -125,8 +125,8 @@ const coloursOf = (surfaces: Surface[], term: Surface['term']): Surface['colour'
 
 /** The Room's surfaces, alone and in its Home's frame. */
 const surfacesBothWays = (room: Room): Surface[][] => {
-  const saved: SavedRoom = { id: '', slug: '', ...room, furnishings: [] }
-  return [surfacesOf(room), surfacesInHome({ id: '', slug: '', name: 'Storey', elevation: 2800, rooms: [saved] })]
+  const saved: SavedRoom = { slug: '', ...room, furnishings: [] }
+  return [surfacesOf(room), surfacesInHome({ slug: '', name: 'Storey', elevation: 2800, rooms: [saved] })]
 }
 
 /** The Study with every Finish it may take, its gable Wall's own among them. */

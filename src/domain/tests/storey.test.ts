@@ -25,19 +25,12 @@ test('a Storey that names its Home is rejected, as its position in the Home says
   )
 })
 
-test('a Storey whose elevation a 32-bit integer cannot hold is rejected', () => {
-  rejectsWith(
-    { name: 'Attic', elevation: 2 ** 31 },
-    { path: ['elevation'], message: 'Too big: expected number to be <=2147483647' }
-  )
-})
-
 test("a Storey's Rooms show in their Home's frame with every corner and hole exactly its elevation above where the Room alone shows it", () => {
   const rooms = generateRooms(2000, 1)
     .filter(hasValidShape)
-    .map((room, i): SavedRoom => ({ ...room, id: String(i), slug: String(i), furnishings: [] }))
+    .map((room, i): SavedRoom => ({ ...room, slug: String(i), furnishings: [] }))
   for (const elevation of [-2750, 0, 2800]) {
-    const storey: Storey = { id: 'storey', slug: 'storey', name: 'Attic', elevation, rooms }
+    const storey: Storey = { slug: 'storey', name: 'Attic', elevation, rooms }
     const raise = (points: Surface['corners']): Surface['corners'] =>
       points.map(([x, y, height]) => [x, y, height + elevation])
     assert.deepEqual(

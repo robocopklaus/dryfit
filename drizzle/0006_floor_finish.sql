@@ -1,1 +1,0 @@
-ALTER TABLE "room" ADD COLUMN "floor_finish" jsonb;

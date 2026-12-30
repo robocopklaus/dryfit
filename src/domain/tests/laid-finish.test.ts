@@ -154,11 +154,10 @@ test("a Floor may be laid along an Open edge, and each Wall starts its tiles at 
 
 test('on a Storey above the reference level, the Floor and each Wall start their boards or tiles at its elevation', () => {
   const surfaces = surfacesInHome({
-    id: '',
     slug: '',
     name: 'Attic',
     elevation: 2800,
-    rooms: [{ id: '', slug: '', ...slantedStudy, furnishings: [] }]
+    rooms: [{ slug: '', ...slantedStudy, furnishings: [] }]
   })
   assert.deepEqual(laidWithOf(surfaces, 'floor'), [
     {

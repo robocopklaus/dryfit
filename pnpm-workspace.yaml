@@ -4,7 +4,6 @@ saveExact: true
 minimumReleaseAgeStrict: true
 allowBuilds:
   simple-git-hooks: false
-  esbuild: false
 permissions:
   '@tanstack/react-router':
     skills: [react-router]
