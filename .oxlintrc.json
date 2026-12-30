@@ -154,7 +154,7 @@
                 "message": "Domain tests import nothing from outside the domain layer but scripts/."
               },
               {
-                "group": ["@tanstack/*-start/server*", "**/*.server", "**/*.server.*"],
+                "group": ["node:sqlite", "@tanstack/*-start/server*", "**/*.server", "**/*.server.*"],
                 "message": "Domain tests run without a database (CODING_STANDARDS.md)."
               }
             ]

@@ -90,7 +90,7 @@ test('seeding to a DryFit saves the Home there with its models and prints the UR
 })
 
 /** Asserts the run failed with the report, printed no page and saved no Home. */
-const assertRefused = async ({ status, stdout, stderr }: Run, home: WholeHome, report: string): Promise<void> => {
+const assertRefused = ({ status, stdout, stderr }: Run, home: WholeHome, report: string): void => {
   assert.equal(stderr, report)
   assert.equal(stdout, '')
   assert.equal(status, 1)
@@ -108,7 +108,7 @@ test('an invalid Home seeded to a DryFit is reported with every issue and its pa
 
   const run = await seed([fileWith(invalid), '--to', dryfit])
 
-  await assertRefused(
+  assertRefused(
     run,
     home,
     '✖ nameMustContainLetterOrDigit\n  → at storeys[0].name\n✖ nameMustBeUnique\n  → at storeys[2].name\n'
@@ -130,7 +130,7 @@ test('a missing model and one of the wrong size are both reported with their pat
     dryfit
   ])
 
-  await assertRefused(
+  assertRefused(
     run,
     home,
     [
@@ -180,17 +180,17 @@ test('without the token of the DryFit nothing is saved, and the report says whic
   const file = fileWith(home)
   const withoutToken = await dryfitWith(undefined)
 
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', dryfit], ''),
     home,
     `Error: Set SEED_TOKEN here, such as in .env (see .env.example), to the one of the DryFit at ${dryfit}\n`
   )
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', dryfit], 'wrong'),
     home,
     `Error: The SEED_TOKEN set here is not the one of the DryFit at ${dryfit}\n`
   )
-  await assertRefused(
+  assertRefused(
     await seed([file, '--to', withoutToken]),
     home,
     `Error: The DryFit at ${withoutToken} takes no Home, as it has no SEED_TOKEN: set one in its environment\n`
@@ -202,7 +202,7 @@ test('a token no header can carry is reported without printing it', async () => 
 
   const run = await seed([fileWith(home), '--to', dryfit], 'sécret token')
 
-  await assertRefused(run, home, '✖ Set SEED_TOKEN to letters and digits, such as `openssl rand -hex 32` prints\n')
+  assertRefused(run, home, '✖ Set SEED_TOKEN to letters and digits, such as `openssl rand -hex 32` prints\n')
 })
 
 test('a server that is no DryFit is reported with what it answered', async () => {
@@ -212,7 +212,7 @@ test('a server that is no DryFit is reported with what it answered', async () =>
   after(() => other.close(true))
   assert.ok(other.url)
 
-  await assertRefused(
+  assertRefused(
     await seed([fileWith(home), '--to', other.url]),
     home,
     `Error: ${other.url} answered 200, not what became of the Home: its log may say why\n`

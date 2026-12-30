@@ -9,15 +9,16 @@
 // as `<image>.labels.json`. Without `--path` it takes the not-found page too, and with `--beside` the start page.
 //
 // A run that compares nothing saves the Home, by default the sample Home, to a database of its own with that code's
-// `scripts/seed.ts`, serves the pages from a dev server of its own on a free port, logging to <dir>/vite.log, and deletes
+// `scripts/seed.ts`, serves the pages from a dev server of its own on a free port, logging to <dir>/vite.log, and drops
 // the database once done, or at the next run if it was killed. The dev database, a dev server on port 3000 and other runs
-// at the same time are left alone. A ref from before #480 fails, as its code reads no `DATABASE_FILE`.
+// at the same time are left alone. A ref from before #480 cannot be shown: its code reads no `DATABASE_FILE`, so it fails,
+// or saves the Home to the database the shell's own variables name.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, openSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod'
 import { m } from '../src/paraglide/messages.js'
@@ -242,12 +243,11 @@ const screenshotOrServe = async (root: string): Promise<void> => {
 }
 
 mkdirSync(output, { recursive: true })
-// Left by a killed run whose process had the same id.
-rmSync(runDirectory, { recursive: true, force: true })
 let otherRuns = 0
-// A run that was killed could not delete its directory: delete those of runs that are gone.
+// A run that was killed could not delete its directory: delete those of runs that are gone, also of one whose process
+// had this one's id.
 for (const name of readdirSync(tmpdir()).filter(entry => entry.startsWith(runPrefix)))
-  if (isRunning(Number(name.slice(runPrefix.length)))) otherRuns++
+  if (name !== basename(runDirectory) && isRunning(Number(name.slice(runPrefix.length)))) otherRuns++
   else rmSync(join(tmpdir(), name), { recursive: true, force: true })
 // On stderr, as stdout lists the images or the pages.
 if (otherRuns > 0)

@@ -29,7 +29,7 @@ import { m } from '@/paraglide/messages.js'
 // A file of its own, as Vite would put one this small into the page.
 import markUrl from '@/mark.svg?no-inline'
 
-type SavedHomes = Awaited<ReturnType<typeof loadHomes>>
+type SavedHomes = ReturnType<typeof loadHomes>
 
 /** A link in the sidebar marks only its own page, whatever search params the page or the link has. */
 const currentPageOnly = { exact: true, includeSearch: false }
