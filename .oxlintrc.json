@@ -166,6 +166,10 @@
               {
                 "regex": "^(@/|\\.\\./\\.\\./([^.]|\\.\\./([^s.]|s[^c]|\\.\\.)))",
                 "message": "Domain tests import nothing from outside the domain layer but scripts/."
+              },
+              {
+                "regex": "^\\.\\./([^.i]|i[^n]|in[^d])",
+                "message": "Import the domain layer through its index.ts."
               }
             ]
           }
@@ -216,6 +220,10 @@
               {
                 "regex": "^(@/|\\.\\./\\.\\./)",
                 "message": "Geometry library tests import nothing from outside the geometry library."
+              },
+              {
+                "regex": "^\\.\\./([^.i]|i[^n]|in[^d])",
+                "message": "Import the geometry library through its index.ts."
               }
             ]
           }
