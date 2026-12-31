@@ -17,7 +17,7 @@ A file that may only run on the server carries `.server.` in its name. TanStack 
 
 Zod runs where input is untrusted: a **Home** is validated before `saveHome`, which does not validate it again. With `pnpm seed --to` both sides validate it, as a DryFit does not trust the sender. Loading does not either, so a **Room** saved under an older, looser criterion still loads after the criterion is tightened, and loading never pays for the geometric criteria.
 
-So a change to the shape of the document a **Home** is saved as (ADR 0006) has to keep the saved ones loading. A new optional field does. After any other, such as a renamed field, a saved document no longer loads right: its ticket converts the saved ones or asks for a new seed of each **Home**, which makes the change a breaking one.
+So a change to the shape of the document a **Home** is saved as (ADR 0006) has to keep the saved ones loading. A new optional field does. Any other, such as a renamed field, comes with a migration that converts the saved documents, made with `pnpm db:generate --custom`. It changes only a document that still has the old shape, as two processes may both apply it (ADR 0006). Only where SQL cannot convert them, such as when the new value follows from code, its ticket asks for a new seed of each **Home** instead, which makes the change a breaking one.
 
 ## Considered Options
 
