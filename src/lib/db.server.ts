@@ -19,9 +19,16 @@ mkdirSync(dirname(file), { recursive: true })
 /** A second save waits up to `timeout` milliseconds for the first, where SQLite would fail at once. */
 const client = new DatabaseSync(file, { timeout: 5000, enableForeignKeyConstraints: false })
 const db = drizzle({ client })
-// WAL, so a page loads while a Home is saved.
-client.exec('pragma journal_mode = wal')
-migrate(db, { migrationsFolder: 'drizzle' })
+// One process at a time: Drizzle reads which migrations are pending before its transaction, so two would apply one twice.
+const lock = new DatabaseSync(`${file}-lock`, { timeout: 5000 })
+try {
+  lock.exec('begin exclusive')
+  // WAL, so a page loads while a Home is saved.
+  client.exec('pragma journal_mode = wal')
+  migrate(db, { migrationsFolder: 'drizzle' })
+} finally {
+  lock.close()
+}
 // Only now: a migration that builds the table `home` anew drops the old one, which would delete every model with it. The
 // `PRAGMA foreign_keys=OFF` Drizzle writes into it does nothing, as it runs in a transaction.
 client.exec('pragma foreign_keys = on')
