@@ -18,6 +18,8 @@ Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle.
 
+Change a table in `src/lib/tables.server.ts`, run `pnpm db:generate`, and add `STRICT` by hand where the migration creates a table.
+
 Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` terms; the geometry library, which names none, splits into what lies in the plane, what lies in space and the solids under it.
 
 ## Colocation
@@ -54,7 +56,7 @@ Validate untrusted input (server function input, form data, environment variable
 
 ## Tests
 
-Test the domain layer without a database, and an export of the geometry library on its own where the domain layer does not use it. A test of the domain layer or the geometry library lies in a `tests/` directory beside its `index.ts`, such as `src/domain/tests/room.test.ts`; one that drives the served app lies in `scripts/`; any other test lies beside the file it tests, such as `src/lib/db.server.test.ts`. Tests and scripts share the sample Home in `scripts/sample-home.ts`: test material, not part of the model. What shows only at an extreme, such as a Name too long for its place, is tested on the Home in `scripts/extreme-home.json`. A test pins what a page lists, where its links lead and what it keeps from page to page, on the Home `serveHome` (`scripts/serve-home.ts`) serves, as `scripts/room-list.test.ts` does; an image or a hand check is for what a test does not see. A test changes a sample Room inside the sample Home with `sampleHomeWith` from `scripts/sample-home-with.ts`. Test the database layer through the functions `db.server.ts` exports, and only for what the database adds: saving and loading.
+Test the domain layer without a database, and an export of the geometry library on its own where the domain layer does not use it. A test of the domain layer or the geometry library lies in a `tests/` directory beside its `index.ts`, such as `src/domain/tests/room.test.ts`; one that drives the served app lies in `scripts/`; any other test lies beside the file it tests, such as `src/lib/db.server.test.ts`. Tests and scripts share the sample Home in `scripts/sample-home.ts`: test material, not part of the model. What shows only at an extreme, such as a Name too long for its place, is tested on the Home in `scripts/extreme-home.json`. A test pins what a page lists, where its links lead and what it keeps from page to page, on the Home `serveHome` (`scripts/serve-home.ts`) serves, as `scripts/room-list.test.ts` does; an image or a hand check is for what a test does not see. A test changes a sample Room inside the sample Home with `sampleHomeWith` from `scripts/sample-home-with.ts`. Test the database layer through the functions `db.server.ts` exports, and only for what the database adds: saving, loading and migrating.
 
 Assert a rejected input by every issue it produces, path and message, through one shared helper per test file.
 

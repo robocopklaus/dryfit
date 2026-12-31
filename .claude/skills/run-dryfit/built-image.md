@@ -1,6 +1,6 @@
 # Against the built image
 
-The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, the volume its database is in, and how it stops on a signal. CI already checks that it turns healthy on an empty volume and, in a second container, with one Home saved there, and stops.
+The built image, not a dev server, shows what only the build has: a package the server needs at runtime, as the image drops dev dependencies, the migrations in `drizzle/`, the volume its database is in, and how it stops on a signal. CI already checks that it turns healthy on an empty volume and, in a second container, with one Home saved there, and stops.
 
 Give the image, its container and its volume the ticket's number, as other agents share Docker, and delete all three once done:
 

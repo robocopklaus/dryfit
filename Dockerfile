@@ -12,6 +12,7 @@ FROM node:26-alpine
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/drizzle ./drizzle
 # The saved Homes, in a volume, as they would otherwise go with the container.
 RUN mkdir data && chown node data
 VOLUME /app/data
