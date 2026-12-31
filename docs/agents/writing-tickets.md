@@ -3,7 +3,7 @@
 ## Before and while grilling
 
 - **Related tickets**: before grilling an idea that has no issue, list the titles of all open issues with `gh issue list --limit 200` and read each one it touches: a search for "release" and "deploy" missed #375, which publishes the image. Before grilling an issue, read the tickets it names and, for each criterion it touches, the ticket `docs/adr/0001-geometric-tolerance.md` cites with it, their Out of scope above all; a decision that lifts an Out-of-scope item says so and names its ticket. Before either, read the records in `.out-of-scope/`, which say what was turned down and why.
-- **An option turned down for its cost**, such as how long it loads, is measured first or built as one of the prototype's variants: #428's grilling ruled out 3D as slow without a measurement and 3D won once it was tried.
+- **An option's cost**, such as how long it loads or what stops working, is measured on the app's own pages, or built as one of the prototype's variants, before the user decides on it: #428's grilling ruled out 3D as slow without a measurement and 3D won once it was tried, and #481's said only a test had two links to one address, though a wide Room page has them too.
 
 ## The body
 
