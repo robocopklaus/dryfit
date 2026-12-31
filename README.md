@@ -20,7 +20,7 @@ The file is the Home's source of truth, and the app only shows the Home: put a c
 
 ## Running the image
 
-DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container listens on port 3000 and needs no variable but `SEED_TOKEN`, to take a Home ([Seeding into a DryFit that runs elsewhere](#seeding-into-a-dryfit-that-runs-elsewhere)). It keeps its database in `/app/data`. A `compose.yaml` that runs it:
+DryFit is published for `linux/amd64` as `ghcr.io/robocopklaus/dryfit`. Its tag `latest` is the last published release, a version such as `0.1.0` is that release, and a full commit hash is that merge to `main`, released or not. The container listens on port 3000 and needs no variable but `SEED_TOKEN`, to take a Home ([Seeding into a DryFit that runs elsewhere](#seeding-into-a-dryfit-that-runs-elsewhere)). It keeps its database in `/app/data` and applies pending migrations when it first opens it, before it answers a request; an older image does not undo a newer one's. A `compose.yaml` that runs it:
 
 ```yaml
 services:

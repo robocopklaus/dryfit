@@ -2,3 +2,4 @@ pnpm-lock.yaml
 src/paraglide/
 src/routeTree.gen.ts
 .claude/skills/shadcn/
+drizzle/*/snapshot.json

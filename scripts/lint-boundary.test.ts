@@ -43,6 +43,8 @@ const assertIssues = (path: string, specifiers: string[], expected: Issue[]): vo
 }
 
 const serverOnly = [
+  'drizzle-orm',
+  'drizzle-orm/node-sqlite',
   '@tanstack/react-start/server',
   '@tanstack/react-start/server-entry',
   './room.server.ts',
