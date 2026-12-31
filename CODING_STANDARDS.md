@@ -13,10 +13,12 @@ Name code, tests and comments as `docs/agents/domain.md` says under **Use the gl
 Group code by layer, not by module (`docs/adr/0002-layers.md`):
 
 - `src/domain/` holds the model in `GLOSSARY.md` terms, mainly Zod schemas, and must run in the browser. A type that only groups or tags `GLOSSARY.md` terms needs no `GLOSSARY.md` entry of its own. Code phrased only in `GLOSSARY.md` terms belongs here even when only a page uses it, such as placing a Room's surfaces in its Home's frame. The modules beside its `index.ts` are named in the singular, after what each models, such as `room.ts` or `surface.ts`, even where their functions take or return a list, such as `surfacesOf`.
-- `src/lib/` holds shared code, such as the database layer in `db.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term. Change a table in `src/lib/tables.server.ts`, run `pnpm db:generate`, and add `STRICT` by hand where the migration creates a table.
+- `src/lib/` holds shared code, such as the database layer in `db.server.ts`, and the geometry library in `geometry/`. The geometry library must run in the browser, takes the tolerance as an argument and names no `GLOSSARY.md` term; criteria phrased in those terms stay in the domain layer.
 - Routes and components lie outside the layers, where Colocation below places them. Code only scripts use stays in `scripts/`, such as `scripts/reference-below-ceiling.ts`, even when it is phrased in `GLOSSARY.md` terms.
 
 A file that may only run on the server carries `.server.` in its name, so TanStack Start keeps it out of the client bundle.
+
+Change a table in `src/lib/tables.server.ts`, run `pnpm db:generate`, and add `STRICT` by hand where the migration creates a table.
 
 Split a file that outgrows `max-lines` (`.oxlintrc.json`) along `GLOSSARY.md` terms; the geometry library, which names none, splits into what lies in the plane, what lies in space and the solids under it.
 

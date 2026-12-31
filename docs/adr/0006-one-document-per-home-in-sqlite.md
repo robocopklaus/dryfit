@@ -8,7 +8,7 @@ DryFit now saves the **Home** as one JSON document, as validated, beside it the 
 
 - **Postgres**, with the document in a `jsonb` column, keeps a server for two tables.
 - **Plain SQL without Drizzle**, as DryFit had it for a day: with two tables and six statements it was the smaller code. But it had no way to change a table, as `create table if not exists` leaves an existing one as it is, nor a place for the code that converts saved documents, and a typo in the SQL showed only in the tests.
-- **`better-sqlite3`**, which the stable Drizzle supports, unlike `node:sqlite`: a native module, where Node has one built in. Its `sqlite-proxy` runs on `node:sqlite`, but makes each load and save asynchronous.
+- **`better-sqlite3`**, which the stable Drizzle supports, unlike `node:sqlite`: a native module, while `node:sqlite` comes with Node. Drizzle's `sqlite-proxy` can run on that one, but makes each load and save asynchronous.
 - **Plain files**, one for the document and one for each model, need code of our own to replace a **Home** and its models in one step, which a transaction does.
 
 ## Consequences

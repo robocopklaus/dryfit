@@ -186,9 +186,10 @@ test('a process waits to migrate while another holds the lock', async t => {
   await opened
 
   const database = new DatabaseSync(file)
-  const early = database.prepare('select name from __drizzle_migrations where applied_at < ?').all(released)
+  const migrations = database.prepare('select applied_at >= ? as waited from __drizzle_migrations').all(released)
   database.close()
-  assert.deepEqual(early, [])
+  assert.ok(migrations.length > 0)
+  assert.ok(migrations.every(({ waited }) => waited === 1))
 })
 
 test('the tables of a new file are strict', () => {

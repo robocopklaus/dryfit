@@ -5,13 +5,13 @@ interface Bytes {
   data: Uint8Array<ArrayBuffer>
 }
 
-/** Drizzle's own `blob` turns the bytes SQLite gives into a `Buffer`. */
+/** Drizzle's own `blob` gives a `Buffer`, not a `Uint8Array`. */
 const bytes = customType<Bytes>({ dataType: () => 'blob' })
 
-/** The type of `document` is the one it was saved with: Drizzle sees no change to it, so its ticket converts it. */
 export const home = sqliteTable('home', {
   slug: text().primaryKey(),
   name: text().notNull(),
+  // Drizzle sees no change to this type: any but a new optional field needs a migration of its own (ADR 0002).
   document: text({ mode: 'json' }).$type<WholeHome>().notNull()
 })
 
